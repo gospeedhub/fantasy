@@ -1,0 +1,360 @@
+require("dotenv").config(); // Load .env first
+
+const { setGlobalOptions } = require("firebase-functions");
+const { onCall } = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
+const admin = require("firebase-admin");
+const { randomInt } = require("crypto");
+const EmailService = require("./email-service");
+
+admin.initializeApp();
+setGlobalOptions({ maxInstances: 10 });
+
+const OTP_COLLECTION = "emailOtps";
+const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const emailService = new EmailService();
+
+function isValidEmail(email) {
+  return /.+@.+\..+/.test(email);
+}
+
+function generateOtp() {
+  return String(randomInt(100000, 1000000)); // 6 digits
+}
+
+function isValidAge(birthDate) {
+  const today = new Date();
+  const birth = new Date(birthDate);
+  const age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    return age - 1 >= 18;
+  }
+  return age >= 18;
+}
+
+exports.requestEmailOtp = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    throw new Error("Invalid email");
+  }
+
+  // Rate limiting: Check if OTP was requested recently
+  const existingOtp = await admin.firestore().collection(OTP_COLLECTION).doc(email).get();
+  if (existingOtp.exists) {
+    const data = existingOtp.data();
+    const timeSinceLastRequest = Date.now() - data.createdAt;
+    const minInterval = 30 * 1000; // 30 seconds minimum between requests
+    
+    if (timeSinceLastRequest < minInterval) {
+      const remainingTime = Math.ceil((minInterval - timeSinceLastRequest) / 1000);
+      throw new Error(`Please wait ${remainingTime} seconds before requesting another code`);
+    }
+  }
+
+  const code = generateOtp();
+  const now = Date.now();
+
+  // Store OTP in Firestore
+  await admin.firestore().collection(OTP_COLLECTION).doc(email).set({
+    code,
+    createdAt: now,
+    expiresAt: now + OTP_TTL_MS,
+    attempts: 0,
+    ipAddress: request?.rawRequest?.ip || 'unknown',
+    userAgent: request?.rawRequest?.headers?.['user-agent'] || 'unknown',
+  });
+
+  try {
+    // Send email with OTP if email service is configured
+    if (emailService.isConfigured()) {
+      await emailService.sendOTP(email, code);
+      logger.info(`OTP sent successfully to ${email}`);
+    } else {
+      logger.warn(`Email service not configured. OTP for ${email}: ${code}`);
+    }
+    
+    return { ok: true, message: 'OTP sent successfully' };
+  } catch (error) {
+    logger.error(`Failed to send OTP to ${email}:`, error);
+    // Do not delete the stored OTP on email failure; allow user to still verify with the code
+    return { ok: true, message: 'OTP generated; email delivery failed' };
+  }
+});
+
+exports.verifyEmailOtp = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const code = String(request.data?.code || "").trim();
+  const displayName = String(request.data?.displayName || "").trim();
+  const birthDate = request.data?.birthDate;
+  const inviteCode = String(request.data?.inviteCode || "").trim();
+  
+  if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
+    throw new Error("Invalid request");
+  }
+
+  // Verify OTP
+  const ref = admin.firestore().collection(OTP_COLLECTION).doc(email);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new Error("Code not found. Request a new OTP.");
+  }
+  const data = snap.data();
+  const now = Date.now();
+  
+  // Check if OTP has expired
+  if (now > data.expiresAt) {
+    await ref.delete();
+    throw new Error("Code expired. Request a new OTP.");
+  }
+  
+  // Check if too many attempts
+  if (data.attempts >= 5) {
+    await ref.delete();
+    throw new Error("Too many incorrect attempts. Please request a new OTP.");
+  }
+  
+  // Verify the code
+  if (data.code !== code) {
+    const attempts = (data.attempts || 0) + 1;
+    await ref.update({ attempts });
+    
+    if (attempts >= 5) {
+      await ref.delete();
+      throw new Error("Too many incorrect attempts. Please request a new OTP.");
+    }
+    
+    const remainingAttempts = 5 - attempts;
+    throw new Error(`Incorrect code. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} remaining.`);
+  }
+
+  // OTP is verified - don't delete yet, wait for successful completion
+
+  // Validate invite code if provided
+  if (inviteCode) {
+    const inviteRef = admin.firestore().collection('users').where('inviteCode', '==', inviteCode.toUpperCase());
+    const inviteSnap = await inviteRef.get();
+    if (inviteSnap.empty) {
+      throw new Error("Invalid invite code. Please check and try again.");
+    }
+  }
+
+  // Create or get user
+  let userRecord;
+  let isNewUser = false;
+  try {
+    userRecord = await admin.auth().getUserByEmail(email);
+    // User exists, this is a sign-in
+  } catch (e) {
+    // User doesn't exist, this is a sign-up
+    isNewUser = true;
+    userRecord = await admin.auth().createUser({ 
+      email, 
+      emailVerified: true,
+      displayName: displayName || undefined
+    });
+  }
+
+  // Store user data in Firestore
+  const userData = {
+    uid: userRecord.uid,
+    email: email,
+    ...(displayName && { displayName }),
+    // ...(birthDate && { birthDate }),
+    ...(inviteCode && { inviteCode }),
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    isAgeVerified: true, // Since we require age verification in the UI
+    signupMethod: 'otp',
+    lastSignIn: admin.firestore.FieldValue.serverTimestamp(),
+  };
+
+  await admin.firestore().collection('users').doc(userRecord.uid).set(userData, { merge: true });
+
+  // Now that everything succeeded, clean up the OTP
+  await ref.delete();
+
+  const customToken = await admin.auth().createCustomToken(userRecord.uid);
+  return { 
+    customToken,
+    user: userData,
+    message: isNewUser ? 'Account created successfully' : 'Signed in successfully',
+    isNewUser: isNewUser
+  };
+});
+
+exports.generateInviteLink = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth?.uid) {
+    throw new Error("Unauthenticated");
+  }
+  const domain = process.env.DYNAMIC_LINK_PREFIX || process.env.INVITE_LINK_PREFIX || "https://fantora.app.link";
+  const url = `${domain}/invite?ref=${encodeURIComponent(auth.uid)}`;
+  return { url };
+});
+
+exports.validateInviteCode = onCall(async (request) => {
+  const inviteCode = String(request.data?.inviteCode || "").trim().toUpperCase();
+  
+  if (!inviteCode || inviteCode.length !== 8) {
+    throw new Error("Invalid invite code format");
+  }
+
+  try {
+    const inviteRef = admin.firestore().collection('users').where('inviteCode', '==', inviteCode);
+    const inviteSnap = await inviteRef.get();
+    
+    if (inviteSnap.empty) {
+      return { valid: false, message: "Invalid invite code" };
+    }
+
+    const userData = inviteSnap.docs[0].data();
+    return { 
+      valid: true, 
+      message: "Valid invite code",
+      referrerId: inviteSnap.docs[0].id,
+      referrerName: userData.displayName || "Unknown User"
+    };
+  } catch (error) {
+    logger.error("Error validating invite code:", error);
+    throw new Error("Failed to validate invite code");
+  }
+});
+
+// Password Reset Functions
+exports.requestPasswordResetOtp = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    throw new Error("Invalid email");
+  }
+
+  // Check if user exists
+  try {
+    await admin.auth().getUserByEmail(email);
+  } catch (e) {
+    throw new Error("No user found with this email address");
+  }
+
+  const code = generateOtp();
+  const now = Date.now();
+
+  // Store password reset OTP in Firestore
+  await admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email).set({
+    code,
+    createdAt: now,
+    expiresAt: now + PASSWORD_RESET_TTL_MS,
+    attempts: 0,
+  });
+
+  try {
+    // Send email with OTP if email service is configured
+    if (emailService.isConfigured()) {
+      await emailService.sendPasswordResetOTP(email, code);
+      logger.info(`Password reset OTP sent successfully to ${email}`);
+    } else {
+      logger.warn(`Email service not configured. Password reset OTP for ${email}: ${code}`);
+    }
+    
+    return { ok: true, message: 'Password reset code sent successfully' };
+  } catch (error) {
+    logger.error(`Failed to send password reset OTP to ${email}:`, error);
+    // Clean up stored OTP if email fails
+    await admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email).delete();
+    throw new Error('Failed to send password reset code. Please try again.');
+  }
+});
+
+exports.verifyPasswordResetOtp = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const code = String(request.data?.code || "").trim();
+  
+  if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
+    throw new Error("Invalid request");
+  }
+
+  // Verify OTP
+  const ref = admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new Error("Code not found. Request a new password reset code.");
+  }
+  const data = snap.data();
+  const now = Date.now();
+  if (now > data.expiresAt) {
+    await ref.delete();
+    throw new Error("Code expired. Request a new password reset code.");
+  }
+  if (data.code !== code) {
+    const attempts = (data.attempts || 0) + 1;
+    await ref.update({ attempts });
+    throw new Error("Incorrect code");
+  }
+
+  // OTP is verified - don't delete yet, wait for successful completion
+
+  // Instead of custom token, return success and store verification in Firestore
+  // This avoids the IAM permission issue
+  await admin.firestore().collection('passwordResetVerifications').doc(email).set({
+    verified: true,
+    verifiedAt: now,
+    expiresAt: now + (5 * 60 * 1000), // 5 minutes
+  });
+
+  // Now that verification is stored, clean up the OTP
+  await ref.delete();
+
+  return { 
+    ok: true,
+    message: 'Code verified successfully. You can now reset your password.',
+    verificationId: email // Use email as verification ID
+  };
+});
+
+exports.resetPassword = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const newPassword = String(request.data?.newPassword || "").trim();
+  
+  if (!isValidEmail(email)) {
+    throw new Error("Invalid email address");
+  }
+  
+  if (newPassword.length < 6) {
+    throw new Error("Password must be at least 6 characters long");
+  }
+
+  try {
+    // Verify the password reset verification exists and is valid
+    const verificationRef = admin.firestore().collection('passwordResetVerifications').doc(email);
+    const verificationSnap = await verificationRef.get();
+    
+    if (!verificationSnap.exists) {
+      throw new Error("Password reset verification not found. Please request a new code.");
+    }
+    
+    const verificationData = verificationSnap.data();
+    const now = Date.now();
+    
+    if (!verificationData.verified || now > verificationData.expiresAt) {
+      await verificationRef.delete();
+      throw new Error("Password reset verification expired. Please request a new code.");
+    }
+
+    // Get user by email and update password
+    const userRecord = await admin.auth().getUserByEmail(email);
+    await admin.auth().updateUser(userRecord.uid, {
+      password: newPassword
+    });
+
+    // Clean up verification
+    await verificationRef.delete();
+
+    logger.info(`Password reset successfully for user ${userRecord.uid}`);
+    return { ok: true, message: 'Password reset successfully' };
+  } catch (error) {
+    logger.error("Error resetting password:", error);
+    throw new Error("Failed to reset password. Please try again.");
+  }
+});

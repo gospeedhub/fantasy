@@ -1,0 +1,460 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:get/get.dart';
+
+class AuthService extends GetxController {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  
+  final Rx<User?> user = Rx<User?>(null);
+  final RxBool isLoading = false.obs;
+  final RxString inviteLink = ''.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // Listen to full user changes so profile updates (displayName, photoURL)
+    // propagate reactively across the app, not just sign-in/out events.
+    user.bindStream(_auth.userChanges());
+    
+    // Add debug listener
+    user.listen((user) {
+      print('AuthService: User state changed - user: ${user?.email}'); // Debug print
+    });
+  }
+
+  // OTP (email) - request a code
+  Future<bool> requestEmailOtp({required String email}) async {
+    // Input validation
+    if (email.trim().isEmpty) {
+      Get.snackbar('Error', 'Email cannot be empty');
+      return false;
+    }
+    
+    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
+      Get.snackbar('Error', 'Please enter a valid email address');
+      return false;
+    }
+    
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('requestEmailOtp');
+      await callable.call(<String, dynamic>{'email': email.trim()});
+      Get.snackbar('OTP sent', 'We sent a verification code to your email.');
+      return true;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('OTP Error', e.message ?? 'Unable to send OTP');
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // OTP (email) - verify code and sign in/up
+  Future<UserCredential?> verifyEmailOtp({
+    required String email, 
+    required String code, 
+    String? displayName,
+    String? referralCode,
+  }) async {
+    // Input validation
+    if (email.trim().isEmpty) {
+      Get.snackbar('Error', 'Email cannot be empty');
+      return null;
+    }
+    
+    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
+      Get.snackbar('Error', 'Please enter a valid email address');
+      return null;
+    }
+    
+    if (code.trim().isEmpty) {
+      Get.snackbar('Error', 'Verification code cannot be empty');
+      return null;
+    }
+    
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(code.trim())) {
+      Get.snackbar('Error', 'Verification code must be 6 digits');
+      return null;
+    }
+    
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('verifyEmailOtp');
+      final result = await callable.call(<String, dynamic>{
+        'email': email.trim(), 
+        'code': code.trim(),
+        if (displayName != null && displayName.isNotEmpty) 'displayName': displayName.trim(),
+        if (referralCode != null && referralCode.isNotEmpty) 'inviteCode': referralCode.trim().toUpperCase(),
+      });
+      final customToken = (result.data as Map)['customToken'] as String;
+      final cred = await _auth.signInWithCustomToken(customToken);
+      if (displayName != null && displayName.isNotEmpty) {
+        await cred.user?.updateDisplayName(displayName);
+      }
+      return cred;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('OTP Error', e.message ?? 'Invalid or expired code');
+      return null;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Email & Password Sign Up
+  Future<UserCredential?> signUpWithEmailAndPassword({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    try {
+      isLoading.value = true;
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      
+      // Update display name
+      await credential.user?.updateDisplayName(displayName);
+      
+      return credential;
+    } on FirebaseAuthException catch (e) {
+      String message = 'An error occurred during sign up';
+      
+      switch (e.code) {
+        case 'weak-password':
+          message = 'The password provided is too weak.';
+          break;
+        case 'email-already-in-use':
+          message = 'An account already exists for that email.';
+          break;
+        case 'invalid-email':
+          message = 'Please provide a valid email address.';
+          break;
+      }
+      
+      Get.snackbar('Sign Up Error', message);
+      return null;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Email & Password Sign In
+  Future<UserCredential?> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      isLoading.value = true;
+      print('AuthService: Attempting sign in with email: $email'); // Debug print
+      
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      
+      print('AuthService: Sign in successful - user: ${credential.user?.email}'); // Debug print
+      return credential;
+    } on FirebaseAuthException catch (e) {
+      print('AuthService: Sign in failed with Firebase error: ${e.code}'); // Debug print
+      String message = 'An error occurred during sign in';
+      
+      switch (e.code) {
+        case 'user-not-found':
+          message = 'No user found for that email.';
+          break;
+        case 'wrong-password':
+          message = 'Wrong password provided.';
+          break;
+        case 'invalid-email':
+          message = 'Please provide a valid email address.';
+          break;
+        case 'user-disabled':
+          message = 'This account has been disabled.';
+          break;
+        case 'too-many-requests':
+          message = 'Too many attempts. Please try again later.';
+          break;
+      }
+      
+      Get.snackbar('Sign In Error', message);
+      return null;
+    } catch (e) {
+      print('AuthService: Sign in failed with unexpected error: $e'); // Debug print
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Google Sign In
+  Future<UserCredential?> signInWithGoogle() async {
+    try {
+      isLoading.value = true;
+      
+      // Trigger the authentication flow
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      
+      if (googleUser == null) {
+        // User cancelled the sign-in
+        return null;
+      }
+
+      // Obtain the auth details from the request
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      // Create a new credential
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      // Sign in to Firebase with the credential
+      return await _auth.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      String message = 'An error occurred during Google sign in';
+      
+      switch (e.code) {
+        case 'account-exists-with-different-credential':
+          message = 'An account already exists with the same email address but different sign-in credentials.';
+          break;
+        case 'invalid-credential':
+          message = 'Invalid credentials provided.';
+          break;
+        case 'operation-not-allowed':
+          message = 'Google sign in is not enabled.';
+          break;
+        case 'user-disabled':
+          message = 'This account has been disabled.';
+          break;
+        case 'user-not-found':
+          message = 'No user found for that email.';
+          break;
+        case 'network-request-failed':
+          message = 'Network error. Please check your connection.';
+          break;
+      }
+      
+      Get.snackbar('Google Sign In Error', message);
+      return null;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Sign Out
+  Future<void> signOut() async {
+    try {
+      await _googleSignIn.signOut();
+      await _auth.signOut();
+      Get.offAllNamed('/auth');
+    } catch (e) {
+      Get.snackbar('Error', 'Error signing out: $e');
+    }
+  }
+
+  // Get current user (reactive via Rx<User?>)
+  User? get currentUser => user.value;
+
+  // Check if user is signed in (reactive)
+  bool get isSignedIn => user.value != null;
+
+  // Force refresh current user profile data and notify listeners
+  Future<void> refreshCurrentUser() async {
+    try {
+      await _auth.currentUser?.reload();
+      // Ensure Rx notifies dependents even if reference is the same
+      user.refresh();
+    } catch (_) {}
+  }
+
+  // Generate user invite link (via callable function)
+  Future<String?> generateInviteLink() async {
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('generateInviteLink');
+      final result = await callable.call();
+      final url = (result.data as Map)['url'] as String?;
+      if (url != null) {
+        inviteLink.value = url;
+      }
+      return url;
+    } on Exception catch (e) {
+      Get.snackbar('Invite', 'Failed to generate invite link: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Forgot password: send reset email
+  Future<bool> sendPasswordResetEmail(String email) async {
+    try {
+      isLoading.value = true;
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      Get.snackbar('Success', 'Password reset email sent. Please check your inbox.');
+      return true;
+    } on FirebaseAuthException catch (e) {
+      String message = 'Unable to send password reset email.';
+      switch (e.code) {
+        case 'invalid-email':
+          message = 'Please provide a valid email address.';
+          break;
+        case 'user-not-found':
+          message = 'No user found for that email.';
+          break;
+        case 'missing-android-pkg-name':
+        case 'missing-continue-uri':
+        case 'missing-ios-bundle-id':
+        case 'invalid-continue-uri':
+        case 'unauthorized-continue-uri':
+          message = 'Reset link configuration error. Please contact support.';
+          break;
+      }
+      Get.snackbar('Reset Password', message);
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Change password for logged-in email/password users
+  Future<bool> updatePasswordWithReauth({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final u = _auth.currentUser;
+      if (u == null) {
+        Get.snackbar('Error', 'You are not signed in.');
+        return false;
+      }
+      final email = u.email;
+      if (email == null) {
+        Get.snackbar('Error', 'Your account does not support password changes.');
+        return false;
+      }
+
+      // Reauthenticate
+      final credential = EmailAuthProvider.credential(email: email, password: currentPassword);
+      await u.reauthenticateWithCredential(credential);
+
+      // Update password
+      await u.updatePassword(newPassword);
+      Get.snackbar('Success', 'Password updated successfully.');
+      return true;
+    } on FirebaseAuthException catch (e) {
+      String message = 'Unable to update password.';
+      switch (e.code) {
+        case 'wrong-password':
+          message = 'Current password is incorrect.';
+          break;
+        case 'weak-password':
+          message = 'The new password is too weak.';
+          break;
+        case 'requires-recent-login':
+          message = 'Please reauthenticate and try again.';
+          break;
+        case 'user-mismatch':
+        case 'user-not-found':
+          message = 'Account issue detected. Please sign in again.';
+          break;
+      }
+      Get.snackbar('Change Password', message);
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    }
+  }
+
+  // New password reset with OTP: request code
+  Future<bool> requestPasswordResetOtp(String email) async {
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('requestPasswordResetOtp');
+      await callable.call(<String, dynamic>{'email': email.trim()});
+      Get.snackbar('Success', 'Password reset code sent to your email.');
+      return true;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('Error', e.message ?? 'Unable to send password reset code');
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // New password reset with OTP: verify code
+  Future<String?> verifyPasswordResetOtp(String email, String code) async {
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('verifyPasswordResetOtp');
+      final result = await callable.call(<String, dynamic>{
+        'email': email.trim(),
+        'code': code.trim(),
+      });
+      
+      print('AuthService: Firebase function result: ${result.data}'); // Debug print
+      
+      final verificationId = (result.data as Map)['verificationId'] as String;
+      print('AuthService: Extracted verificationId: $verificationId'); // Debug print
+      
+      Get.snackbar('Success', 'Code verified successfully. You can now reset your password.');
+      return verificationId;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('Error', e.message ?? 'Invalid or expired code');
+      return null;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // New password reset with OTP: reset password
+  Future<bool> resetPasswordWithOtp(String email, String newPassword) async {
+    try {
+      isLoading.value = true;
+      final callable = _functions.httpsCallable('resetPassword');
+      await callable.call(<String, dynamic>{
+        'email': email.trim(),
+        'newPassword': newPassword.trim(),
+      });
+      
+      Get.snackbar('Success', 'Password reset successfully. You can now sign in with your new password.');
+      
+      return true;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('Error', e.message ?? 'Unable to reset password');
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+}

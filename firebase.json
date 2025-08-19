@@ -1,0 +1,33 @@
+{
+  "functions": {
+    "source": "functions"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "firestore": {
+    "indexes": "firestore.indexes.json",
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "fantasy-league-b583f",
+          "appId": "1:513615214821:android:e804b4eaf3600e6790bc0c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "fantasy-league-b583f",
+          "configurations": {
+            "android": "1:513615214821:android:e804b4eaf3600e6790bc0c",
+            "ios": "1:513615214821:ios:285bec10875dee7390bc0c",
+            "web": "1:513615214821:web:73572f0698187d5390bc0c"
+          }
+        }
+      }
+    }
+  }
+}

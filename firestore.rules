@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read/write their own user document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null; // Allow reading other users for referral display
+    }
+    
+    // Referrals - users can read their own referrals
+    match /referrals/{referralId} {
+      allow read: if request.auth != null && 
+        (resource.data.referrerId == request.auth.uid || 
+         resource.data.referredUserId == request.auth.uid);
+      allow write: if false; // Only backend can write referrals
+    }
+    
+    // Invite codes - users can read any code for validation
+    match /inviteCodes/{code} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can manage codes
+    }
+    
+    // Referral hierarchy - users can read their own hierarchy
+    match /referralHierarchy/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false; // Only backend can update hierarchy
+    }
+    
+    // Points transactions - users can read their own transactions
+    match /pointsTransactions/{transactionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false; // Only backend can create transactions
+    }
+    
+    // Default deny all other documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

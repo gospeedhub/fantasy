@@ -1,0 +1,70 @@
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+
+class AppLaunchService extends GetxController {
+  static const String _isFirstLaunchKey = 'is_first_launch';
+  static const String _hasCompletedOnboardingKey = 'has_completed_onboarding';
+  
+  final GetStorage _box = GetStorage();
+  
+  final RxBool isFirstLaunch = true.obs;
+  final RxBool hasCompletedOnboarding = false.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadLaunchState();
+  }
+
+  void _loadLaunchState() {
+    // Check if this is the first launch
+    isFirstLaunch.value = _box.read(_isFirstLaunchKey) ?? true;
+    
+    // Check if user has completed onboarding
+    hasCompletedOnboarding.value = _box.read(_hasCompletedOnboardingKey) ?? false;
+    
+    print('App Launch Service - First Launch: ${isFirstLaunch.value}, Onboarding Completed: ${hasCompletedOnboarding.value}');
+  }
+
+  /// Marks the app as no longer being on first launch
+  void markFirstLaunchComplete() {
+    isFirstLaunch.value = false;
+    _box.write(_isFirstLaunchKey, false);
+    print('First launch marked as complete');
+  }
+
+  /// Marks onboarding as completed
+  void markOnboardingComplete() {
+    hasCompletedOnboarding.value = true;
+    _box.write(_hasCompletedOnboardingKey, true);
+    print('Onboarding marked as complete');
+  }
+
+  /// Resets the app to first launch state (useful for testing)
+  void resetToFirstLaunch() {
+    isFirstLaunch.value = true;
+    hasCompletedOnboarding.value = false;
+    _box.write(_isFirstLaunchKey, true);
+    _box.write(_hasCompletedOnboardingKey, false);
+    print('App reset to first launch state');
+  }
+
+  /// Determines the next route after splash screen
+  String getNextRoute() {
+    if (isFirstLaunch.value) {
+      // First time opening the app - show onboarding
+      return '/onboarding';
+    } else if (!hasCompletedOnboarding.value) {
+      // App has been opened before but onboarding not completed - show onboarding
+      return '/onboarding';
+    } else {
+      // App has been opened before and onboarding completed - go directly to auth
+      return '/auth';
+    }
+  }
+
+  /// Checks if onboarding should be shown
+  bool get shouldShowOnboarding {
+    return isFirstLaunch.value || !hasCompletedOnboarding.value;
+  }
+}

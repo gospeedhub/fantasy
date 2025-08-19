@@ -1,0 +1,31 @@
+{
+  "name": "fantasy-league-backend",
+  "version": "1.0.0",
+  "description": "Express.js backend for Fantasy League application",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": [
+    "fantasy-league",
+    "backend",
+    "express"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^12.1.0",
+    "crypto": "^1.0.1",
+    "joi": "^17.11.0",
+    "express-rate-limit": "^7.1.0",
+    "helmet": "^7.1.0",
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

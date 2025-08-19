@@ -1,0 +1,976 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const admin = require('firebase-admin');
+const crypto = require('crypto');
+const Joi = require('joi');
+const rateLimit = require('express-rate-limit');
+const helmet = require('helmet');
+
+const app = express();
+
+// Initialize Firebase Admin SDK
+let db = null;
+try {
+  // Check if service account key exists
+  const fs = require('fs');
+  const path = require('path');
+  const serviceAccountPath = path.join(__dirname, 'serviceAccountKey.json');
+  
+  if (fs.existsSync(serviceAccountPath)) {
+    const serviceAccount = require('./serviceAccountKey.json');
+      admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
+    });
+    console.log('✅ Firebase Admin initialized successfully with service account');
+    db = admin.firestore();
+  } else {
+    console.warn('⚠️  serviceAccountKey.json not found. Firebase Admin initialization skipped.');
+    console.warn('⚠️  Server will run in limited mode without Firebase features.');
+  }
+} catch (error) {
+  console.error('❌ Firebase Admin initialization failed:', error);
+  console.warn('⚠️  Server will run in limited mode without Firebase features.');
+}
+
+// Security middleware
+app.use(helmet());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'development' 
+    ? true  // Allow all origins in development
+    : (process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000']),
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+}));
+app.use(express.json({ limit: '10mb' }));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use(limiter);
+
+// Stricter rate limiting for registration
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5, // limit each IP to 5 registration attempts per hour
+  message: 'Too many registration attempts, please try again later.',
+  skipSuccessfulRequests: true,
+});
+
+// Stricter rate limiting for code validation
+const validationLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 20, // limit each IP to 20 validation attempts per 5 minutes
+  message: 'Too many validation attempts, please try again later.',
+});
+
+// Health check endpoint (no authentication required)
+app.get('/health', (req, res) => {
+  res.json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+    firebase: db ? 'connected' : 'disconnected'
+  });
+});
+
+// Firebase status endpoint
+app.get('/firebase-status', (req, res) => {
+  res.json({ 
+    firebase: db ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Authentication middleware
+const authenticateUser = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized: No token provided' });
+    }
+
+    const token = authHeader.split('Bearer ')[1];
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = decodedToken;
+    next();
+  } catch (error) {
+    console.error('Authentication error:', error);
+    res.status(401).json({ error: 'Unauthorized: Invalid token' });
+  }
+};
+
+// Utility functions
+const generateInviteCode = () => {
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
+};
+
+const generateUniqueInviteCode = async () => {
+  if (!db) {
+    throw new Error('Firebase not initialized');
+  }
+  
+  let code;
+  let isUnique = false;
+  let attempts = 0;
+  
+  while (!isUnique && attempts < 10) {
+    code = generateInviteCode();
+    const existingCode = await db.collection('inviteCodes').doc(code).get();
+    isUnique = !existingCode.exists;
+    attempts++;
+  }
+  
+  if (!isUnique) {
+    throw new Error('Failed to generate unique invite code');
+  }
+  
+  return code;
+};
+
+// Utility function to serialize Firestore data (convert timestamps to ISO strings)
+const serializeFirestoreData = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  
+  if (Array.isArray(data)) {
+    return data.map(item => serializeFirestoreData(item));
+  }
+  
+  const serialized = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value && typeof value === 'object') {
+      // Check if it's a Firestore timestamp
+      if (value._seconds !== undefined && value._nanoseconds !== undefined) {
+        // Convert Firestore timestamp to ISO string
+        serialized[key] = new Date(value._seconds * 1000 + value._nanoseconds / 1000000).toISOString();
+      } else if (value.toDate && typeof value.toDate === 'function') {
+        // Handle Firestore Timestamp objects that have toDate method
+        serialized[key] = value.toDate().toISOString();
+      } else if (Array.isArray(value)) {
+        serialized[key] = value.map(item => serializeFirestoreData(item));
+      } else {
+        serialized[key] = serializeFirestoreData(value);
+      }
+    } else {
+      serialized[key] = value;
+    }
+  }
+  
+  return serialized;
+};
+
+// Basic route
+app.get('/', (req, res) => {
+  res.json({ message: 'Fantasy League backend with Referral System is running 🚀' });
+});
+
+// REFERRAL SYSTEM ENDPOINTS
+
+// Register user with optional referral code
+app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const schema = Joi.object({
+      displayName: Joi.string().required().min(2).max(50).trim(),
+      referralCode: Joi.string().optional().length(8).uppercase()
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ error: error.details[0].message });
+    }
+
+    const { displayName, referralCode } = value;
+    const userId = req.user.uid;
+    const userEmail = req.user.email;
+
+    // Check if user already exists
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userExists = userDoc.exists;
+    
+    if (userExists) {
+      // User exists, check if they have complete referral system data
+      const userData = userDoc.data();
+      const hasCompleteData = userData.inviteCode && 
+                             userData.totalPoints !== undefined && 
+                             userData.totalReferrals !== undefined &&
+                             userData.referralLevel !== undefined;
+      
+      if (hasCompleteData) {
+        // User has complete data, no need to re-register
+        return res.status(200).json({
+          message: 'User already registered with complete referral data',
+          user: userData,
+          inviteCode: userData.inviteCode,
+          inviteLink: userData.inviteLink
+        });
+      } else {
+        // User exists but has incomplete data, update them
+        console.log(`Updating existing user ${userId} with complete referral data`);
+        // Ensure we have the required fields for referral system
+        if (!userData.inviteCode) {
+          userData.inviteCode = await generateUniqueInviteCode();
+          userData.inviteLink = `https://yourapp.com/invite/${userData.inviteCode}`;
+        }
+        if (userData.totalPoints === undefined) userData.totalPoints = 0;
+        if (userData.totalReferrals === undefined) userData.totalReferrals = 0;
+        if (userData.referralLevel === undefined) userData.referralLevel = 0;
+      }
+    } else {
+      // User doesn't exist in Firestore, create them
+      console.log(`Creating new user ${userId} in referral system`);
+    }
+
+    let referredBy = null;
+    let referralLevel = 0;
+
+    // Validate referral code if provided
+    if (referralCode) {
+      const inviteCodeDoc = await db.collection('inviteCodes').doc(referralCode).get();
+      
+      if (!inviteCodeDoc.exists || !inviteCodeDoc.data().isActive) {
+        return res.status(400).json({ error: 'Invalid or inactive referral code' });
+      }
+
+      const referrerUserId = inviteCodeDoc.data().userId;
+      
+      // Prevent self-referral
+      if (referrerUserId === userId) {
+        return res.status(400).json({ error: 'Cannot refer yourself' });
+      }
+
+      // Check if user was already referred by someone else
+      const existingReferralQuery = await db.collection('referrals')
+        .where('referredUserId', '==', userId)
+        .limit(1)
+        .get();
+      
+      if (!existingReferralQuery.empty) {
+        return res.status(400).json({ error: 'You have already been referred by someone else' });
+      }
+
+      // Check if referrer exists and is active
+      const referrerDoc = await db.collection('users').doc(referrerUserId).get();
+      if (!referrerDoc.exists) {
+        return res.status(400).json({ error: 'Referrer account not found' });
+      }
+
+      referredBy = referrerUserId;
+      
+      // Get referrer's level to determine new user's level
+      const referrerLevel = referrerDoc.data().referralLevel || 0;
+      referralLevel = Math.min(referrerLevel + 1, 3); // Cap at level 3
+    }
+
+    // Generate unique invite code for new user (or use existing one)
+    let inviteCode, inviteLink;
+    if (userExists) {
+      // Use existing invite code if available
+      const existingUserData = userDoc.data();
+      inviteCode = existingUserData.inviteCode || await generateUniqueInviteCode();
+      inviteLink = existingUserData.inviteLink || `https://yourapp.com/invite/${inviteCode}`;
+      console.log(`Using existing invite code: ${inviteCode} for user ${userId}`);
+    } else {
+      // Generate new invite code
+      inviteCode = await generateUniqueInviteCode();
+      inviteLink = `https://yourapp.com/invite/${inviteCode}`;
+      console.log(`Generated new invite code: ${inviteCode} for user ${userId}`);
+    }
+
+    // Create or update user document
+    const userData = {
+      uid: userId,
+      email: userEmail,
+      displayName,
+      photoURL: req.user.picture || null,
+      inviteCode,
+      inviteLink,
+      totalPoints: userExists ? (userDoc.data().totalPoints || 0) : 0,
+      totalReferrals: userExists ? (userDoc.data().totalReferrals || 0) : 0,
+      referredBy: userExists ? (userDoc.data().referredBy || referredBy) : referredBy,
+      referralLevel: userExists ? (userDoc.data().referralLevel || referralLevel) : referralLevel,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    };
+
+    // Add createdAt only for new users
+    if (!userExists) {
+      userData.createdAt = admin.firestore.FieldValue.serverTimestamp();
+    }
+
+    console.log(`Prepared user data for ${userId}:`, {
+      uid: userData.uid,
+      email: userData.email,
+      displayName: userData.displayName,
+      inviteCode: userData.inviteCode,
+      totalPoints: userData.totalPoints,
+      totalReferrals: userData.totalReferrals,
+      referredBy: userData.referredBy,
+      referralLevel: userData.referralLevel
+    });
+
+    // Use batch write for atomicity
+    const batch = db.batch();
+
+    try {
+      if (userExists) {
+        // Update existing user
+        console.log(`Updating user ${userId} with data:`, userData);
+        batch.update(db.collection('users').doc(userId), userData);
+      } else {
+        // Create new user
+        console.log(`Creating new user ${userId} with data:`, userData);
+        batch.set(db.collection('users').doc(userId), userData);
+      }
+
+      // Create or update invite code document
+      const inviteCodeDoc = await db.collection('inviteCodes').doc(inviteCode).get();
+      if (!inviteCodeDoc.exists) {
+        console.log(`Creating invite code document for ${inviteCode}`);
+        batch.set(db.collection('inviteCodes').doc(inviteCode), {
+          code: inviteCode,
+          userId,
+          isActive: true,
+          usageCount: 0,
+          maxUsage: null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      // Initialize or update referral hierarchy
+      const hierarchyDoc = await db.collection('referralHierarchy').doc(userId).get();
+      if (!hierarchyDoc.exists) {
+        console.log(`Creating referral hierarchy for user ${userId}`);
+        batch.set(db.collection('referralHierarchy').doc(userId), {
+          userId,
+          level1: [],
+          level2: [],
+          level3: [],
+          totalNetwork: 0,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      // If there's a referral, process it
+      if (referredBy && referralCode) {
+        console.log(`Processing referral for user ${userId} with code ${referralCode}`);
+        await processReferral(batch, userId, referredBy, referralCode);
+      }
+
+      console.log(`Committing batch for user ${userId}`);
+      await batch.commit();
+      console.log(`Successfully committed batch for user ${userId}`);
+    } catch (batchError) {
+      console.error(`Batch operation failed for user ${userId}:`, batchError);
+      throw new Error(`Failed to save user data: ${batchError.message}`);
+    }
+
+    res.status(userExists ? 200 : 201).json({
+      message: userExists ? 'User updated successfully' : 'User registered successfully',
+      user: serializeFirestoreData(userData),
+      inviteCode,
+      inviteLink
+    });
+
+  } catch (error) {
+    console.error('Registration error:', error);
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+      userId: req.user?.uid,
+      userEmail: req.user?.email
+    });
+    res.status(500).json({ error: 'Internal server error during registration' });
+  }
+});
+
+// Process referral logic
+async function processReferral(batch, newUserId, referrerId, referralCode) {
+  try {
+    if (!db) {
+      throw new Error('Firebase not initialized');
+    }
+    
+    console.log(`Starting referral processing for user ${newUserId} referred by ${referrerId}`);
+    
+    const referralId = db.collection('referrals').doc().id;
+    
+    // Create referral record
+    batch.set(db.collection('referrals').doc(referralId), {
+      id: referralId,
+      referrerId,
+      referredUserId: newUserId,
+      inviteCode: referralCode,
+      pointsAwarded: 5, // Both users get 5 points
+      level: 1,
+      status: 'completed',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Update invite code usage
+    batch.update(db.collection('inviteCodes').doc(referralCode), {
+      usageCount: admin.firestore.FieldValue.increment(1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Award 5 points to the new user for signing up with referral code
+    batch.update(db.collection('users').doc(newUserId), {
+      totalPoints: admin.firestore.FieldValue.increment(5),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Create points transaction for new user
+    const newUserTransactionId = db.collection('pointsTransactions').doc().id;
+    batch.set(db.collection('pointsTransactions').doc(newUserTransactionId), {
+      id: newUserTransactionId,
+      userId: newUserId,
+      type: 'referral_signup_bonus',
+      points: 5,
+      referralId,
+      description: 'Referral signup bonus',
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Award points and update referral chain for referrer
+    await awardReferralPoints(batch, newUserId, referrerId, referralId);
+    
+    console.log(`Successfully processed referral for user ${newUserId}`);
+  } catch (error) {
+    console.error(`Error processing referral for user ${newUserId}:`, error);
+    throw error;
+  }
+}
+
+// Award referral points to referrer and upstream levels
+async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
+  if (!db) {
+    throw new Error('Firebase not initialized');
+  }
+  
+  try {
+    // Get referrer's current level
+    const referrerDoc = await db.collection('users').doc(referrerId).get();
+    if (!referrerDoc.exists) return;
+
+    const referrerData = referrerDoc.data();
+    const referrerLevel = referrerData.referralLevel || 0;
+
+    // Award points based on referrer's level
+    let pointsToAward = 0;
+    switch (referrerLevel) {
+      case 0: // Direct referral
+        pointsToAward = 5;
+        break;
+      case 1: // Level 1 referral
+        pointsToAward = 3;
+        break;
+      case 2: // Level 2 referral
+        pointsToAward = 1;
+        break;
+      default:
+        pointsToAward = 0;
+    }
+
+    if (pointsToAward > 0) {
+      // Update referrer's points
+      batch.update(db.collection('users').doc(referrerId), {
+        totalPoints: admin.firestore.FieldValue.increment(pointsToAward),
+        totalReferrals: admin.firestore.FieldValue.increment(1),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Create points transaction for referrer
+      const referrerTransactionId = db.collection('pointsTransactions').doc().id;
+      batch.set(db.collection('pointsTransactions').doc(referrerTransactionId), {
+        id: referrerTransactionId,
+        userId: referrerId,
+        type: `level${referrerLevel + 1}_bonus`,
+        points: pointsToAward,
+        referralId,
+        description: `Level ${referrerLevel + 1} referral bonus`,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Update referral hierarchy
+      const hierarchyRef = db.collection('referralHierarchy').doc(referrerId);
+      const hierarchyDoc = await hierarchyRef.get();
+      
+      if (hierarchyDoc.exists) {
+        const hierarchyData = hierarchyDoc.data();
+        const levelKey = `level${referrerLevel + 1}`;
+        const currentLevel = hierarchyData[levelKey] || [];
+        
+        batch.update(hierarchyRef, {
+          [levelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
+          totalNetwork: admin.firestore.FieldValue.increment(1),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+
+    // If referrer was referred by someone else, award points to their referrer (up to level 3)
+    if (referrerData.referredBy && referrerLevel < 2) {
+      const upstreamReferrerId = referrerData.referredBy;
+      const upstreamReferrerDoc = await db.collection('users').doc(upstreamReferrerId).get();
+      
+      if (upstreamReferrerDoc.exists) {
+        const upstreamReferrerData = upstreamReferrerDoc.data();
+        const upstreamLevel = upstreamReferrerData.referralLevel || 0;
+        
+        if (upstreamLevel < 2) {
+          let upstreamPoints = 0;
+          switch (upstreamLevel) {
+            case 0: // Level 2 referral
+              upstreamPoints = 3;
+              break;
+            case 1: // Level 3 referral
+              upstreamPoints = 1;
+              break;
+          }
+
+          if (upstreamPoints > 0) {
+            // Update upstream referrer's points
+            batch.update(db.collection('users').doc(upstreamReferrerId), {
+              totalPoints: admin.firestore.FieldValue.increment(upstreamPoints),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Create points transaction for upstream referrer
+            const upstreamTransactionId = db.collection('pointsTransactions').doc().id;
+            batch.set(db.collection('pointsTransactions').doc(upstreamTransactionId), {
+              id: upstreamTransactionId,
+              userId: upstreamReferrerId,
+              type: `level${upstreamLevel + 2}_bonus`,
+              points: upstreamPoints,
+              referralId,
+              description: `Level ${upstreamLevel + 2} referral bonus`,
+              createdAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Update upstream referrer's hierarchy
+            const upstreamHierarchyRef = db.collection('referralHierarchy').doc(upstreamReferrerId);
+            const upstreamHierarchyDoc = await upstreamHierarchyRef.get();
+            
+            if (upstreamHierarchyDoc.exists) {
+              const upstreamHierarchyData = upstreamHierarchyDoc.data();
+              const upstreamLevelKey = `level${upstreamLevel + 2}`;
+              const currentUpstreamLevel = upstreamHierarchyData[upstreamLevelKey] || [];
+              
+              batch.update(upstreamHierarchyRef, {
+                [upstreamLevelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
+                totalNetwork: admin.firestore.FieldValue.increment(1),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+              });
+            }
+          }
+        }
+      }
+    }
+
+  } catch (error) {
+    console.error('Error awarding referral points:', error);
+    throw error;
+  }
+}
+
+// Get user's referral statistics
+app.get('/api/referral/stats/:userId', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const { userId } = req.params;
+    
+    // Verify user can access this data (themselves only)
+    if (req.user.uid !== userId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const [userDoc, hierarchyDoc, referralsSnapshot, transactionsSnapshot] = await Promise.all([
+      db.collection('users').doc(userId).get(),
+      db.collection('referralHierarchy').doc(userId).get(),
+      db.collection('referrals').where('referrerId', '==', userId).get(),
+      db.collection('pointsTransactions').where('userId', '==', userId).orderBy('createdAt', 'desc').limit(10).get()
+    ]);
+
+    if (!userDoc.exists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const userData = userDoc.data();
+    const hierarchyData = hierarchyDoc.exists ? hierarchyDoc.data() : null;
+    
+    const referrals = referralsSnapshot.docs.map(doc => doc.data());
+    const transactions = transactionsSnapshot.docs.map(doc => doc.data());
+
+    const stats = {
+      totalPoints: userData.totalPoints || 0,
+      totalReferrals: userData.totalReferrals || 0,
+      inviteCode: userData.inviteCode,
+      inviteLink: userData.inviteLink,
+      referralLevel: userData.referralLevel || 0,
+      network: {
+        level1: hierarchyData?.level1?.length || 0,
+        level2: hierarchyData?.level2?.length || 0,
+        level3: hierarchyData?.level3?.length || 0,
+        total: hierarchyData?.totalNetwork || 0
+      },
+      recentReferrals: serializeFirestoreData(referrals.slice(0, 5)),
+      recentTransactions: serializeFirestoreData(transactions),
+      // Serialize user data to handle timestamp fields
+      userData: serializeFirestoreData(userData)
+    };
+
+    res.json(stats);
+
+  } catch (error) {
+    console.error('Get referral stats error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get user's referral network/hierarchy
+app.get('/api/referral/hierarchy/:userId', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const { userId } = req.params;
+    
+    // Verify user can access this data
+    if (req.user.uid !== userId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const hierarchyDoc = await db.collection('referralHierarchy').doc(userId).get();
+    
+    if (!hierarchyDoc.exists) {
+      return res.status(404).json({ error: 'Hierarchy not found' });
+    }
+
+    const hierarchy = hierarchyDoc.data();
+    
+    // Get user details for each level
+    const getUserDetails = async (userIds) => {
+      if (!userIds || userIds.length === 0) return [];
+      
+      const userPromises = userIds.map(id => db.collection('users').doc(id).get());
+      const userDocs = await Promise.all(userPromises);
+      
+      return userDocs
+        .filter(doc => doc.exists)
+        .map(doc => {
+          const data = doc.data();
+          return {
+            uid: data.uid,
+            displayName: data.displayName,
+            email: data.email,
+            photoURL: data.photoURL,
+            joinedAt: data.createdAt
+          };
+        });
+    };
+
+    const [level1Users, level2Users, level3Users] = await Promise.all([
+      getUserDetails(hierarchy.level1),
+      getUserDetails(hierarchy.level2),
+      getUserDetails(hierarchy.level3)
+    ]);
+
+    res.json({
+      totalNetwork: hierarchy.totalNetwork,
+      levels: {
+        level1: serializeFirestoreData(level1Users),
+        level2: serializeFirestoreData(level2Users),
+        level3: serializeFirestoreData(level3Users)
+      },
+      updatedAt: hierarchy.updatedAt ? serializeFirestoreData(hierarchy.updatedAt) : null
+    });
+
+  } catch (error) {
+    console.error('Get referral hierarchy error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Validate invite code (PUBLIC - no authentication required)
+app.post('/api/referral/validate-code-public', validationLimiter, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const schema = Joi.object({
+      code: Joi.string().required().length(8)
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ error: error.details[0].message });
+    }
+
+    const { code } = value;
+    const inviteCodeDoc = await db.collection('inviteCodes').doc(code).get();
+
+    if (!inviteCodeDoc.exists) {
+      return res.status(404).json({ 
+        valid: false, 
+        error: 'Invite code not found' 
+      });
+    }
+
+    const codeData = inviteCodeDoc.data();
+    
+    if (!codeData.isActive) {
+      return res.status(400).json({ 
+        valid: false, 
+        error: 'Invite code is inactive' 
+      });
+    }
+
+    // Get referrer details
+    const referrerDoc = await db.collection('users').doc(codeData.userId).get();
+    const referrerData = referrerDoc.exists ? referrerDoc.data() : null;
+
+    res.json({
+      valid: true,
+      code: codeData.code,
+      referrer: referrerData ? serializeFirestoreData({
+        displayName: referrerData.displayName,
+        photoURL: referrerData.photoURL
+      }) : null,
+      usageCount: codeData.usageCount
+    });
+
+  } catch (error) {
+    console.error('Validate invite code error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Validate invite code (AUTHENTICATED - for additional security)
+app.post('/api/referral/validate-code', validationLimiter, authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const schema = Joi.object({
+      code: Joi.string().required().length(8)
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ error: error.details[0].message });
+    }
+
+    const { code } = value;
+    const inviteCodeDoc = await db.collection('inviteCodes').doc(code).get();
+
+    if (!inviteCodeDoc.exists) {
+      return res.status(404).json({ 
+        valid: false, 
+        error: 'Invite code not found' 
+      });
+    }
+
+    const codeData = inviteCodeDoc.data();
+    
+    if (!codeData.isActive) {
+      return res.status(400).json({ 
+        valid: false, 
+        error: 'Invite code is inactive' 
+      });
+    }
+
+    // Prevent self-referral (only possible with authenticated endpoint)
+    if (codeData.userId === req.user.uid) {
+      return res.status(400).json({ 
+        valid: false, 
+        error: 'Cannot use your own invite code' 
+      });
+    }
+
+    // Get referrer details
+    const referrerDoc = await db.collection('users').doc(codeData.userId).get();
+    const referrerData = referrerDoc.exists ? referrerDoc.data() : null;
+
+    res.json({
+      valid: true,
+      code: codeData.code,
+      referrer: referrerData ? serializeFirestoreData({
+        displayName: referrerData.displayName,
+        photoURL: referrerData.photoURL
+      }) : null,
+      usageCount: codeData.usageCount
+    });
+
+  } catch (error) {
+    console.error('Validate invite code error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get user's points transaction history
+app.get('/api/points/transactions/:userId', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const { userId } = req.params;
+    const { limit = 20, offset = 0 } = req.query;
+    
+    // Verify user can access this data
+    if (req.user.uid !== userId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const transactionsSnapshot = await db.collection('pointsTransactions')
+      .where('userId', '==', userId)
+      .orderBy('createdAt', 'desc')
+      .limit(parseInt(limit))
+      .offset(parseInt(offset))
+      .get();
+
+    const transactions = transactionsSnapshot.docs.map(doc => doc.data());
+
+    res.json({
+      transactions: serializeFirestoreData(transactions),
+      hasMore: transactions.length === parseInt(limit)
+    });
+
+  } catch (error) {
+    console.error('Get points transactions error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Generate new invite code (if user lost theirs)
+app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const userId = req.user.uid;
+    
+    // Check if user already has an active code
+    const userDoc = await db.collection('users').doc(userId).get();
+    if (!userDoc.exists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const userData = userDoc.data();
+    const currentCode = userData.inviteCode;
+
+    // Deactivate old code if it exists
+    if (currentCode) {
+      await db.collection('inviteCodes').doc(currentCode).update({
+        isActive: false,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    // Generate new code
+    const newInviteCode = await generateUniqueInviteCode();
+    const newInviteLink = `https://yourapp.com/invite/${newInviteCode}`;
+
+    const batch = db.batch();
+
+    // Update user with new code
+    batch.update(db.collection('users').doc(userId), {
+      inviteCode: newInviteCode,
+      inviteLink: newInviteLink,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Create new invite code document
+    batch.set(db.collection('inviteCodes').doc(newInviteCode), {
+      code: newInviteCode,
+      userId,
+      isActive: true,
+      usageCount: 0,
+      maxUsage: null,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await batch.commit();
+
+    res.json({
+      message: 'New invite code generated successfully',
+      inviteCode: newInviteCode,
+      inviteLink: newInviteLink
+    });
+
+  } catch (error) {
+    console.error('Generate invite code error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Error handling middleware
+app.use((error, req, res, next) => {
+  console.error('Unhandled error:', error);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ error: 'Endpoint not found' });
+});
+
+// Start server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log('Fantasy League Backend with Referral System is running!');
+  console.log(' Server running on port', PORT);
+  console.log(' Environment:', process.env.NODE_ENV || 'development');
+  console.log('Firebase Status:', db ? 'Connected' : 'Disconnected');
+  console.log('\n Available Endpoints:');
+  console.log('  GET  /');
+  console.log('  GET  /health');
+  console.log('  GET  /firebase-status');
+  console.log('  POST /api/auth/register');
+  console.log('  GET  /api/referral/stats/:userId');
+  console.log('  GET  /api/referral/hierarchy/:userId');
+  console.log('  POST /api/referral/validate-code-public');
+  console.log('  POST /api/referral/validate-code');
+  console.log('  GET  /api/points/transactions/:userId');
+  console.log('  POST /api/referral/generate-code');
+});
