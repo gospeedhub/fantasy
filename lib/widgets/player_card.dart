@@ -50,10 +50,10 @@ class PlayerCard extends StatelessWidget {
                   // Player photo
                   CircleAvatar(
                     radius: 24,
-                    backgroundImage: photoUrl != null
+                    backgroundImage: photoUrl != null && photoUrl!.isNotEmpty
                         ? NetworkImage(photoUrl!)
                         : null,
-                    child: photoUrl == null
+                    child: photoUrl == null || photoUrl!.isEmpty
                         ? Text(
                             playerName.substring(0, 1).toUpperCase(),
                             style: const TextStyle(

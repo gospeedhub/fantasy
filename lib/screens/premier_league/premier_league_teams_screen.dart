@@ -306,7 +306,7 @@ class _TeamCard extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20), // Adjusted for new size
                         child: Image.network(
-                          team.logoUrl,
+                          team.fullLogoUrl,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) {
                             return Icon(

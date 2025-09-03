@@ -637,9 +637,9 @@ class _SubstitutesSection extends StatelessWidget {
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(18),
-                            child: player.photoUrl != null
+                            child: player.fullPhotoUrl.isNotEmpty
                                 ? Image.network(
-                                    player.photoUrl!,
+                                    player.fullPhotoUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) {
                                       return Container(

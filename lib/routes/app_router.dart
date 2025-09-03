@@ -11,6 +11,7 @@ import '../screens/fantasy/team_builder_screen.dart';
 import '../screens/fantasy/team_preview_screen.dart';
 import '../screens/premier_league/premier_league_teams_screen.dart';
 import '../screens/premier_league/team_details_screen.dart';
+import '../screens/premier_league/player_details_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/auth_wrapper.dart';
 import '../screens/league/league_onboarding_screen.dart';
@@ -44,6 +45,7 @@ class AppRoutes {
   static const teamPreview = '/team-preview';
   static const premierLeagueTeams = '/premier-league-teams';
   static const teamDetails = '/team-details';
+  static const playerDetails = '/player-details';
   static const profile = '/profile';
   static const auth = '/auth';
   static const referralInvite = '/referral/invite';
@@ -77,6 +79,7 @@ class AppRoutes {
     GetPage(name: teamPreview, page: () => const TeamPreviewScreen()),
     GetPage(name: premierLeagueTeams, page: () => const PremierLeagueTeamsScreen()),
     GetPage(name: teamDetails, page: () => const TeamDetailsScreen()),
+    GetPage(name: playerDetails, page: () => const PlayerDetailsScreen()),
     GetPage(name: profile, page: () => const ProfileScreen()),
     GetPage(name: referralInvite, page: () => const InviteScreen()),
     GetPage(name: referralStats, page: () => const ReferralStatsScreen()),

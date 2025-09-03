@@ -15,186 +15,6 @@ class ScoringSystem {
     'MID': 3,   // Midfielders: 3 points
     'FWD': 5,   // Forwards: 5 points
   };
-  
-  // Point multipliers for different player positions
-  static const Map<String, double> positionMultipliers = {
-    'GK': 1.0,    // Goalkeepers: standard points
-    'DEF': 1.2,   // Defenders: slightly higher value (clean sheets, assists)
-    'MID': 1.5,   // Midfielders: highest value (goals, assists, clean sheets)
-    'FWD': 1.3,   // Forwards: high value (goals, assists)
-  };
-
-  // Point ranges for different player tiers
-  static const Map<String, Map<String, int>> pointRanges = {
-    'GK': {
-      'min': 15,
-      'max': 85,
-      'elite': 70,
-      'premium': 55,
-      'standard': 40,
-      'budget': 25,
-    },
-    'DEF': {
-      'min': 20,
-      'max': 90,
-      'elite': 75,
-      'premium': 60,
-      'standard': 45,
-      'budget': 30,
-    },
-    'MID': {
-      'min': 25,
-      'max': 95,
-      'elite': 80,
-      'premium': 65,
-      'standard': 50,
-      'budget': 35,
-    },
-    'FWD': {
-      'min': 30,
-      'max': 100,
-      'elite': 85,
-      'premium': 70,
-      'standard': 55,
-      'budget': 40,
-    },
-  };
-
-  // Bonus points for special achievements
-  static const Map<String, int> achievementBonuses = {
-    'captain': 50,        // Captain bonus
-    'vice_captain': 25,   // Vice-captain bonus
-    'triple_captain': 100, // Triple captain bonus
-    'bench_boost': 30,    // Bench boost bonus
-    'free_hit': 20,       // Free hit bonus
-    'wildcard': 40,       // Wildcard bonus
-  };
-
-  // Weekly performance bonuses
-  static const Map<String, int> performanceBonuses = {
-    'clean_sheet': 15,    // Clean sheet bonus
-    'assist': 10,         // Assist bonus
-    'goal': 20,           // Goal bonus
-    'penalty_save': 25,   // Penalty save bonus
-    'man_of_match': 30,   // Man of the match bonus
-  };
-
-  /// Calculate player points based on position and performance
-  static int calculatePlayerPoints({
-    required String position,
-    required int basePoints,
-    required Map<String, dynamic> stats,
-    required int form,
-    required bool isInjured,
-  }) {
-    if (isInjured) {
-      return (basePoints * 0.5).round(); // Injured players get reduced points
-    }
-
-    double multiplier = positionMultipliers[position] ?? 1.0;
-    int calculatedPoints = (basePoints * multiplier).round();
-
-    // Apply performance bonuses
-    int bonusPoints = 0;
-    
-    // Goals bonus
-    if (stats['goals'] != null) {
-      bonusPoints += (stats['goals'] as int) * performanceBonuses['goal']!;
-    }
-    
-    // Assists bonus
-    if (stats['assists'] != null) {
-      bonusPoints += (stats['assists'] as int) * performanceBonuses['assist']!;
-    }
-    
-    // Clean sheets bonus (for GK and DEF)
-    if ((position == 'GK' || position == 'DEF') && 
-        stats['cleanSheets'] != null && 
-        stats['cleanSheets'] as int > 0) {
-      bonusPoints += performanceBonuses['clean_sheet']!;
-    }
-
-    // Form bonus (0-10 scale)
-    int formBonus = (form - 5) * 2; // -10 to +10 points based on form
-    
-    calculatedPoints += bonusPoints + formBonus;
-    
-    // Ensure points stay within position range
-    final range = pointRanges[position];
-    if (range != null) {
-      return calculatedPoints.clamp(range['min']!, range['max']!);
-    }
-    
-    return calculatedPoints.clamp(10, 100);
-  }
-
-  /// Get point tier information
-  static String getPointTier(int points) {
-    if (points >= 90) return 'Legendary';
-    if (points >= 80) return 'Elite';
-    if (points >= 70) return 'Premium';
-    if (points >= 60) return 'Standard';
-    if (points >= 50) return 'Budget';
-    return 'Basic';
-  }
-
-  /// Get point color based on tier
-  static Color getPointColor(int points) {
-    if (points >= 90) return Colors.purple;
-    if (points >= 80) return Colors.red;
-    if (points >= 70) return Colors.orange;
-    if (points >= 60) return Colors.blue;
-    if (points >= 50) return Colors.green;
-    return Colors.grey;
-  }
-
-  /// Get point tier color with opacity
-  static Color getPointColorWithOpacity(int points, double opacity) {
-    return getPointColor(points).withOpacity(opacity);
-  }
-
-  /// Format points display
-  static String formatPoints(int points) {
-    return '$points';
-  }
-
-  /// Format budget display
-  static String formatBudget(int budget) {
-    if (budget >= 1000) {
-      return '${(budget / 1000).toStringAsFixed(1)}k';
-    }
-    return '$budget';
-  }
-
-  /// Calculate team value from player points
-  static int calculateTeamValue(List<int> playerPoints) {
-    return playerPoints.fold(0, (sum, points) => sum + points);
-  }
-
-  /// Check if team formation is valid
-  static bool isValidFormation({
-    required int goalkeeperCount,
-    required int defenderCount,
-    required int midfielderCount,
-    required int forwardCount,
-  }) {
-    return goalkeeperCount == 1 && 
-           defenderCount >= 3 && defenderCount <= 5 &&
-           midfielderCount >= 3 && midfielderCount <= 6 &&
-           forwardCount >= 1 && forwardCount <= 3 &&
-           (goalkeeperCount + defenderCount + midfielderCount + forwardCount) == maxTeamSize;
-  }
-
-  /// Get formation display string
-  static String getFormationDisplay({
-    required int defenderCount,
-    required int midfielderCount,
-    required int forwardCount,
-  }) {
-    return '$defenderCount-$midfielderCount-$forwardCount';
-  }
-
-  // ===== LEAGUE SYSTEM METHODS =====
 
   /// Get cost for player position in league system
   static int getPlayerCost(String position) {
@@ -234,6 +54,29 @@ class ScoringSystem {
         ? (player['position'] as String? ?? 'GK')
         : (player.position ?? 'GK'));
     return currentBudget - playerCost;
+  }
+
+  /// Check if team formation is valid
+  static bool isValidFormation({
+    required int goalkeeperCount,
+    required int defenderCount,
+    required int midfielderCount,
+    required int forwardCount,
+  }) {
+    return goalkeeperCount == 1 && 
+           defenderCount >= 3 && defenderCount <= 5 &&
+           midfielderCount >= 3 && midfielderCount <= 6 &&
+           forwardCount >= 1 && forwardCount <= 3 &&
+           (goalkeeperCount + defenderCount + midfielderCount + forwardCount) == maxTeamSize;
+  }
+
+  /// Get formation display string
+  static String getFormationDisplay({
+    required int defenderCount,
+    required int midfielderCount,
+    required int forwardCount,
+  }) {
+    return '$defenderCount-$midfielderCount-$forwardCount';
   }
 
   /// Validate team formation with new league cost system
@@ -315,26 +158,27 @@ class UserBudget {
     this.selectedPlayers = const [],
   });
 
-  /// Create budget from player points
-  factory UserBudget.fromPlayerPoints({
-    required int totalBudget,
-    required List<int> playerPoints,
+  /// Create budget from player positions using league cost system
+  factory UserBudget.fromPlayerPositions({
+    required List<String> playerPositions,
     List<String> selectedPlayers = const [],
   }) {
-    final usedBudget = ScoringSystem.calculateTeamValue(playerPoints);
-    final remainingBudget = (totalBudget - usedBudget).clamp(0, totalBudget);
+    final usedBudget = playerPositions.fold(0, (sum, position) => 
+        sum + ScoringSystem.getPlayerCost(position));
+    final remainingBudget = (ScoringSystem.leagueBudget - usedBudget).clamp(0, ScoringSystem.leagueBudget);
     
     return UserBudget(
-      totalBudget: totalBudget,
+      totalBudget: ScoringSystem.leagueBudget,
       usedBudget: usedBudget,
       remainingBudget: remainingBudget,
       selectedPlayers: selectedPlayers,
     );
   }
 
-  /// Check if can add player with given points
-  bool canAddPlayer(int playerPoints) {
-    return remainingBudget >= playerPoints && 
+  /// Check if can add player with given position
+  bool canAddPlayer(String position) {
+    final playerCost = ScoringSystem.getPlayerCost(position);
+    return remainingBudget >= playerCost && 
            selectedPlayers.length < maxTeamSize;
   }
 
