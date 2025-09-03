@@ -2134,29 +2134,29 @@ class _PlayerCard extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(23),
-                  child: player.photoUrl != null
-                      ? Image.network(
-                          player.photoUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: Colors.grey[200],
-              child: Icon(
-                Icons.person,
-                                size: 28, // Reduced from 32
-                                color: Colors.grey[600],
-                              ),
-                            );
-                          },
-                        )
-                      : Container(
-                          color: Colors.grey[200],
-                          child: Icon(
-                            Icons.person,
-                            size: 28, // Reduced from 32
-                            color: Colors.grey[600],
-                          ),
+                                  child: player.fullPhotoUrl.isNotEmpty
+                    ? Image.network(
+                        player.fullPhotoUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: Colors.grey[200],
+                            child: Icon(
+                              Icons.person,
+                              size: 28, // Reduced from 32
+                              color: Colors.grey[600],
+                            ),
+                          );
+                        },
+                      )
+                    : Container(
+                        color: Colors.grey[200],
+                        child: Icon(
+                          Icons.person,
+                          size: 28, // Reduced from 32
+                          color: Colors.grey[600],
                         ),
+                      ),
                 ),
               ),
               const SizedBox(width: 12), // Reduced from 16
