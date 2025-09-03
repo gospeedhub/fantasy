@@ -158,16 +158,38 @@ class PremierLeaguePlayer {
   // Get full image URLs
   String get fullPhotoUrl {
     if (photoUrl?.startsWith('http') == true) return photoUrl!;
+    if (photoUrl?.startsWith('images/') == true) {
+      // Try the dedicated image endpoint first
+      final parts = photoUrl!.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1]; // 'badges' or 'players' (skip 'images')
+        final filename = parts[2]; // filename
+        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+      }
+      // Fallback to static endpoint
+      return 'http://192.168.1.186:5000/static/$photoUrl';
+    }
     if (photoUrl?.startsWith('/static/') == true) {
-      return 'http://localhost:5000$photoUrl';
+      return 'http://192.168.1.186:5000$photoUrl';
     }
     return photoUrl ?? '';
   }
   
   String get fullImageUrl {
     if (imageUrl?.startsWith('http') == true) return imageUrl!;
+    if (imageUrl?.startsWith('images/') == true) {
+      // Try the dedicated image endpoint first
+      final parts = imageUrl!.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1]; // 'badges' or 'players' (skip 'images')
+        final filename = parts[2]; // filename
+        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+      }
+      // Fallback to static endpoint
+      return 'http://192.168.1.186:5000/static/$imageUrl';
+    }
     if (imageUrl?.startsWith('/static/') == true) {
-      return 'http://localhost:5000$imageUrl';
+      return 'http://192.168.1.186:5000$imageUrl';
     }
     return imageUrl ?? photoUrl ?? '';
   }

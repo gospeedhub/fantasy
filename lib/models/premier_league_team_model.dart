@@ -99,13 +99,13 @@ class PremierLeagueTeam {
     // Handle league stats (default to 0 if not available)
     final leaguePosition = json['leaguePosition'] as int? ?? 0;
     final points = json['points'] as int? ?? 0;
-    final gamesPlayed = json['gamesPlayed'] as int? ?? 0;
-    final wins = json['wins'] as int? ?? 0;
-    final draws = json['draws'] as int? ?? 0;
-    final losses = json['losses'] as int? ?? 0;
-    final goalsFor = json['goalsFor'] as int? ?? 0;
-    final goalsAgainst = json['goalsAgainst'] as int? ?? 0;
-    final goalDifference = json['goalDifference'] as int? ?? 0;
+    final gamesPlayed = json['gamesPlayed'] as int? ?? json['played'] as int? ?? 0;
+    final wins = json['wins'] as int? ?? json['won'] as int? ?? 0;
+    final draws = json['draws'] as int? ?? json['drawn'] as int? ?? 0;
+    final losses = json['losses'] as int? ?? json['lost'] as int? ?? 0;
+    final goalsFor = json['goalsFor'] as int? ?? json['gf'] as int? ?? 0;
+    final goalsAgainst = json['goalsAgainst'] as int? ?? json['ga'] as int? ?? 0;
+    final goalDifference = json['goalDifference'] as int? ?? json['gd'] as int? ?? 0;
     
     return PremierLeagueTeam(
       id: id,
@@ -223,16 +223,38 @@ class PremierLeagueTeam {
   // Get full image URLs
   String get fullLogoUrl {
     if (logoUrl.startsWith('http')) return logoUrl;
+    if (logoUrl.startsWith('images/')) {
+      // Try the dedicated image endpoint first
+      final parts = logoUrl.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1]; // 'badges' or 'players' (skip 'images')
+        final filename = parts[2]; // filename
+        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+      }
+      // Fallback to static endpoint
+      return 'http://192.168.1.186:5000/static/$logoUrl';
+    }
     if (logoUrl.startsWith('/static/')) {
-      return 'http://localhost:5000$logoUrl';
+      return 'http://192.168.1.186:5000$logoUrl';
     }
     return logoUrl;
   }
   
   String get fullCrestUrl {
     if (crestUrl.startsWith('http')) return crestUrl;
+    if (crestUrl.startsWith('images/')) {
+      // Try the dedicated image endpoint first
+      final parts = crestUrl.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1]; // 'badges' or 'players' (skip 'images')
+        final filename = parts[2]; // filename
+        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+      }
+      // Fallback to static endpoint
+      return 'http://192.168.1.186:5000/static/$crestUrl';
+    }
     if (crestUrl.startsWith('/static/')) {
-      return 'http://localhost:5000$crestUrl';
+      return 'http://192.168.1.186:5000$crestUrl';
     }
     return crestUrl;
   }
