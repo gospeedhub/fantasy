@@ -175,7 +175,7 @@ app.get('/api/mock/players', async (req, res) => {
 static String get backendUrl {
   // TEMPORARILY FORCE LOCAL IP FOR DEBUGGING
   print('🔧 NetworkConfig: Forcing local IP for debugging');
-  return 'http://192.168.5.186:5000';
+  return 'http://192.168.1.186:5000';
 }
 ```
 

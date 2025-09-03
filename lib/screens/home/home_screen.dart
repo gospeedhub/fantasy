@@ -20,10 +20,10 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = AppTheme.accentColor;
     final AuthService authService = Get.find<AuthService>();
-    
+
     // Get PointsController (already initialized in main.dart)
     final PointsController points = Get.find<PointsController>();
-    
+
     // Get ReferralController for invite code and points
     ReferralController? referralController;
     try {
@@ -48,14 +48,20 @@ class HomeScreen extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor: accent.withOpacity(0.2),
-                backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
-                child: user?.photoURL == null ? const Icon(Icons.person, color: Colors.black87) : null,
+                backgroundImage: user?.photoURL != null
+                    ? NetworkImage(user!.photoURL!)
+                    : null,
+                child: user?.photoURL == null
+                    ? const Icon(Icons.person, color: Colors.black87)
+                    : null,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Hi, ${user?.displayName ?? 'Manager'}!',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -111,9 +117,9 @@ class HomeScreen extends StatelessWidget {
             if (referralController != null) ...[
               Text(
                 'Share your invite code with friends',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 12),
               // Invite Code Card
@@ -131,10 +137,10 @@ class HomeScreen extends StatelessWidget {
                     ),
                   );
                 }
-                
+
                 final stats = referralController.stats.value;
                 final inviteCode = stats?.inviteCode ?? 'Loading...';
-                
+
                 return Container(
                   decoration: BoxDecoration(
                     color: AppTheme.surfaceSoft,
@@ -173,15 +179,13 @@ class HomeScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   'Your Invite Code',
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 Text(
                                   'Share this code with friends to earn points',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppTheme.textSecondary,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppTheme.textSecondary),
                                 ),
                               ],
                             ),
@@ -202,17 +206,20 @@ class HomeScreen extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 inviteCode,
-                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: accent,
-                                  letterSpacing: 2,
-                                ),
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: accent,
+                                      letterSpacing: 2,
+                                    ),
                                 textAlign: TextAlign.center,
                               ),
                             ),
                             IconButton(
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: inviteCode));
+                                Clipboard.setData(
+                                  ClipboardData(text: inviteCode),
+                                );
                                 Get.snackbar(
                                   'Copied!',
                                   'Invite code copied to clipboard',
@@ -233,10 +240,11 @@ class HomeScreen extends StatelessWidget {
                             if (inviteCode != 'Loading...') {
                               try {
                                 // Use the smart invite service for intelligent sharing
-                                final smartInviteService = Get.find<SmartInviteService>();
+                                final smartInviteService =
+                                    Get.find<SmartInviteService>();
                                 final authService = Get.find<AuthService>();
                                 final currentUser = authService.currentUser;
-                                
+
                                 if (currentUser != null) {
                                   await smartInviteService.shareSmartInviteLink(
                                     referrerId: currentUser.uid,
@@ -245,12 +253,20 @@ class HomeScreen extends StatelessWidget {
                                   );
                                 } else {
                                   // User not available, show error
-                                  Get.snackbar('Error', 'User not available for sharing');
-                                  print('Error: User not available for sharing invite code');
+                                  Get.snackbar(
+                                    'Error',
+                                    'User not available for sharing',
+                                  );
+                                  print(
+                                    'Error: User not available for sharing invite code',
+                                  );
                                 }
                               } catch (e) {
                                 print('Error using smart invite service: $e');
-                                Get.snackbar('Error', 'Failed to share invite code: $e');
+                                Get.snackbar(
+                                  'Error',
+                                  'Failed to share invite code: $e',
+                                );
                               }
                             }
                           },
@@ -266,15 +282,13 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      
-
                     ],
                   ),
                 );
               }),
               const SizedBox(height: 24),
             ],
-            
+
             // Points Card - Updated to use referral system points
             GestureDetector(
               onTap: () {
@@ -284,9 +298,13 @@ class HomeScreen extends StatelessWidget {
               },
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [accent, accent.withOpacity(0.7)]),
+                  gradient: LinearGradient(
+                    colors: [accent, accent.withOpacity(0.7)],
+                  ),
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: accent.withOpacity(0.2), blurRadius: 12)],
+                  boxShadow: [
+                    BoxShadow(color: accent.withOpacity(0.2), blurRadius: 12),
+                  ],
                 ),
                 padding: const EdgeInsets.all(24),
                 child: Row(
@@ -297,44 +315,52 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Your Points', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.black)),
+                          Text(
+                            'Your Points',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(color: Colors.black),
+                          ),
                           Obx(() {
                             if (referralController != null) {
                               final stats = referralController.stats.value;
                               if (stats == null) {
                                 return Text(
                                   'Loading...',
-                                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                    color: Colors.black, 
-                                    fontWeight: FontWeight.bold
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displayMedium
+                                      ?.copyWith(
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 );
                               }
                               // Use referral system points
                               return Text(
                                 referralController.formattedTotalPoints,
-                                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                  color: Colors.black, 
-                                  fontWeight: FontWeight.bold
-                                ),
+                                style: Theme.of(context).textTheme.displayMedium
+                                    ?.copyWith(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                               );
                             } else {
                               // Fallback to points controller
                               return Text(
                                 points.totalPoints.value.toString(),
-                                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                  color: Colors.black, 
-                                  fontWeight: FontWeight.bold
-                                ),
+                                style: Theme.of(context).textTheme.displayMedium
+                                    ?.copyWith(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                               );
                             }
                           }),
                           const SizedBox(height: 4),
                           Text(
                             'Tap to view details',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.black54,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: Colors.black54),
                           ),
                         ],
                       ),
@@ -349,7 +375,10 @@ class HomeScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Upcoming Fixtures', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'Upcoming Fixtures',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 TextButton(onPressed: () {}, child: const Text('See All')),
               ],
             ),
@@ -370,13 +399,19 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Team A vs Team B', style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        'Team A vs Team B',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
                           Icon(Icons.calendar_today, size: 18, color: accent),
                           const SizedBox(width: 8),
-                          Text('Tomorrow, 3:00 PM', style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            'Tomorrow, 3:00 PM',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -384,7 +419,10 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           Icon(Icons.location_on, size: 18, color: accent),
                           const SizedBox(width: 8),
-                          Text('Stadium A', style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            'Stadium A',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
                     ],
@@ -394,7 +432,10 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             // Premier League Section
-            Text('Premier League', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Premier League',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -412,10 +453,10 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
-                    icon: Icons.sports_soccer,
-                    title: 'Build Team',
-                    subtitle: 'Create a fantasy team',
-                    onTap: () => Get.toNamed('/team-builder'),
+                    icon: Icons.table_chart,
+                    title: 'League Table',
+                    subtitle: 'View standings',
+                    onTap: () => Get.toNamed('/premier-league-table'),
                     color: Colors.blue,
                   ),
                 ),
@@ -423,47 +464,14 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // Quick Actions
-            Text('Quick Actions', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.card_giftcard,
-                    title: 'Referrals',
-                    subtitle: 'Earn points',
-                    onTap: () => Get.toNamed('/referral/stats'),
-                    color: accent,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.leaderboard,
-                    title: 'Leagues',
-                    subtitle: 'Create or join leagues',
-                    onTap: () => Get.toNamed('/league'),
-                    color: Colors.green,
-                  ),
-                ),
-              ],
+            Text(
+              'Quick Actions',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
+
             Row(
               children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.person,
-                    title: 'Profile',
-                    subtitle: 'Manage account',
-                    onTap: () => Get.toNamed('/profile'),
-                    color: Colors.orange,
-                  ),
-                ),
-                const SizedBox(width: 16),
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
@@ -474,11 +482,7 @@ class HomeScreen extends StatelessWidget {
                     color: Colors.indigo,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
+                const SizedBox(width: 16),
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
@@ -487,17 +491,6 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Make match predictions',
                     onTap: () => _showPredictionOptions(context),
                     color: Colors.teal,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.emoji_events,
-                    title: 'Season Winner',
-                    subtitle: 'Predict season winner',
-                    onTap: () => _showSeasonPredictionOptions(context),
-                    color: Colors.amber,
                   ),
                 ),
               ],
@@ -519,40 +512,11 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
-                    icon: Icons.sports_soccer,
-                    title: 'Team Builder',
-                    subtitle: 'Build fantasy team',
-                    onTap: () => Get.toNamed('/team-builder'),
-                    color: Colors.indigo,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // League Management Section
-            Text('League Management', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.add_circle_outline,
-                    title: 'Create League',
-                    subtitle: 'Start a new league',
-                    onTap: () => Get.toNamed('/league/create'),
-                    color: Colors.blue,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.group_add,
-                    title: 'Join League',
-                    subtitle: 'Enter invite code',
-                    onTap: () => Get.toNamed('/league/join'),
-                    color: Colors.purple,
+                    icon: Icons.emoji_events,
+                    title: 'Season Winner',
+                    subtitle: 'Predict season winner',
+                    onTap: () => _showSeasonPredictionOptions(context),
+                    color: Colors.amber,
                   ),
                 ),
               ],
@@ -594,9 +558,9 @@ class HomeScreen extends StatelessWidget {
             ),
             Text(
               subtitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: color.withOpacity(0.7),
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: color.withOpacity(0.7)),
             ),
           ],
         ),
@@ -621,10 +585,10 @@ class HomeScreen extends StatelessWidget {
 
       if (leagueController.userLeagues.length == 1) {
         final league = leagueController.userLeagues.first;
-        Get.toNamed('/predictions/dashboard', arguments: {
-          'leagueId': league.id,
-          'leagueName': league.name,
-        });
+        Get.toNamed(
+          '/predictions/dashboard',
+          arguments: {'leagueId': league.id, 'leagueName': league.name},
+        );
       } else {
         showModalBottomSheet(
           context: context,
@@ -638,18 +602,27 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
-                ...leagueController.userLeagues.map((league) => ListTile(
-                  leading: const Icon(Icons.leaderboard),
-                  title: Text(league.name),
-                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Get.toNamed('/predictions/dashboard', arguments: {
-                      'leagueId': league.id,
-                      'leagueName': league.name,
-                    });
-                  },
-                )).toList(),
+                ...leagueController.userLeagues
+                    .map(
+                      (league) => ListTile(
+                        leading: const Icon(Icons.leaderboard),
+                        title: Text(league.name),
+                        subtitle: Text(
+                          '${league.currentParticipants}/${league.maxParticipants} members',
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.toNamed(
+                            '/predictions/dashboard',
+                            arguments: {
+                              'leagueId': league.id,
+                              'leagueName': league.name,
+                            },
+                          );
+                        },
+                      ),
+                    )
+                    .toList(),
               ],
             ),
           ),
@@ -682,10 +655,10 @@ class HomeScreen extends StatelessWidget {
 
       if (leagueController.userLeagues.length == 1) {
         final league = leagueController.userLeagues.first;
-        Get.toNamed('/predictions/season-winner', arguments: {
-          'leagueId': league.id,
-          'leagueName': league.name,
-        });
+        Get.toNamed(
+          '/predictions/season-winner',
+          arguments: {'leagueId': league.id, 'leagueName': league.name},
+        );
       } else {
         showModalBottomSheet(
           context: context,
@@ -699,18 +672,27 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
-                ...leagueController.userLeagues.map((league) => ListTile(
-                  leading: const Icon(Icons.emoji_events),
-                  title: Text(league.name),
-                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Get.toNamed('/predictions/season-winner', arguments: {
-                      'leagueId': league.id,
-                      'leagueName': league.name,
-                    });
-                  },
-                )).toList(),
+                ...leagueController.userLeagues
+                    .map(
+                      (league) => ListTile(
+                        leading: const Icon(Icons.emoji_events),
+                        title: Text(league.name),
+                        subtitle: Text(
+                          '${league.currentParticipants}/${league.maxParticipants} members',
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.toNamed(
+                            '/predictions/season-winner',
+                            arguments: {
+                              'leagueId': league.id,
+                              'leagueName': league.name,
+                            },
+                          );
+                        },
+                      ),
+                    )
+                    .toList(),
               ],
             ),
           ),
@@ -757,15 +739,21 @@ class HomeScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
-                ...leagueController.userLeagues.map((league) => ListTile(
-                  leading: const Icon(Icons.edit),
-                  title: Text(league.name),
-                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _draftTeamForLeague(league);
-                  },
-                )).toList(),
+                ...leagueController.userLeagues
+                    .map(
+                      (league) => ListTile(
+                        leading: const Icon(Icons.edit),
+                        title: Text(league.name),
+                        subtitle: Text(
+                          '${league.currentParticipants}/${league.maxParticipants} members',
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _draftTeamForLeague(league);
+                        },
+                      ),
+                    )
+                    .toList(),
               ],
             ),
           ),
@@ -786,13 +774,14 @@ class HomeScreen extends StatelessWidget {
     // Set the current league in the controller
     final leagueController = Get.find<LeagueController>();
     leagueController.currentLeague.value = league;
-    
+
     // Navigate to the league team draft screen
-    Get.toNamed('/league/draft', arguments: {
-      'leagueId': league.id,
-      'leagueName': league.name,
-    });
+    Get.toNamed(
+      '/league/draft',
+      arguments: {'leagueId': league.id, 'leagueName': league.name},
+    );
   }
+
   void _showLogoutDialog(BuildContext context, AuthService authService) {
     showDialog(
       context: context,
