@@ -7,6 +7,7 @@ const Joi = require('joi');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 
@@ -17,7 +18,6 @@ const { serializeFirestoreData } = require('./utils/serialization');
 let db = null;
 try {
   // Check if service account key exists
-  const fs = require('fs');
   const serviceAccountPath = path.join(__dirname, 'serviceAccountKey.json');
   
   if (fs.existsSync(serviceAccountPath)) {
@@ -125,14 +125,70 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Serve static files (team badges and player photos)
-app.use('/static', express.static(path.join(__dirname, '../epl_mock_api/images')));
-app.use('/api/mock/static', express.static(path.join(__dirname, '../epl_mock_api/images'), {
+const imagesPath = path.join(__dirname, '../epl_mock_api/images');
+console.log(`📁 [STATIC] Images path: ${imagesPath}`);
+
+// Check if images directory exists
+if (fs.existsSync(imagesPath)) {
+  console.log(`✅ [STATIC] Images directory exists`);
+  console.log(`📁 [STATIC] Available files:`, fs.readdirSync(imagesPath));
+} else {
+  console.log(`❌ [STATIC] Images directory does not exist: ${imagesPath}`);
+}
+
+app.use('/static', express.static(imagesPath));
+app.use('/api/mock/static', express.static(imagesPath, {
   setHeaders: (res, path) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET');
     res.set('Access-Control-Allow-Headers', 'Content-Type');
   }
 }));
+
+// Add a test endpoint for static files
+app.get('/test-static/:filename(*)', (req, res) => {
+  const filename = req.params.filename;
+  const filePath = path.join(imagesPath, filename);
+  console.log(`🔍 [STATIC] Testing file: ${filePath}`);
+  
+  if (fs.existsSync(filePath)) {
+    console.log(`✅ [STATIC] File exists: ${filePath}`);
+    res.sendFile(filePath);
+  } else {
+    console.log(`❌ [STATIC] File not found: ${filePath}`);
+    res.status(404).json({ error: 'File not found', path: filePath });
+  }
+});
+
+// Dedicated endpoint for serving images from mock data
+app.get('/api/mock/images/:type/:filename', (req, res) => {
+  const { type, filename } = req.params;
+  const filePath = path.join(imagesPath, type, filename);
+  console.log(`🖼️ [IMAGES] Serving image: ${filePath}`);
+  
+  if (fs.existsSync(filePath)) {
+    console.log(`✅ [IMAGES] Image found: ${filePath}`);
+    res.sendFile(filePath);
+  } else {
+    console.log(`❌ [IMAGES] Image not found: ${filePath}`);
+    res.status(404).json({ error: 'Image not found', path: filePath });
+  }
+});
+
+// Fallback endpoint for any static file requests
+app.get('/static/*', (req, res) => {
+  const requestedPath = req.params[0];
+  const filePath = path.join(imagesPath, requestedPath);
+  console.log(`🔍 [STATIC] Fallback request: ${filePath}`);
+  
+  if (fs.existsSync(filePath)) {
+    console.log(`✅ [STATIC] File found via fallback: ${filePath}`);
+    res.sendFile(filePath);
+  } else {
+    console.log(`❌ [STATIC] File not found via fallback: ${filePath}`);
+    res.status(404).json({ error: 'File not found', path: filePath });
+  }
+});
 
 // Stricter rate limiting for registration
 const registrationLimiter = rateLimit({
@@ -1045,6 +1101,20 @@ app.get('/api/premier-league/players/:playerId/stats', async (req, res) => {
   }
 });
 
+// Get player details with statistics
+app.get('/api/premier-league/players/:playerId', async (req, res) => {
+  try {
+    const { playerId } = req.params;
+    console.log(`🏆 [PREMIER LEAGUE] Fetching player details for ID: ${playerId}`);
+    const playerDetails = await premierLeagueService.getPlayerDetails(playerId);
+    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched player details for ${playerId}`);
+    res.json({ success: true, data: playerDetails });
+  } catch (error) {
+    console.error(`❌ [PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
+    res.status(404).json({ error: 'Player not found' });
+  }
+});
+
 // Generate new invite code (if user lost theirs)
 app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
   try {
@@ -1113,7 +1183,7 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
 });
 
 // Import Mock Data Service
-const MockDataService = require('./services/mockDataService');
+const MockDataService = require('./services/MockDataService');
 const mockDataService = new MockDataService();
 
 // MOCK DATA ENDPOINTS (using real backend with mock data)
@@ -1452,7 +1522,7 @@ app.use((req, res) => {
 
 // Start server
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n${'='.repeat(60)}`);
   console.log(`🚀 Fantasy League Backend Server Started Successfully!`);
   console.log(`${'='.repeat(60)}`);
@@ -1461,8 +1531,8 @@ app.listen(PORT, () => {
   console.log(`🔥 Firebase: ${db ? '✅ Connected' : '❌ Disconnected'}`);
   console.log(`🎮 Mock Data Service: ✅ Available`);
   console.log(`🏆 Premier League Service: ✅ Available`);
-  console.log(`🔗 Health Check: http://localhost:${PORT}/health`);
-  console.log(`📱 API Base URL: http://localhost:${PORT}/api`);
+  console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
+  console.log(`📱 API Base URL: http://0.0.0.0:${PORT}/api`);
   console.log(`📊 API Logging: ✅ Enabled (all requests will be logged)`);
   console.log(`${'='.repeat(60)}\n`);
   console.log('\n Available Endpoints:');
