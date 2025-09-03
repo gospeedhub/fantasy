@@ -60,9 +60,11 @@ class AppTheme {
         displayMedium: GoogleFonts.bebasNeue(textStyle: base.displayMedium),
         displaySmall: GoogleFonts.bebasNeue(textStyle: base.displaySmall),
         headlineLarge: GoogleFonts.bebasNeue(textStyle: base.headlineLarge),
-        headlineMedium: GoogleFonts.bebasNeue(textStyle: base.headlineMedium),
+        // Removed headlineMedium from BebasNeue to fix "Welcome Back!" all-caps issue
+        // headlineMedium: GoogleFonts.bebasNeue(textStyle: base.headlineMedium),
         headlineSmall: GoogleFonts.bebasNeue(textStyle: base.headlineSmall),
-        titleLarge: GoogleFonts.bebasNeue(textStyle: base.titleLarge),
+        // Removed titleLarge from BebasNeue to fix user name all-caps issue
+        // titleLarge: GoogleFonts.bebasNeue(textStyle: base.titleLarge),
       );
     }(),
     elevatedButtonTheme: ElevatedButtonThemeData(

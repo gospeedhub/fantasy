@@ -1,0 +1,321 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../models/scoring_model.dart';
+import '../controllers/scoring_controller.dart';
+
+class PlayerCard extends StatelessWidget {
+  final String playerId;
+  final String playerName;
+  final String position;
+  final String teamName;
+  final String? photoUrl;
+  final PlayerMatchStats? matchStats;
+  final ScoringResult? scoringResult;
+  final VoidCallback? onTap;
+  final bool showBreakdown;
+  final bool isSelected;
+
+  const PlayerCard({
+    Key? key,
+    required this.playerId,
+    required this.playerName,
+    required this.position,
+    required this.teamName,
+    this.photoUrl,
+    this.matchStats,
+    this.scoringResult,
+    this.onTap,
+    this.showBreakdown = false,
+    this.isSelected = false,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final scoringController = Get.find<ScoringController>();
+    
+    return Card(
+      elevation: isSelected ? 4 : 2,
+      color: isSelected ? Colors.blue.shade50 : null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Player header
+              Row(
+                children: [
+                  // Player photo
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundImage: photoUrl != null
+                        ? NetworkImage(photoUrl!)
+                        : null,
+                    child: photoUrl == null
+                        ? Text(
+                            playerName.substring(0, 1).toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  
+                  // Player info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          playerName,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scoringController.getPositionColor(position),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                scoringController.getPositionDisplayName(position),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                teamName,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  
+                  // Points display
+                  if (scoringResult != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scoringController.getPointsColor(scoringResult!.pointsTotal),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        scoringController.formatPoints(scoringResult!.pointsTotal),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              
+              // Match stats (if available)
+              if (matchStats != null) ...[
+                const SizedBox(height: 12),
+                _buildStatsRow(matchStats!),
+              ],
+              
+              // Scoring breakdown (if available and requested)
+              if (showBreakdown && scoringResult != null) ...[
+                const SizedBox(height: 12),
+                _buildBreakdownSection(scoringResult!, scoringController),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatsRow(PlayerMatchStats stats) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: [
+        _buildStatItem('Goals', stats.goals.toString(), Colors.green),
+        _buildStatItem('Assists', stats.assists.toString(), Colors.blue),
+        _buildStatItem('Minutes', '${stats.minutes}\'', Colors.orange),
+        if (stats.cleanSheet)
+          _buildStatItem('CS', '✓', Colors.purple),
+        if (stats.yellowCards > 0)
+          _buildStatItem('YC', stats.yellowCards.toString(), Colors.yellow.shade700),
+        if (stats.redCards > 0)
+          _buildStatItem('RC', stats.redCards.toString(), Colors.red),
+      ],
+    );
+  }
+
+  Widget _buildStatItem(String label, String value, Color color) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: Colors.grey.shade600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBreakdownSection(ScoringResult result, ScoringController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Points Breakdown',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: result.breakdown.entries
+              .where((entry) => entry.value != 0)
+              .map((entry) => _buildBreakdownChip(entry, controller))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBreakdownChip(MapEntry<String, int> entry, ScoringController controller) {
+    final isPositive = entry.value > 0;
+    final color = isPositive ? Colors.green : Colors.red;
+    
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        border: Border.all(color: color.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPositive ? Icons.add : Icons.remove,
+            size: 12,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${controller.getBreakdownDescription(entry.key)}: ${controller.formatPoints(entry.value)}',
+            style: TextStyle(
+              fontSize: 10,
+              color: color,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PlayerCardSkeleton extends StatelessWidget {
+  const PlayerCardSkeleton({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Row(
+          children: [
+            // Skeleton avatar
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 12),
+            
+            // Skeleton text
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 16,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 12,
+                    width: 100,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            // Skeleton points
+            Container(
+              height: 32,
+              width: 60,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

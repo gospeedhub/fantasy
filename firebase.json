@@ -9,6 +9,24 @@
     "indexes": "firestore.indexes.json",
     "rules": "firestore.rules"
   },
+  "hosting": {
+    "public": "web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "dynamicLinks": {
+    "shortDynamicLinks": {
+      "android": {
+        "packageName": "com.fantasy.league"
+      },
+      "ios": {
+        "bundleId": "com.fantasy.league"
+      }
+    }
+  },
   "flutter": {
     "platforms": {
       "android": {

@@ -1,0 +1,310 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class SeasonWinnerPrediction {
+  final String id;
+  final String userId;
+  final String leagueId;
+  final String predictedTeamId;
+  final String predictedTeamName;
+  final String reason;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final bool isCorrect;
+  final int pointsAwarded;
+
+  const SeasonWinnerPrediction({
+    required this.id,
+    required this.userId,
+    required this.leagueId,
+    required this.predictedTeamId,
+    required this.predictedTeamName,
+    required this.reason,
+    required this.createdAt,
+    this.updatedAt,
+    this.isCorrect = false,
+    this.pointsAwarded = 0,
+  });
+
+  factory SeasonWinnerPrediction.fromJson(Map<String, dynamic> json) {
+    return SeasonWinnerPrediction(
+      id: json['id'] as String,
+      userId: json['userId'] as String,
+      leagueId: json['leagueId'] as String,
+      predictedTeamId: json['predictedTeamId'] as String,
+      predictedTeamName: json['predictedTeamName'] as String,
+      reason: json['reason'] as String? ?? '',
+      createdAt: json['createdAt'] is Timestamp 
+          ? (json['createdAt'] as Timestamp).toDate()
+          : DateTime.parse(json['createdAt'] as String),
+      updatedAt: json['updatedAt'] != null 
+          ? (json['updatedAt'] is Timestamp 
+              ? (json['updatedAt'] as Timestamp).toDate()
+              : DateTime.parse(json['updatedAt'] as String))
+          : null,
+      isCorrect: json['isCorrect'] as bool? ?? false,
+      pointsAwarded: json['pointsAwarded'] as int? ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'userId': userId,
+      'leagueId': leagueId,
+      'predictedTeamId': predictedTeamId,
+      'predictedTeamName': predictedTeamName,
+      'reason': reason,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
+      'isCorrect': isCorrect,
+      'pointsAwarded': pointsAwarded,
+    };
+  }
+
+  SeasonWinnerPrediction copyWith({
+    String? id,
+    String? userId,
+    String? leagueId,
+    String? predictedTeamId,
+    String? predictedTeamName,
+    String? reason,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    bool? isCorrect,
+    int? pointsAwarded,
+  }) {
+    return SeasonWinnerPrediction(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      leagueId: leagueId ?? this.leagueId,
+      predictedTeamId: predictedTeamId ?? this.predictedTeamId,
+      predictedTeamName: predictedTeamName ?? this.predictedTeamName,
+      reason: reason ?? this.reason,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isCorrect: isCorrect ?? this.isCorrect,
+      pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+    );
+  }
+}
+
+class WeeklyMatchPrediction {
+  final String id;
+  final String userId;
+  final String leagueId;
+  final String matchId;
+  final String homeTeamId;
+  final String homeTeamName;
+  final String awayTeamId;
+  final String awayTeamName;
+  final String predictedResult; // 'HOME_WIN', 'AWAY_WIN', 'DRAW'
+  final int? predictedHomeScore;
+  final int? predictedAwayScore;
+  final String reason;
+  final DateTime matchKickoff;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final bool isCorrect;
+  final int pointsAwarded;
+  final String? actualResult;
+  final int? actualHomeScore;
+  final int? actualAwayScore;
+
+  const WeeklyMatchPrediction({
+    required this.id,
+    required this.userId,
+    required this.leagueId,
+    required this.matchId,
+    required this.homeTeamId,
+    required this.homeTeamName,
+    required this.awayTeamId,
+    required this.awayTeamName,
+    required this.predictedResult,
+    this.predictedHomeScore,
+    this.predictedAwayScore,
+    required this.reason,
+    required this.matchKickoff,
+    required this.createdAt,
+    this.updatedAt,
+    this.isCorrect = false,
+    this.pointsAwarded = 0,
+    this.actualResult,
+    this.actualHomeScore,
+    this.actualAwayScore,
+  });
+
+  factory WeeklyMatchPrediction.fromJson(Map<String, dynamic> json) {
+    return WeeklyMatchPrediction(
+      id: json['id'] as String,
+      userId: json['userId'] as String,
+      leagueId: json['leagueId'] as String,
+      matchId: json['matchId'] as String,
+      homeTeamId: json['homeTeamId'] as String,
+      homeTeamName: json['homeTeamName'] as String,
+      awayTeamId: json['awayTeamId'] as String,
+      awayTeamName: json['awayTeamName'] as String,
+      predictedResult: json['predictedResult'] as String,
+      predictedHomeScore: json['predictedHomeScore'] as int?,
+      predictedAwayScore: json['predictedAwayScore'] as int?,
+      reason: json['reason'] as String? ?? '',
+      matchKickoff: json['matchKickoff'] is Timestamp 
+          ? (json['matchKickoff'] as Timestamp).toDate()
+          : DateTime.parse(json['matchKickoff'] as String),
+      createdAt: json['createdAt'] is Timestamp 
+          ? (json['createdAt'] as Timestamp).toDate()
+          : DateTime.parse(json['createdAt'] as String),
+      updatedAt: json['updatedAt'] != null 
+          ? (json['updatedAt'] is Timestamp 
+              ? (json['updatedAt'] as Timestamp).toDate()
+              : DateTime.parse(json['updatedAt'] as String))
+          : null,
+      isCorrect: json['isCorrect'] as bool? ?? false,
+      pointsAwarded: json['pointsAwarded'] as int? ?? 0,
+      actualResult: json['actualResult'] as String?,
+      actualHomeScore: json['actualHomeScore'] as int?,
+      actualAwayScore: json['actualAwayScore'] as int?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'userId': userId,
+      'leagueId': leagueId,
+      'matchId': matchId,
+      'homeTeamId': homeTeamId,
+      'homeTeamName': homeTeamName,
+      'awayTeamId': awayTeamId,
+      'awayTeamName': awayTeamName,
+      'predictedResult': predictedResult,
+      'predictedHomeScore': predictedHomeScore,
+      'predictedAwayScore': predictedAwayScore,
+      'reason': reason,
+      'matchKickoff': Timestamp.fromDate(matchKickoff),
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
+      'isCorrect': isCorrect,
+      'pointsAwarded': pointsAwarded,
+      'actualResult': actualResult,
+      'actualHomeScore': actualHomeScore,
+      'actualAwayScore': actualAwayScore,
+    };
+  }
+
+  WeeklyMatchPrediction copyWith({
+    String? id,
+    String? userId,
+    String? leagueId,
+    String? matchId,
+    String? homeTeamId,
+    String? homeTeamName,
+    String? awayTeamId,
+    String? awayTeamName,
+    String? predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    String? reason,
+    DateTime? matchKickoff,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    bool? isCorrect,
+    int? pointsAwarded,
+    String? actualResult,
+    int? actualHomeScore,
+    int? actualAwayScore,
+  }) {
+    return WeeklyMatchPrediction(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      leagueId: leagueId ?? this.leagueId,
+      matchId: matchId ?? this.matchId,
+      homeTeamId: homeTeamId ?? this.homeTeamId,
+      homeTeamName: homeTeamName ?? this.homeTeamName,
+      awayTeamId: awayTeamId ?? this.awayTeamId,
+      awayTeamName: awayTeamName ?? this.awayTeamName,
+      predictedResult: predictedResult ?? this.predictedResult,
+      predictedHomeScore: predictedHomeScore ?? this.predictedHomeScore,
+      predictedAwayScore: predictedAwayScore ?? this.predictedAwayScore,
+      reason: reason ?? this.reason,
+      matchKickoff: matchKickoff ?? this.matchKickoff,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isCorrect: isCorrect ?? this.isCorrect,
+      pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+      actualResult: actualResult ?? this.actualResult,
+      actualHomeScore: actualHomeScore ?? this.actualHomeScore,
+      actualAwayScore: actualAwayScore ?? this.actualAwayScore,
+    );
+  }
+
+  // Helper methods
+  String get predictedScoreDisplay {
+    if (predictedHomeScore != null && predictedAwayScore != null) {
+      return '$predictedHomeScore - $predictedAwayScore';
+    }
+    return predictedResult.replaceAll('_', ' ');
+  }
+
+  String get actualScoreDisplay {
+    if (actualHomeScore != null && actualAwayScore != null) {
+      return '$actualHomeScore - $actualAwayScore';
+    }
+    return 'TBD';
+  }
+
+  bool get isMatchFinished {
+    return actualResult != null;
+  }
+
+  bool get canPredict {
+    return DateTime.now().isBefore(matchKickoff);
+  }
+}
+
+class PredictionStats {
+  final String userId;
+  final String leagueId;
+  final int totalSeasonPredictions;
+  final int correctSeasonPredictions;
+  final int totalWeeklyPredictions;
+  final int correctWeeklyPredictions;
+  final int totalPointsEarned;
+  final double accuracyPercentage;
+
+  const PredictionStats({
+    required this.userId,
+    required this.leagueId,
+    required this.totalSeasonPredictions,
+    required this.correctSeasonPredictions,
+    required this.totalWeeklyPredictions,
+    required this.correctWeeklyPredictions,
+    required this.totalPointsEarned,
+    required this.accuracyPercentage,
+  });
+
+  factory PredictionStats.fromJson(Map<String, dynamic> json) {
+    return PredictionStats(
+      userId: json['userId'] as String,
+      leagueId: json['leagueId'] as String,
+      totalSeasonPredictions: json['totalSeasonPredictions'] as int? ?? 0,
+      correctSeasonPredictions: json['correctSeasonPredictions'] as int? ?? 0,
+      totalWeeklyPredictions: json['totalWeeklyPredictions'] as int? ?? 0,
+      correctWeeklyPredictions: json['correctWeeklyPredictions'] as int? ?? 0,
+      totalPointsEarned: json['totalPointsEarned'] as int? ?? 0,
+      accuracyPercentage: (json['accuracyPercentage'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'userId': userId,
+      'leagueId': leagueId,
+      'totalSeasonPredictions': totalSeasonPredictions,
+      'correctSeasonPredictions': correctSeasonPredictions,
+      'totalWeeklyPredictions': totalWeeklyPredictions,
+      'correctWeeklyPredictions': correctWeeklyPredictions,
+      'totalPointsEarned': totalPointsEarned,
+      'accuracyPercentage': accuracyPercentage,
+    };
+  }
+}

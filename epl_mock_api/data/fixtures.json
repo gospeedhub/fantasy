@@ -1,0 +1,282 @@
+[
+  {
+    "id": 1,
+    "week": 1,
+    "homeTeamId": 1,
+    "awayTeamId": 20,
+    "kickoff": "2024-08-17T02:00:00"
+  },
+  {
+    "id": 2,
+    "week": 1,
+    "homeTeamId": 2,
+    "awayTeamId": 19,
+    "kickoff": "2024-08-16T15:00:00"
+  },
+  {
+    "id": 3,
+    "week": 1,
+    "homeTeamId": 3,
+    "awayTeamId": 18,
+    "kickoff": "2024-08-17T06:00:00"
+  },
+  {
+    "id": 4,
+    "week": 1,
+    "homeTeamId": 4,
+    "awayTeamId": 17,
+    "kickoff": "2024-08-17T08:00:00"
+  },
+  {
+    "id": 5,
+    "week": 1,
+    "homeTeamId": 5,
+    "awayTeamId": 16,
+    "kickoff": "2024-08-18T03:00:00"
+  },
+  {
+    "id": 6,
+    "week": 1,
+    "homeTeamId": 6,
+    "awayTeamId": 15,
+    "kickoff": "2024-08-16T17:00:00"
+  },
+  {
+    "id": 7,
+    "week": 1,
+    "homeTeamId": 7,
+    "awayTeamId": 14,
+    "kickoff": "2024-08-17T14:00:00"
+  },
+  {
+    "id": 8,
+    "week": 1,
+    "homeTeamId": 8,
+    "awayTeamId": 13,
+    "kickoff": "2024-08-17T21:00:00"
+  },
+  {
+    "id": 9,
+    "week": 1,
+    "homeTeamId": 9,
+    "awayTeamId": 12,
+    "kickoff": "2024-08-17T00:00:00"
+  },
+  {
+    "id": 10,
+    "week": 1,
+    "homeTeamId": 10,
+    "awayTeamId": 11,
+    "kickoff": "2024-08-18T00:00:00"
+  },
+  {
+    "id": 11,
+    "week": 2,
+    "homeTeamId": 19,
+    "awayTeamId": 1,
+    "kickoff": "2024-08-25T00:00:00"
+  },
+  {
+    "id": 12,
+    "week": 2,
+    "homeTeamId": 18,
+    "awayTeamId": 20,
+    "kickoff": "2024-08-25T06:00:00"
+  },
+  {
+    "id": 13,
+    "week": 2,
+    "homeTeamId": 17,
+    "awayTeamId": 2,
+    "kickoff": "2024-08-24T21:00:00"
+  },
+  {
+    "id": 14,
+    "week": 2,
+    "homeTeamId": 16,
+    "awayTeamId": 3,
+    "kickoff": "2024-08-23T19:00:00"
+  },
+  {
+    "id": 15,
+    "week": 2,
+    "homeTeamId": 15,
+    "awayTeamId": 4,
+    "kickoff": "2024-08-25T01:00:00"
+  },
+  {
+    "id": 16,
+    "week": 2,
+    "homeTeamId": 14,
+    "awayTeamId": 5,
+    "kickoff": "2024-08-25T06:00:00"
+  },
+  {
+    "id": 17,
+    "week": 2,
+    "homeTeamId": 13,
+    "awayTeamId": 6,
+    "kickoff": "2024-08-25T01:00:00"
+  },
+  {
+    "id": 18,
+    "week": 2,
+    "homeTeamId": 12,
+    "awayTeamId": 7,
+    "kickoff": "2024-08-24T20:00:00"
+  },
+  {
+    "id": 19,
+    "week": 2,
+    "homeTeamId": 11,
+    "awayTeamId": 8,
+    "kickoff": "2024-08-25T03:00:00"
+  },
+  {
+    "id": 20,
+    "week": 2,
+    "homeTeamId": 10,
+    "awayTeamId": 9,
+    "kickoff": "2024-08-24T17:00:00"
+  },
+  {
+    "id": 21,
+    "week": 3,
+    "homeTeamId": 1,
+    "awayTeamId": 18,
+    "kickoff": "2024-08-31T09:00:00"
+  },
+  {
+    "id": 22,
+    "week": 3,
+    "homeTeamId": 19,
+    "awayTeamId": 17,
+    "kickoff": "2024-09-01T05:00:00"
+  },
+  {
+    "id": 23,
+    "week": 3,
+    "homeTeamId": 20,
+    "awayTeamId": 16,
+    "kickoff": "2024-09-01T03:00:00"
+  },
+  {
+    "id": 24,
+    "week": 3,
+    "homeTeamId": 2,
+    "awayTeamId": 15,
+    "kickoff": "2024-09-01T07:00:00"
+  },
+  {
+    "id": 25,
+    "week": 3,
+    "homeTeamId": 3,
+    "awayTeamId": 14,
+    "kickoff": "2024-08-31T01:00:00"
+  },
+  {
+    "id": 26,
+    "week": 3,
+    "homeTeamId": 4,
+    "awayTeamId": 13,
+    "kickoff": "2024-08-31T09:00:00"
+  },
+  {
+    "id": 27,
+    "week": 3,
+    "homeTeamId": 5,
+    "awayTeamId": 12,
+    "kickoff": "2024-08-30T16:00:00"
+  },
+  {
+    "id": 28,
+    "week": 3,
+    "homeTeamId": 6,
+    "awayTeamId": 11,
+    "kickoff": "2024-08-30T20:00:00"
+  },
+  {
+    "id": 29,
+    "week": 3,
+    "homeTeamId": 7,
+    "awayTeamId": 10,
+    "kickoff": "2024-08-30T19:00:00"
+  },
+  {
+    "id": 30,
+    "week": 3,
+    "homeTeamId": 8,
+    "awayTeamId": 9,
+    "kickoff": "2024-08-30T23:00:00"
+  },
+  {
+    "id": 31,
+    "week": 4,
+    "homeTeamId": 17,
+    "awayTeamId": 1,
+    "kickoff": "2024-09-07T08:00:00"
+  },
+  {
+    "id": 32,
+    "week": 4,
+    "homeTeamId": 16,
+    "awayTeamId": 18,
+    "kickoff": "2024-09-06T22:00:00"
+  },
+  {
+    "id": 33,
+    "week": 4,
+    "homeTeamId": 15,
+    "awayTeamId": 19,
+    "kickoff": "2024-09-08T04:00:00"
+  },
+  {
+    "id": 34,
+    "week": 4,
+    "homeTeamId": 14,
+    "awayTeamId": 20,
+    "kickoff": "2024-09-07T19:00:00"
+  },
+  {
+    "id": 35,
+    "week": 4,
+    "homeTeamId": 13,
+    "awayTeamId": 2,
+    "kickoff": "2024-09-07T07:00:00"
+  },
+  {
+    "id": 36,
+    "week": 4,
+    "homeTeamId": 12,
+    "awayTeamId": 3,
+    "kickoff": "2024-09-07T22:00:00"
+  },
+  {
+    "id": 37,
+    "week": 4,
+    "homeTeamId": 11,
+    "awayTeamId": 4,
+    "kickoff": "2024-09-06T17:00:00"
+  },
+  {
+    "id": 38,
+    "week": 4,
+    "homeTeamId": 10,
+    "awayTeamId": 5,
+    "kickoff": "2024-09-07T00:00:00"
+  },
+  {
+    "id": 39,
+    "week": 4,
+    "homeTeamId": 9,
+    "awayTeamId": 6,
+    "kickoff": "2024-09-07T22:00:00"
+  },
+  {
+    "id": 40,
+    "week": 4,
+    "homeTeamId": 8,
+    "awayTeamId": 7,
+    "kickoff": "2024-09-07T06:00:00"
+  }
+]

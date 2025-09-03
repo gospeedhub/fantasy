@@ -9,11 +9,18 @@ import 'routes/app_router.dart';
 import 'services/auth_service.dart';
 import 'services/referral_service.dart';
 import 'services/app_launch_service.dart';
-import 'package:flutter/material.dart' show Locale; // ensure Locale is available
+import 'services/profile_picture_service.dart';
+import 'services/deep_link_service.dart';
+import 'services/smart_invite_service.dart';
+import 'services/premier_league_service.dart';
+import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
 import 'controllers/app_state_controller.dart';
 import 'controllers/points_controller.dart';
 import 'controllers/referral_controller.dart';
+import 'controllers/league_controller.dart';
+import 'controllers/scoring_controller.dart';
+import 'controllers/prediction_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,13 +39,11 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     print('✅ Firebase initialized successfully');
-  } catch (e) {
-    print('❌ Firebase initialization failed: $e');
-    // Continue anyway - some features might not work
-  }
-  
-  try {
-    // Initialize local storage first
+    
+    // Wait a bit to ensure Firebase is fully ready
+    await Future.delayed(const Duration(milliseconds: 500));
+    
+    // Initialize local storage
     await GetStorage.init();
     print('✅ GetStorage initialized');
     
@@ -51,6 +56,22 @@ void main() async {
     
     Get.put(AppLaunchService(), permanent: true);
     print('✅ AppLaunchService initialized');
+    
+    // Ensure ProfilePictureService is registered and available
+    final profilePictureService = ProfilePictureService();
+    Get.put(profilePictureService, permanent: true);
+    print('✅ ProfilePictureService initialized');
+    
+    // Initialize deep link and smart invite services
+    final deepLinkService = DeepLinkService();
+    Get.put(deepLinkService, permanent: true);
+    print('✅ DeepLinkService initialized');
+    
+    Get.put(SmartInviteService(), permanent: true);
+    print('✅ SmartInviteService initialized');
+    
+    Get.put(PremierLeagueService(), permanent: true);
+    print('✅ PremierLeagueService initialized');
     
     // Initialize controllers (depend on services)
     Get.put(TeamController(), permanent: true);
@@ -65,6 +86,18 @@ void main() async {
     Get.put(ReferralController(), permanent: true);
     print('✅ ReferralController initialized');
     
+    Get.put(LeagueController(), permanent: true);
+    print('✅ LeagueController initialized');
+    
+    Get.put(ScoringController(), permanent: true);
+    print('✅ ScoringController initialized');
+    
+    Get.put(PredictionController(), permanent: true);
+    print('✅ PredictionController initialized');
+    
+    // Initialize deep linking system
+    _initializeDeepLinking(deepLinkService);
+    
     print('✅ All services and controllers initialized successfully');
   } catch (e) {
     print('❌ Error during initialization: $e');
@@ -72,6 +105,26 @@ void main() async {
   }
   
   runApp(const MyApp());
+}
+
+/// Initialize deep linking system
+void _initializeDeepLinking(DeepLinkService deepLinkService) {
+  print('🔗 Initializing deep linking system...');
+  
+  try {
+    // TODO: Add Firebase Dynamic Links initialization here
+    // For now, we'll just log that the service is ready
+    
+    print('🔗 Deep linking system initialized');
+    print('🔗 Custom scheme: ${AppConfig.customScheme}');
+    print('🔗 Web landing page: ${AppConfig.webLandingPageUrl}');
+    
+    // Test the deep linking service
+    deepLinkService.testDeepLinking();
+    
+  } catch (e) {
+    print('❌ Error initializing deep linking: $e');
+  }
 }
 
 class MyApp extends StatelessWidget {

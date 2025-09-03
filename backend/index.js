@@ -6,15 +6,18 @@ const crypto = require('crypto');
 const Joi = require('joi');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
+const path = require('path');
 
 const app = express();
+
+// Import utilities
+const { serializeFirestoreData } = require('./utils/serialization');
 
 // Initialize Firebase Admin SDK
 let db = null;
 try {
   // Check if service account key exists
   const fs = require('fs');
-  const path = require('path');
   const serviceAccountPath = path.join(__dirname, 'serviceAccountKey.json');
   
   if (fs.existsSync(serviceAccountPath)) {
@@ -46,6 +49,71 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 
+// API Request Logging Middleware
+app.use((req, res, next) => {
+  const timestamp = new Date().toISOString();
+  const method = req.method;
+  const url = req.url;
+  const userAgent = req.get('User-Agent') || 'Unknown';
+  const ip = req.ip || req.connection.remoteAddress || 'Unknown';
+  const origin = req.get('Origin') || 'Unknown';
+  
+  // Log API request
+  console.log(`\n🚀 [${timestamp}] API Request:`);
+  console.log(`   Method: ${method}`);
+  console.log(`   URL: ${url}`);
+  console.log(`   IP: ${ip}`);
+  console.log(`   Origin: ${origin}`);
+  console.log(`   User-Agent: ${userAgent}`);
+  
+  // Log query parameters if present
+  if (Object.keys(req.query).length > 0) {
+    console.log(`   Query Params: ${JSON.stringify(req.query)}`);
+  }
+  
+  // Log request body for POST/PUT requests (excluding sensitive data)
+  if ((method === 'POST' || method === 'PUT') && req.body) {
+    const sanitizedBody = { ...req.body };
+    // Remove sensitive fields from logging
+    delete sanitizedBody.password;
+    delete sanitizedBody.token;
+    delete sanitizedBody.secret;
+    console.log(`   Request Body: ${JSON.stringify(sanitizedBody)}`);
+  }
+  
+  // Log response
+  const originalSend = res.send;
+  res.send = function(data) {
+    const responseTime = new Date().toISOString();
+    const statusCode = res.statusCode;
+    
+    console.log(`📤 [${responseTime}] API Response:`);
+    console.log(`   Status: ${statusCode}`);
+    console.log(`   URL: ${url}`);
+    
+    // Log response data for debugging (truncated for large responses)
+    if (data && typeof data === 'string') {
+      try {
+        const parsedData = JSON.parse(data);
+        if (parsedData.data && Array.isArray(parsedData.data)) {
+          console.log(`   Response: ${parsedData.data.length} items returned`);
+        } else {
+          console.log(`   Response: ${JSON.stringify(parsedData).substring(0, 200)}${JSON.stringify(parsedData).length > 200 ? '...' : ''}`);
+        }
+      } catch (e) {
+        console.log(`   Response: ${data.substring(0, 200)}${data.length > 200 ? '...' : ''}`);
+      }
+    }
+    
+    console.log(`   Duration: ${Date.now() - new Date(timestamp).getTime()}ms`);
+    console.log(`   ${'='.repeat(50)}\n`);
+    
+    originalSend.call(this, data);
+  };
+  
+  next();
+});
+
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -55,6 +123,16 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 app.use(limiter);
+
+// Serve static files (team badges and player photos)
+app.use('/static', express.static(path.join(__dirname, '../epl_mock_api/images')));
+app.use('/api/mock/static', express.static(path.join(__dirname, '../epl_mock_api/images'), {
+  setHeaders: (res, path) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'GET');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+  }
+}));
 
 // Stricter rate limiting for registration
 const registrationLimiter = rateLimit({
@@ -73,6 +151,7 @@ const validationLimiter = rateLimit({
 
 // Health check endpoint (no authentication required)
 app.get('/health', (req, res) => {
+  console.log('💚 [HEALTH] Health check requested');
   res.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
@@ -135,36 +214,7 @@ const generateUniqueInviteCode = async () => {
   return code;
 };
 
-// Utility function to serialize Firestore data (convert timestamps to ISO strings)
-const serializeFirestoreData = (data) => {
-  if (!data || typeof data !== 'object') return data;
-  
-  if (Array.isArray(data)) {
-    return data.map(item => serializeFirestoreData(item));
-  }
-  
-  const serialized = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (value && typeof value === 'object') {
-      // Check if it's a Firestore timestamp
-      if (value._seconds !== undefined && value._nanoseconds !== undefined) {
-        // Convert Firestore timestamp to ISO string
-        serialized[key] = new Date(value._seconds * 1000 + value._nanoseconds / 1000000).toISOString();
-      } else if (value.toDate && typeof value.toDate === 'function') {
-        // Handle Firestore Timestamp objects that have toDate method
-        serialized[key] = value.toDate().toISOString();
-      } else if (Array.isArray(value)) {
-        serialized[key] = value.map(item => serializeFirestoreData(item));
-      } else {
-        serialized[key] = serializeFirestoreData(value);
-      }
-    } else {
-      serialized[key] = value;
-    }
-  }
-  
-  return serialized;
-};
+
 
 // Basic route
 app.get('/', (req, res) => {
@@ -877,6 +927,124 @@ app.get('/api/points/transactions/:userId', authenticateUser, async (req, res) =
   }
 });
 
+// League API endpoints
+const leagueRoutes = require('./routes/league');
+
+// League API endpoints
+app.use('/api/leagues', authenticateUser, leagueRoutes);
+
+// Scoring API endpoints
+const scoringRoutes = require('./routes/scoring');
+app.use('/api/scoring', scoringRoutes);
+
+// Prediction API endpoints
+const predictionRoutes = require('./routes/predictions');
+app.use('/api/predictions', authenticateUser, predictionRoutes);
+
+// Premier League API endpoints
+const PremierLeagueService = require('./services/PremierLeagueService');
+const premierLeagueService = new PremierLeagueService();
+
+// Get all Premier League teams
+app.get('/api/premier-league/teams', async (req, res) => {
+  try {
+    console.log('🏆 [PREMIER LEAGUE] Fetching all teams...');
+    const teams = await premierLeagueService.getAllTeams();
+    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched ${teams.length} teams`);
+    res.json({ success: true, data: teams });
+  } catch (error) {
+    console.error('❌ [PREMIER LEAGUE] Error fetching teams:', error);
+    res.status(500).json({ error: 'Failed to fetch teams' });
+  }
+});
+
+// Get team by ID
+app.get('/api/premier-league/teams/:teamId', async (req, res) => {
+  try {
+    const { teamId } = req.params;
+    console.log(`🏆 [PREMIER LEAGUE] Fetching team with ID: ${teamId}`);
+    const team = await premierLeagueService.getTeamById(teamId);
+    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched team: ${team?.name || 'Unknown'}`);
+    res.json({ success: true, data: team });
+  } catch (error) {
+    console.error(`❌ [PREMIER LEAGUE] Error fetching team ${teamId}:`, error);
+    res.status(404).json({ error: 'Team not found' });
+  }
+});
+
+// Get team players
+app.get('/api/premier-league/teams/:teamId/players', async (req, res) => {
+  try {
+    const { teamId } = req.params;
+    console.log(`🏆 [PREMIER LEAGUE] Fetching players for team ID: ${teamId}`);
+    const players = await premierLeagueService.getTeamPlayers(teamId);
+    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
+    res.json({ success: true, data: players });
+  } catch (error) {
+    console.error(`❌ [PREMIER LEAGUE] Error fetching players for team ${teamId}:`, error);
+    res.status(500).json({ error: 'Failed to fetch team players' });
+  }
+});
+
+// Get team statistics
+app.get('/api/premier-league/teams/:teamId/stats', async (req, res) => {
+  try {
+    const { teamId } = req.params;
+    console.log(`🏆 [PREMIER LEAGUE] Fetching stats for team ID: ${teamId}`);
+    const stats = await premierLeagueService.getTeamStats(teamId);
+    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched stats for team ${teamId}`);
+    res.json({ success: true, data: stats });
+  } catch (error) {
+    console.error(`❌ [PREMIER LEAGUE] Error fetching stats for team ${teamId}:`, error);
+    res.status(500).json({ error: 'Failed to fetch team stats' });
+  }
+});
+
+// Get league table
+app.get('/api/premier-league/table', async (req, res) => {
+  try {
+    const table = await premierLeagueService.getLeagueTable();
+    res.json({ success: true, data: table });
+  } catch (error) {
+    console.error('Error fetching league table:', error);
+    res.status(500).json({ error: 'Failed to fetch league table' });
+  }
+});
+
+// Get fixtures
+app.get('/api/premier-league/fixtures', async (req, res) => {
+  try {
+    const fixtures = await premierLeagueService.getFixtures();
+    res.json({ success: true, data: fixtures });
+  } catch (error) {
+    console.error('Error fetching fixtures:', error);
+    res.status(500).json({ error: 'Failed to fetch fixtures' });
+  }
+});
+
+// Get formations
+app.get('/api/premier-league/formations', async (req, res) => {
+  try {
+    const formations = await premierLeagueService.getFormations();
+    res.json({ success: true, data: formations });
+  } catch (error) {
+    console.error('Error fetching formations:', error);
+    res.status(500).json({ error: 'Failed to fetch formations' });
+  }
+});
+
+// Get player statistics
+app.get('/api/premier-league/players/:playerId/stats', async (req, res) => {
+  try {
+    const { playerId } = req.params;
+    const stats = await premierLeagueService.getPlayerStats(playerId);
+    res.json({ success: true, data: stats });
+  } catch (error) {
+    console.error('Error fetching player stats:', error);
+    res.status(500).json({ error: 'Failed to fetch player stats' });
+  }
+});
+
 // Generate new invite code (if user lost theirs)
 app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
   try {
@@ -944,6 +1112,333 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
   }
 });
 
+// Import Mock Data Service
+const MockDataService = require('./services/mockDataService');
+const mockDataService = new MockDataService();
+
+// MOCK DATA ENDPOINTS (using real backend with mock data)
+
+// Mock data health check
+app.get('/api/mock/health', async (req, res) => {
+  try {
+    const health = await mockDataService.healthCheck();
+    res.json(health);
+  } catch (error) {
+    res.status(500).json({ error: 'Mock data service health check failed' });
+  }
+});
+
+// Players endpoints
+app.get('/api/mock/players', async (req, res) => {
+  try {
+    const { teamId, position, q } = req.query;
+    console.log(`🎮 [MOCK DATA] Fetching players with filters:`, { teamId, position, q });
+    
+    const filters = {};
+    if (teamId) filters.teamId = teamId;
+    if (position) filters.position = position;
+    if (q) filters.q = q;
+    
+    const players = await mockDataService.getPlayers(filters);
+    console.log(`🎮 [MOCK DATA] Successfully fetched ${players.length} players`);
+    res.json(players);
+  } catch (error) {
+    console.error('❌ [MOCK DATA] Error fetching players:', error);
+    res.status(500).json({ error: 'Failed to fetch players' });
+  }
+});
+
+app.get('/api/mock/players/:id', async (req, res) => {
+  try {
+    const player = await mockDataService.getPlayer(req.params.id);
+    if (!player) {
+      return res.status(404).json({ error: 'Player not found' });
+    }
+    res.json(player);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch player' });
+  }
+});
+
+app.get('/api/mock/players/:id/statistics', async (req, res) => {
+  try {
+    const stats = await mockDataService.getPlayerStatistics(req.params.id);
+    if (!stats) {
+      return res.status(404).json({ error: 'Player statistics not found' });
+    }
+    res.json(stats);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch player statistics' });
+  }
+});
+
+// Teams endpoints
+app.get('/api/mock/teams', async (req, res) => {
+  try {
+    console.log('🎮 [MOCK DATA] Fetching all teams...');
+    const teams = await mockDataService.getTeams();
+    console.log(`🎮 [MOCK DATA] Successfully fetched ${teams.length} teams`);
+    res.json(teams);
+  } catch (error) {
+    console.error('❌ [MOCK DATA] Error fetching teams:', error);
+    res.status(500).json({ error: 'Failed to fetch teams' });
+  }
+});
+
+app.get('/api/mock/teams/:id', async (req, res) => {
+  try {
+    const teamId = req.params.id;
+    console.log(`🎮 [MOCK DATA] Fetching team with ID: ${teamId}`);
+    const team = await mockDataService.getTeam(teamId);
+    if (!team) {
+      console.log(`❌ [MOCK DATA] Team not found with ID: ${teamId}`);
+      return res.status(404).json({ error: 'Team not found' });
+    }
+    console.log(`🎮 [MOCK DATA] Successfully fetched team: ${team.name || 'Unknown'}`);
+    res.json(team);
+  } catch (error) {
+    console.error(`❌ [MOCK DATA] Error fetching team ${req.params.id}:`, error);
+    res.status(500).json({ error: 'Failed to fetch team' });
+  }
+});
+
+app.post('/api/mock/teams', async (req, res) => {
+  try {
+    const newTeam = await mockDataService.createTeam(req.body);
+    res.json(newTeam);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create team' });
+  }
+});
+
+app.put('/api/mock/teams', async (req, res) => {
+  try {
+    const updatedTeam = await mockDataService.updateTeam(req.body);
+    res.json(updatedTeam);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update team' });
+  }
+});
+
+// Formations endpoints
+app.get('/api/mock/formations', async (req, res) => {
+  try {
+    console.log('🎮 [MOCK DATA] Fetching all formations...');
+    const formations = await mockDataService.getFormations();
+    console.log(`🎮 [MOCK DATA] Successfully fetched ${formations.length} formations`);
+    res.json(formations);
+  } catch (error) {
+    console.error('❌ [MOCK DATA] Error fetching formations:', error);
+    res.status(500).json({ error: 'Failed to fetch formations' });
+  }
+});
+
+// Coaches endpoints
+app.get('/api/mock/coaches', async (req, res) => {
+  try {
+    console.log('🎮 [MOCK DATA] Fetching all coaches...');
+    const coaches = await mockDataService.getCoaches();
+    console.log(`🎮 [MOCK DATA] Successfully fetched ${coaches.length} coaches`);
+    res.json(coaches);
+  } catch (error) {
+    console.error('❌ [MOCK DATA] Error fetching coaches:', error);
+    res.status(500).json({ error: 'Failed to fetch coaches' });
+  }
+});
+
+// Fixtures endpoints
+app.get('/api/mock/fixtures', async (req, res) => {
+  try {
+    const fixtures = await mockDataService.getFixtures();
+    res.json(fixtures);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch fixtures' });
+  }
+});
+
+app.get('/api/mock/fixtures/:id', async (req, res) => {
+  try {
+    const fixture = await mockDataService.getFixture(req.params.id);
+    if (!fixture) {
+      return res.status(404).json({ error: 'Fixture not found' });
+    }
+    res.json(fixture);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch fixture' });
+  }
+});
+
+// Matches endpoints
+app.get('/api/mock/matches/completed', async (req, res) => {
+  try {
+    const matches = await mockDataService.getCompletedMatches();
+    res.json(matches);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch completed matches' });
+  }
+});
+
+app.get('/api/mock/matches/upcoming', async (req, res) => {
+  try {
+    const matches = await mockDataService.getUpcomingMatches();
+    res.json(matches);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch upcoming matches' });
+  }
+});
+
+// Standings endpoint
+app.get('/api/mock/standings', async (req, res) => {
+  try {
+    const standings = await mockDataService.getStandings();
+    res.json(standings);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch standings' });
+  }
+});
+
+// Points endpoints
+app.get('/api/mock/points', async (req, res) => {
+  try {
+    const { playerId } = req.query;
+    const points = await mockDataService.getPoints(playerId);
+    res.json(points);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch points' });
+  }
+});
+
+app.put('/api/mock/points', async (req, res) => {
+  try {
+    const result = await mockDataService.updatePoints(req.body);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update points' });
+  }
+});
+
+// Users endpoints
+app.post('/api/mock/users', async (req, res) => {
+  try {
+    const newUser = await mockDataService.createUser(req.body);
+    res.json(newUser);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create user' });
+  }
+});
+
+app.post('/api/mock/users/login', async (req, res) => {
+  try {
+    const result = await mockDataService.mockLogin(req.body);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to login user' });
+  }
+});
+
+app.get('/api/mock/users/:id/teams', async (req, res) => {
+  try {
+    const userTeams = await mockDataService.getUserTeams(req.params.id);
+    res.json(userTeams);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch user teams' });
+  }
+});
+
+// Transfers endpoints
+app.get('/api/mock/transfers', async (req, res) => {
+  try {
+    const transfers = await mockDataService.getTransfers();
+    res.json(transfers);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch transfers' });
+  }
+});
+
+app.post('/api/mock/transfers', async (req, res) => {
+  try {
+    const newTransfer = await mockDataService.createTransfer(req.body);
+    res.json(newTransfer);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create transfer' });
+  }
+});
+
+// Trades endpoints
+app.get('/api/mock/trades', async (req, res) => {
+  try {
+    const trades = await mockDataService.getTrades();
+    res.json(trades);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch trades' });
+  }
+});
+
+app.post('/api/mock/trades', async (req, res) => {
+  try {
+    const newTrade = await mockDataService.createTrade(req.body);
+    res.json(newTrade);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create trade' });
+  }
+});
+
+// Additional data endpoints
+app.get('/api/mock/historical-stats', async (req, res) => {
+  try {
+    const stats = await mockDataService.getHistoricalStats();
+    res.json(stats);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch historical stats' });
+  }
+});
+
+app.get('/api/mock/notifications', async (req, res) => {
+  try {
+    const notifications = await mockDataService.getNotifications();
+    res.json(notifications);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+app.get('/api/mock/how-to-play', async (req, res) => {
+  try {
+    const howToPlay = await mockDataService.getHowToPlay();
+    res.json(howToPlay);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch how to play' });
+  }
+});
+
+app.get('/api/mock/leaderboard', async (req, res) => {
+  try {
+    const leaderboard = await mockDataService.getLeaderboard();
+    res.json(leaderboard);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch leaderboard' });
+  }
+});
+
+// Cache management endpoints
+app.get('/api/mock/cache/status', (req, res) => {
+  try {
+    const status = mockDataService.getCacheStatus();
+    res.json(status);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get cache status' });
+  }
+});
+
+app.delete('/api/mock/cache', (req, res) => {
+  try {
+    const result = mockDataService.clearCache();
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to clear cache' });
+  }
+});
+
 // Error handling middleware
 app.use((error, req, res, next) => {
   console.error('Unhandled error:', error);
@@ -958,10 +1453,18 @@ app.use((req, res) => {
 // Start server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log('Fantasy League Backend with Referral System is running!');
-  console.log(' Server running on port', PORT);
-  console.log(' Environment:', process.env.NODE_ENV || 'development');
-  console.log('Firebase Status:', db ? 'Connected' : 'Disconnected');
+  console.log(`\n${'='.repeat(60)}`);
+  console.log(`🚀 Fantasy League Backend Server Started Successfully!`);
+  console.log(`${'='.repeat(60)}`);
+  console.log(`📡 Port: ${PORT}`);
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`🔥 Firebase: ${db ? '✅ Connected' : '❌ Disconnected'}`);
+  console.log(`🎮 Mock Data Service: ✅ Available`);
+  console.log(`🏆 Premier League Service: ✅ Available`);
+  console.log(`🔗 Health Check: http://localhost:${PORT}/health`);
+  console.log(`📱 API Base URL: http://localhost:${PORT}/api`);
+  console.log(`📊 API Logging: ✅ Enabled (all requests will be logged)`);
+  console.log(`${'='.repeat(60)}\n`);
   console.log('\n Available Endpoints:');
   console.log('  GET  /');
   console.log('  GET  /health');
@@ -973,4 +1476,74 @@ app.listen(PORT, () => {
   console.log('  POST /api/referral/validate-code');
   console.log('  GET  /api/points/transactions/:userId');
   console.log('  POST /api/referral/generate-code');
+  console.log('\n League Endpoints:');
+  console.log('  POST /api/leagues/create');
+  console.log('  POST /api/leagues/join');
+  console.log('  GET  /api/leagues/my-leagues');
+  console.log('  GET  /api/leagues/:leagueId');
+  console.log('  POST /api/leagues/:leagueId/team');
+  console.log('  GET  /api/leagues/:leagueId/team');
+  console.log('  GET  /api/leagues/:leagueId/teams');
+  console.log('  PATCH /api/leagues/:leagueId/status');
+  console.log('  DELETE /api/leagues/:leagueId');
+  console.log('\n Scoring Endpoints:');
+  console.log('  GET  /api/scoring/config');
+  console.log('  PUT  /api/scoring/config');
+  console.log('  GET  /api/scoring/players/:playerId/statistics');
+  console.log('  POST /api/scoring/ingest/events');
+  console.log('  POST /api/scoring/recompute');
+  console.log('  GET  /api/scoring/points');
+  console.log('  GET  /api/scoring/leaderboard');
+  console.log('  POST /api/scoring/test');
+  console.log('\n Prediction Endpoints:');
+  console.log('  POST /api/predictions/season-winner');
+  console.log('  GET  /api/predictions/season-winner/:leagueId');
+  console.log('  GET  /api/predictions/season-winner/league/:leagueId');
+  console.log('  POST /api/predictions/weekly-match');
+  console.log('  GET  /api/predictions/weekly-match/:matchId');
+  console.log('  GET  /api/predictions/weekly-match/league/:leagueId');
+  console.log('  GET  /api/predictions/upcoming-matches/:leagueId');
+  console.log('  GET  /api/predictions/stats/:leagueId');
+  console.log('  GET  /api/predictions/leaderboard/:leagueId');
+  console.log('  POST /api/predictions/admin/process-match-result');
+  console.log('  POST /api/predictions/admin/process-season-end');
+  console.log('\n Premier League Endpoints:');
+  console.log('  GET  /api/premier-league/teams');
+  console.log('  GET  /api/premier-league/teams/:teamId');
+  console.log('  GET  /api/premier-league/teams/:teamId/players');
+  console.log('  GET  /api/premier-league/teams/:teamId/stats');
+  console.log('  GET  /api/premier-league/table');
+  console.log('  GET  /api/premier-league/fixtures');
+  console.log('  GET  /api/premier-league/formations');
+  console.log('  GET  /api/premier-league/players/:playerId/stats');
+  console.log('\n Mock Data Endpoints (using real backend):');
+  console.log('  GET  /api/mock/health');
+  console.log('  GET  /api/mock/players');
+  console.log('  GET  /api/mock/players/:id');
+  console.log('  GET  /api/mock/players/:id/statistics');
+  console.log('  GET  /api/mock/teams');
+  console.log('  GET  /api/mock/teams/:id');
+  console.log('  POST /api/mock/teams');
+  console.log('  PUT  /api/mock/teams');
+  console.log('  GET  /api/mock/fixtures');
+  console.log('  GET  /api/mock/fixtures/:id');
+  console.log('  GET  /api/mock/matches/completed');
+  console.log('  GET  /api/mock/matches/upcoming');
+  console.log('  GET  /api/mock/standings');
+  console.log('  GET  /api/mock/points');
+  console.log('  PUT  /api/mock/points');
+  console.log('  GET  /api/mock/leaderboard');
+  console.log('  GET  /api/mock/notifications');
+  console.log('  GET  /api/mock/how-to-play');
+  console.log('  GET  /api/mock/historical-stats');
+  console.log('  GET  /api/mock/transfers');
+  console.log('  POST /api/mock/transfers');
+  console.log('  GET  /api/mock/trades');
+  console.log('  POST /api/mock/trades');
+  console.log('  POST /api/mock/users');
+  console.log('  POST /api/mock/users/login');
+  console.log('  GET  /api/mock/users/:id/teams');
+  console.log('  GET  /api/mock/cache/status');
+  console.log('  DELETE /api/mock/cache');
 });
+

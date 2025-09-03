@@ -9,18 +9,22 @@ class MainBottomNav extends StatelessWidget {
 
   void _onTap(int index) {
     if (index == currentIndex) return;
+    
     switch (index) {
       case 0:
-        Get.offNamed(AppRoutes.home);
+        Get.offAllNamed(AppRoutes.home);
         break;
       case 1:
-        Get.offNamed(AppRoutes.fantasyTeamBuilder);
+        Get.offAllNamed(AppRoutes.league);
         break;
       case 2:
-        Get.offNamed(AppRoutes.referralStats);
+        Get.offAllNamed(AppRoutes.teamBuilder);
         break;
       case 3:
-        Get.offNamed(AppRoutes.profile);
+        Get.offAllNamed(AppRoutes.referralStats);
+        break;
+      case 4:
+        Get.offAllNamed(AppRoutes.profile);
         break;
     }
   }
@@ -35,10 +39,26 @@ class MainBottomNav extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: _onTap,
       items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-        BottomNavigationBarItem(icon: Icon(Icons.sports_soccer), label: 'Build Team'),
-        BottomNavigationBarItem(icon: Icon(Icons.card_giftcard), label: 'Referrals'),
-        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.leaderboard),
+          label: 'Leagues',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.sports_soccer),
+          label: 'Team Builder',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.card_giftcard),
+          label: 'Referrals',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person),
+          label: 'Profile',
+        ),
       ],
     );
   }

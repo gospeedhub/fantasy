@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/auth_service.dart';
+import '../../services/profile_picture_service.dart';
 import '../../theme/theme.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../widgets/referral_widget.dart';
-import '../../services/app_launch_service.dart';
+import 'dart:io';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -15,101 +17,411 @@ class ProfileScreen extends StatelessWidget {
     final AuthService authService = Get.find<AuthService>();
 
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: Text('profile_title'.tr),
+        title: Text(
+          'Profile',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: AppTheme.accentColor,
+        foregroundColor: Colors.white,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () => _confirmLogout(context, authService),
           ),
         ],
       ),
-      body: Obx(() {
-        final user = authService.currentUser;
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 36,
-                  backgroundColor: accent.withOpacity(0.2),
+      body: CustomScrollView(
+        slivers: [
+
+          
+          // Content
+          SliverToBoxAdapter(
+            child: Obx(() {
+              final user = authService.currentUser;
+              return Column(
+                children: [
+                  // Profile Header moved to main content
+                  Container(
+                    margin: const EdgeInsets.only(top: 20),
+                    child: _buildProfileHeader(context, user, accent),
+                  ),
+                  
+                  const SizedBox(height: 30),
+                  
+                  // Stats Cards
+                  Container(
+                    transform: Matrix4.translationValues(0, 0, 0),
+                    child: _buildStatsCards(context),
+                  ),
+                  
+                  // Referral Widget with enhanced design
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: const ReferralWidget(),
+  
+                  ),
+                  
+                  const SizedBox(height: 30),
+                  
+                  // Account Section
+                  _buildSection(
+                    context,
+                    title: 'profile_account'.tr,
+                    icon: Icons.person,
+                    children: [
+                      _buildModernTile(
+                        context,
+                        icon: Icons.edit_outlined,
+                        title: 'profile_edit_name'.tr,
+                        subtitle: user?.displayName ?? 'profile_no_name'.tr,
+                        color: Colors.blue,
+                        onTap: () => _editDisplayName(context, authService, user?.displayName ?? ''),
+                      ),
+                      _buildModernTile(
+                        context,
+                        icon: Icons.email_outlined,
+                        title: 'profile_email'.tr,
+                        subtitle: user?.email ?? 'profile_no_email'.tr,
+                        color: Colors.green,
+                      ),
+                      if (!(user?.isAnonymous ?? true))
+                        _buildModernTile(
+                          context,
+                          icon: Icons.lock_outline,
+                          title: 'profile_change_password'.tr,
+                          color: Colors.orange,
+                          onTap: () => _changePassword(context),
+                        ),
+                    ],
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+
+
+                  // Debug section (only in development)
+
+                  
+                  const SizedBox(height: 100), // Bottom padding
+                ],
+              );
+            }),
+          ),
+        ],
+      ),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 4),
+    );
+  }
+
+  Widget _buildProfileHeader(BuildContext context, dynamic user, Color accent) {
+    return Column(
+      children: [
+        // Profile Picture with enhanced design
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 4),
+                ),
+                child: CircleAvatar(
+                  radius: 48,
+                  backgroundColor: Colors.white,
                   backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
                   child: user?.photoURL == null
-                      ? const Icon(Icons.person, color: Colors.black87, size: 32)
+                      ? const Icon(Icons.person, color: Colors.grey, size: 40)
                       : null,
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.displayName ?? 'profile_no_name'.tr,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user?.email ?? 'profile_no_email'.tr,
-                        style: const TextStyle(color: AppTheme.textSecondary),
-                        overflow: TextOverflow.ellipsis,
+              ),
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                )
-              ],
-            ),
-            
-            // Referral Widget
-            const ReferralWidget(),
-
-            // Account actions
-            _SectionHeader(text: 'profile_account'.tr),
-            const SizedBox(height: 8),
-            _ProfileTile(
-              icon: Icons.person_outline,
-              title: 'profile_edit_name'.tr,
-              subtitle: (user?.displayName ?? 'profile_no_name'.tr),
-              onTap: () => _editDisplayName(context, authService, user?.displayName ?? ''),
-            ),
-            _ProfileTile(
-              icon: Icons.email_outlined,
-              title: 'profile_email'.tr,
-              subtitle: user?.email ?? 'profile_no_email'.tr,
-            ),
-            if (!(user?.isAnonymous ?? true))
-              _ProfileTile(
-                icon: Icons.key_outlined,
-                title: 'profile_change_password'.tr,
-                onTap: () => _changePassword(context),
-              ),
-
-            const SizedBox(height: 24),
-
-            // About
-            _ProfileTile(
-              icon: Icons.info_outline,
-              title: 'profile_about'.tr,
-              onTap: () => _showAbout(context),
-            ),
-
-            // Debug section (only in development)
-            if (const bool.fromEnvironment('dart.vm.product') == false) ...[
-              const SizedBox(height: 24),
-              _SectionHeader(text: 'Debug Options'),
-              const SizedBox(height: 8),
-              _ProfileTile(
-                icon: Icons.refresh,
-                title: 'Reset First Launch',
-                subtitle: 'Reset app to first launch state',
-                onTap: () => _resetFirstLaunch(context),
+                  child: IconButton(
+                    icon: Icon(Icons.camera_alt, color: accent, size: 18),
+                    onPressed: () => _showProfilePictureOptions(context),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
               ),
             ],
-          ],
-        );
-      }),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 3),
+          ),
+        ),
+        
+        const SizedBox(height: 16),
+        
+        // User Name with enhanced typography
+        Text(
+          user?.displayName ?? 'profile_no_name'.tr,
+          style: TextStyle(
+            color: Colors.grey[800],
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        
+        const SizedBox(height: 8),
+        
+        // User Email
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.grey[300]!, width: 1),
+          ),
+          child: Text(
+            user?.email ?? 'profile_no_email'.tr,
+            style: TextStyle(
+              color: Colors.grey[700],
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatsCards(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildStatCard(
+              context,
+              title: 'Games Played',
+              value: '47',
+              icon: Icons.sports_soccer,
+              color: Colors.blue,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              context,
+              title: 'Win Rate',
+              value: '68%',
+              icon: Icons.trending_up,
+              color: Colors.green,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              context,
+              title: 'Points',
+              value: '2,450',
+              icon: Icons.star,
+              color: Colors.orange,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSection(BuildContext context, {
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: AppTheme.accentColor, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(children: children),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernTile(BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  color: Colors.grey[400],
+                  size: 24,
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -117,6 +429,7 @@ class ProfileScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('logout_title'.tr),
         content: Text('logout_confirm'.tr),
         actions: [
@@ -125,6 +438,11 @@ class ProfileScreen extends StatelessWidget {
             child: Text('cancel'.tr),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () {
               Navigator.of(ctx).pop();
               authService.signOut();
@@ -141,15 +459,28 @@ class ProfileScreen extends StatelessWidget {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('profile_edit_name'.tr),
         content: TextField(
           controller: controller,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(hintText: 'profile_name_hint'.tr),
+          decoration: InputDecoration(
+            hintText: 'profile_name_hint'.tr,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+            ),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('cancel'.tr)),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.accentColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () async {
               final text = controller.text.trim();
               if (text.isNotEmpty) {
@@ -167,137 +498,300 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _changePassword(BuildContext context) {
-    final currentController = TextEditingController();
-    final newController = TextEditingController();
-    final confirmController = TextEditingController();
-    final AuthService authService = Get.find<AuthService>();
-
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('profile_change_password'.tr),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: currentController,
-              obscureText: true,
-              decoration: InputDecoration(labelText: 'current_password'.tr),
+      builder: (ctx) => const _ChangePasswordDialog(),
+    );
+  }
+
+
+
+
+
+  Future<void> _showProfilePictureOptions(BuildContext context) async {
+    try {
+      final profilePictureService = Get.find<ProfilePictureService>();
+      final authService = Get.find<AuthService>();
+      final user = authService.currentUser;
+      
+      if (user == null) return;
+
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (context) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(25),
+              topRight: Radius.circular(25),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: newController,
-              obscureText: true,
-              decoration: InputDecoration(labelText: 'new_password'.tr),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmController,
-              obscureText: true,
-              decoration: InputDecoration(labelText: 'confirm_password'.tr),
-            ),
-          ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 16),
+                width: 50,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 24),
+              
+              const Text(
+                'Profile Picture',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              
+              const SizedBox(height: 20),
+              
+              if (user.photoURL != null) ...[
+                _buildBottomSheetOption(
+                  icon: Icons.delete_outline,
+                  title: 'Remove Profile Picture',
+                  color: Colors.red,
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _removeProfilePicture(profilePictureService, user.photoURL!);
+                  },
+                ),
+                const Divider(height: 1),
+              ],
+              
+              _buildBottomSheetOption(
+                icon: Icons.photo_library_outlined,
+                title: 'Choose from Gallery',
+                color: Colors.blue,
+                onTap: () async {
+                  Navigator.pop(context);
+                  await _updateProfilePicture(profilePictureService, ImageSource.gallery);
+                },
+              ),
+              
+              const Divider(height: 1),
+              
+              _buildBottomSheetOption(
+                icon: Icons.camera_alt_outlined,
+                title: 'Take a Photo',
+                color: Colors.green,
+                onTap: () async {
+                  Navigator.pop(context);
+                  await _updateProfilePicture(profilePictureService, ImageSource.camera);
+                },
+              ),
+              
+              const SizedBox(height: 30),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('cancel'.tr)),
-          ElevatedButton(
-            onPressed: () async {
-              final current = currentController.text;
-              final newP = newController.text;
-              final confirm = confirmController.text;
-              if (current.isEmpty || newP.isEmpty || confirm.isEmpty) {
-                Get.snackbar('Error', 'please_fill_fields'.tr);
-                return;
-              }
-              if (newP != confirm) {
-                Get.snackbar('Error', 'passwords_do_not_match'.tr);
-                return;
-              }
-              final ok = await authService.updatePasswordWithReauth(
-                currentPassword: current,
-                newPassword: newP,
-              );
-              if (ok && context.mounted) Navigator.of(ctx).pop();
-            },
-            child: Text('save'.tr),
-          )
-        ],
+      );
+    } catch (e) {
+      print('Error showing profile picture options: $e');
+      Get.snackbar('Error', 'Failed to load profile picture options');
+    }
+  }
+
+  Widget _buildBottomSheetOption({
+    required IconData icon,
+    required String title,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  // Language change removed per request; app currently uses fixed English locale.
-
-  void _showAbout(BuildContext context) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'Fantora',
-      applicationVersion: '1.0.0',
-      applicationIcon: const Icon(Icons.sports_soccer),
-      children: [Text('profile_about_desc'.tr)],
-    );
+  Future<void> _updateProfilePicture(ProfilePictureService profilePictureService, ImageSource source) async {
+    try {
+      File? imageFile;
+      
+      if (source == ImageSource.gallery) {
+        imageFile = await profilePictureService.pickImageFromGallery();
+      } else if (source == ImageSource.camera) {
+        imageFile = await profilePictureService.takePhotoWithCamera();
+      }
+      
+      if (imageFile != null) {
+        final photoURL = await profilePictureService.uploadProfilePicture(imageFile);
+        
+        if (photoURL != null) {
+          final success = await profilePictureService.updateProfilePictureUrl(photoURL);
+          
+          if (success) {
+            await Get.find<AuthService>().refreshCurrentUser();
+          }
+        }
+      }
+    } catch (e) {
+      print('Error updating profile picture: $e');
+      Get.snackbar('Error', 'Failed to update profile picture');
+    }
   }
 
-  void _resetFirstLaunch(BuildContext context) {
+  Future<void> _removeProfilePicture(ProfilePictureService profilePictureService, String photoURL) async {
     try {
-      final appLaunchService = Get.find<AppLaunchService>();
-      appLaunchService.resetToFirstLaunch();
+      final success = await profilePictureService.deleteProfilePicture(photoURL);
       
-      Get.snackbar(
-        'Debug', 
-        'First launch state reset. Restart the app to see onboarding again.',
-        duration: const Duration(seconds: 3),
-      );
+      if (success) {
+        await Get.find<AuthService>().refreshCurrentUser();
+      }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to reset first launch state: $e');
+      print('Error removing profile picture: $e');
+      Get.snackbar('Error', 'Failed to remove profile picture');
     }
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String text;
-  const _SectionHeader({required this.text});
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context)
-          .textTheme
-          .titleLarge
-          ?.copyWith(fontWeight: FontWeight.bold),
-    );
-  }
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
 }
 
-class _ProfileTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final currentController = TextEditingController();
+  final newController = TextEditingController();
+  final confirmController = TextEditingController();
+  final AuthService authService = Get.find<AuthService>();
+  
+  bool obscureCurrent = true;
+  bool obscureNew = true;
+  bool obscureConfirm = true;
 
-  const _ProfileTile({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-  });
+  @override
+  void dispose() {
+    currentController.dispose();
+    newController.dispose();
+    confirmController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: AppTheme.surfaceSoft,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 0,
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: subtitle != null ? Text(subtitle!) : null,
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('profile_change_password'.tr),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildPasswordField(
+            controller: currentController,
+            label: 'current_password'.tr,
+            obscure: obscureCurrent,
+            onToggle: () => setState(() => obscureCurrent = !obscureCurrent),
+          ),
+          const SizedBox(height: 16),
+          _buildPasswordField(
+            controller: newController,
+            label: 'new_password'.tr,
+            obscure: obscureNew,
+            onToggle: () => setState(() => obscureNew = !obscureNew),
+          ),
+          const SizedBox(height: 16),
+          _buildPasswordField(
+            controller: confirmController,
+            label: 'confirm_password'.tr,
+            obscure: obscureConfirm,
+            onToggle: () => setState(() => obscureConfirm = !obscureConfirm),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(), 
+          child: Text('cancel'.tr)
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.accentColor,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: () async {
+            final current = currentController.text;
+            final newP = newController.text;
+            final confirm = confirmController.text;
+            if (current.isEmpty || newP.isEmpty || confirm.isEmpty) {
+              Get.snackbar('Error', 'please_fill_fields'.tr);
+              return;
+            }
+            if (newP != confirm) {
+              Get.snackbar('Error', 'passwords_do_not_match'.tr);
+              return;
+            }
+            final ok = await authService.updatePasswordWithReauth(
+              currentPassword: current,
+              newPassword: newP,
+            );
+            if (ok && context.mounted) Navigator.of(context).pop();
+          },
+          child: Text('save'.tr),
+        )
+      ],
+    );
+  }
+
+  Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String label,
+    required bool obscure,
+    required VoidCallback onToggle,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+        ),
+        suffixIcon: IconButton(
+          icon: Icon(
+            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            color: Colors.grey[600],
+          ),
+          onPressed: onToggle,
+        ),
       ),
     );
   }
 }
-
-

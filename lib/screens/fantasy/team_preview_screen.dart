@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/team_controller.dart';
+import '../../models/premier_league_player_model.dart';
 import '../../theme/theme.dart';
+import '../../widgets/main_bottom_nav.dart';
 
 class TeamPreviewScreen extends StatelessWidget {
   const TeamPreviewScreen({super.key});
@@ -9,10 +11,21 @@ class TeamPreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TeamController team = Get.find<TeamController>();
-    final accent = AppTheme.accentColor;
+    
     return Scaffold(
+      backgroundColor: AppTheme.surfaceSoft,
       appBar: AppBar(
-        title: const Text('Team preview'),
+        title: const Text(
+          'Team Preview',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: AppTheme.primaryColor,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -20,15 +33,22 @@ class TeamPreviewScreen extends StatelessWidget {
               if (team.selected.isNotEmpty) {
                 Get.dialog(
                   AlertDialog(
-                    title: const Text('Clear team'),
+                    title: const Text('Clear Team'),
                     content: const Text('Are you sure you want to remove all players?'),
                     actions: [
-                      TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+                      TextButton(
+                        onPressed: () => Get.back(),
+                        child: const Text('Cancel'),
+                      ),
                       ElevatedButton(
                         onPressed: () {
                           team.clearTeam();
                           Get.back();
                         },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
                         child: const Text('Clear'),
                       ),
                     ],
@@ -39,68 +59,94 @@ class TeamPreviewScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Obx(() {
-        if (team.selected.isEmpty) {
-          return Center(
+      body: SafeArea(
+        child: Obx(() {
+          if (team.selected.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.sports_soccer,
+                    size: 64,
+                    color: Colors.grey[400],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No players in your team yet',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Go to Team Builder to add players',
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: () => Get.back(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Players'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accentColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.group_off, size: 64, color: Colors.black26),
-                const SizedBox(height: 12),
-                const Text('No players added yet'),
-                const SizedBox(height: 20),
+                _BudgetHeader(team: team),
+                const SizedBox(height: 24),
+                _CoachSection(team: team),
+                const SizedBox(height: 24),
+                _FootballPitch(team: team),
+                const SizedBox(height: 24),
+                _TeamStats(team: team),
+                const SizedBox(height: 24),
+                _PlayerList(team: team),
+                const SizedBox(height: 24),
+                _SubstitutesSection(team: team),
+                const SizedBox(height: 24),
                 ElevatedButton.icon(
-                  onPressed: () => Get.back(),
-                  icon: const Icon(Icons.sports_soccer),
-                  label: const Text('Add players'),
+                  onPressed: () {
+                    Get.snackbar(
+                      'Team Saved',
+                      'Your fantasy team has been saved successfully!',
+                      backgroundColor: Colors.green,
+                      colorText: Colors.white,
+                      duration: const Duration(seconds: 3),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accentColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                  ),
+                  icon: const Icon(Icons.save),
+                  label: const Text('Save Team'),
                 ),
               ],
             ),
           );
-        }
-
-        final grouped = <String, List<int>>{}; // position -> indices
-        for (var i = 0; i < team.selected.length; i++) {
-          final pos = team.selected[i].position;
-          grouped.putIfAbsent(pos, () => []).add(i);
-        }
-        return SafeArea(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16 + MediaQuery.of(context).padding.bottom + 24,
-            ),
-            children: [
-            _BudgetHeader(team: team),
-            const SizedBox(height: 16),
-            ...grouped.entries.map(
-              (entry) => _PositionSection(
-                title: entry.key,
-                children: entry.value
-                    .map(
-                      (i) => _PlayerTile(
-                        index: i,
-                        onRemove: () => team.removePlayer(team.selected[i].id),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () {
-                Get.snackbar('Saved', 'Your squad is saved locally.');
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white),
-              icon: const Icon(Icons.save_alt),
-              label: const Text('Save squad'),
-            ),
-            ],
-          ),
-        );
-      }),
+        }),
+      ),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 2),
     );
   }
 }
@@ -111,23 +157,1357 @@ class _BudgetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _HeaderCard(
-      title: 'Budget',
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppTheme.primaryColor, AppTheme.accentColor],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryColor.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('\$${team.usedBudgetMillions.toStringAsFixed(1)}m used'),
-              Text('Remaining: \$${team.remainingBudgetMillions.toStringAsFixed(1)}m'),
+              Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Team Points Budget',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${team.selected.length}/11',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
+          
+          // Budget metrics row
+          Row(
+            children: [
+              Expanded(
+                child: _BudgetMetricCard(
+                  label: 'Used Points',
+                  value: team.usedBudgetDisplay,
+                  icon: Icons.trending_up,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _BudgetMetricCard(
+                  label: 'Remaining Points',
+                  value: team.remainingBudgetDisplay,
+                  icon: Icons.trending_down,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          
+          const SizedBox(height: 20),
+          
+          // Progress bar
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(value: team.usedBudgetPercent),
+            child: LinearProgressIndicator(
+              value: team.usedBudgetPercent,
+              backgroundColor: Colors.white.withOpacity(0.3),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              minHeight: 10,
+            ),
           ),
+          
+          const SizedBox(height: 16),
+          
+          // Team info row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Formation
+              if (team.selected.isNotEmpty)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.sports_soccer,
+                      color: Colors.white70,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Formation: ${team.formationDisplay}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              
+              // Budget status
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: team.budgetStatusColor.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  team.budgetStatus,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          
+          // Average score
+          if (team.selected.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.stars,
+                  color: Colors.white70,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Average Points: ${team.averagePlayerPoints.toStringAsFixed(1)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// Budget metric card widget
+class _BudgetMetricCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _BudgetMetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color.withOpacity(0.8),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoachSection extends StatelessWidget {
+  final TeamController team;
+  const _CoachSection({required this.team});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final coach = team.currentCoach;
+      
+      if (coach == null) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.orange.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.orange.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.person,
+                color: Colors.orange,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'No Coach Selected',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.orange,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.orange.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.orange.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.person,
+                  color: Colors.orange,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                const Text(
+                  'Team Coach',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        coach.name,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${coach.teamName} • ${coach.style} Style',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${coach.ratingDisplay}★',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange[700],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      coach.pointsDisplay,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _SubstitutesSection extends StatelessWidget {
+  final TeamController team;
+  const _SubstitutesSection({required this.team});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      if (team.substitutes.isEmpty) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.purple.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.purple.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.swap_horiz,
+                color: Colors.purple,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'No Substitutes',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.purple,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.purple.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.purple.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.swap_horiz,
+                  color: Colors.purple,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                const Text(
+                  'Substitutes',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.purple,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.purple.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${team.substitutes.length}/6',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.purple[700],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ...team.substitutes.map((player) => Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Colors.purple.withValues(alpha: 0.3),
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top row with avatar, player info, and stats
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Player avatar with fixed size
+                      SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.purple.withValues(alpha: 0.3),
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: player.photoUrl != null
+                                ? Image.network(
+                                    player.photoUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Container(
+                                        color: Colors.grey[200],
+                                        child: Icon(
+                                          Icons.person,
+                                          size: 20,
+                                          color: Colors.grey[600],
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Container(
+                                    color: Colors.grey[200],
+                                    child: Icon(
+                                      Icons.person,
+                                      size: 20,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Player name with horizontal layout and overflow handling
+                            Text(
+                              player.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            // Position and team info in a more compact horizontal layout
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: _getPositionColor(player.position).withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    player.position,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _getPositionColor(player.position),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  player.teamShortName,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Stats column
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            player.pointsDisplay,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.purple[700],
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            player.formDisplay,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Bottom row with action buttons in horizontal layout
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      // Promote to Starting XI button
+                      Expanded(
+                        child: SizedBox(
+                          height: 32,
+                          child: ElevatedButton(
+                            onPressed: () => team.substitutePlayer(player.id, toStartingXI: true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            child: const Text(
+                              'Promote',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Remove from substitutes button
+                      Expanded(
+                        child: SizedBox(
+                          height: 32,
+                          child: ElevatedButton(
+                            onPressed: () => team.removeSubstitute(player.id),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            child: const Text(
+                              'Remove',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            )).toList(),
+          ],
+        ),
+      );
+    });
+  }
+
+  Color _getPositionColor(String position) {
+    switch (position) {
+      case 'GK':
+        return Colors.orange;
+      case 'DEF':
+        return Colors.blue;
+      case 'MID':
+        return Colors.green;
+      case 'FWD':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+}
+
+class _FootballPitch extends StatelessWidget {
+  final TeamController team;
+  const _FootballPitch({required this.team});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 450,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            // Real football pitch image
+            Image.asset(
+              'lib/assets/images/pitch/pitch.jpg',
+              width: double.infinity,
+              height: 450,
+              fit: BoxFit.cover,
+            ),
+            
+            // Players positioned on pitch
+            ..._getPositionedPlayers(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _getPositionedPlayers() {
+    final players = team.selected;
+    if (players.isEmpty) return [];
+
+    final positionedPlayers = <Widget>[];
+    
+    // Get formation from team controller
+    final formation = team.selectedFormation.value;
+    if (formation == null) return [];
+
+    // Group players by position
+    final gkPlayers = players.where((p) => p.position == 'GK').toList();
+    final defPlayers = players.where((p) => p.position == 'DEF').toList();
+    final midPlayers = players.where((p) => p.position == 'MID').toList();
+    final fwdPlayers = players.where((p) => p.position == 'FWD').toList();
+
+    // Goalkeeper - positioned in goal area (top center)
+    if (gkPlayers.isNotEmpty) {
+      positionedPlayers.add(
+        _PlayerOnPitch(
+          player: gkPlayers.first,
+          position: const Offset(0.5, 0.08), // Center, near top
+        ),
+      );
+    }
+
+    // Defenders - defensive line
+    if (defPlayers.isNotEmpty) {
+      final defCount = defPlayers.length;
+      if (defCount == 1) {
+        // Single defender - center back
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[0],
+            position: const Offset(0.5, 0.25),
+          ),
+        );
+      } else if (defCount == 2) {
+        // Two defenders - left and right center back
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[0],
+            position: const Offset(0.35, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[1],
+            position: const Offset(0.65, 0.25),
+          ),
+        );
+      } else if (defCount == 3) {
+        // Three defenders - left, center, right
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[0],
+            position: const Offset(0.25, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[1],
+            position: const Offset(0.5, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[2],
+            position: const Offset(0.75, 0.25),
+          ),
+        );
+      } else if (defCount == 4) {
+        // Four defenders - left back, left center, right center, right back
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[0],
+            position: const Offset(0.2, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[1],
+            position: const Offset(0.4, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[2],
+            position: const Offset(0.6, 0.25),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: defPlayers[3],
+            position: const Offset(0.8, 0.25),
+          ),
+        );
+      } else if (defCount == 5) {
+        // Five defenders - spread across defensive line
+        for (int i = 0; i < defCount; i++) {
+          final x = 0.15 + (i * 0.7 / (defCount - 1));
+          positionedPlayers.add(
+            _PlayerOnPitch(
+              player: defPlayers[i],
+              position: Offset(x, 0.25),
+            ),
+          );
+        }
+      }
+    }
+
+    // Midfielders - midfield line
+    if (midPlayers.isNotEmpty) {
+      final midCount = midPlayers.length;
+      if (midCount == 1) {
+        // Single midfielder - center mid
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[0],
+            position: const Offset(0.5, 0.5),
+          ),
+        );
+      } else if (midCount == 2) {
+        // Two midfielders - left and right
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[0],
+            position: const Offset(0.35, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[1],
+            position: const Offset(0.65, 0.5),
+          ),
+        );
+      } else if (midCount == 3) {
+        // Three midfielders - left, center, right
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[0],
+            position: const Offset(0.25, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[1],
+            position: const Offset(0.5, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[2],
+            position: const Offset(0.75, 0.5),
+          ),
+        );
+      } else if (midCount == 4) {
+        // Four midfielders - diamond or flat formation
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[0],
+            position: const Offset(0.25, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[1],
+            position: const Offset(0.4, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[2],
+            position: const Offset(0.6, 0.5),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: midPlayers[3],
+            position: const Offset(0.75, 0.5),
+          ),
+        );
+      } else if (midCount == 5) {
+        // Five midfielders - spread across midfield
+        for (int i = 0; i < midCount; i++) {
+          final x = 0.15 + (i * 0.7 / (midCount - 1));
+          positionedPlayers.add(
+            _PlayerOnPitch(
+              player: midPlayers[i],
+              position: Offset(x, 0.5),
+            ),
+          );
+        }
+      }
+    }
+
+    // Forwards - attacking line
+    if (fwdPlayers.isNotEmpty) {
+      final fwdCount = fwdPlayers.length;
+      if (fwdCount == 1) {
+        // Single forward - center forward
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[0],
+            position: const Offset(0.5, 0.75),
+          ),
+        );
+      } else if (fwdCount == 2) {
+        // Two forwards - left and right striker
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[0],
+            position: const Offset(0.35, 0.75),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[1],
+            position: const Offset(0.65, 0.75),
+          ),
+        );
+      } else if (fwdCount == 3) {
+        // Three forwards - left, center, right
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[0],
+            position: const Offset(0.25, 0.75),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[1],
+            position: const Offset(0.5, 0.75),
+          ),
+        );
+        positionedPlayers.add(
+          _PlayerOnPitch(
+            player: fwdPlayers[2],
+            position: const Offset(0.75, 0.75),
+          ),
+        );
+      } else if (fwdCount == 4) {
+        // Four forwards - spread across attacking line
+        for (int i = 0; i < fwdCount; i++) {
+          final x = 0.15 + (i * 0.7 / (fwdCount - 1));
+          positionedPlayers.add(
+            _PlayerOnPitch(
+              player: fwdPlayers[i],
+              position: Offset(x, 0.75),
+            ),
+          );
+        }
+      }
+    }
+
+    return positionedPlayers;
+  }
+}
+
+class _PlayerOnPitch extends StatelessWidget {
+  final PremierLeaguePlayer player;
+  final Offset position;
+
+  const _PlayerOnPitch({
+    required this.player,
+    required this.position,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: position.dx * MediaQuery.of(context).size.width - 25,
+      top: position.dy * 450 - 25,
+      child: GestureDetector(
+        onTap: () => _showPlayerDetails(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Player name above the circle
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                player.name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 4),
+            // Player circle with initials
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: _getPositionColor(player.position),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Center(
+                child: Text(
+                  player.name.split(' ').map((n) => n[0]).join(''),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getPositionColor(String position) {
+    switch (position) {
+      case 'GK':
+        return Colors.orange;
+      case 'DEF':
+        return Colors.blue;
+      case 'MID':
+        return Colors.green;
+      case 'FWD':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  void _showPlayerDetails(BuildContext context) {
+    Get.dialog(
+      AlertDialog(
+        title: Text(player.name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Position: ${player.positionDisplay}'),
+            Text('Team: ${player.teamName}'),
+            Text('Age: ${player.age}'),
+            Text('Price: \$${player.price.toStringAsFixed(0)}'),
+            Text('Cost: ${player.points} points'),
+            Text('Form: ${player.formDisplay}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Close'),
+          ),
+          // Substitute button
+          ElevatedButton(
+            onPressed: () {
+              // First dismiss the dialog
+              Get.back();
+              // Then show substitution dialog
+              _showSubstitutionDialog(context, player);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Substitute'),
+          ),
+          // Remove from team button
+          ElevatedButton(
+            onPressed: () {
+              // First dismiss the dialog
+              Get.back();
+              // Then remove the player
+              Get.find<TeamController>().removePlayer(player.id);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSubstitutionDialog(BuildContext context, PremierLeaguePlayer startingXIPlayer) {
+    final teamController = Get.find<TeamController>();
+    final availableSubstitutes = teamController.substitutes
+        .where((sub) => sub.position == startingXIPlayer.position)
+        .toList();
+
+    if (availableSubstitutes.isEmpty) {
+      Get.snackbar(
+        'No Substitutes Available',
+        'No substitute players available for position ${startingXIPlayer.position}.',
+        duration: const Duration(seconds: 3),
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    Get.dialog(
+      AlertDialog(
+        title: Text('Substitute ${startingXIPlayer.name}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Choose a substitute for position ${startingXIPlayer.position}:',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 16),
+            ...availableSubstitutes.map((sub) => ListTile(
+              leading: CircleAvatar(
+                backgroundColor: _getPositionColor(sub.position).withOpacity(0.1),
+                child: Text(
+                  sub.name.split(' ').map((n) => n[0]).join(''),
+                  style: TextStyle(
+                    color: _getPositionColor(sub.position),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: Text(sub.name),
+              subtitle: Text('${sub.teamShortName} • ${sub.pointsDisplay}'),
+              trailing: Text(
+                '${sub.totalPoints} pts',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onTap: () {
+                Get.back();
+                teamController.performSubstitution(startingXIPlayer.id, sub.id);
+              },
+            )),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeamStats extends StatelessWidget {
+  final TeamController team;
+  const _TeamStats({required this.team});
+
+  @override
+  Widget build(BuildContext context) {
+    final players = team.selected;
+    if (players.isEmpty) return const SizedBox.shrink();
+
+    final avgPoints = players.map((p) => p.points).reduce((a, b) => a + b) / players.length;
+    final totalPoints = players.map((p) => p.points).reduce((a, b) => a + b);
+    final avgForm = players.map((p) => p.form).reduce((a, b) => a + b) / players.length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.analytics,
+                color: AppTheme.primaryColor,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Team Statistics',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _StatCard(
+                  title: 'Average Points',
+                  value: '${avgPoints.toStringAsFixed(1)}',
+                  icon: Icons.stars,
+                  color: Colors.purple,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _StatCard(
+                  title: 'Total Points',
+                  value: '$totalPoints',
+                  icon: Icons.emoji_events,
+                  color: Colors.amber,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _StatCard(
+                  title: 'Average Form',
+                  value: '${avgForm.toStringAsFixed(1)}',
+                  icon: Icons.trending_up,
+                  color: Colors.green,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _StatCard(
+                  title: 'Team Size',
+                  value: '${team.totalTeamSize}/17',
+                  icon: Icons.people,
+                  color: Colors.blue,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _StatCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              color: color.withOpacity(0.8),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayerList extends StatelessWidget {
+  final TeamController team;
+  const _PlayerList({required this.team});
+
+  @override
+  Widget build(BuildContext context) {
+    final players = team.selected;
+    if (players.isEmpty) return const SizedBox.shrink();
+
+    final groupedPlayers = <String, List<PremierLeaguePlayer>>{};
+    for (final player in players) {
+      groupedPlayers.putIfAbsent(player.position, () => []).add(player);
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Squad List',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
+          ...groupedPlayers.entries.map((entry) => _PositionSection(
+            title: entry.key,
+            players: entry.value,
+            team: team,
+            onRemove: (player) => team.removePlayer(player.id),
+          )),
         ],
       ),
     );
@@ -136,8 +1516,16 @@ class _BudgetHeader extends StatelessWidget {
 
 class _PositionSection extends StatelessWidget {
   final String title;
-  final List<Widget> children;
-  const _PositionSection({required this.title, required this.children});
+  final List<PremierLeaguePlayer> players;
+  final TeamController team;
+  final Function(PremierLeaguePlayer) onRemove;
+
+  const _PositionSection({
+    required this.title,
+    required this.players,
+    required this.team,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -145,69 +1533,229 @@ class _PositionSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _getPositionColor(title).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: _getPositionColor(title),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '(${players.length})',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
-        ...children,
+        ...players.map((player) => _PlayerTile(
+          player: player,
+          onRemove: () => onRemove(player),
+        )),
+        const SizedBox(height: 16        ),
       ],
     );
   }
+
+  Color _getPositionColor(String position) {
+    switch (position) {
+      case 'GK':
+        return Colors.orange;
+      case 'DEF':
+        return Colors.blue;
+      case 'MID':
+        return Colors.green;
+      case 'FWD':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+
 }
 
 class _PlayerTile extends StatelessWidget {
-  final int index;
+  final PremierLeaguePlayer player;
   final VoidCallback onRemove;
-  const _PlayerTile({required this.index, required this.onRemove});
+
+  const _PlayerTile({
+    required this.player,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final TeamController team = Get.find<TeamController>();
-    final p = team.selected[index];
     return Card(
-      color: AppTheme.surfaceSoft,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ListTile(
-        isThreeLine: true,
-        leading: CircleAvatar(child: Text(p.name.substring(0, 1))),
-        title: Text(p.name),
-        subtitle: Text('${p.position} • ${p.teamCode} • ${p.countryCode}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
           children: [
-            Text('\$${p.priceMillions.toStringAsFixed(1)}m'),
-            const SizedBox(width: 8),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.remove_circle, color: Colors.redAccent),
-              onPressed: onRemove,
+            CircleAvatar(
+              backgroundColor: _getPositionColor(player.position).withOpacity(0.1),
+              child: Text(
+                player.name.split(' ').map((n) => n[0]).join(''),
+                style: TextStyle(
+                  color: _getPositionColor(player.position),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    player.name,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${player.teamShortName} • ${player.pointsDisplay}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${player.totalPoints} points',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.end,
+                ),
+                const SizedBox(height: 8),
+                // Action buttons in horizontal layout
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Substitute button
+                    IconButton(
+                      icon: const Icon(Icons.swap_horiz, color: Colors.blue, size: 20),
+                      onPressed: () {
+                        _showSubstitutionDialog(context, player);
+                      },
+                      tooltip: 'Substitute player',
+                      padding: EdgeInsets.zero,
+                    ),
+                    // Remove from team button
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle, color: Colors.red, size: 20),
+                      onPressed: onRemove,
+                      tooltip: 'Remove player',
+                      padding: EdgeInsets.zero,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _HeaderCard extends StatelessWidget {
-  final String title;
-  final Widget child;
-  const _HeaderCard({required this.title, required this.child});
+  Color _getPositionColor(String position) {
+    switch (position) {
+      case 'GK':
+        return Colors.orange;
+      case 'DEF':
+        return Colors.blue;
+      case 'MID':
+        return Colors.green;
+      case 'FWD':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+  void _showSubstitutionDialog(BuildContext context, PremierLeaguePlayer startingXIPlayer) {
+    final teamController = Get.find<TeamController>();
+    final availableSubstitutes = teamController.substitutes
+        .where((sub) => sub.position == startingXIPlayer.position)
+        .toList();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceSoft,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          child,
+    if (availableSubstitutes.isEmpty) {
+      Get.snackbar(
+        'No Substitutes Available',
+        'No substitute players available for position ${startingXIPlayer.position}.',
+        duration: const Duration(seconds: 3),
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    Get.dialog(
+      AlertDialog(
+        title: Text('Substitute ${startingXIPlayer.name}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Choose a substitute for position ${startingXIPlayer.position}:',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 16),
+            ...availableSubstitutes.map((sub) => ListTile(
+              leading: CircleAvatar(
+                backgroundColor: _getPositionColor(sub.position).withOpacity(0.1),
+                child: Text(
+                  sub.name.split(' ').map((n) => n[0]).join(''),
+                  style: TextStyle(
+                    color: _getPositionColor(sub.position),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: Text(sub.name),
+              subtitle: Text('${sub.teamShortName} • ${sub.pointsDisplay}'),
+              trailing: Text(
+                '${sub.totalPoints} pts',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onTap: () {
+                Get.back();
+                teamController.performSubstitution(startingXIPlayer.id, sub.id);
+              },
+            )),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import '../models/referral_stats_model.dart';
 import '../models/points_transaction_model.dart';
 import '../services/referral_service.dart';
 import '../services/auth_service.dart';
+import '../services/smart_invite_service.dart'; // Added import for SmartInviteService
 
 class ReferralController extends GetxController {
   late final ReferralService _referralService;
@@ -271,25 +272,53 @@ class ReferralController extends GetxController {
   void shareInviteLink() {
     final currentStats = stats.value;
     if (currentStats?.inviteLink != null) {
-      // App store URLs - Update these with your actual app store URLs
-      const String androidPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.fantasy.league';
-      const String iosAppStoreUrl = 'https://apps.apple.com/app/fantasy-league/id1234567890';
-      
-      final shareMessage = 'Join me on Fantasy League!\n\n'
-          'Invite Code: ${currentStats!.inviteCode}\n\n'
-          'Download the app:\n'
-          'Android: $androidPlayStoreUrl\n'
-          'iOS: $iosAppStoreUrl\n\n'
-          'Enter this code when signing up to get bonus points!';
-
-      Share.share(
-        shareMessage,
-        subject: 'Join Fantasy League with my invite code!',
-      );
+      try {
+        // Use the smart invite service for intelligent sharing
+        final smartInviteService = Get.find<SmartInviteService>();
+        final currentUser = _authService.currentUser;
+        
+        if (currentUser != null) {
+          smartInviteService.shareSmartInviteLink(
+            referrerId: currentUser.uid,
+            inviteCode: currentStats!.inviteCode,
+            customMessage: 'Join me on Fantasy League!',
+          );
+        } else {
+          // User not available, show error
+          Get.snackbar('Error', 'User not available for sharing');
+          print('Error: User not available for sharing invite link');
+        }
+      } catch (e) {
+        print('Error using smart invite service: $e');
+        Get.snackbar('Error', 'Failed to share invite link: $e');
+      }
     } else {
       Get.snackbar('Error', 'Invite link not available');
     }
   }
+  
+  // TODO: Fallback invite sharing method - COMMENTED OUT
+  // This method is no longer used since we're using the smart invite service
+  // Uncomment only if you need to fall back to the old sharing method
+  /*
+  void _shareFallbackInviteLink(ReferralStatsModel stats) {
+    // App store URLs - Update these with your actual app store URLs
+    const String androidPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.fantasy.league';
+    const String iosAppStoreUrl = 'https://apps.apple.com/app/fantasy-league/id1234567890';
+    
+    final shareMessage = 'Join me on Fantasy League!\n\n'
+        'Invite Code: ${stats.inviteCode}\n\n'
+        'Download the app:\n'
+        'Android: $androidPlayStoreUrl\n'
+        'iOS: $iosAppStoreUrl\n\n'
+        'Enter this code when signing up to get bonus points!';
+
+    Share.share(
+      shareMessage,
+      subject: 'Join Fantasy League with my invite code!',
+    );
+  }
+  */
 
   // Generate new invite code
   Future<void> generateNewInviteCode() async {

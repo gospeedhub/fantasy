@@ -59,8 +59,110 @@ backend/serviceAccountKey.json
 backend/*.key
 backend/*.pem
 
+# Node.js dependencies
+**/node_modules/
+**/package-lock.json
+
 # Generated files
 **/generated_plugin_registrant.*
 **/generated_plugins.cmake
 **/generated_plugin_registrant.cc
 **/generated_plugin_registrant.h
+
+# Firebase hosting cache
+.firebase/
+
+# Log files
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Certificate and key files
+**/*.crt
+**/*.p12
+**/*.pfx
+**/*.pem
+**/*.key
+**/*.keystore
+
+# Environment variables
+.env.local
+.env.development
+.env.test
+.env.production
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Build and cache directories
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.pub-cache/
+**/.pub/
+
+# Android specific
+android/local.properties
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+# iOS specific
+ios/Pods/
+ios/Runner.xcworkspace/xcuserdata/
+ios/Runner.xcodeproj/xcuserdata/
+
+# Web specific
+web/firebase.json
+web/.firebase/
+
+# Backend specific
+backend/uploads/
+backend/temp/
+backend/logs/
+backend/dist/
+backend/.env*
+
+# Functions specific
+functions/.env
+functions/.env.*
+functions/node_modules/
+functions/dist/
+
+# Mock API specific
+epl_mock_api/__pycache__/
+epl_mock_api/*.pyc
+epl_mock_api/venv/
+epl_mock_api/.env
+
+# DataConnect specific
+dataconnect-generated/
+
+# Large files
+*.zip
+*.tar.gz
+*.rar
+
+# Backup files
+backend.zip

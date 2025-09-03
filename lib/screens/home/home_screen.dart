@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/main_bottom_nav.dart';
-import '../../routes/app_router.dart';
 import '../../controllers/points_controller.dart';
-import '../../controllers/app_state_controller.dart';
 import '../../controllers/referral_controller.dart';
+import '../../controllers/league_controller.dart';
+import '../../models/league_model.dart';
 import 'package:flutter/services.dart';
+import '../../services/smart_invite_service.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -227,23 +229,29 @@ class HomeScreen extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: () {
+                          onPressed: () async {
                             if (inviteCode != 'Loading...') {
-                              // App store URLs - Update these with your actual app store URLs
-                              const String androidPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.fantasy.league';
-                              const String iosAppStoreUrl = 'https://apps.apple.com/app/fantasy-league/id1234567890';
-                              
-                              final shareMessage = 'Join me on Fantasy League!\n\n'
-                                  'Invite Code: $inviteCode\n\n'
-                                  'Download the app:\n'
-                                  'Android: $androidPlayStoreUrl\n'
-                                  'iOS: $iosAppStoreUrl\n\n'
-                                  'Enter this code when signing up to get bonus points!';
-                              
-                              Share.share(
-                                shareMessage,
-                                subject: 'Join Fantasy League with my invite code!',
-                              );
+                              try {
+                                // Use the smart invite service for intelligent sharing
+                                final smartInviteService = Get.find<SmartInviteService>();
+                                final authService = Get.find<AuthService>();
+                                final currentUser = authService.currentUser;
+                                
+                                if (currentUser != null) {
+                                  await smartInviteService.shareSmartInviteLink(
+                                    referrerId: currentUser.uid,
+                                    inviteCode: inviteCode,
+                                    customMessage: 'Join me on Fantasy League!',
+                                  );
+                                } else {
+                                  // User not available, show error
+                                  Get.snackbar('Error', 'User not available for sharing');
+                                  print('Error: User not available for sharing invite code');
+                                }
+                              } catch (e) {
+                                print('Error using smart invite service: $e');
+                                Get.snackbar('Error', 'Failed to share invite code: $e');
+                              }
                             }
                           },
                           icon: const Icon(Icons.share, size: 20),
@@ -258,6 +266,8 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      
+
                     ],
                   ),
                 );
@@ -383,6 +393,35 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
+            // Premier League Section
+            Text('Premier League', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.emoji_events,
+                    title: 'Teams',
+                    subtitle: 'View all teams',
+                    onTap: () => Get.toNamed('/premier-league-teams'),
+                    color: Colors.purple,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.sports_soccer,
+                    title: 'Build Team',
+                    subtitle: 'Create a fantasy team',
+                    onTap: () => Get.toNamed('/team-builder'),
+                    color: Colors.blue,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             // Quick Actions
             Text('Quick Actions', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
@@ -402,11 +441,11 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
-                    icon: Icons.sports_soccer,
-                    title: 'Build Team',
-                    subtitle: 'Create fantasy team',
-                    onTap: () => Get.toNamed('/fantasy-team-builder'),
-                    color: Colors.blue,
+                    icon: Icons.leaderboard,
+                    title: 'Leagues',
+                    subtitle: 'Create or join leagues',
+                    onTap: () => Get.toNamed('/league'),
+                    color: Colors.green,
                   ),
                 ),
               ],
@@ -417,22 +456,103 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
-                    icon: Icons.leaderboard,
-                    title: 'League',
-                    subtitle: 'Join competitions',
-                    onTap: () => Get.toNamed('/league-onboarding'),
-                    color: Colors.green,
+                    icon: Icons.person,
+                    title: 'Profile',
+                    subtitle: 'Manage account',
+                    onTap: () => Get.toNamed('/profile'),
+                    color: Colors.orange,
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: _buildQuickActionCard(
                     context,
-                    icon: Icons.person,
-                    title: 'Profile',
-                    subtitle: 'Manage account',
-                    onTap: () => Get.toNamed('/profile'),
-                    color: Colors.orange,
+                    icon: Icons.analytics,
+                    title: 'Scoring',
+                    subtitle: 'View player stats',
+                    onTap: () => Get.toNamed('/scoring/players'),
+                    color: Colors.indigo,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.sports_soccer,
+                    title: 'Predictions',
+                    subtitle: 'Make match predictions',
+                    onTap: () => _showPredictionOptions(context),
+                    color: Colors.teal,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.emoji_events,
+                    title: 'Season Winner',
+                    subtitle: 'Predict season winner',
+                    onTap: () => _showSeasonPredictionOptions(context),
+                    color: Colors.amber,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.edit,
+                    title: 'Draft Team',
+                    subtitle: 'Draft team for league',
+                    onTap: () => _showDraftTeamOptions(context),
+                    color: Colors.purple,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.sports_soccer,
+                    title: 'Team Builder',
+                    subtitle: 'Build fantasy team',
+                    onTap: () => Get.toNamed('/team-builder'),
+                    color: Colors.indigo,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // League Management Section
+            Text('League Management', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.add_circle_outline,
+                    title: 'Create League',
+                    subtitle: 'Start a new league',
+                    onTap: () => Get.toNamed('/league/create'),
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildQuickActionCard(
+                    context,
+                    icon: Icons.group_add,
+                    title: 'Join League',
+                    subtitle: 'Enter invite code',
+                    onTap: () => Get.toNamed('/league/join'),
+                    color: Colors.purple,
                   ),
                 ),
               ],
@@ -484,6 +604,195 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _showPredictionOptions(BuildContext context) {
+    // Import LeagueController to check user leagues
+    try {
+      final leagueController = Get.find<LeagueController>();
+      if (leagueController.userLeagues.isEmpty) {
+        Get.snackbar(
+          'No Leagues',
+          'You need to join a league first to make predictions',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      if (leagueController.userLeagues.length == 1) {
+        final league = leagueController.userLeagues.first;
+        Get.toNamed('/predictions/dashboard', arguments: {
+          'leagueId': league.id,
+          'leagueName': league.name,
+        });
+      } else {
+        showModalBottomSheet(
+          context: context,
+          builder: (context) => Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Select League for Predictions',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                ...leagueController.userLeagues.map((league) => ListTile(
+                  leading: const Icon(Icons.leaderboard),
+                  title: Text(league.name),
+                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Get.toNamed('/predictions/dashboard', arguments: {
+                      'leagueId': league.id,
+                      'leagueName': league.name,
+                    });
+                  },
+                )).toList(),
+              ],
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Unable to access leagues. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  void _showSeasonPredictionOptions(BuildContext context) {
+    try {
+      final leagueController = Get.find<LeagueController>();
+      if (leagueController.userLeagues.isEmpty) {
+        Get.snackbar(
+          'No Leagues',
+          'You need to join a league first to make season predictions',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      if (leagueController.userLeagues.length == 1) {
+        final league = leagueController.userLeagues.first;
+        Get.toNamed('/predictions/season-winner', arguments: {
+          'leagueId': league.id,
+          'leagueName': league.name,
+        });
+      } else {
+        showModalBottomSheet(
+          context: context,
+          builder: (context) => Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Select League for Season Prediction',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                ...leagueController.userLeagues.map((league) => ListTile(
+                  leading: const Icon(Icons.emoji_events),
+                  title: Text(league.name),
+                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Get.toNamed('/predictions/season-winner', arguments: {
+                      'leagueId': league.id,
+                      'leagueName': league.name,
+                    });
+                  },
+                )).toList(),
+              ],
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Unable to access leagues. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  void _showDraftTeamOptions(BuildContext context) {
+    try {
+      final leagueController = Get.find<LeagueController>();
+      if (leagueController.userLeagues.isEmpty) {
+        Get.snackbar(
+          'No Leagues',
+          'You need to join a league first to draft a team',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      if (leagueController.userLeagues.length == 1) {
+        final league = leagueController.userLeagues.first;
+        _draftTeamForLeague(league);
+      } else {
+        showModalBottomSheet(
+          context: context,
+          builder: (context) => Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Select League for Team Draft',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                ...leagueController.userLeagues.map((league) => ListTile(
+                  leading: const Icon(Icons.edit),
+                  title: Text(league.name),
+                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _draftTeamForLeague(league);
+                  },
+                )).toList(),
+              ],
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Unable to access leagues. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  void _draftTeamForLeague(League league) {
+    // Set the current league in the controller
+    final leagueController = Get.find<LeagueController>();
+    leagueController.currentLeague.value = league;
+    
+    // Navigate to the league team draft screen
+    Get.toNamed('/league/draft', arguments: {
+      'leagueId': league.id,
+      'leagueName': league.name,
+    });
+  }
   void _showLogoutDialog(BuildContext context, AuthService authService) {
     showDialog(
       context: context,

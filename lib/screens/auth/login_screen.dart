@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'dart:async';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/custom_button.dart';
+import '../../widgets/otp_countdown_timer.dart';
 import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
@@ -27,8 +29,13 @@ class _LoginScreenState extends State<LoginScreen> {
   bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
+  bool _otpSent = false;
+  bool _canResend = true;
+  int _resendCooldown = 0;
+  int _timerResetCounter = 0; // Counter to force new timer instance
   final otpController = TextEditingController();
   final displayNameController = TextEditingController();
+  bool _obscurePassword = true; // Password visibility toggle
 
   @override
   void initState() {
@@ -40,6 +47,48 @@ class _LoginScreenState extends State<LoginScreen> {
       print('ReferralController not available: $e');
       // This should not happen if properly initialized in main.dart
     }
+  }
+
+  void _startResendCooldown() {
+    _canResend = false;
+    _resendCooldown = 60; // 1 minute cooldown
+    Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          if (_resendCooldown > 0) {
+            _resendCooldown--;
+          } else {
+            _canResend = true;
+            timer.cancel();
+          }
+        });
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  Widget _buildGoogleIcon() {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+      ),
+      child: Center(
+        child: Text(
+          'G',
+          style: TextStyle(
+            color: const Color(0xFF4285F4), // Google Blue
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Roboto',
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -89,14 +138,36 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: passwordController,
                             label: 'Password',
                             icon: Icons.lock,
-                            obscureText: true,
+                            obscureText: _obscurePassword,
                             keyboardType: TextInputType.visiblePassword,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                                color: Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               TextButton(
-                                onPressed: () => setState(() => useOtp = !useOtp),
+                                onPressed: () {
+                                  setState(() {
+                                    useOtp = !useOtp;
+                                    // Reset OTP state when switching modes
+                                    if (useOtp) {
+                                      _otpSent = false;
+                                      _canResend = true;
+                                      _resendCooldown = 0;
+                                      _timerResetCounter = 0; // Reset timer counter
+                                    }
+                                  });
+                                },
                                 child: Text(useOtp ? 'Use password instead' : 'Use OTP instead'),
                               ),
                               TextButton(
@@ -109,13 +180,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CustomTextField(
-                                controller: displayNameController,
-                                label: 'Name',
-                                icon: Icons.person,
-                                keyboardType: TextInputType.name,
-                              ),
-                              const SizedBox(height: 16),
                               Row(
                                 children: [
                                   Expanded(
@@ -125,19 +189,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                       icon: Icons.pin,
                                       keyboardType: TextInputType.number,
                                       maxLength: 6,
-                                      onChanged: (value) {
-                                        // Auto-format and validate OTP input
-                                        if (value.length == 6) {
-                                          // Auto-submit when 6 digits are entered
-                                          Future.delayed(const Duration(milliseconds: 300), () {
-                                            if (otpController.text.length == 6) {
-                                              _handleOtpSignIn();
-                                            }
-                                          });
-                                        }
-                                        // Trigger rebuild to update UI
-                                        setState(() {});
-                                      },
+                                      //removed outo-submit....
+                                      // onChanged: (value) {
+                                      //   // Auto-format and validate OTP input
+                                      //   if (value.length == 6) {
+                                      //     // Auto-submit when 6 digits are entered
+                                      //     Future.delayed(const Duration(milliseconds: 300), () {
+                                      //       if (otpController.text.length == 6) {
+                                      //         _handleOtpSignIn();
+                                      //       }
+                                      //     });
+                                      //   }
+                                      //   // Trigger rebuild to update UI
+                                      //   setState(() {});
+                                      // },
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
                                       ],
@@ -145,8 +210,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(width: 12),
                                   ElevatedButton(
-                                    onPressed: _isLoading ? null : () async {
-                                      if (_isLoading) return;
+                                    onPressed: (_isLoading || !_canResend) ? null : () async {
+                                      if (_isLoading || !_canResend) return;
                                       if (emailController.text.trim().isEmpty) {
                                         Get.snackbar('Error', 'Please enter your email first');
                                         return;
@@ -154,9 +219,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                       setState(() {
                                         _isLoading = true;
                                       });
-                                      try {
-                                        await _authService.requestEmailOtp(email: emailController.text.trim());
-                                      } finally {
+                                                                                                                        try {
+                                            final ok = await _authService.requestEmailOtp(email: emailController.text.trim());
+                                            if (ok) {
+                                              // Only start timer and cooldown on successful OTP sending
+                                              print('LoginScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter');
+                                              setState(() {
+                                                _otpSent = true;
+                                                _timerResetCounter++; // Force new timer instance for initial OTP
+                                              });
+                                              print('LoginScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP');
+                                              _startResendCooldown();
+                                            } else {
+                                            // Don't start timer if there was an error (auth service returned false)
+                                            print('OTP sending failed');
+                                          }
+                                        } catch (e) {
+                                          // Don't set _otpSent to true if there was an error
+                                          // Don't start resend cooldown if there was an error
+                                          print('Error sending OTP: $e');
+                                        } finally {
                                         if (mounted) {
                                           setState(() {
                                             _isLoading = false;
@@ -164,6 +246,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                         }
                                       }
                                     },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _canResend ? accent : Colors.grey[400],
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    ),
                                     child: _isLoading 
                                         ? const SizedBox(
                                             width: 16,
@@ -173,7 +263,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                             ),
                                           )
-                                        : const Text('Send code'),
+                                        : _otpSent 
+                                            ? (_canResend ? const Text('Resend') : Text('Resend in ${_resendCooldown}s'))
+                                            : const Text('Send Code'),
                                   ),
                                 ],
                               ),
@@ -182,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               Builder(
                                 builder: (context) {
                                   final otpLength = otpController.text.length;
-                                  final email = emailController.text.trim();
+                                 
                                   return Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -202,76 +294,58 @@ class _LoginScreenState extends State<LoginScreen> {
                                             fontSize: 12,
                                           ),
                                         ),
-                                      if (email.isNotEmpty)
-                                        Text(
-                                          'Code will be sent to: $email',
-                                          style: TextStyle(
-                                            color: Colors.grey[600],
-                                            fontSize: 11,
-                                          ),
-                                        ),
+                                      
                                     ],
                                   );
                                 },
                               ),
                               
-                              // Resend OTP button
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    "Didn't receive the code? ",
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      if (emailController.text.trim().isEmpty) {
-                                        Get.snackbar('Error', 'Please enter your email first');
-                                        return;
+                              // Countdown timer
+                              if (_otpSent) ...[
+                                const SizedBox(height: 12),
+                                OtpCountdownTimer(
+                                  durationInSeconds: 10 * 60, // 10 minutes
+                                  isActive: _otpSent,
+                                  resetTrigger: _timerResetCounter,
+                                  onExpired: () {
+                                    setState(() {
+                                      _otpSent = false;
+                                    });
+                                  },
+                                  onResend: () async {
+                                    if (emailController.text.trim().isEmpty) {
+                                      Get.snackbar('Error', 'Please enter your email first');
+                                      return;
+                                    }
+                                    if (!_canResend) {
+                                      Get.snackbar('Error', 'Please wait before resending');
+                                      return;
+                                    }
+                                                                          try {
+                                        final ok = await _authService.requestEmailOtp(email: emailController.text.trim());
+                                        if (ok) {
+                                          // Reset timer on successful resend by incrementing counter
+                                          print('LoginScreen: OTP resend successful, incrementing _timerResetCounter from $_timerResetCounter');
+                                          setState(() {
+                                            _timerResetCounter++; // Force new timer instance
+                                          });
+                                          print('LoginScreen: _timerResetCounter incremented to $_timerResetCounter');
+                                          _startResendCooldown();
+                                        } else {
+                                          // Don't reset timer if there was an error (auth service returned false)
+                                          print('OTP resending failed');
+                                          Get.snackbar('Error', 'Failed to send new verification code');
+                                        }
+                                      } catch (e) {
+                                        // Don't reset timer if there was an error
+                                        print('Error resending OTP: $e');
+                                        Get.snackbar('Error', 'Failed to send new verification code');
                                       }
-                                      await _authService.requestEmailOtp(email: emailController.text.trim());
-                                    },
-                                    child: Text(
-                                      'Resend Code',
-                                      style: TextStyle(
-                                        color: accent,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              
-                              // OTP expiry info
-                              const SizedBox(height: 8),
-                              Center(
-                                child: Text(
-                                  'Code expires in 10 minutes',
-                                  style: TextStyle(
-                                    color: Colors.grey[500],
-                                    fontSize: 10,
-                                  ),
+                                  },
                                 ),
-                              ),
-                            ],
-                          ),
-                          
-                          // Age Verification for OTP
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Checkbox(
-                                value: is18,
-                                onChanged: (val) => setState(() => is18 = val ?? false),
-                              ),
-                              const Expanded(
-                                child: Text('I am 18 years or older', style: TextStyle(color: AppTheme.textSecondary)),
-                              ),
+                              ],
+                              
+                              // No expiry info shown before code is sent
                             ],
                           ),
                           
@@ -360,7 +434,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
-                              onPressed: () => setState(() => useOtp = !useOtp),
+                              onPressed: () {
+                                setState(() {
+                                  useOtp = !useOtp;
+                                  // Reset OTP state when switching to password mode
+                                  _otpSent = false;
+                                  _canResend = true;
+                                  _resendCooldown = 0;
+                                  _timerResetCounter = 0; // Reset timer counter
+                                });
+                              },
                               child: Text('Use password instead'),
                             ),
                           ),
@@ -394,10 +477,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 16),
                         CustomButton(
                           text: 'Sign in with Google',
-                          icon: Icons.g_mobiledata,
-                          iconSize: 28,
+                          leading: _buildGoogleIcon(),
                           onPressed: () => _showGoogleSignInDialog(),
-                          isOutlined: true,
+                          isOutlined: false,
+                          backgroundColor: const Color(0xFF4285F4), // Google Blue
+                          textColor: Colors.white,
                         ),
                         const SizedBox(height: 12),
                         CustomButton(
@@ -405,7 +489,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icons.apple,
                           iconSize: 28,
                           onPressed: () {},
-                          isOutlined: true,
+                          isOutlined: false,
+                          backgroundColor: Colors.black,
+                          textColor: Colors.white,
                         ),
                       ],
                     ),
@@ -554,22 +640,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleOtpSignIn() async {
     final email = emailController.text.trim();
     final code = otpController.text.trim();
-    final displayName = displayNameController.text.trim();
     final referralCode = referralCodeController.text.trim().toUpperCase();
     
     // Enhanced validation
     if (email.isEmpty) {
       Get.snackbar('Error', 'Please enter your email address');
-      return;
-    }
-    
-    if (displayName.isEmpty) {
-      Get.snackbar('Error', 'Please enter your name');
-      return;
-    }
-    
-    if (!is18) {
-      Get.snackbar('Error', 'You must be 18 years or older to register');
       return;
     }
     
@@ -604,14 +679,14 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
 
-    print('LoginScreen: Starting OTP sign in for email: $email, displayName: $displayName, referralCode: $referralCode'); // Debug print
+    print('LoginScreen: Starting OTP sign in for email: $email, referralCode: $referralCode'); // Debug print
     
     try {
       final result = await _authService.verifyEmailOtp(
         email: email, 
         code: code, 
-        displayName: displayName,
         referralCode: referralCode.isNotEmpty ? referralCode : null,
+        isSignUp: false, // This is sign-in, not sign-up
       );
       
       if (result != null) {
@@ -625,7 +700,7 @@ class _LoginScreenState extends State<LoginScreen> {
         // Register in referral system (for new users or users not in referral system)
         try {
           final referralSuccess = await _referralController.registerWithReferral(
-            displayName: displayName,
+            displayName: result.user?.displayName ?? 'User',
             referralCode: referralCode.isNotEmpty ? referralCode : null,
           );
           
@@ -760,7 +835,7 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                   activeColor: widget.accent,
                 ),
                 const Expanded(
-                  child: Text('I am 18 years or older', style: TextStyle(fontSize: 14)),
+                  child: Text('I am 18 years or above', style: TextStyle(fontSize: 14)),
                 ),
                 if (is18)
                   Icon(Icons.check_circle, color: Colors.green, size: 20),

@@ -7,6 +7,8 @@ import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/main_bottom_nav.dart';
+import '../../services/smart_invite_service.dart';
+import '../../services/auth_service.dart';
 
 class InviteScreen extends StatelessWidget {
   const InviteScreen({super.key});
@@ -194,7 +196,29 @@ class InviteScreen extends StatelessWidget {
                                 Expanded(
                                   child: CustomButton(
                                     text: 'Share Link',
-                                    onPressed: () => referralController.shareInviteLink(),
+                                    onPressed: () async {
+                                      try {
+                                        // Use the smart invite service for intelligent sharing
+                                        final smartInviteService = Get.find<SmartInviteService>();
+                                        final authService = Get.find<AuthService>();
+                                        final currentUser = authService.currentUser;
+                                        
+                                        if (currentUser != null && stats.inviteCode != null) {
+                                          await smartInviteService.shareSmartInviteLink(
+                                            referrerId: currentUser.uid,
+                                            inviteCode: stats.inviteCode,
+                                            customMessage: 'Join me on Fantasy League!',
+                                          );
+                                        } else {
+                                          // User or invite code not available, show error
+                                          Get.snackbar('Error', 'User or invite code not available');
+                                          print('Error: User or invite code not available for sharing');
+                                        }
+                                      } catch (e) {
+                                        print('Error using smart invite service: $e');
+                                        Get.snackbar('Error', 'Failed to share invite link: $e');
+                                      }
+                                    },
                                     backgroundColor: AppTheme.primaryColor,
                                   ),
                                 ),
@@ -355,7 +379,7 @@ class InviteScreen extends StatelessWidget {
         icon: const Icon(Icons.analytics),
         label: const Text('View Stats'),
       ),
-      bottomNavigationBar: MainBottomNav(currentIndex: 2),
+      bottomNavigationBar: MainBottomNav(currentIndex: 3),
     );
   }
   

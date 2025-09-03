@@ -61,6 +61,7 @@ class AuthService extends GetxController {
     required String code, 
     String? displayName,
     String? referralCode,
+    required bool isSignUp, // New parameter to distinguish sign-up vs sign-in
   }) async {
     // Input validation
     if (email.trim().isEmpty) {
@@ -89,6 +90,7 @@ class AuthService extends GetxController {
       final result = await callable.call(<String, dynamic>{
         'email': email.trim(), 
         'code': code.trim(),
+        'isSignUp': isSignUp, // Pass the sign-up flag
         if (displayName != null && displayName.isNotEmpty) 'displayName': displayName.trim(),
         if (referralCode != null && referralCode.isNotEmpty) 'inviteCode': referralCode.trim().toUpperCase(),
       });
@@ -106,6 +108,22 @@ class AuthService extends GetxController {
       return null;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  // New method to check if email exists
+  Future<bool> checkEmailExists(String email) async {
+    try {
+      final callable = _functions.httpsCallable('checkEmailExists');
+      final result = await callable.call(<String, dynamic>{'email': email.trim()});
+      final exists = (result.data as Map)['exists'] as bool;
+      return exists;
+    } on FirebaseFunctionsException catch (e) {
+      Get.snackbar('Error', e.message ?? 'Unable to check email');
+      return false;
+    } catch (e) {
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
     }
   }
 

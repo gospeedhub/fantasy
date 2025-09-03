@@ -45,5 +45,31 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	
+	<!-- Camera and Photo Library Permissions -->
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs access to camera to take profile pictures.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs access to photo library to select profile pictures.</string>
+	
+	<!-- Deep Linking - Custom URL Schemes -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fantasyleague</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fantasyleague</string>
+			</array>
+		</dict>
+	</array>
+	
+	<!-- Deep Linking - Associated Domains for Universal Links -->
+	<!-- Note: Replace 'fantasyleague.com' with your actual domain -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:fantasy-league-b583f.web.app</string>
+	</array>
 </dict>
 </plist>

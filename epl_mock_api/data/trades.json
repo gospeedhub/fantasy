@@ -1,0 +1,10 @@
+[
+  {
+    "id": 1,
+    "fromUserId": 1,
+    "toUserId": 2,
+    "offerPlayerId": 1147,
+    "requestPlayerId": 1229,
+    "status": "pending"
+  }
+]

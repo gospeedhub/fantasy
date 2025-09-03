@@ -12,6 +12,8 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onTap;
   final List<TextInputFormatter>? inputFormatters;
+  final Widget? suffixIcon; // Add suffix icon support
+  final VoidCallback? onSuffixIconPressed; // Add callback for suffix icon
 
   const CustomTextField({
     super.key,
@@ -25,6 +27,8 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
     this.onTap,
     this.inputFormatters,
+    this.suffixIcon, // Add suffix icon parameter
+    this.onSuffixIconPressed, // Add suffix icon callback parameter
   });
 
   @override
@@ -41,6 +45,7 @@ class CustomTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),
+        suffixIcon: suffixIcon, // Add suffix icon to decoration
       ),
     );
   }

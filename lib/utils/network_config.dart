@@ -14,19 +14,23 @@ class NetworkConfig {
   
   // Get the backend URL based on server preference
   static String get backendUrl {
+    // TEMPORARILY FORCE LOCAL IP FOR DEBUGGING
+    print('🔧 NetworkConfig: Forcing local IP for debugging');
+    return 'http://192.168.1.186:5000';
+    
     // Check if user wants to use hosted server
-    if (_serverPreference.toLowerCase() == 'true') {
-      return _hostedURL;
-    }
+    // if (_serverPreference.toLowerCase() == 'true') {
+    //   return _hostedURL;
+    // }
     
     // Default to local server based on platform
-    if (Platform.isAndroid || Platform.isIOS) {
-      // For mobile, use local IP address
-      return _devLocalIP;
-    } else {
-      // For web/desktop, use localhost
-      return _devLocalhost;
-    }
+    // if (Platform.isAndroid || Platform.isIOS) {
+    //   // For mobile, use local IP address
+    //   return _devLocalIP;
+    // } else {
+    //   // For web/desktop, use localhost
+    //   return _devLocalhost;
+    // }
   }
   
   // Get backend URL with environment override

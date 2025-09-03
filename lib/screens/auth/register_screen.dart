@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:async';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/custom_button.dart';
+import '../../widgets/otp_countdown_timer.dart';
 import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
@@ -27,7 +29,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
+  bool _otpSent = false;
+  bool _canResend = true;
+  int _resendCooldown = 0;
+  int _timerResetCounter = 0; // Counter to force new timer instance
   final otpController = TextEditingController();
+  bool _obscurePassword = true; // Password visibility toggle
+  bool _obscureConfirmPassword = true; // Confirm password visibility toggle
 
   @override
   void initState() {
@@ -39,6 +47,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
       print('ReferralController not available: $e');
       // This should not happen if properly initialized in main.dart
     }
+  }
+
+  void _startResendCooldown() {
+    _canResend = false;
+    _resendCooldown = 60; // 1 minute cooldown
+    Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          if (_resendCooldown > 0) {
+            _resendCooldown--;
+          } else {
+            _canResend = true;
+            timer.cancel();
+          }
+        });
+      } else {
+        timer.cancel();
+      }
+    });
   }
 
   @override
@@ -95,16 +122,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             controller: passwordController,
                             label: 'Password',
                             icon: Icons.lock,
-                            obscureText: true,
+                            obscureText: _obscurePassword,
                             keyboardType: TextInputType.visiblePassword,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                                color: Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
                           ),
                           const SizedBox(height: 16),
                           CustomTextField(
                             controller: confirmPasswordController,
                             label: 'Confirm Password',
                             icon: Icons.lock_outline,
-                            obscureText: true,
+                            obscureText: _obscureConfirmPassword,
                             keyboardType: TextInputType.visiblePassword,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                                color: Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                                });
+                              },
+                            ),
                           ),
                         ] else ...[
                           Column(
@@ -119,19 +168,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       icon: Icons.pin,
                                       keyboardType: TextInputType.number,
                                       maxLength: 6,
-                                      onChanged: (value) {
-                                        // Auto-format and validate OTP input
-                                        if (value.length == 6) {
-                                          // Auto-submit when 6 digits are entered
-                                          Future.delayed(const Duration(milliseconds: 300), () {
-                                            if (otpController.text.length == 6) {
-                                              _handleOtpSignUp();
-                                            }
-                                          });
-                                        }
-                                        // Trigger rebuild to update UI
-                                        setState(() {});
-                                      },
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
                                       ],
@@ -139,17 +175,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                   const SizedBox(width: 12),
                                   ElevatedButton(
-                                    onPressed: _isLoading ? null : () async {
-                                      if (_isLoading) return;
+                                    onPressed: (_isLoading || !_canResend) ? null : () async {
+                                      if (_isLoading || !_canResend) return;
                                       if (emailController.text.trim().isEmpty) {
                                         Get.snackbar('Error', 'Please enter your email first');
                                         return;
                                       }
+                                      if (nameController.text.trim().isEmpty) {
+                                        Get.snackbar('Error', 'Please enter your name first');
+                                        return;
+                                      }
+                                      
+                                      // Check if email already exists
+                                      final emailExists = await _authService.checkEmailExists(emailController.text.trim());
+                                      if (emailExists) {
+                                        Get.snackbar('Error', 'An account with this email already exists. Please sign in instead.');
+                                        return;
+                                      }
+                                      
                                       setState(() {
                                         _isLoading = true;
                                       });
                                       try {
-                                        await _authService.requestEmailOtp(email: emailController.text.trim());
+                                        final ok = await _authService.requestEmailOtp(email: emailController.text.trim());
+                                        if (ok) {
+                                          // Only start timer and cooldown on successful OTP sending
+                                          print('RegisterScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter');
+                                          setState(() {
+                                            _otpSent = true;
+                                            _timerResetCounter++; // Force new timer instance for initial OTP
+                                          });
+                                          print('RegisterScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP');
+                                          _startResendCooldown();
+                                        } else {
+                                          // Don't start timer if there was an error (auth service returned false)
+                                          print('OTP sending failed');
+                                        }
+                                      } catch (e) {
+                                        // Don't set _otpSent to true if there was an error
+                                        // Don't start resend cooldown if there was an error
+                                        print('Error sending OTP: $e');
                                       } finally {
                                         if (mounted) {
                                           setState(() {
@@ -158,6 +223,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         }
                                       }
                                     },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _canResend ? accent : Colors.grey[400],
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    ),
                                     child: _isLoading 
                                         ? const SizedBox(
                                             width: 16,
@@ -167,7 +240,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                             ),
                                           )
-                                        : const Text('Send code'),
+                                        : _otpSent 
+                                            ? (_canResend ? const Text('Resend') : Text('Resend in ${_resendCooldown}s'))
+                                            : const Text('Send Code'),
                                   ),
                                 ],
                               ),
@@ -196,69 +271,93 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             fontSize: 12,
                                           ),
                                         ),
-                                      if (email.isNotEmpty)
-                                        Text(
-                                          'Code will be sent to: $email',
-                                          style: TextStyle(
-                                            color: Colors.grey[600],
-                                            fontSize: 11,
-                                          ),
-                                        ),
+                                      // if (email.isNotEmpty && !_otpSent)
+                                      //   Text(
+                                      //     'Code will be sent to: $email',
+                                      //     style: TextStyle(
+                                      //       color: Colors.grey[600],
+                                      //       fontSize: 11,
+                                      //     ),
+                                      //   ),
                                     ],
                                   );
                                 },
                               ),
                               
-                              // Resend OTP button
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    "Didn't receive the code? ",
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      if (emailController.text.trim().isEmpty) {
-                                        Get.snackbar('Error', 'Please enter your email first');
-                                        return;
+                              // Countdown timer
+                              if (_otpSent) ...[
+                                const SizedBox(height: 12),
+                                OtpCountdownTimer(
+                                  durationInSeconds: 10 * 60, // 10 minutes
+                                  isActive: _otpSent,
+                                  resetTrigger: _timerResetCounter,
+                                  onExpired: () {
+                                    setState(() {
+                                      _otpSent = false;
+                                    });
+                                  },
+                                  onResend: () async {
+                                    if (emailController.text.trim().isEmpty) {
+                                      Get.snackbar('Error', 'Please enter your email first');
+                                      return;
+                                    }
+                                    if (nameController.text.trim().isEmpty) {
+                                      Get.snackbar('Error', 'Please enter your name first');
+                                      return;
+                                    }
+                                    if (!_canResend) {
+                                      Get.snackbar('Error', 'Please wait before resending');
+                                      return;
+                                    }
+                                    
+                                    // Check if email already exists
+                                    final emailExists = await _authService.checkEmailExists(emailController.text.trim());
+                                    if (emailExists) {
+                                      Get.snackbar('Error', 'An account with this email already exists. Please sign in instead.');
+                                      return;
+                                    }
+                                    
+                                    try {
+                                      final ok = await _authService.requestEmailOtp(email: emailController.text.trim());
+                                      if (ok) {
+                                        // Reset timer on successful resend by incrementing counter
+                                        setState(() {
+                                          _timerResetCounter++; // Force new timer instance
+                                        });
+                                        _startResendCooldown();
+                                      } else {
+                                        // Don't reset timer if there was an error (auth service returned false)
+                                        print('OTP resending failed');
+                                        Get.snackbar('Error', 'Failed to send new verification code');
                                       }
-                                      await _authService.requestEmailOtp(email: emailController.text.trim());
-                                    },
-                                    child: Text(
-                                      'Resend Code',
-                                      style: TextStyle(
-                                        color: accent,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              
-                              // OTP expiry info
-                              const SizedBox(height: 8),
-                              Center(
-                                child: Text(
-                                  'Code expires in 10 minutes',
-                                  style: TextStyle(
-                                    color: Colors.grey[500],
-                                    fontSize: 10,
-                                  ),
+                                    } catch (e) {
+                                      // Don't reset timer if there was an error
+                                      print('Error resending OTP: $e');
+                                      Get.snackbar('Error', 'Failed to send new verification code');
+                                    }
+                                  },
                                 ),
-                              ),
+                              ],
+                              
+                              // No expiry info shown before code is sent
                             ],
                           ),
                         ],
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () => setState(() => useOtp = !useOtp),
+                            onPressed: () {
+                              setState(() {
+                                useOtp = !useOtp;
+                                // Reset OTP state when switching modes
+                                if (useOtp) {
+                                  _otpSent = false;
+                                  _canResend = true;
+                                  _resendCooldown = 0;
+                                  _timerResetCounter = 0; // Reset timer counter
+                                }
+                              });
+                            },
                             child: Text(useOtp ? 'Use password instead' : 'Use OTP instead'),
                           ),
                         ),
@@ -398,7 +497,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               onChanged: (val) => setState(() => is18 = val ?? false),
                             ),
                             const Expanded(
-                              child: Text('I am 18 years or older', style: TextStyle(color: AppTheme.textSecondary)),
+                              child: Text('I am 18 years or above', style: TextStyle(color: AppTheme.textSecondary)),
                             ),
                           ],
                         ),
@@ -564,6 +663,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         code: otpController.text.trim(),
         displayName: nameController.text.trim(),
         referralCode: referralCode.isNotEmpty ? referralCode : null,
+        isSignUp: true, // This is sign-up, not sign-in
       );
       
       if (cred != null) {

@@ -91,6 +91,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
   const displayName = String(request.data?.displayName || "").trim();
   const birthDate = request.data?.birthDate;
   const inviteCode = String(request.data?.inviteCode || "").trim();
+  const isSignUp = request.data?.isSignUp || false; // New parameter to distinguish sign-up vs sign-in
   
   if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
     throw new Error("Invalid request");
@@ -148,8 +149,19 @@ exports.verifyEmailOtp = onCall(async (request) => {
   try {
     userRecord = await admin.auth().getUserByEmail(email);
     // User exists, this is a sign-in
+    if (isSignUp) {
+      // If this is supposed to be a sign-up but user already exists, reject
+      throw new Error("An account with this email already exists. Please sign in instead.");
+    }
   } catch (e) {
+    if (e.message === "An account with this email already exists. Please sign in instead.") {
+      throw e; // Re-throw our custom error
+    }
     // User doesn't exist, this is a sign-up
+    if (!isSignUp) {
+      // If this is supposed to be a sign-in but user doesn't exist, reject
+      throw new Error("No account found with this email. Please sign up instead.");
+    }
     isNewUser = true;
     userRecord = await admin.auth().createUser({ 
       email, 
@@ -184,6 +196,21 @@ exports.verifyEmailOtp = onCall(async (request) => {
     message: isNewUser ? 'Account created successfully' : 'Signed in successfully',
     isNewUser: isNewUser
   };
+});
+
+// New function to check if email exists for sign-up validation
+exports.checkEmailExists = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    throw new Error("Invalid email");
+  }
+
+  try {
+    await admin.auth().getUserByEmail(email);
+    return { exists: true, message: "Email already registered" };
+  } catch (e) {
+    return { exists: false, message: "Email available for registration" };
+  }
 });
 
 exports.generateInviteLink = onCall(async (request) => {
