@@ -40,8 +40,6 @@ class ProfileScreen extends StatelessWidget {
       ),
       body: CustomScrollView(
         slivers: [
-
-          
           // Content
           SliverToBoxAdapter(
             child: Obx(() {
@@ -53,24 +51,23 @@ class ProfileScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(top: 20),
                     child: _buildProfileHeader(context, user, accent),
                   ),
-                  
+
                   const SizedBox(height: 30),
-                  
+
                   // Stats Cards
                   Container(
                     transform: Matrix4.translationValues(0, 0, 0),
                     child: _buildStatsCards(context),
                   ),
-                  
+
                   // Referral Widget with enhanced design
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: const ReferralWidget(),
-  
+                    child: const ReferralWidget(),
                   ),
-                  
+
                   const SizedBox(height: 30),
-                  
+
                   // Account Section
                   _buildSection(
                     context,
@@ -83,7 +80,11 @@ class ProfileScreen extends StatelessWidget {
                         title: 'profile_edit_name'.tr,
                         subtitle: user?.displayName ?? 'profile_no_name'.tr,
                         color: Colors.blue,
-                        onTap: () => _editDisplayName(context, authService, user?.displayName ?? ''),
+                        onTap: () => _editDisplayName(
+                          context,
+                          authService,
+                          user?.displayName ?? '',
+                        ),
                       ),
                       _buildModernTile(
                         context,
@@ -102,14 +103,10 @@ class ProfileScreen extends StatelessWidget {
                         ),
                     ],
                   ),
-                  
-                  const SizedBox(height: 20),
-                  
 
+                  const SizedBox(height: 20),
 
                   // Debug section (only in development)
-
-                  
                   const SizedBox(height: 100), // Bottom padding
                 ],
               );
@@ -148,7 +145,9 @@ class ProfileScreen extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 48,
                   backgroundColor: Colors.white,
-                  backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
+                  backgroundImage: user?.photoURL != null
+                      ? NetworkImage(user!.photoURL!)
+                      : null,
                   child: user?.photoURL == null
                       ? const Icon(Icons.person, color: Colors.grey, size: 40)
                       : null,
@@ -181,9 +180,9 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-        
+
         const SizedBox(height: 16),
-        
+
         // User Name with enhanced typography
         Text(
           user?.displayName ?? 'profile_no_name'.tr,
@@ -195,9 +194,9 @@ class ProfileScreen extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        
+
         const SizedBox(height: 8),
-        
+
         // User Email
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -258,7 +257,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(BuildContext context, {
+  Widget _buildStatCard(
+    BuildContext context, {
     required String title,
     required String value,
     required IconData icon,
@@ -311,7 +311,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(BuildContext context, {
+  Widget _buildSection(
+    BuildContext context, {
     required String title,
     required IconData icon,
     required List<Widget> children,
@@ -362,7 +363,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildModernTile(BuildContext context, {
+  Widget _buildModernTile(
+    BuildContext context, {
     required IconData icon,
     required String title,
     String? subtitle,
@@ -403,21 +405,14 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ],
                 ),
               ),
               if (onTap != null)
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey[400],
-                  size: 24,
-                ),
+                Icon(Icons.chevron_right, color: Colors.grey[400], size: 24),
             ],
           ),
         ),
@@ -441,7 +436,9 @@ class ProfileScreen extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               Navigator.of(ctx).pop();
@@ -454,7 +451,11 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _editDisplayName(BuildContext context, AuthService authService, String currentName) async {
+  void _editDisplayName(
+    BuildContext context,
+    AuthService authService,
+    String currentName,
+  ) async {
     final controller = TextEditingController(text: currentName);
     await showDialog(
       context: context,
@@ -474,12 +475,17 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('cancel'.tr)),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('cancel'.tr),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.accentColor,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () async {
               final text = controller.text.trim();
@@ -491,7 +497,7 @@ class ProfileScreen extends StatelessWidget {
               }
             },
             child: Text('save'.tr),
-          )
+          ),
         ],
       ),
     );
@@ -504,16 +510,12 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-
-
-
-
   Future<void> _showProfilePictureOptions(BuildContext context) async {
     try {
       final profilePictureService = Get.find<ProfilePictureService>();
       final authService = Get.find<AuthService>();
       final user = authService.currentUser;
-      
+
       if (user == null) return;
 
       showModalBottomSheet(
@@ -541,7 +543,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              
+
               const Text(
                 'Profile Picture',
                 style: TextStyle(
@@ -550,9 +552,9 @@ class ProfileScreen extends StatelessWidget {
                   color: Colors.black87,
                 ),
               ),
-              
+
               const SizedBox(height: 20),
-              
+
               if (user.photoURL != null) ...[
                 _buildBottomSheetOption(
                   icon: Icons.delete_outline,
@@ -560,34 +562,43 @@ class ProfileScreen extends StatelessWidget {
                   color: Colors.red,
                   onTap: () async {
                     Navigator.pop(context);
-                    await _removeProfilePicture(profilePictureService, user.photoURL!);
+                    await _removeProfilePicture(
+                      profilePictureService,
+                      user.photoURL!,
+                    );
                   },
                 ),
                 const Divider(height: 1),
               ],
-              
+
               _buildBottomSheetOption(
                 icon: Icons.photo_library_outlined,
                 title: 'Choose from Gallery',
                 color: Colors.blue,
                 onTap: () async {
                   Navigator.pop(context);
-                  await _updateProfilePicture(profilePictureService, ImageSource.gallery);
+                  await _updateProfilePicture(
+                    profilePictureService,
+                    ImageSource.gallery,
+                  );
                 },
               ),
-              
+
               const Divider(height: 1),
-              
+
               _buildBottomSheetOption(
                 icon: Icons.camera_alt_outlined,
                 title: 'Take a Photo',
                 color: Colors.green,
                 onTap: () async {
                   Navigator.pop(context);
-                  await _updateProfilePicture(profilePictureService, ImageSource.camera);
+                  await _updateProfilePicture(
+                    profilePictureService,
+                    ImageSource.camera,
+                  );
                 },
               ),
-              
+
               const SizedBox(height: 30),
             ],
           ),
@@ -637,22 +648,29 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _updateProfilePicture(ProfilePictureService profilePictureService, ImageSource source) async {
+  Future<void> _updateProfilePicture(
+    ProfilePictureService profilePictureService,
+    ImageSource source,
+  ) async {
     try {
       File? imageFile;
-      
+
       if (source == ImageSource.gallery) {
         imageFile = await profilePictureService.pickImageFromGallery();
       } else if (source == ImageSource.camera) {
         imageFile = await profilePictureService.takePhotoWithCamera();
       }
-      
+
       if (imageFile != null) {
-        final photoURL = await profilePictureService.uploadProfilePicture(imageFile);
-        
+        final photoURL = await profilePictureService.uploadProfilePicture(
+          imageFile,
+        );
+
         if (photoURL != null) {
-          final success = await profilePictureService.updateProfilePictureUrl(photoURL);
-          
+          final success = await profilePictureService.updateProfilePictureUrl(
+            photoURL,
+          );
+
           if (success) {
             await Get.find<AuthService>().refreshCurrentUser();
           }
@@ -664,10 +682,15 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _removeProfilePicture(ProfilePictureService profilePictureService, String photoURL) async {
+  Future<void> _removeProfilePicture(
+    ProfilePictureService profilePictureService,
+    String photoURL,
+  ) async {
     try {
-      final success = await profilePictureService.deleteProfilePicture(photoURL);
-      
+      final success = await profilePictureService.deleteProfilePicture(
+        photoURL,
+      );
+
       if (success) {
         await Get.find<AuthService>().refreshCurrentUser();
       }
@@ -690,7 +713,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   final newController = TextEditingController();
   final confirmController = TextEditingController();
   final AuthService authService = Get.find<AuthService>();
-  
+
   bool obscureCurrent = true;
   bool obscureNew = true;
   bool obscureConfirm = true;
@@ -735,14 +758,16 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(), 
-          child: Text('cancel'.tr)
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('cancel'.tr),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.accentColor,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           onPressed: () async {
             final current = currentController.text;
@@ -763,7 +788,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             if (ok && context.mounted) Navigator.of(context).pop();
           },
           child: Text('save'.tr),
-        )
+        ),
       ],
     );
   }
