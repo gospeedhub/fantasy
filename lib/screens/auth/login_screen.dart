@@ -460,11 +460,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(width: 8),
                             Text(
                               'Have a referral code?',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: accent,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+
+                                color: accent,
+                              ),
                             ),
                             const Spacer(),
                             TextButton(
