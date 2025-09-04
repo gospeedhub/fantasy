@@ -61,8 +61,16 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   Future<void> _loadTeamData() async {
     try {
+      print('Loading team data for team ID: ${_team!.id}');
       final stats = await _service.getTeamStats(_team!.id);
+      print('Team stats loaded: $stats');
       final players = await _service.getTeamPlayers(_team!.id);
+      print('Team players loaded: ${players.length} players');
+      
+      if (players.isNotEmpty) {
+        print('First player: ${players[0].name}');
+        print('First player stats: ${players[0].stats}');
+      }
       
       setState(() {
         _teamStats = stats;
@@ -72,10 +80,29 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       });
       _animationController.forward();
     } catch (e) {
+      print('Error loading team data: $e');
       setState(() {
         _isLoadingStats = false;
         _isLoadingPlayers = false;
       });
+    }
+  }
+
+  void _navigateToPlayerDetails(PremierLeaguePlayer player) {
+    try {
+      print('TeamDetailsScreen: _navigateToPlayerDetails called');
+      print('Navigating to player details for: ${player.name} (ID: ${player.id})');
+      print('Player stats: ${player.stats}');
+      print('Player object type: ${player.runtimeType}');
+      print('Player ID type: ${player.id.runtimeType}');
+      
+      // Test the navigation
+      final result = Get.toNamed('/player-details', arguments: player);
+      print('Navigation result: $result');
+    } catch (e) {
+      print('Error navigating to player details: $e');
+      print('Stack trace: ${StackTrace.current}');
+      Get.snackbar('Error', 'Failed to navigate to player details: $e');
     }
   }
 
@@ -171,7 +198,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(40),
                     child: Image.network(
-                      _team?.logoUrl ?? '',
+                      _team?.fullLogoUrl ?? '',
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return Icon(
@@ -283,15 +310,18 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
     // Ensure all required stats keys exist with default values
     final stats = {
-      'position': _teamStats!['position'] ?? 0,
+      'position': _teamStats!['position'] ?? _teamStats!['teamId'] ?? 0,
       'points': _teamStats!['points'] ?? 0,
-      'gamesPlayed': _teamStats!['gamesPlayed'] ?? 0,
-      'wins': _teamStats!['wins'] ?? 0,
-      'draws': _teamStats!['draws'] ?? 0,
-      'losses': _teamStats!['losses'] ?? 0,
-      'goalsFor': _teamStats!['goalsFor'] ?? 0,
-      'goalsAgainst': _teamStats!['goalsAgainst'] ?? 0,
-      'goalDifference': _teamStats!['goalDifference'] ?? 0,
+      'gamesPlayed': _teamStats!['gamesPlayed'] ?? _teamStats!['played'] ?? 0,
+      'wins': _teamStats!['wins'] ?? _teamStats!['won'] ?? 0,
+      'draws': _teamStats!['draws'] ?? _teamStats!['drawn'] ?? 0,
+      'losses': _teamStats!['losses'] ?? _teamStats!['lost'] ?? 0,
+      'goalsFor': _teamStats!['goalsFor'] ?? _teamStats!['gf'] ?? 0,
+      'goalsAgainst': _teamStats!['goalsAgainst'] ?? _teamStats!['ga'] ?? 0,
+      'goalDifference': _teamStats!['goalDifference'] ?? _teamStats!['gd'] ?? 0,
+      'winRate': _teamStats!['winRate'] ?? 0.0,
+      'goalsPerGame': _teamStats!['goalsPerGame'] ?? 0.0,
+      'goalsConcededPerGame': _teamStats!['goalsConcededPerGame'] ?? 0.0,
     };
 
     return Card(
@@ -340,6 +370,16 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   (stats['goalDifference'] as int) > 0 ? '+${stats['goalDifference']}' : '${stats['goalDifference']}', 
                   Icons.trending_up, 
                   color: (stats['goalDifference'] as int) > 0 ? Colors.green : Colors.red)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(child: _buildStatCard('Win Rate', '${stats['winRate']}%', Icons.trending_up, color: Colors.green)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildStatCard('Goals/Game', '${stats['goalsPerGame']}', Icons.sports_soccer, color: Colors.blue)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildStatCard('Conceded/Game', '${stats['goalsConcededPerGame']}', Icons.shield, color: Colors.orange)),
               ],
             ),
           ],
@@ -423,7 +463,10 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               itemCount: _teamPlayers.length,
               itemBuilder: (context, index) {
                 final player = _teamPlayers[index];
-                return _PlayerListItem(player: player);
+                return GestureDetector(
+                  onTap: () => _navigateToPlayerDetails(player),
+                  child: _PlayerListItem(player: player),
+                );
               },
             ),
           ],
@@ -458,10 +501,25 @@ class _PlayerListItem extends StatelessWidget {
               color: AppTheme.primaryColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(21), // Adjusted for new size
             ),
-            child: Icon(
-              Icons.person,
-              color: AppTheme.primaryColor,
-              size: 20, // Reduced from 22 to 20
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: player.fullPhotoUrl.isNotEmpty
+                  ? Image.network(
+                      player.fullPhotoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.person,
+                          color: AppTheme.primaryColor,
+                          size: 20, // Reduced from 22 to 20
+                        );
+                      },
+                    )
+                  : Icon(
+                      Icons.person,
+                      color: AppTheme.primaryColor,
+                      size: 20, // Reduced from 22 to 20
+                    ),
             ),
           ),
           const SizedBox(width: 10), // Reduced from 12 to 10

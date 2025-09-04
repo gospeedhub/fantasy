@@ -82,12 +82,19 @@ class MockDataService {
 
   async getPlayer(playerId) {
     const data = await this.loadJsonData('players.json');
-    return data.find(p => p.id === parseInt(playerId));
+    // Handle both string and integer IDs
+    const numericId = parseInt(playerId);
+    return data.find(p => p.id === numericId);
   }
 
-  async getPlayerStatistics(playerId) {
+  async getPlayerStatistics(playerId = null) {
     const data = await this.loadJsonData('player_stats.json');
-    return data[playerId] || data[parseInt(playerId)];
+    if (playerId) {
+      // Handle both string and integer IDs
+      const numericId = parseInt(playerId);
+      return data[playerId] || data[numericId] || data[numericId.toString()];
+    }
+    return data;
   }
 
   // Teams methods

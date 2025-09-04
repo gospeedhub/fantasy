@@ -13,16 +13,19 @@ class PremierLeagueService {
   Future<List<PremierLeagueTeam>> getAllTeams() async {
     try {
       final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/teams'),
+        Uri.parse('${NetworkConfig.backendUrl}/api/premier-league/teams'),
         headers: {'Content-Type': 'application/json'},
       );
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final teams = (data as List)
-            .map((team) => PremierLeagueTeam.fromJson(team))
-            .toList();
-        return teams;
+        if (data['success'] == true && data['data'] != null) {
+          final teams = (data['data'] as List)
+              .map((team) => PremierLeagueTeam.fromJson(team))
+              .toList();
+          return teams;
+        }
+        throw Exception('Invalid response format');
       }
       
       throw Exception('Failed to fetch teams');
@@ -37,13 +40,16 @@ class PremierLeagueService {
   Future<PremierLeagueTeam> getTeamById(String teamId) async {
     try {
       final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/teams/$teamId'),
+        Uri.parse('${NetworkConfig.backendUrl}/api/premier-league/teams/$teamId'),
         headers: {'Content-Type': 'application/json'},
       );
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        return PremierLeagueTeam.fromJson(data);
+        if (data['success'] == true && data['data'] != null) {
+          return PremierLeagueTeam.fromJson(data['data']);
+        }
+        throw Exception('Invalid response format');
       }
       
       throw Exception('Team not found');
@@ -109,18 +115,16 @@ class PremierLeagueService {
   Future<Map<String, dynamic>> getTeamStats(String teamId) async {
     try {
       final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/standings'),
+        Uri.parse('${NetworkConfig.backendUrl}/api/premier-league/teams/$teamId/stats'),
         headers: {'Content-Type': 'application/json'},
       );
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final standings = data as List;
-        final teamStats = standings.firstWhere(
-          (team) => team['teamId'] == int.parse(teamId),
-          orElse: () => throw Exception('Team stats not found'),
-        );
-        return Map<String, dynamic>.from(teamStats);
+        if (data['success'] == true && data['data'] != null) {
+          return Map<String, dynamic>.from(data['data']);
+        }
+        throw Exception('Invalid response format');
       }
       
       throw Exception('Failed to fetch team stats');
@@ -128,6 +132,26 @@ class PremierLeagueService {
       // Return mock data as fallback
       // return _getMockTeamStats(teamId);
       throw Exception('Failed to fetch team stats from backend: $e');
+    }
+  }
+
+  // Get player details with statistics
+  Future<PremierLeaguePlayer> getPlayerDetails(String playerId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${NetworkConfig.backendUrl}/api/premier-league/players/$playerId'),
+        headers: {'Content-Type': 'application/json'},
+      );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          return PremierLeaguePlayer.fromJson(data['data']);
+        }
+        throw Exception('Invalid response format');
+      }
+      throw Exception('Player not found');
+    } catch (e) {
+      throw Exception('Failed to fetch player details from backend: $e');
     }
   }
 
@@ -162,11 +186,19 @@ class PremierLeagueService {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return (data['data'] as List)
-              .map((formation) => Formation.fromJson(formation))
-              .toList();
+        // Handle both direct array response and success/data format
+        List<dynamic> formationsList;
+        if (data is List) {
+          formationsList = data;
+        } else if (data['success'] == true && data['data'] != null) {
+          formationsList = data['data'] as List;
+        } else {
+          throw Exception('Invalid response format');
         }
+        
+        return formationsList
+            .map((formation) => Formation.fromJson(formation))
+            .toList();
       }
       
       throw Exception('Failed to fetch formations');
@@ -187,11 +219,19 @@ class PremierLeagueService {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return (data['data'] as List)
-              .map((coach) => Coach.fromJson(coach))
-              .toList();
+        // Handle both direct array response and success/data format
+        List<dynamic> coachesList;
+        if (data is List) {
+          coachesList = data;
+        } else if (data['success'] == true && data['data'] != null) {
+          coachesList = data['data'] as List;
+        } else {
+          throw Exception('Invalid response format');
         }
+        
+        return coachesList
+            .map((coach) => Coach.fromJson(coach))
+            .toList();
       }
       
       throw Exception('Failed to fetch coaches');
