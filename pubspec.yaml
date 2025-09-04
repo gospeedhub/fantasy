@@ -47,9 +47,11 @@ dependencies:
   share_plus: ^10.0.0
   qr_flutter: ^4.1.0
   url_launcher: ^6.2.1
-  flutter_dotenv: ^5.1.0
+  flutter_dotenv: ^5.1.0 
   image_picker: ^1.0.7
   firebase_storage: ^12.2.1
+  
+
 
 dev_dependencies:
   flutter_test:
@@ -77,7 +79,14 @@ flutter:
   assets:
     - lib/assets/images/
     - lib/assets/images/pitch/
-    - lib/assets/svgs/
+    - lib/assets/svgs/home.svg
+    - lib/assets/svgs/leagues.svg
+    - lib/assets/svgs/profile.svg
+    - lib/assets/svgs/referrals.svg
+    - lib/assets/svgs/teambuild.svg
+    
+
+
     - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see

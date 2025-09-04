@@ -5,6 +5,7 @@ import '../../controllers/points_controller.dart';
 import '../../models/league_model.dart';
 import '../../theme/theme.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/main_bottom_nav.dart';
 
 class LeagueDashboardScreen extends StatelessWidget {
   const LeagueDashboardScreen({super.key});
@@ -36,15 +37,15 @@ class LeagueDashboardScreen extends StatelessWidget {
               // Welcome Section
               _buildWelcomeSection(context, accent),
               const SizedBox(height: 24),
-              
+
               // Quick Actions
               _buildQuickActionsSection(context, accent),
               const SizedBox(height: 24),
-              
+
               // User's Leagues
               _buildUserLeaguesSection(context, leagueController, accent),
               const SizedBox(height: 24),
-              
+
               // League Rules Info
               _buildLeagueRulesSection(context, accent),
             ],
@@ -88,9 +89,9 @@ class LeagueDashboardScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Create or join leagues to compete with friends and other managers',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[600],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
           ),
         ],
       ),
@@ -103,9 +104,9 @@ class LeagueDashboardScreen extends StatelessWidget {
       children: [
         Text(
           'Quick Actions',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Row(
@@ -163,23 +164,27 @@ class LeagueDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildUserLeaguesSection(BuildContext context, LeagueController leagueController, Color accent) {
+  Widget _buildUserLeaguesSection(
+    BuildContext context,
+    LeagueController leagueController,
+    Color accent,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'My Leagues',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         if (leagueController.userLeagues.isEmpty)
           _buildEmptyLeaguesCard(context, accent)
         else
-          ...leagueController.userLeagues.map((league) => 
-            _buildLeagueCard(context, league, accent)
-          ).toList(),
+          ...leagueController.userLeagues
+              .map((league) => _buildLeagueCard(context, league, accent))
+              .toList(),
       ],
     );
   }
@@ -194,7 +199,7 @@ class LeagueDashboardScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey[400]), 
+          Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'No Leagues Yet',
@@ -207,9 +212,9 @@ class LeagueDashboardScreen extends StatelessWidget {
           Text(
             'Create your first league or join an existing one to get started',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[500],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey[500]),
           ),
           const SizedBox(height: 16),
           Row(
@@ -276,9 +281,9 @@ class LeagueDashboardScreen extends StatelessWidget {
                     ),
                     Text(
                       '${league.currentParticipants ?? 0}/${league.maxParticipants ?? 20} members',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
                     ),
                   ],
                 ),
@@ -331,7 +336,10 @@ class LeagueDashboardScreen extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.accentColor,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     child: const Text('Draft Team'),
                   ),
@@ -389,10 +397,7 @@ class LeagueDashboardScreen extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                color: Colors.blue[700],
-                fontSize: 14,
-              ),
+              style: TextStyle(color: Colors.blue[700], fontSize: 14),
             ),
           ),
         ],
@@ -431,9 +436,9 @@ class LeagueDashboardScreen extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: color.withOpacity(0.7),
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: color.withOpacity(0.7)),
             ),
           ],
         ),
@@ -482,10 +487,10 @@ class LeagueDashboardScreen extends StatelessWidget {
 
     if (leagueController.userLeagues.length == 1) {
       final league = leagueController.userLeagues.first;
-      Get.toNamed(AppRoutes.predictionDashboard, arguments: {
-        'leagueId': league.id,
-        'leagueName': league.name,
-      });
+      Get.toNamed(
+        AppRoutes.predictionDashboard,
+        arguments: {'leagueId': league.id, 'leagueName': league.name},
+      );
     } else {
       showModalBottomSheet(
         context: context,
@@ -499,18 +504,27 @@ class LeagueDashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
-              ...leagueController.userLeagues.map((league) => ListTile(
-                leading: const Icon(Icons.leaderboard),
-                title: Text(league.name),
-                subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Get.toNamed(AppRoutes.predictionDashboard, arguments: {
-                    'leagueId': league.id,
-                    'leagueName': league.name,
-                  });
-                },
-              )).toList(),
+              ...leagueController.userLeagues
+                  .map(
+                    (league) => ListTile(
+                      leading: const Icon(Icons.leaderboard),
+                      title: Text(league.name),
+                      subtitle: Text(
+                        '${league.currentParticipants}/${league.maxParticipants} members',
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Get.toNamed(
+                          AppRoutes.predictionDashboard,
+                          arguments: {
+                            'leagueId': league.id,
+                            'leagueName': league.name,
+                          },
+                        );
+                      },
+                    ),
+                  )
+                  .toList(),
             ],
           ),
         ),
@@ -533,10 +547,10 @@ class LeagueDashboardScreen extends StatelessWidget {
 
     if (leagueController.userLeagues.length == 1) {
       final league = leagueController.userLeagues.first;
-      Get.toNamed(AppRoutes.seasonWinnerPrediction, arguments: {
-        'leagueId': league.id,
-        'leagueName': league.name,
-      });
+      Get.toNamed(
+        AppRoutes.seasonWinnerPrediction,
+        arguments: {'leagueId': league.id, 'leagueName': league.name},
+      );
     } else {
       showModalBottomSheet(
         context: context,
@@ -550,18 +564,27 @@ class LeagueDashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
-              ...leagueController.userLeagues.map((league) => ListTile(
-                leading: const Icon(Icons.emoji_events),
-                title: Text(league.name),
-                subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Get.toNamed(AppRoutes.seasonWinnerPrediction, arguments: {
-                    'leagueId': league.id,
-                    'leagueName': league.name,
-                  });
-                },
-              )).toList(),
+              ...leagueController.userLeagues
+                  .map(
+                    (league) => ListTile(
+                      leading: const Icon(Icons.emoji_events),
+                      title: Text(league.name),
+                      subtitle: Text(
+                        '${league.currentParticipants}/${league.maxParticipants} members',
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Get.toNamed(
+                          AppRoutes.seasonWinnerPrediction,
+                          arguments: {
+                            'leagueId': league.id,
+                            'leagueName': league.name,
+                          },
+                        );
+                      },
+                    ),
+                  )
+                  .toList(),
             ],
           ),
         ),
@@ -573,75 +596,11 @@ class LeagueDashboardScreen extends StatelessWidget {
     // Set the current league in the controller
     final leagueController = Get.find<LeagueController>();
     leagueController.currentLeague.value = league;
-    
+
     // Navigate to the league team draft screen
-    Get.toNamed(AppRoutes.leagueTeamDraft, arguments: {
-      'leagueId': league.id,
-      'leagueName': league.name,
-    });
-  }
-}
-
-// Import the MainBottomNav widget
-class MainBottomNav extends StatelessWidget {
-  final int currentIndex;
-  const MainBottomNav({super.key, required this.currentIndex});
-
-  void _onTap(int index) {
-    if (index == currentIndex) return;
-    
-    switch (index) {
-      case 0:
-        Get.offAllNamed('/home');
-        break;
-      case 1:
-        Get.offAllNamed('/league');
-        break;
-      case 2:
-        Get.offAllNamed('/team-builder');
-        break;
-      case 3:
-        Get.offAllNamed('/referral/stats');
-        break;
-      case 4:
-        Get.offAllNamed('/profile');
-        break;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BottomNavigationBar(
-      backgroundColor: Colors.white,
-      selectedItemColor: AppTheme.accentColor,
-      unselectedItemColor: Colors.black54,
-      type: BottomNavigationBarType.fixed,
-      currentIndex: currentIndex,
-      onTap: _onTap,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.leaderboard),
-          label: 'Leagues',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.sports_soccer),
-          label: 'Team Builder',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.card_giftcard),
-          label: 'Referrals',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person),
-          label: 'Profile',
-        ),
-      ],
+    Get.toNamed(
+      AppRoutes.leagueTeamDraft,
+      arguments: {'leagueId': league.id, 'leagueName': league.name},
     );
   }
 }
-
-
