@@ -14,23 +14,22 @@ class NetworkConfig {
   
   // Get the backend URL based on server preference
   static String get backendUrl {
-    // TEMPORARILY FORCE LOCAL IP FOR DEBUGGING
-    print('🔧 NetworkConfig: Forcing local IP for debugging');
-    return 'http://192.168.1.186:5000';
-    
     // Check if user wants to use hosted server
-    // if (_serverPreference.toLowerCase() == 'true') {
-    //   return _hostedURL;
-    // }
+    if (_serverPreference.toLowerCase() == 'true') {
+      print('🌐 NetworkConfig: Using hosted server: $_hostedURL');
+      return _hostedURL;
+    }
     
     // Default to local server based on platform
-    // if (Platform.isAndroid || Platform.isIOS) {
-    //   // For mobile, use local IP address
-    //   return _devLocalIP;
-    // } else {
-    //   // For web/desktop, use localhost
-    //   return _devLocalhost;
-    // }
+    if (Platform.isAndroid || Platform.isIOS) {
+      // For mobile, use local IP address
+      print('🌐 NetworkConfig: Using local IP for mobile: $_devLocalIP');
+      return _devLocalIP;
+    } else {
+      // For web/desktop, use localhost
+      print('🌐 NetworkConfig: Using localhost for web/desktop: $_devLocalhost');
+      return _devLocalhost;
+    }
   }
   
   // Get backend URL with environment override
@@ -65,4 +64,17 @@ class NetworkConfig {
   static String get localhostUrl => _devLocalhost;
   static String get localIpUrl => _devLocalIP;
   static String get hostedUrl => _hostedURL;
+  
+  // Get base URL for image endpoints
+  static String get imageBaseUrl => backendUrl;
+  
+  // Get API endpoint for mock images
+  static String get mockImagesApiUrl {
+    final url = '$backendUrl/api/mock/images';
+    print('🖼️ NetworkConfig: Mock images API URL: $url');
+    return url;
+  }
+  
+  // Get static files endpoint
+  static String get staticFilesUrl => '$backendUrl/static';
 }

@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const path = require('path');
 const fs = require('fs');
+const appConfig = require('./config/app_config');
 
 const app = express();
 
@@ -39,14 +40,7 @@ try {
 
 // Security middleware
 app.use(helmet());
-app.use(cors({
-  origin: process.env.NODE_ENV === 'development' 
-    ? true  // Allow all origins in development
-    : (process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000']),
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+app.use(cors(appConfig.getCorsConfig()));
 app.use(express.json({ limit: '10mb' }));
 
 // API Request Logging Middleware
@@ -190,11 +184,11 @@ app.get('/static/*', (req, res) => {
   }
 });
 
-// Stricter rate limiting for registration
+// Rate limiting for registration (relaxed for testing)
 const registrationLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5, // limit each IP to 5 registration attempts per hour
-  message: 'Too many registration attempts, please try again later.',
+  windowMs: 5 * 60 * 1000, // 5 minutes (reduced from 1 hour)
+  max: 20, // limit each IP to 20 registration attempts per 5 minutes (increased from 5 per hour)
+  message: 'Too many registration attempts, please try again in 5 minutes.',
   skipSuccessfulRequests: true,
 });
 
@@ -1521,13 +1515,16 @@ app.use((req, res) => {
 });
 
 // Start server
-const PORT = process.env.PORT || 5000;
+const PORT = appConfig.port;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n${'='.repeat(60)}`);
   console.log(`🚀 Fantasy League Backend Server Started Successfully!`);
   console.log(`${'='.repeat(60)}`);
+  
+  // Log configuration
+  appConfig.logConfiguration();
+  
   console.log(`📡 Port: ${PORT}`);
-  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`🔥 Firebase: ${db ? '✅ Connected' : '❌ Disconnected'}`);
   console.log(`🎮 Mock Data Service: ✅ Available`);
   console.log(`🏆 Premier League Service: ✅ Available`);

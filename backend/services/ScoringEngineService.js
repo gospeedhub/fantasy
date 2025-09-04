@@ -2,10 +2,13 @@ const admin = require('firebase-admin');
 const PlayerMatchStats = require('../models/PlayerMatchStats');
 const PlayerMatchPoints = require('../models/PlayerMatchPoints');
 const ScoringRuleset = require('../models/ScoringRuleset');
+const MockDataService = require('./MockDataService');
+const appConfig = require('../config/app_config');
 
 class ScoringEngineService {
   constructor() {
     this.db = admin.firestore();
+    this.mockDataService = new MockDataService();
     this.rulesetCache = new Map();
     this.cacheTimeout = 60000; // 60 seconds
   }
@@ -317,90 +320,63 @@ class ScoringEngineService {
    */
   async getPlayerStatistics(playerId, season = '2024/25') {
     try {
-      // Get all match stats for this player in the season
-      const statsSnapshot = await this.db
-        .collection('player_match_stats')
-        .where('playerId', '==', playerId)
-        .get();
-
-      if (statsSnapshot.empty) {
+      // Use enhanced mock data service
+      const playerWithStats = await this.mockDataService.getPlayerWithStats(playerId);
+      
+      if (!playerWithStats) {
         return {
           success: false,
-          error: 'No statistics found for this player'
+          error: 'Player statistics not found'
         };
       }
 
-      // Aggregate stats
-      const totals = {
-        goals: 0,
-        assists: 0,
-        sot: 0,
-        keyPasses: 0,
-        cleanSheets: 0,
-        saves: 0,
-        goalsAgainst: 0,
-        yellowCards: 0,
-        redCards: 0,
-        matches: 0
-      };
+      // Convert mock data to PlayerMatchStats format for scoring
+      const stats = new PlayerMatchStats({
+        playerId: playerId,
+        matchId: 'mock_match',
+        minutes: playerWithStats.stats.minutes,
+        goals: playerWithStats.stats.goals,
+        assists: playerWithStats.stats.assists,
+        shotsOnTarget: playerWithStats.stats.shotsOnTarget,
+        keyPasses: playerWithStats.stats.keyPasses,
+        cleanSheet: playerWithStats.stats.cleanSheet,
+        tackles: playerWithStats.stats.tackles,
+        blocks: playerWithStats.stats.blocks,
+        interceptions: playerWithStats.stats.interceptions,
+        clearances: playerWithStats.stats.clearances,
+        saves: playerWithStats.stats.saves,
+        penaltySaves: playerWithStats.stats.penaltySaves,
+        goalsAgainst: playerWithStats.stats.goalsAgainst,
+        yellowCards: playerWithStats.stats.yellowCards,
+        redCards: playerWithStats.stats.redCards
+      });
 
-      let totalPoints = 0;
       const ruleset = await this.getActiveRuleset(season);
+      const { pointsTotal, breakdown } = this.scorePlayer(
+        stats.getStatsForScoring(),
+        playerWithStats.position,
+        ruleset
+      );
 
-      // Process each match
-      for (const doc of statsSnapshot.docs) {
-        const stats = PlayerMatchStats.fromFirestore(doc);
-        
-        // Aggregate raw stats
-        totals.goals += stats.goals;
-        totals.assists += stats.assists;
-        totals.sot += stats.shotsOnTarget;
-        totals.keyPasses += stats.keyPasses;
-        if (stats.cleanSheet) totals.cleanSheets++;
-        totals.saves += stats.saves;
-        totals.goalsAgainst += stats.goalsAgainst;
-        totals.yellowCards += stats.yellowCards;
-        totals.redCards += stats.redCards;
-        totals.matches++;
-
-        // Get player position
-        const playerDoc = await this.db
-          .collection('players')
-          .doc(stats.playerId)
-          .get();
-        
-        const position = playerDoc.exists ? playerDoc.data().position : 'MID';
-        
-        // Compute points for this match
-        const { pointsTotal } = this.scorePlayer(
-          stats.getStatsForScoring(),
-          position,
-          ruleset
-        );
-        
-        totalPoints += pointsTotal;
-      }
-
-      // Calculate fantasy breakdown
-      const playerDoc = await this.db
-        .collection('players')
-        .doc(playerId)
-        .get();
-      
-      const position = playerDoc.exists ? playerDoc.data().position : 'MID';
-      
-      const fantasyBreakdown = this.scorePlayer(totals, position, ruleset);
+      // Convert photoUrl to full URL for proper image loading
+      const fullPhotoUrl = this.convertToFullPhotoUrl(playerWithStats.photoUrl);
+      const playerWithFullPhotoUrl = {
+        ...playerWithStats,
+        photoUrl: fullPhotoUrl
+      };
 
       return {
         success: true,
         data: {
           playerId,
           season,
-          totals,
+          player: playerWithFullPhotoUrl,
+          stats: playerWithStats.stats,
+          seasonStats: playerWithStats.seasonStats,
           fantasy: {
             rulesetId: ruleset.id,
-            pointsTotal: totalPoints,
-            breakdown: fantasyBreakdown.breakdown
+            pointsTotal,
+            breakdown
           }
         }
       };
@@ -411,6 +387,91 @@ class ScoringEngineService {
         error: error.message
       };
     }
+  }
+
+  /**
+   * Get all players with fantasy points
+   * @param {Object} filters - Optional filters (teamId, position, q)
+   * @param {String} season - Season identifier
+   * @returns {Object} All players with fantasy points
+   */
+  async getAllPlayersWithPoints(filters = {}, season = '2024/25') {
+    try {
+      // Get all players with stats from mock data service
+      const playersWithStats = await this.mockDataService.getAllPlayersWithStats(filters);
+      const ruleset = await this.getActiveRuleset(season);
+
+      // Calculate fantasy points for each player
+      const playersWithPoints = playersWithStats.map(player => {
+        // Convert to PlayerMatchStats format
+        const stats = new PlayerMatchStats({
+          playerId: player.id,
+          matchId: 'mock_match',
+          minutes: player.stats.minutes,
+          goals: player.stats.goals,
+          assists: player.stats.assists,
+          shotsOnTarget: player.stats.shotsOnTarget,
+          keyPasses: player.stats.keyPasses,
+          cleanSheet: player.stats.cleanSheet,
+          tackles: player.stats.tackles,
+          blocks: player.stats.blocks,
+          interceptions: player.stats.interceptions,
+          clearances: player.stats.clearances,
+          saves: player.stats.saves,
+          penaltySaves: player.stats.penaltySaves,
+          goalsAgainst: player.stats.goalsAgainst,
+          yellowCards: player.stats.yellowCards,
+          redCards: player.stats.redCards
+        });
+
+        // Calculate fantasy points
+        const { pointsTotal, breakdown } = this.scorePlayer(
+          stats.getStatsForScoring(),
+          player.position,
+          ruleset
+        );
+
+        // Convert photoUrl to full URL for proper image loading
+        console.log(`🖼️ ScoringEngine: Converting photoUrl for ${player.name}: ${player.photoUrl}`);
+        const fullPhotoUrl = this.convertToFullPhotoUrl(player.photoUrl);
+        console.log(`🖼️ ScoringEngine: Converted to: ${fullPhotoUrl}`);
+        
+        return {
+          ...player,
+          photoUrl: fullPhotoUrl, // Replace with full URL
+          fantasy: {
+            rulesetId: ruleset.id,
+            pointsTotal,
+            breakdown
+          }
+        };
+      });
+
+      return {
+        success: true,
+        data: {
+          players: playersWithPoints,
+          total: playersWithPoints.length,
+          filters,
+          season
+        }
+      };
+    } catch (error) {
+      console.error('Error getting all players with points:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Convert relative photoUrl to full URL for proper image loading
+   * @param {String} photoUrl - Relative or absolute photo URL
+   * @returns {String} Full photo URL
+   */
+  convertToFullPhotoUrl(photoUrl) {
+    return appConfig.convertToFullImageUrl(photoUrl);
   }
 
   /**

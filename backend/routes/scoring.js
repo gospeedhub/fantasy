@@ -115,6 +115,38 @@ router.get('/players/:playerId/statistics', async (req, res) => {
   }
 });
 
+// GET /api/scoring/players - Get all players with fantasy points
+router.get('/players', async (req, res) => {
+  try {
+    const { teamId, position, q, season } = req.query;
+    const filters = {};
+    
+    if (teamId) filters.teamId = teamId;
+    if (position) filters.position = position;
+    if (q) filters.q = q;
+    
+    const result = await scoringService.getAllPlayersWithPoints(filters, season || '2024/25');
+    
+    if (!result.success) {
+      return res.status(500).json({
+        success: false,
+        error: result.error
+      });
+    }
+
+    res.json({
+      success: true,
+      data: serializeFirestoreData(result.data)
+    });
+  } catch (error) {
+    console.error('Error fetching all players with points:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch players with points'
+    });
+  }
+});
+
 // POST /api/scoring/ingest/events - Ingest match events/stats (admin/batch)
 router.post('/ingest/events', async (req, res) => {
   try {

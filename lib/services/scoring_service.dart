@@ -82,6 +82,43 @@ class ScoringService {
     }
   }
 
+  /// Get all players with fantasy points
+  Future<List<Map<String, dynamic>>> getAllPlayersWithPoints({
+    String? teamId,
+    String? position,
+    String? query,
+    String? season,
+  }) async {
+    try {
+      final url = Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/players');
+      final queryParams = <String, String>{};
+      
+      if (teamId != null) queryParams['teamId'] = teamId;
+      if (position != null) queryParams['position'] = position;
+      if (query != null) queryParams['q'] = query;
+      if (season != null) queryParams['season'] = season;
+
+      final uri = url.replace(queryParameters: queryParams);
+
+      final response = await http.get(
+        uri,
+        headers: await _authHeaders,
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          return List<Map<String, dynamic>>.from(data['data']['players']);
+        }
+      }
+
+      throw Exception('Failed to fetch players with points');
+    } catch (e) {
+      print('Error fetching players with points: $e');
+      rethrow;
+    }
+  }
+
   /// Get current points for players
   Future<List<Map<String, dynamic>>> getPlayerPoints({
     List<String>? playerIds,

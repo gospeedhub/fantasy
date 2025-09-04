@@ -8,5 +8,17 @@
     "id": 2,
     "email": "demo2@example.com",
     "displayName": "Demo Two"
+  },
+  {
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123",
+    "id": 3
+  },
+  {
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123",
+    "id": 4
   }
 ]

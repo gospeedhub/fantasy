@@ -58,6 +58,33 @@ class ScoringController extends GetxController {
     }
   }
 
+  /// Get all players with fantasy points
+  Future<List<Map<String, dynamic>>> getAllPlayersWithPoints({
+    String? teamId,
+    String? position,
+    String? query,
+    String? season,
+  }) async {
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+
+      final players = await _scoringService.getAllPlayersWithPoints(
+        teamId: teamId,
+        position: position,
+        query: query,
+        season: season,
+      );
+      return players;
+    } catch (e) {
+      errorMessage.value = 'Failed to load players with points: $e';
+      print('Error loading players with points: $e');
+      return [];
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   /// Get player points
   Future<List<Map<String, dynamic>>> getPlayerPoints({
     List<String>? playerIds,

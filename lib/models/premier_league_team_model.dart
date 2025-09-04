@@ -1,3 +1,5 @@
+import '../utils/network_config.dart';
+
 class PremierLeagueTeam {
   final String id;
   final String name;
@@ -229,13 +231,13 @@ class PremierLeagueTeam {
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
       }
       // Fallback to static endpoint
-      return 'http://192.168.1.186:5000/static/$logoUrl';
+      return '${NetworkConfig.staticFilesUrl}/$logoUrl';
     }
     if (logoUrl.startsWith('/static/')) {
-      return 'http://192.168.1.186:5000$logoUrl';
+      return '${NetworkConfig.imageBaseUrl}$logoUrl';
     }
     return logoUrl;
   }
@@ -248,13 +250,13 @@ class PremierLeagueTeam {
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
       }
       // Fallback to static endpoint
-      return 'http://192.168.1.186:5000/static/$crestUrl';
+      return '${NetworkConfig.staticFilesUrl}/$crestUrl';
     }
     if (crestUrl.startsWith('/static/')) {
-      return 'http://192.168.1.186:5000$crestUrl';
+      return '${NetworkConfig.imageBaseUrl}$crestUrl';
     }
     return crestUrl;
   }
