@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/theme.dart';
 import '../routes/app_router.dart';
 
@@ -9,7 +10,7 @@ class MainBottomNav extends StatelessWidget {
 
   void _onTap(int index) {
     if (index == currentIndex) return;
-    
+
     switch (index) {
       case 0:
         Get.offAllNamed(AppRoutes.home);
@@ -38,30 +39,68 @@ class MainBottomNav extends StatelessWidget {
       type: BottomNavigationBarType.fixed,
       currentIndex: currentIndex,
       onTap: _onTap,
-      items: const [
+      items: [
         BottomNavigationBarItem(
-          icon: Icon(Icons.home),
+          icon: SvgPicture.asset(
+            'lib/assets/svgs/home.svg',
+            colorFilter: ColorFilter.mode(
+              currentIndex == 0 ? AppTheme.accentColor : Colors.black54,
+              BlendMode.srcIn,
+            ),
+            width: 24,
+            height: 24,
+          ),
           label: 'Home',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.leaderboard),
+          icon: SvgPicture.asset(
+            'lib/assets/svgs/leagues.svg',
+            colorFilter: ColorFilter.mode(
+              currentIndex == 1 ? AppTheme.accentColor : Colors.black54,
+              BlendMode.srcIn,
+            ),
+            width: 24,
+            height: 24,
+          ),
           label: 'Leagues',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.sports_soccer),
+          icon: SvgPicture.asset(
+            'lib/assets/svgs/teambuild.svg',
+            colorFilter: ColorFilter.mode(
+              currentIndex == 2 ? AppTheme.accentColor : Colors.black54,
+              BlendMode.srcIn,
+            ),
+            width: 24,
+            height: 24,
+          ),
           label: 'Team Builder',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.card_giftcard),
+          icon: SvgPicture.asset(
+            'lib/assets/svgs/referrals.svg',
+            colorFilter: ColorFilter.mode(
+              currentIndex == 3 ? AppTheme.accentColor : Colors.black54,
+              BlendMode.srcIn,
+            ),
+            width: 24,
+            height: 24,
+          ),
           label: 'Referrals',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.person),
+          icon: SvgPicture.asset(
+            'lib/assets/svgs/profile.svg',
+            colorFilter: ColorFilter.mode(
+              currentIndex == 4 ? AppTheme.accentColor : Colors.black54,
+              BlendMode.srcIn,
+            ),
+            width: 24,
+            height: 24,
+          ),
           label: 'Profile',
         ),
       ],
     );
   }
 }
-
-
