@@ -88,6 +88,8 @@ flutter:
     - lib/assets/svgs/google.svg
     - lib/assets/svgs/apple.svg
     - lib/assets/svgs/forgot_password.svg
+    - lib/assets/svgs/create_new_password.svg
+    
     
 
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../services/auth_service.dart';
@@ -16,13 +18,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final newPasswordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   final AuthService _authService = Get.find<AuthService>();
-  
+
   // Use GetX reactive variables instead of setState
   final RxBool _obscureNewPassword = true.obs;
   final RxBool _obscureConfirmPassword = true.obs;
   final RxString _userEmail = ''.obs;
   final RxBool _isInitialized = false.obs;
-  
+
   @override
   void initState() {
     super.initState();
@@ -36,8 +38,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     try {
       final args = Get.arguments;
       print('ResetPasswordScreen: Get.arguments = $args'); // Debug print
-      print('ResetPasswordScreen: Get.arguments type = ${args.runtimeType}'); // Debug print
-      
+      print(
+        'ResetPasswordScreen: Get.arguments type = ${args.runtimeType}',
+      ); // Debug print
+
       if (args is String) {
         _userEmail.value = args;
       } else if (args is Map && args['email'] is String) {
@@ -46,20 +50,29 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         _userEmail.value = '';
       }
 
-      print('ResetPasswordScreen: Received email: ${_userEmail.value}'); // Debug print
+      print(
+        'ResetPasswordScreen: Received email: ${_userEmail.value}',
+      ); // Debug print
 
       if (_userEmail.value.isEmpty) {
         // Keep user on this screen and show message instead of popping back
-        print('ResetPasswordScreen: No email provided, staying on screen'); // Debug print
+        print(
+          'ResetPasswordScreen: No email provided, staying on screen',
+        ); // Debug print
         Get.snackbar('Session', 'Email missing. Please go back and try again.');
       } else {
-        print('ResetPasswordScreen: Email received, staying on screen'); // Debug print
+        print(
+          'ResetPasswordScreen: Email received, staying on screen',
+        ); // Debug print
         _isInitialized.value = true; // Trigger rebuild to show the form
       }
     } catch (e) {
       print('ResetPasswordScreen: Error getting arguments: $e'); // Debug print
       _userEmail.value = '';
-      Get.snackbar('Error', 'Failed to initialize password reset. Please try again.');
+      Get.snackbar(
+        'Error',
+        'Failed to initialize password reset. Please try again.',
+      );
     }
   }
 
@@ -79,9 +92,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         child: Obx(() {
           // Show loading if email is not yet initialized
           if (!_isInitialized.value) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           return SingleChildScrollView(
@@ -91,16 +102,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               children: [
                 // Header
                 Center(
-                  child: Icon(
-                    Icons.lock_open,
-                    size: 80,
-                    color: Colors.green.withOpacity(0.7),
+                  child: SvgPicture.asset(
+                    'lib/assets/svgs/create_new_password.svg',
+                    width: 80,
+                    height: 80,
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   'Create New Password',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  style: GoogleFonts.poppins(
+                    fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
@@ -108,7 +120,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Your password must be at least 6 characters long. Make it strong and unique!',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
                     color: Colors.grey[600],
                   ),
                   textAlign: TextAlign.center,
@@ -128,7 +141,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       const SizedBox(width: 8),
                       Text(
                         _userEmail.value,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
                           color: Colors.grey[700],
                           fontWeight: FontWeight.w500,
                         ),
@@ -137,7 +151,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                
+
                 // New Password Input
                 Container(
                   decoration: BoxDecoration(
@@ -154,11 +168,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       prefixIcon: Icon(Icons.lock, color: Colors.green),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscureNewPassword.value ? Icons.visibility : Icons.visibility_off,
+                          _obscureNewPassword.value
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                           color: Colors.grey[600],
                         ),
                         onPressed: () {
-                          _obscureNewPassword.value = !_obscureNewPassword.value;
+                          _obscureNewPassword.value =
+                              !_obscureNewPassword.value;
                         },
                       ),
                       border: InputBorder.none,
@@ -167,7 +184,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Confirm Password Input
                 Container(
                   decoration: BoxDecoration(
@@ -184,11 +201,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       prefixIcon: Icon(Icons.lock_outline, color: Colors.green),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscureConfirmPassword.value ? Icons.visibility : Icons.visibility_off,
+                          _obscureConfirmPassword.value
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                           color: Colors.grey[600],
                         ),
                         onPressed: () {
-                          _obscureConfirmPassword.value = !_obscureConfirmPassword.value;
+                          _obscureConfirmPassword.value =
+                              !_obscureConfirmPassword.value;
                         },
                       ),
                       border: InputBorder.none,
@@ -197,7 +217,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                
+
                 // Password Requirements
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -211,31 +231,42 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     children: [
                       Text(
                         'Password Requirements:',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      _buildRequirement('At least 6 characters', newPasswordController.text.length >= 6),
+                      _buildRequirement(
+                        'At least 6 characters',
+                        newPasswordController.text.length >= 6,
+                      ),
                       _buildRequirement('Passwords match', _passwordsMatch),
                     ],
                   ),
                 ),
                 const SizedBox(height: 32),
-                
+
                 // Reset Button
                 CustomButton(
                   text: 'Reset Password',
                   onPressed: _canResetPassword ? _onResetPassword : null,
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Back to Login
                 Center(
                   child: TextButton(
                     onPressed: () => Get.offAllNamed('/auth'),
-                    child: const Text('Back to Login'),
+                    child: Text(
+                      'Back to Login',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.accentColor,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -259,7 +290,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SizedBox(width: 8),
           Text(
             text,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            style: GoogleFonts.poppins(
+              fontSize: 14,
               color: isMet ? Colors.green : Colors.grey[600],
             ),
           ),
@@ -271,15 +303,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool get _passwordsMatch {
     final newPass = newPasswordController.text;
     final confirmPass = confirmPasswordController.text;
-    return newPass.isNotEmpty && confirmPass.isNotEmpty && newPass == confirmPass;
+    return newPass.isNotEmpty &&
+        confirmPass.isNotEmpty &&
+        newPass == confirmPass;
   }
 
   bool get _canResetPassword {
     return _userEmail.value.isNotEmpty &&
-           newPasswordController.text.isNotEmpty &&
-           confirmPasswordController.text.isNotEmpty &&
-           newPasswordController.text.length >= 6 &&
-           _passwordsMatch;
+        newPasswordController.text.isNotEmpty &&
+        confirmPasswordController.text.isNotEmpty &&
+        newPasswordController.text.length >= 6 &&
+        _passwordsMatch;
   }
 
   Future<void> _onResetPassword() async {
@@ -289,7 +323,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
 
     if (_userEmail.value.isEmpty) {
-      Get.snackbar('Error', 'Email not available. Please go back and try again.');
+      Get.snackbar(
+        'Error',
+        'Email not available. Please go back and try again.',
+      );
       return;
     }
 
@@ -306,7 +343,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       return;
     }
 
-    final success = await _authService.resetPasswordWithOtp(_userEmail.value, newPassword);
+    final success = await _authService.resetPasswordWithOtp(
+      _userEmail.value,
+      newPassword,
+    );
     if (success) {
       // Navigate to auth wrapper which will handle the login flow
       Get.offAllNamed('/auth');
