@@ -51,6 +51,7 @@ dependencies:
   image_picker: ^1.0.7
   firebase_storage: ^12.2.1
   
+  
 
 
 dev_dependencies:
@@ -84,6 +85,9 @@ flutter:
     - lib/assets/svgs/profile.svg
     - lib/assets/svgs/referrals.svg
     - lib/assets/svgs/teambuild.svg
+    - lib/assets/svgs/google.svg
+    - lib/assets/svgs/apple.svg
+    - lib/assets/svgs/forgot_password.svg
     
 
 
