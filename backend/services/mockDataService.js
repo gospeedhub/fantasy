@@ -97,6 +97,150 @@ class MockDataService {
     return data;
   }
 
+  /**
+   * Get all players with their statistics and scoring data
+   * @param {Object} filters - Optional filters (teamId, position, q)
+   * @returns {Array} Array of players with complete data for scoring
+   */
+  async getAllPlayersWithStats(filters = {}) {
+    try {
+      // Load both players and stats data
+      const [players, playerStats] = await Promise.all([
+        this.loadJsonData('players.json'),
+        this.loadJsonData('player_stats.json')
+      ]);
+
+      // Combine players with their statistics
+      const playersWithStats = players.map(player => {
+        const stats = playerStats[player.id] || {};
+        
+        // Convert season stats to match stats for scoring
+        const matchStats = this.convertSeasonStatsToMatchStats(stats);
+        
+        return {
+          ...player,
+          id: player.id.toString(), // Ensure ID is always a string
+          stats: matchStats,
+          seasonStats: stats,
+          // Add scoring-ready data
+          scoringData: {
+            playerId: player.id.toString(),
+            position: player.position,
+            matchStats: matchStats,
+            seasonStats: stats
+          }
+        };
+      });
+
+      // Apply filters
+      let filteredPlayers = playersWithStats;
+      
+      if (filters.teamId) {
+        filteredPlayers = filteredPlayers.filter(p => p.teamId === parseInt(filters.teamId));
+      }
+      
+      if (filters.position) {
+        filteredPlayers = filteredPlayers.filter(p => p.position.toUpperCase() === filters.position.toUpperCase());
+      }
+      
+      if (filters.q) {
+        const query = filters.q.toLowerCase();
+        filteredPlayers = filteredPlayers.filter(p => p.name.toLowerCase().includes(query));
+      }
+
+      return filteredPlayers;
+    } catch (error) {
+      console.error('Error getting players with stats:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Convert season statistics to match statistics for scoring
+   * @param {Object} seasonStats - Season statistics from player_stats.json
+   * @returns {Object} Match statistics formatted for scoring
+   */
+  convertSeasonStatsToMatchStats(seasonStats) {
+    if (!seasonStats || !seasonStats.appearances) {
+      // Return default stats if no data available
+      return {
+        goals: 0,
+        assists: 0,
+        minutes: 90,
+        shotsOnTarget: 0,
+        keyPasses: 0,
+        cleanSheet: false,
+        tackles: 0,
+        blocks: 0,
+        interceptions: 0,
+        clearances: 0,
+        saves: 0,
+        penaltySaves: 0,
+        goalsAgainst: 0,
+        yellowCards: 0,
+        redCards: 0
+      };
+    }
+
+    // Calculate per-match averages
+    const appearances = seasonStats.appearances || 1;
+    const minutesPerMatch = Math.round((seasonStats.minutesPlayed || 0) / appearances);
+    
+    return {
+      goals: seasonStats.goals || 0,
+      assists: seasonStats.assists || 0,
+      minutes: minutesPerMatch,
+      shotsOnTarget: seasonStats.shotsOnTarget || 0,
+      keyPasses: seasonStats.keyPasses || 0,
+      cleanSheet: (seasonStats.cleanSheets || 0) > 0,
+      tackles: seasonStats.tackles || 0,
+      blocks: seasonStats.blocks || 0,
+      interceptions: seasonStats.interceptions || 0,
+      clearances: seasonStats.clearances || 0,
+      saves: seasonStats.saves || 0,
+      penaltySaves: seasonStats.penaltySaves || 0,
+      goalsAgainst: seasonStats.goalsAgainst || 0,
+      yellowCards: seasonStats.yellowCards || 0,
+      redCards: seasonStats.redCards || 0
+    };
+  }
+
+  /**
+   * Get a single player with complete data for scoring
+   * @param {String|Number} playerId - Player ID
+   * @returns {Object} Player with complete data for scoring
+   */
+  async getPlayerWithStats(playerId) {
+    try {
+      const [player, playerStats] = await Promise.all([
+        this.getPlayer(playerId),
+        this.getPlayerStatistics(playerId)
+      ]);
+
+      if (!player) {
+        return null;
+      }
+
+      const matchStats = this.convertSeasonStatsToMatchStats(playerStats);
+      
+      return {
+        ...player,
+        id: player.id.toString(), // Ensure ID is always a string
+        stats: matchStats,
+        seasonStats: playerStats,
+        scoringData: {
+          playerId: player.id.toString(),
+          position: player.position,
+          matchStats: matchStats,
+          seasonStats: playerStats
+        }
+      };
+    } catch (error) {
+      console.error('Error getting player with stats:', error);
+      return null;
+    }
+  }
+
   // Teams methods
   async getTeams() {
     return await this.loadJsonData('teams.json');

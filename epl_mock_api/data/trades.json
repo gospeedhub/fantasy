@@ -6,5 +6,33 @@
     "offerPlayerId": 1147,
     "requestPlayerId": 1229,
     "status": "pending"
+  },
+  {
+    "fromUser": 1,
+    "toUser": 2,
+    "offeredPlayers": [
+      1000,
+      1001
+    ],
+    "requestedPlayers": [
+      2000,
+      2001
+    ],
+    "status": "pending",
+    "id": 2
+  },
+  {
+    "fromUser": 1,
+    "toUser": 2,
+    "offeredPlayers": [
+      1000,
+      1001
+    ],
+    "requestedPlayers": [
+      2000,
+      2001
+    ],
+    "status": "pending",
+    "id": 3
   }
 ]

@@ -21,15 +21,94 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   final List<String> positions = ['All', 'GK', 'DEF', 'MID', 'FWD'];
   final List<String> teams = ['All', 'Arsenal', 'Chelsea', 'Liverpool', 'Manchester City', 'Manchester United'];
 
+  List<Map<String, dynamic>> _players = [];
+  bool _isLoading = false;
+  DateTime? _lastRefreshTime;
+
   @override
   void initState() {
     super.initState();
-    _loadSampleData();
+    _loadPlayers();
   }
 
-  void _loadSampleData() {
-    // Load sample player data for demonstration
-    // In a real app, this would come from your player service
+  Future<void> _loadPlayers() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final players = await _scoringController.getAllPlayersWithPoints();
+      setState(() {
+        _players = players;
+        _isLoading = false;
+        _lastRefreshTime = DateTime.now();
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      print('Error loading players: $e');
+      // Show error message to user
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load players: $e'),
+            backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _loadPlayers,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Refresh players data with loading indicator
+  Future<void> _refreshPlayers() async {
+    try {
+      await _loadPlayers();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Players refreshed successfully'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      print('Error refreshing players: $e');
+    }
+  }
+
+  /// Clear filters and reload data
+  Future<void> _clearFiltersAndReload() async {
+    setState(() {
+      _selectedPosition = 'All';
+      _selectedTeam = 'All';
+      _searchController.clear();
+    });
+    await _refreshPlayers();
+  }
+
+  /// Format last refresh time for display
+  String _formatLastRefreshTime() {
+    if (_lastRefreshTime == null) return 'Never';
+    
+    final now = DateTime.now();
+    final difference = now.difference(_lastRefreshTime!);
+    
+    if (difference.inMinutes < 1) {
+      return 'Just now';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${difference.inDays}d ago';
+    }
   }
 
   @override
@@ -38,6 +117,19 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       appBar: AppBar(
         title: const Text('Players & Scoring'),
         actions: [
+          // Refresh button
+          IconButton(
+            icon: _isLoading 
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh),
+            onPressed: _isLoading ? null : _refreshPlayers,
+            tooltip: _isLoading ? 'Loading...' : 'Refresh players',
+          ),
+          // Toggle breakdown button
           IconButton(
             icon: Icon(_showBreakdown ? Icons.visibility_off : Icons.visibility),
             onPressed: () {
@@ -49,26 +141,21 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search and filters
-          _buildSearchAndFilters(),
-          
-          // Content
-          Expanded(
-            child: Obx(() {
-              if (_scoringController.isLoading.value) {
-                return _buildLoadingView();
-              }
-              
-              if (_scoringController.errorMessage.value.isNotEmpty) {
-                return _buildErrorView();
-              }
-              
-              return _buildPlayersList();
-            }),
-          ),
-        ],
+      body: RefreshIndicator(
+        onRefresh: _refreshPlayers,
+        child: Column(
+          children: [
+            // Search and filters
+            _buildSearchAndFilters(),
+            
+            // Content
+            Expanded(
+              child: _isLoading 
+                ? _buildLoadingView()
+                : _buildPlayersList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -105,64 +192,115 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
             },
           ),
           
-          const SizedBox(height: 12),
-          
-          // Filters
-          Row(
-            children: [
-              // Position filter
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  value: _selectedPosition,
-                  decoration: InputDecoration(
-                    labelText: 'Position',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                  items: positions.map((position) {
-                    return DropdownMenuItem(
-                      value: position,
-                      child: Text(position),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedPosition = value!;
-                    });
-                  },
-                ),
-              ),
-              
-              const SizedBox(width: 12),
-              
-              // Team filter
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  value: _selectedTeam,
-                  decoration: InputDecoration(
-                    labelText: 'Team',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                  items: teams.map((team) {
-                    return DropdownMenuItem(
-                      value: team,
-                      child: Text(team),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedTeam = value!;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
+                     const SizedBox(height: 12),
+           
+           // Filters
+           Row(
+             children: [
+               // Position filter
+               Expanded(
+                 child: DropdownButtonFormField<String>(
+                   value: _selectedPosition,
+                   decoration: InputDecoration(
+                     labelText: 'Position',
+                     border: OutlineInputBorder(
+                       borderRadius: BorderRadius.circular(8),
+                     ),
+                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                   ),
+                   items: positions.map((position) {
+                     return DropdownMenuItem(
+                       value: position,
+                       child: Text(position),
+                     );
+                   }).toList(),
+                   onChanged: (value) {
+                     setState(() {
+                       _selectedPosition = value!;
+                     });
+                   },
+                 ),
+               ),
+               
+               const SizedBox(width: 12),
+               
+               // Team filter
+               Expanded(
+                 child: DropdownButtonFormField<String>(
+                   value: _selectedTeam,
+                   decoration: InputDecoration(
+                     labelText: 'Team',
+                     border: OutlineInputBorder(
+                       borderRadius: BorderRadius.circular(8),
+                     ),
+                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                   ),
+                   items: teams.map((team) {
+                     return DropdownMenuItem(
+                       value: team,
+                       child: Text(team),
+                     );
+                   }).toList(),
+                   onChanged: (value) {
+                     setState(() {
+                       _selectedTeam = value!;
+                     });
+                   },
+                 ),
+               ),
+             ],
+           ),
+           
+           // Clear filters button
+           if (_selectedPosition != 'All' || _selectedTeam != 'All' || _searchController.text.isNotEmpty) ...[
+             const SizedBox(height: 12),
+             SizedBox(
+               width: double.infinity,
+               child: OutlinedButton.icon(
+                 onPressed: _clearFiltersAndReload,
+                 icon: const Icon(Icons.clear_all, size: 18),
+                 label: const Text('Clear Filters & Reload'),
+                 style: OutlinedButton.styleFrom(
+                   padding: const EdgeInsets.symmetric(vertical: 12),
+                   shape: RoundedRectangleBorder(
+                     borderRadius: BorderRadius.circular(8),
+                   ),
+                 ),
+               ),
+             ),
+           ],
+           
+           // Status indicator
+           if (_lastRefreshTime != null) ...[
+             const SizedBox(height: 12),
+             Container(
+               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+               decoration: BoxDecoration(
+                 color: Colors.grey.shade100,
+                 borderRadius: BorderRadius.circular(8),
+                 border: Border.all(color: Colors.grey.shade300),
+               ),
+               child: Row(
+                 children: [
+                   Icon(
+                     Icons.info_outline,
+                     size: 16,
+                     color: Colors.grey.shade600,
+                   ),
+                   const SizedBox(width: 8),
+                   Expanded(
+                     child: Text(
+                       '${_players.length} players • Last updated: ${_formatLastRefreshTime()}',
+                       style: TextStyle(
+                         fontSize: 12,
+                         color: Colors.grey.shade600,
+                       ),
+                     ),
+                   ),
+                 ],
+               ),
+             ),
+           ],
         ],
       ),
     );
@@ -222,9 +360,9 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   }
 
   Widget _buildPlayersList() {
-    // Sample player data for demonstration
-    final samplePlayers = _getSamplePlayers();
-    final filteredPlayers = _filterPlayers(samplePlayers);
+    // Use real mock data from PremierLeagueService
+    final playersWithScoring = _getPlayersWithScoring();
+    final filteredPlayers = _filterPlayers(playersWithScoring);
 
     if (filteredPlayers.isEmpty) {
       return Center(
@@ -265,7 +403,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: PlayerCard(
-            playerId: player['id'],
+            playerId: player['id'].toString(),
             playerName: player['name'],
             position: player['position'],
             teamName: player['team'],
@@ -280,109 +418,50 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     );
   }
 
-  List<Map<String, dynamic>> _getSamplePlayers() {
-    return [
-      {
-        'id': '1',
-        'name': 'Erling Haaland',
-        'position': 'FWD',
-        'team': 'Manchester City',
-        'photoUrl': null,
-        'matchStats': PlayerMatchStats(
-          goals: 2,
-          assists: 1,
-          minutes: 90,
-          shotsOnTarget: 3,
-          keyPasses: 2,
-        ),
-        'scoringResult': _scoringController.scorePlayerLocally(
-          stats: PlayerMatchStats(
-            goals: 2,
-            assists: 1,
-            minutes: 90,
-            shotsOnTarget: 3,
-            keyPasses: 2,
-          ),
-          position: 'FWD',
-        ),
-      },
-      {
-        'id': '2',
-        'name': 'Kevin De Bruyne',
-        'position': 'MID',
-        'team': 'Manchester City',
-        'photoUrl': null,
-        'matchStats': PlayerMatchStats(
-          goals: 1,
-          assists: 2,
-          minutes: 85,
-          shotsOnTarget: 2,
-          keyPasses: 5,
-        ),
-        'scoringResult': _scoringController.scorePlayerLocally(
-          stats: PlayerMatchStats(
-            goals: 1,
-            assists: 2,
-            minutes: 85,
-            shotsOnTarget: 2,
-            keyPasses: 5,
-          ),
-          position: 'MID',
-        ),
-      },
-      {
-        'id': '3',
-        'name': 'Virgil van Dijk',
-        'position': 'DEF',
-        'team': 'Liverpool',
-        'photoUrl': null,
-        'matchStats': PlayerMatchStats(
-          goals: 0,
-          assists: 0,
-          minutes: 90,
-          cleanSheet: true,
-          tackles: 3,
-          interceptions: 2,
-        ),
-        'scoringResult': _scoringController.scorePlayerLocally(
-          stats: PlayerMatchStats(
-            goals: 0,
-            assists: 0,
-            minutes: 90,
-            cleanSheet: true,
-            tackles: 3,
-            interceptions: 2,
-          ),
-          position: 'DEF',
-        ),
-      },
-      {
-        'id': '4',
-        'name': 'Alisson Becker',
-        'position': 'GK',
-        'team': 'Liverpool',
-        'photoUrl': null,
-        'matchStats': PlayerMatchStats(
-          goals: 0,
-          assists: 0,
-          minutes: 90,
-          cleanSheet: true,
-          saves: 4,
-          penaltySaves: 1,
-        ),
-        'scoringResult': _scoringController.scorePlayerLocally(
-          stats: PlayerMatchStats(
-            goals: 0,
-            assists: 0,
-            minutes: 90,
-            cleanSheet: true,
-            saves: 4,
-            penaltySaves: 1,
-          ),
-          position: 'GK',
-        ),
-      },
-    ];
+  List<Map<String, dynamic>> _getPlayersWithScoring() {
+    return _players.map((player) {
+      // Debug: Print player data
+      print('🎮 PlayersListScreen: Player ${player['name']} - photoUrl: ${player['photoUrl']}');
+      
+      // The players already come with fantasy points from the API
+      final fantasy = player['fantasy'] as Map<String, dynamic>?;
+      final stats = player['stats'] as Map<String, dynamic>?;
+      
+      // Create PlayerMatchStats from the stats data
+      final playerStats = PlayerMatchStats(
+        goals: stats?['goals'] ?? 0,
+        assists: stats?['assists'] ?? 0,
+        minutes: stats?['minutes'] ?? 90,
+        shotsOnTarget: stats?['shotsOnTarget'] ?? 0,
+        keyPasses: stats?['keyPasses'] ?? 0,
+        cleanSheet: stats?['cleanSheet'] ?? false,
+        tackles: stats?['tackles'] ?? 0,
+        blocks: stats?['blocks'] ?? 0,
+        interceptions: stats?['interceptions'] ?? 0,
+        clearances: stats?['clearances'] ?? 0,
+        saves: stats?['saves'] ?? 0,
+        penaltySaves: stats?['penaltySaves'] ?? 0,
+        goalsAgainst: stats?['goalsAgainst'] ?? 0,
+        yellowCards: stats?['yellowCards'] ?? 0,
+        redCards: stats?['redCards'] ?? 0,
+      );
+
+      // Create ScoringResult from fantasy data
+      final scoringResult = ScoringResult(
+        pointsTotal: fantasy?['pointsTotal'] ?? 0,
+        breakdown: Map<String, int>.from(fantasy?['breakdown'] ?? {}),
+      );
+
+      return {
+        'id': player['id'].toString(),
+        'name': player['name'],
+        'position': player['position'],
+        'team': player['teamName'],
+        'photoUrl': player['photoUrl'],
+        'matchStats': playerStats,
+        'scoringResult': scoringResult,
+      };
+    }).toList();
   }
 
   List<Map<String, dynamic>> _filterPlayers(List<Map<String, dynamic>> players) {

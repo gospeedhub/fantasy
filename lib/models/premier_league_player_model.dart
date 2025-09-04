@@ -1,4 +1,5 @@
  import 'package:flutter/material.dart';
+import '../utils/network_config.dart';
 
 class PremierLeaguePlayer {
   final String id;
@@ -164,13 +165,13 @@ class PremierLeaguePlayer {
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
       }
       // Fallback to static endpoint
-      return 'http://192.168.1.186:5000/static/$photoUrl';
+      return '${NetworkConfig.staticFilesUrl}/$photoUrl';
     }
     if (photoUrl?.startsWith('/static/') == true) {
-      return 'http://192.168.1.186:5000$photoUrl';
+      return '${NetworkConfig.imageBaseUrl}$photoUrl';
     }
     return photoUrl ?? '';
   }
@@ -183,13 +184,13 @@ class PremierLeaguePlayer {
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return 'http://192.168.1.186:5000/api/mock/images/$type/$filename';
+        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
       }
       // Fallback to static endpoint
-      return 'http://192.168.1.186:5000/static/$imageUrl';
+      return '${NetworkConfig.staticFilesUrl}/$imageUrl';
     }
     if (imageUrl?.startsWith('/static/') == true) {
-      return 'http://192.168.1.186:5000$imageUrl';
+      return '${NetworkConfig.imageBaseUrl}$imageUrl';
     }
     return imageUrl ?? photoUrl ?? '';
   }

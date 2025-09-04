@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/network_config.dart';
 import 'package:get/get.dart';
 import '../models/scoring_model.dart';
 import '../controllers/scoring_controller.dart';
@@ -50,10 +51,13 @@ class PlayerCard extends StatelessWidget {
                   // Player photo
                   CircleAvatar(
                     radius: 24,
-                    backgroundImage: photoUrl != null && photoUrl!.isNotEmpty
-                        ? NetworkImage(photoUrl!)
+                    backgroundImage: _getFullPhotoUrl(photoUrl) != null
+                        ? NetworkImage(_getFullPhotoUrl(photoUrl)!)
                         : null,
-                    child: photoUrl == null || photoUrl!.isEmpty
+                    onBackgroundImageError: (exception, stackTrace) {
+                      print('🖼️ PlayerCard: Image load error for $playerName: $exception');
+                    },
+                    child: _getFullPhotoUrl(photoUrl) == null
                         ? Text(
                             playerName.substring(0, 1).toUpperCase(),
                             style: const TextStyle(
@@ -254,6 +258,50 @@ class PlayerCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Convert photoUrl to full URL for proper image loading
+  String? _getFullPhotoUrl(String? photoUrl) {
+    print('🖼️ PlayerCard: Input photoUrl: $photoUrl');
+    
+    if (photoUrl == null || photoUrl.isEmpty) {
+      print('🖼️ PlayerCard: photoUrl is null or empty');
+      return null;
+    }
+    
+    if (photoUrl.startsWith('http')) {
+      print('🖼️ PlayerCard: Already a full URL: $photoUrl');
+      return photoUrl;
+    }
+    
+    if (photoUrl.startsWith('images/')) {
+      // Try the dedicated image endpoint first
+      final parts = photoUrl.split('/');
+      print('🖼️ PlayerCard: Parts: $parts');
+      
+      if (parts.length >= 3) {
+        final type = parts[1]; // 'badges' or 'players' (skip 'images')
+        final filename = parts[2]; // filename
+        final fullUrl = '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+        print('🖼️ PlayerCard: Converting $photoUrl to $fullUrl');
+        print('🖼️ PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
+        print('🖼️ PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}');
+        return fullUrl;
+      }
+      // Fallback to static endpoint
+      final fallbackUrl = '${NetworkConfig.staticFilesUrl}/$photoUrl';
+      print('🖼️ PlayerCard: Using fallback URL: $fallbackUrl');
+      return fallbackUrl;
+    }
+    
+    if (photoUrl.startsWith('/static/')) {
+      final staticUrl = '${NetworkConfig.imageBaseUrl}$photoUrl';
+      print('🖼️ PlayerCard: Using static URL: $staticUrl');
+      return staticUrl;
+    }
+    
+    print('🖼️ PlayerCard: Using original URL: $photoUrl');
+    return photoUrl;
   }
 }
 

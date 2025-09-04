@@ -187,27 +187,44 @@ class PredictionService {
 
   async getUpcomingMatchesForPrediction(leagueId, limit = 10) {
     try {
-      // Get upcoming matches from the matches collection
+      // Import MockDataService to get fixtures data
+      const MockDataService = require('./MockDataService');
+      const mockDataService = new MockDataService();
+      
+      // Get fixtures from mock data
+      const fixtures = await mockDataService.getFixtures();
+      
+      // Convert fixtures to match format and filter upcoming matches
       const now = new Date();
-      const snapshot = await this.db
-        .collection('matches')
-        .where('status', '==', 'SCHEDULED')
-        .where('kickoff', '>', now)
-        .orderBy('kickoff', 'asc')
-        .limit(limit)
-        .get();
-
-      return snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          matchId: doc.id,
-          homeTeamId: data.homeTeamId,
-          awayTeamId: data.awayTeamId,
-          kickoff: data.kickoff,
-          gameweek: data.gameweek,
-          season: data.season
-        };
-      });
+      const upcomingMatches = fixtures
+        .filter(fixture => {
+          const kickoffDate = new Date(fixture.kickoff);
+          return kickoffDate > now;
+        })
+        .map(async (fixture) => {
+          // Get team details for home and away teams
+          const homeTeam = await mockDataService.getTeam(fixture.homeTeamId);
+          const awayTeam = await mockDataService.getTeam(fixture.awayTeamId);
+          
+          return {
+            matchId: `match_${fixture.id}`,
+            homeTeamId: fixture.homeTeamId.toString(),
+            homeTeamName: homeTeam?.name || 'Unknown Team',
+            awayTeamId: fixture.awayTeamId.toString(),
+            awayTeamName: awayTeam?.name || 'Unknown Team',
+            kickoff: fixture.kickoff,
+            week: fixture.week,
+            status: 'scheduled'
+          };
+        });
+      
+      // Wait for all team lookups to complete
+      const resolvedMatches = await Promise.all(upcomingMatches);
+      
+      // Sort by kickoff time and limit results
+      return resolvedMatches
+        .sort((a, b) => new Date(a.kickoff).compareTo(new Date(b.kickoff)))
+        .slice(0, limit);
     } catch (error) {
       console.error('❌ Error getting upcoming matches:', error);
       throw error;
