@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/otp_countdown_timer.dart';
@@ -18,7 +20,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final emailController = TextEditingController();
   final otpController = TextEditingController();
   final AuthService _authService = Get.find<AuthService>();
-  
+
   bool _codeSent = false;
   bool _canResend = true;
   int _resendCooldown = 0;
@@ -63,48 +65,64 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // Header with better positioning
+              const SizedBox(height: 20),
               Center(
-                child: Icon(
-                  Icons.lock_reset,
-                  size: 80,
-                  color: Colors.green.withOpacity(0.7),
+                child: SvgPicture.asset(
+                  'lib/assets/svgs/forgot_password.svg',
+                  height: 120,
+                  width: 120,
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                _codeSent ? 'Enter Verification Code' : 'Reset Your Password',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _codeSent 
-                  ? 'We sent a 6-digit code to $_userEmail. Enter it below to continue.'
-                  : 'Enter your email address and we\'ll send you a verification code to reset your password.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey[600],
-                ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
-              
-                             if (!_codeSent) ...[
-                 // Email Input
-                 CustomTextField(
-                   controller: emailController,
-                   label: 'Email Address',
-                   icon: Icons.email,
-                   keyboardType: TextInputType.emailAddress,
-                 ),
-                 const SizedBox(height: 24),
-                 Obx(() => CustomButton(
-                   text: _authService.isLoading.value ? 'Sending...' : 'Send Verification Code',
-                   onPressed: _authService.isLoading.value ? null : _onSendCode,
-                 )),
-               ] else ...[
+              Center(
+                child: Text(
+                  _codeSent ? 'Enter Verification Code' : 'Reset Your Password',
+                  style: GoogleFonts.poppins(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[800],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: Text(
+                  _codeSent
+                      ? 'We sent a 6-digit code to $_userEmail. Enter it below to continue.'
+                      : 'Enter your email address and we\'ll send you a verification code to reset your password.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.grey[600],
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              if (!_codeSent) ...[
+                // Email Input
+                CustomTextField(
+                  controller: emailController,
+                  label: 'Email Address',
+                  icon: Icons.email,
+                  keyboardType: TextInputType.emailAddress,
+                ),
+                const SizedBox(height: 24),
+                Obx(
+                  () => CustomButton(
+                    text: _authService.isLoading.value
+                        ? 'Sending...'
+                        : 'Send Verification Code',
+                    onPressed: _authService.isLoading.value
+                        ? null
+                        : _onSendCode,
+                  ),
+                ),
+              ] else ...[
                 // OTP Input
                 CustomTextField(
                   controller: otpController,
@@ -114,44 +132,52 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   maxLength: 6,
                 ),
                 const SizedBox(height: 16),
-                
-                                 // Countdown timer and resend button
-                 if (_codeSent) ...[
-                   const SizedBox(height: 12),
-                   OtpCountdownTimer(
-                     durationInSeconds: 15 * 60, // 15 minutes (matching backend)
-                     isActive: _codeSent,
-                     resetTrigger: _timerResetCounter,
-                     onExpired: () {
-                       setState(() {
-                         _codeSent = false;
-                       });
-                     },
-                     onResend: () async {
-                       if (!_canResend) {
-                         Get.snackbar('Error', 'Please wait before resending');
-                         return;
-                       }
-                       await _onResendCode();
-                     },
-                   ),
-                   const SizedBox(height: 16),
-                   // Manual resend button
-                   Obx(() => CustomButton(
-                     text: _authService.isLoading.value 
-                         ? 'Sending...'
-                         : _canResend 
-                             ? 'Resend Code'
-                             : 'Resend in ${_resendCooldown}s',
-                     onPressed: (_authService.isLoading.value || !_canResend) ? null : _onResendCode,
-                   )),
-                 ],
-                
+
+                // Countdown timer and resend button
+                if (_codeSent) ...[
+                  const SizedBox(height: 12),
+                  OtpCountdownTimer(
+                    durationInSeconds: 15 * 60, // 15 minutes (matching backend)
+                    isActive: _codeSent,
+                    resetTrigger: _timerResetCounter,
+                    onExpired: () {
+                      setState(() {
+                        _codeSent = false;
+                      });
+                    },
+                    onResend: () async {
+                      if (!_canResend) {
+                        Get.snackbar('Error', 'Please wait before resending');
+                        return;
+                      }
+                      await _onResendCode();
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Manual resend button
+                  Obx(
+                    () => CustomButton(
+                      text: _authService.isLoading.value
+                          ? 'Sending...'
+                          : _canResend
+                          ? 'Resend Code'
+                          : 'Resend in ${_resendCooldown}s',
+                      onPressed: (_authService.isLoading.value || !_canResend)
+                          ? null
+                          : _onResendCode,
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 24),
-                Obx(() => CustomButton(
-                  text: 'Verify Code',
-                  onPressed: _authService.isLoading.value ? null : _onVerifyCode,
-                )),
+                Obx(
+                  () => CustomButton(
+                    text: 'Verify Code',
+                    onPressed: _authService.isLoading.value
+                        ? null
+                        : _onVerifyCode,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Center(
                   child: TextButton(
@@ -173,18 +199,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       Get.snackbar('Error', 'Please enter your email address');
       return;
     }
-    
+
     try {
       final ok = await _authService.requestPasswordResetOtp(email);
       if (ok) {
         // Only start timer and cooldown on successful OTP sending
-        print('ForgotPasswordScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter');
+        print(
+          'ForgotPasswordScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter',
+        );
         setState(() {
           _codeSent = true;
           _userEmail = email;
           _timerResetCounter++; // Force new timer instance for initial OTP
         });
-        print('ForgotPasswordScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP');
+        print(
+          'ForgotPasswordScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP',
+        );
         _startResendCooldown();
       } else {
         // Don't start timer if there was an error (auth service returned false)
@@ -202,11 +232,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       Get.snackbar('Error', 'Please enter the verification code');
       return;
     }
-    
-    final verificationId = await _authService.verifyPasswordResetOtp(_userEmail, code);
+
+    final verificationId = await _authService.verifyPasswordResetOtp(
+      _userEmail,
+      code,
+    );
     if (verificationId != null) {
       // Navigate to reset password screen with email
-      print('ForgotPasswordScreen: Navigating to reset-password with email: $_userEmail'); // Debug print
+      print(
+        'ForgotPasswordScreen: Navigating to reset-password with email: $_userEmail',
+      ); // Debug print
       Get.to(() => const ResetPasswordScreen(), arguments: _userEmail);
     }
   }
@@ -249,5 +284,3 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 }
-
-

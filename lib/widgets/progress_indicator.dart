@@ -17,13 +17,25 @@ class CustomProgressIndicator extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(
         itemCount,
-        (i) => Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: i == currentIndex ? 24 : 8,
+        (i) => AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          width: i == currentIndex ? 32 : 12,
           height: 8,
           decoration: BoxDecoration(
-            color: i == currentIndex ? AppTheme.accentColor : Colors.grey,
-            borderRadius: BorderRadius.circular(4),
+            color: i == currentIndex
+                ? AppTheme.accentColor
+                : AppTheme.accentColor.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: i == currentIndex
+                ? [
+                    BoxShadow(
+                      color: AppTheme.accentColor.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
         ),
       ),
