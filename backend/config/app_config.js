@@ -19,7 +19,7 @@ class AppConfig {
     // Base URL configuration
     console.log('🔧 AppConfig: Loading environment variables...');
     console.log('🔧 AppConfig: APP_BASE_URL from env:', process.env.APP_BASE_URL);
-    this.appBaseUrl = process.env.APP_BASE_URL || 'http://192.168.1.186:5000';
+    this.appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:5000';
     console.log('🔧 AppConfig: Final appBaseUrl:', this.appBaseUrl);
     
     // Firebase configuration
@@ -36,7 +36,12 @@ class AppConfig {
     this.rateLimitMaxRequests = parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 500; // increased for testing
     
     // CORS configuration
-    this.allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'];
+    this.allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
+      'http://localhost:3000',
+      'http://localhost:5000',
+      'https://*.ngrok.io',
+      'https://*.ngrok-free.app'
+    ];
     
     this.validateConfiguration();
   }

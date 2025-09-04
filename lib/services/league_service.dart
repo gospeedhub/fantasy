@@ -1,32 +1,11 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:firebase_auth/firebase_auth.dart';
 import '../models/league_model.dart';
 import '../models/user_team_model.dart';
-import '../utils/network_config.dart';
+import '../services/api_service.dart';
 
+/// Unified LeagueService that uses the unified ApiService
+/// This maintains backward compatibility while using the new unified architecture
 class LeagueService {
-  static const String _baseUrl = '/api/leagues';
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  Future<Map<String, String>> get _authHeaders async {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception('User not authenticated');
-    
-    print('👤 Frontend: Current user: ${user.uid}');
-    print('👤 Frontend: User email: ${user.email}');
-    
-    final token = await user.getIdToken();
-    print('🔑 Frontend: Got Firebase token: ${token?.substring(0, 20)}...');
-    
-    final headers = {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
-    
-    print('🔑 Frontend: Final headers: $headers');
-    return headers;
-  }
+  static final ApiService _apiService = ApiService();
   
   // Create league
   Future<League> createLeague({
@@ -35,221 +14,144 @@ class LeagueService {
     required bool isPublic,
     int maxParticipants = 20,
   }) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/create';
-      print('🌐 Frontend: Making request to: $url');
-      print('🌐 Frontend: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
-      print('🌐 Frontend: _baseUrl: $_baseUrl');
-      
-      final headers = await _authHeaders;
-      print('🔑 Frontend: Auth headers: ${headers.keys}');
-      
-      final requestBody = {
-        'name': name,
-        'description': description,
-        'isPublic': isPublic,
-        'maxParticipants': maxParticipants,
-      };
-      print('📤 Frontend: Request body: $requestBody');
-      
-      final response = await http.post(
-        Uri.parse(url),
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-      
-      print('📥 Frontend: Response status: ${response.statusCode}');
-      print('📥 Frontend: Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return League.fromJson(data['data']);
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to create league'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to create league: $e');
-    }
+    return await _apiService.createLeague(
+      name: name,
+      description: description,
+      isPublic: isPublic,
+      maxParticipants: maxParticipants,
+    );
   }
 
   // Join league by invite code
   Future<League> joinLeagueByCode(String inviteCode) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.post(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/join'),
-        headers: headers,
-        body: jsonEncode({'inviteCode': inviteCode}),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return League.fromJson(data['data']);
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to join league'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to join league: $e');
-    }
+    return await _apiService.joinLeagueByCode(inviteCode);
   }
 
   // Get user's leagues
   Future<List<League>> getUserLeagues() async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/my-leagues'),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return (data['data'] as List)
-              .map((league) => League.fromJson(league))
-              .toList();
-        }
-      }
-      
-      throw Exception('Failed to fetch leagues');
-    } catch (e) {
-      throw Exception('Failed to fetch leagues: $e');
-    }
+    return await _apiService.getUserLeagues();
   }
 
   // Get league details
-  Future<Map<String, dynamic>> getLeagueDetails(String leagueId) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId'),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return data['data'];
-        }
-      }
-      
-      throw Exception('Failed to fetch league details');
-    } catch (e) {
-      throw Exception('Failed to fetch league details: $e');
-    }
+  Future<League> getLeague(String leagueId) async {
+    return await _apiService.getLeague(leagueId);
   }
 
-  // Save user team
-  Future<UserTeam> saveUserTeam(String leagueId, UserTeam teamData) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.post(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId/team'),
-        headers: headers,
-        body: jsonEncode(teamData.toJson()),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return UserTeam.fromJson(data['data']);
-        }
-      }
-      
-      throw Exception('Failed to save team');
-    } catch (e) {
-      throw Exception('Failed to save team: $e');
-    }
+  // Create team in league
+  Future<UserTeam> createLeagueTeam(String leagueId, Map<String, dynamic> teamData) async {
+    return await _apiService.createLeagueTeam(leagueId, teamData);
   }
 
-  // Get user team
-  Future<UserTeam?> getUserTeam(String leagueId) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId/team'),
-        headers: headers,
-      );
+  // Get user's team in league
+  Future<UserTeam> getLeagueTeam(String leagueId) async {
+    return await _apiService.getLeagueTeam(leagueId);
+  }
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true && data['data'] != null) {
-          return UserTeam.fromJson(data['data']);
-        }
-      }
-      
-      return null;
-    } catch (e) {
-      throw Exception('Failed to fetch team: $e');
-    }
+  // Get all teams in league
+  Future<List<UserTeam>> getLeagueTeams(String leagueId) async {
+    return await _apiService.getLeagueTeams(leagueId);
   }
 
   // Update league status
-  Future<void> updateLeagueStatus(String leagueId, String status) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.patch(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId/status'),
-        headers: headers,
-        body: jsonEncode({'status': status}),
-      );
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to update league status');
-      }
-    } catch (e) {
-      throw Exception('Failed to update league status: $e');
-    }
+  Future<League> updateLeagueStatus(String leagueId, String status) async {
+    return await _apiService.updateLeagueStatus(leagueId, status);
   }
 
   // Delete league
   Future<void> deleteLeague(String leagueId) async {
-    try {
-      final headers = await _authHeaders;
-      final response = await http.delete(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId'),
-        headers: headers,
-      );
+    return await _apiService.deleteLeague(leagueId);
+  }
 
-      if (response.statusCode != 200) {
-        throw Exception('Failed to delete league');
-      }
+  // Get user team in league (alias for getLeagueTeam)
+  Future<UserTeam> getUserTeam(String leagueId) async {
+    return await _apiService.getLeagueTeam(leagueId);
+  }
+
+  // Save user team in league (alias for createLeagueTeam)
+  Future<UserTeam> saveUserTeam(String leagueId, UserTeam teamData) async {
+    final teamMap = {
+      'userId': teamData.userId,
+      'leagueId': teamData.leagueId,
+      'teamName': teamData.teamName,
+      'formation': teamData.formation,
+      'selectedPlayers': teamData.selectedPlayers,
+      'substitutes': teamData.substitutes,
+      'captain': teamData.captain,
+      'viceCaptain': teamData.viceCaptain,
+      'totalTeamValue': teamData.totalTeamValue,
+      'remainingBudget': teamData.remainingBudget,
+      'lastUpdatedAt': teamData.lastUpdatedAt?.toIso8601String(),
+      'isComplete': teamData.isComplete,
+    };
+    return await _apiService.createLeagueTeam(leagueId, teamMap);
+  }
+
+  // Delete user team from league
+  Future<bool> deleteUserTeam(String leagueId) async {
+    try {
+      await _apiService.deleteUserTeam(leagueId);
+      return true;
     } catch (e) {
-      throw Exception('Failed to delete league: $e');
+      print('Error deleting user team: $e');
+      return false;
     }
   }
 
-  // Get league teams (for admin/owner)
-  Future<List<UserTeam>> getLeagueTeams(String leagueId) async {
+  // Save general fantasy team (without league ID)
+  Future<UserTeam?> saveGeneralFantasyTeam(UserTeam teamData) async {
     try {
-      final headers = await _authHeaders;
-      final response = await http.get(
-        Uri.parse('${NetworkConfig.backendUrl}$_baseUrl/$leagueId/teams'),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return (data['data'] as List)
-              .map((team) => UserTeam.fromJson(team))
-              .toList();
-        }
-      }
+      // Properly serialize the formation object
+      final formationData = teamData.formation.toJson();
       
-      throw Exception('Failed to fetch league teams');
+      final teamMap = {
+        'userId': teamData.userId,
+        'leagueId': teamData.leagueId, // Can be null for general fantasy teams
+        'teamName': teamData.teamName,
+        'formation': formationData, // Use the serialized formation
+        'selectedPlayers': teamData.selectedPlayers,
+        'substitutes': teamData.substitutes,
+        'captain': teamData.captain,
+        'viceCaptain': teamData.viceCaptain,
+        'totalTeamValue': teamData.totalTeamValue,
+        'remainingBudget': teamData.remainingBudget,
+        'lastUpdatedAt': teamData.lastUpdatedAt?.toIso8601String(),
+        'isComplete': teamData.isComplete,
+      };
+      
+      print('Sending team data to API: ${teamMap.toString()}');
+      final data = await _apiService.saveGeneralFantasyTeam(teamMap);
+      print('Received response from API: ${data.toString()}');
+      return UserTeam.fromJson(data);
     } catch (e) {
-      throw Exception('Failed to fetch league teams: $e');
+      print('Error saving general fantasy team: $e');
+      return null;
     }
+  }
+
+  // Get general fantasy team
+  Future<UserTeam?> getGeneralFantasyTeam() async {
+    try {
+      final data = await _apiService.getGeneralFantasyTeam();
+      return UserTeam.fromJson(data);
+    } catch (e) {
+      print('Error getting general fantasy team: $e');
+      return null;
+    }
+  }
+
+  // Delete general fantasy team
+  Future<bool> deleteGeneralFantasyTeam() async {
+    try {
+      await _apiService.deleteGeneralFantasyTeam();
+      return true;
+    } catch (e) {
+      print('Error deleting general fantasy team: $e');
+      return false;
+    }
+  }
+
+  // Get league details (alias for getLeague)
+  Future<League> getLeagueDetails(String leagueId) async {
+    return await _apiService.getLeague(leagueId);
   }
 }

@@ -1,0 +1,727 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../controllers/team_controller.dart';
+import '../../models/user_team_model.dart';
+import '../../models/premier_league_player_model.dart';
+import '../../services/premier_league_service.dart';
+import '../../services/scoring_service.dart';
+import '../../theme/theme.dart';
+
+class TeamStatisticsScreen extends StatefulWidget {
+  const TeamStatisticsScreen({super.key});
+
+  @override
+  State<TeamStatisticsScreen> createState() => _TeamStatisticsScreenState();
+}
+
+class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
+    with TickerProviderStateMixin {
+  final TeamController _teamController = Get.find<TeamController>();
+  final PremierLeagueService _premierLeagueService = PremierLeagueService();
+  final ScoringService _scoringService = ScoringService();
+
+  late AnimationController _animationController;
+  late Animation<double> _fadeIn;
+
+  UserTeam? _team;
+  String? _leagueId;
+  List<PremierLeaguePlayer> _selectedPlayers = [];
+  List<PremierLeaguePlayer> _substitutes = [];
+  bool _isLoading = true;
+  Map<String, dynamic>? _teamStats;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    _fadeIn = Tween<double>(begin: 0.3, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
+    _initializeTeam();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  void _initializeTeam() {
+    try {
+      final args = Get.arguments as Map<String, dynamic>?;
+      if (args != null) {
+        _team = args['team'] as UserTeam?;
+        _leagueId = args['leagueId'] as String?;
+        _loadTeamData();
+      } else {
+        Get.snackbar('Error', 'No team data provided');
+        Get.back();
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to load team data: $e');
+      Get.back();
+    }
+  }
+
+  Future<PremierLeaguePlayer?> _fetchPlayerWithStats(String playerId) async {
+    try {
+      // Basic details first
+      final player = await _premierLeagueService.getPlayerDetails(playerId);
+
+      // Then scoring stats
+      final stats = await _scoringService.getPlayerStatistics(playerId);
+      final fantasy = (stats is Map<String, dynamic>) ? stats['fantasy'] as Map<String, dynamic>? : null;
+      final total = (fantasy?['pointsTotal'] as num?)?.toInt();
+
+      if (total != null) {
+        return PremierLeaguePlayer(
+          id: player.id,
+          name: player.name,
+          position: player.position,
+          teamId: player.teamId,
+          teamName: player.teamName,
+          teamShortName: player.teamShortName,
+          nationality: player.nationality,
+          age: player.age,
+          price: player.price,
+          points: player.points,
+          imageUrl: player.imageUrl,
+          photoUrl: player.photoUrl,
+          stats: player.stats,
+          isInjured: player.isInjured,
+          injuryStatus: player.injuryStatus,
+          form: player.form,
+          totalPoints: total,
+        );
+      }
+      return player;
+    } catch (e) {
+      debugPrint('Error loading player $playerId: $e');
+      // Try at least the base details as a fallback
+      try {
+        return await _premierLeagueService.getPlayerDetails(playerId);
+      } catch (fallback) {
+        debugPrint('Fallback failed for $playerId: $fallback');
+        return null;
+      }
+    }
+  }
+
+  Future<void> _loadTeamData() async {
+    try {
+      if (_team == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // Load selected & substitutes in parallel
+      final selectedFutures = _team!.selectedPlayers.map(_fetchPlayerWithStats);
+      final subsFutures = _team!.substitutes.map(_fetchPlayerWithStats);
+
+      final selectedPlayers = (await Future.wait(selectedFutures))
+          .whereType<PremierLeaguePlayer>()
+          .toList();
+      final substitutes = (await Future.wait(subsFutures))
+          .whereType<PremierLeaguePlayer>()
+          .toList();
+
+      final teamStats = _calculateTeamStats(selectedPlayers, substitutes);
+
+      if (!mounted) return;
+      setState(() {
+        _selectedPlayers = selectedPlayers;
+        _substitutes = substitutes;
+        _teamStats = teamStats;
+        _isLoading = false;
+      });
+      _animationController.forward();
+    } catch (e) {
+      debugPrint('Error loading team data: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      Get.snackbar('Error', 'Could not load team data');
+    }
+  }
+
+  Map<String, dynamic> _calculateTeamStats(
+    List<PremierLeaguePlayer> selectedPlayers,
+    List<PremierLeaguePlayer> substitutes,
+  ) {
+    final allPlayers = [...selectedPlayers, ...substitutes];
+
+    final totalFantasyPoints = allPlayers.fold<int>(
+      0,
+      (sum, p) => sum + (p.totalPoints ?? 0),
+    );
+
+    final averagePoints =
+        allPlayers.isNotEmpty ? totalFantasyPoints / allPlayers.length : 0.0;
+
+    final sorted = List<PremierLeaguePlayer>.from(allPlayers)
+      ..sort((a, b) => (b.totalPoints ?? 0).compareTo(a.totalPoints ?? 0));
+    final topPerformers = sorted.take(3).toList();
+
+    return {
+      'totalFantasyPoints': totalFantasyPoints,
+      'averagePoints': averagePoints,
+      'topPerformers': topPerformers,
+      'totalPlayers': allPlayers.length,
+      'selectedPlayersCount': selectedPlayers.length,
+      'substitutesCount': substitutes.length,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // While arguments resolve, keep a spinner
+    if (_team == null && _isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.surfaceSoft,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : CustomScrollView(
+              slivers: [
+                _buildSliverAppBar(),
+                SliverToBoxAdapter(
+                  child: FadeTransition(
+                    opacity: _fadeIn,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTeamOverview(),
+                          const SizedBox(height: 24),
+                          _buildTopPerformers(),
+                          const SizedBox(height: 24),
+                          _buildPlayerList('Starting XI', _selectedPlayers),
+                          const SizedBox(height: 24),
+                          _buildPlayerList('Substitutes', _substitutes),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  // === Redesigned Header to avoid text overlap and shrink the points box ===
+  Widget _buildSliverAppBar() {
+    final teamName = _team?.teamName ?? 'Team';
+    final points = (_teamStats?['totalFantasyPoints'] ?? 0) as int;
+    final totalPlayers = (_teamStats?['totalPlayers'] ?? 0) as int;
+
+    return SliverAppBar(
+      expandedHeight: 200,
+      pinned: true,
+      backgroundColor: AppTheme.primaryColor,
+      elevation: 8,
+      shadowColor: Colors.black26,
+      flexibleSpace: FlexibleSpaceBar(
+        collapseMode: CollapseMode.pin,
+        titlePadding:
+            const EdgeInsetsDirectional.only(start: 16, end: 16, bottom: 12),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$teamName • Statistics',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _PointsChip(points: points), // compact pill for points
+          ],
+        ),
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Gradient background
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppTheme.primaryColor,
+                    AppTheme.primaryColor.withOpacity(0.85),
+                    AppTheme.accentColor.withOpacity(0.65),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
+                ),
+              ),
+            ),
+            // Subtle relevant watermark
+            Positioned(
+              top: 24,
+              right: 16,
+              child: Icon(
+                Icons.sports_soccer,
+                size: 72,
+                color: Colors.white.withOpacity(0.12),
+              ),
+            ),
+            // Small info pills — low profile so nothing overlaps
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 56,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  _InfoPill(
+                    icon: Icons.groups_2,
+                    label: '$totalPlayers Players',
+                  ),
+                  const _InfoPill(
+                    icon: Icons.leaderboard_outlined,
+                    label: 'Season Stats',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      leading: Container(
+        margin: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Get.back(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTeamOverview() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.sports_soccer,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Team Overview',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildOverviewCard(
+                    'Total Points',
+                    '${_teamStats?['totalFantasyPoints'] ?? 0}',
+                    Icons.emoji_events_outlined,
+                    AppTheme.accentColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildOverviewCard(
+                    'Average Points',
+                    '${(_teamStats?['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
+                    Icons.trending_up,
+                    AppTheme.primaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildOverviewCard(
+                    'Players',
+                    '${_teamStats?['totalPlayers'] ?? 0}',
+                    Icons.groups_2,
+                    Colors.green,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOverviewCard(
+      String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopPerformers() {
+    final topPerformers =
+        _teamStats?['topPerformers'] as List<PremierLeaguePlayer>? ?? [];
+
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.emoji_events,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Top Performers',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (topPerformers.isNotEmpty) ...[
+              ...topPerformers.asMap().entries.map((entry) {
+                final index = entry.key;
+                final player = entry.value;
+                return _buildTopPerformerTile(index + 1, player);
+              }),
+            ] else ...[
+              Text(
+                'No players with points yet',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopPerformerTile(int position, PremierLeaguePlayer player) {
+    final colors = [Colors.amber, Colors.grey, Colors.brown];
+    final color = position <= 3 ? colors[position - 1] : Colors.grey;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                '$position',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  player.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  '${player.teamShortName} • ${player.position}',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '${player.totalPoints ?? 0} pts',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlayerList(String title, List<PremierLeaguePlayer> players) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.people,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (players.isNotEmpty) ...[
+              ...players.map((p) => _buildPlayerTile(p)),
+            ] else ...[
+              Text(
+                'No players in $title',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlayerTile(PremierLeaguePlayer player) {
+    final colors = {
+      'GK': Colors.blue,
+      'DEF': Colors.green,
+      'MID': Colors.orange,
+      'FWD': Colors.red,
+    };
+
+    final color = colors[player.position] ?? Colors.grey;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
+              child: Text(
+                player.position,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  player.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  player.teamShortName,
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '${player.totalPoints ?? 0} pts',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// === Tiny helper widgets used by the header ===
+
+class _PointsChip extends StatelessWidget {
+  final int points;
+  const _PointsChip({required this.points});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.emoji_events_outlined, size: 16, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(
+            '$points',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoPill({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white.withOpacity(0.95)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.95),
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -12,11 +12,21 @@ class Formation {
   });
 
   factory Formation.fromJson(Map<String, dynamic> json) {
+    // Handle null or empty json
+    if (json.isEmpty) {
+      return Formation(
+        id: 'default',
+        name: '4-4-2',
+        positions: {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2},
+        description: 'Default formation',
+      );
+    }
+    
     return Formation(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      positions: Map<String, int>.from(json['positions'] as Map),
-      description: json['description'] as String,
+      id: json['id'] as String? ?? 'default',
+      name: json['name'] as String? ?? '4-4-2',
+      positions: Map<String, int>.from(json['positions'] as Map? ?? {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2}),
+      description: json['description'] as String? ?? 'Default formation',
     );
   }
 

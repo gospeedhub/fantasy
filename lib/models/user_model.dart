@@ -10,6 +10,7 @@ class UserModel {
   final int totalReferrals;
   final String? referredBy;
   final int referralLevel;
+  final bool hasReceivedTeamDraftingPoints;
   final DateTime? updatedAt;
 
   UserModel({
@@ -24,6 +25,7 @@ class UserModel {
     this.totalReferrals = 0,
     this.referredBy,
     this.referralLevel = 0,
+    this.hasReceivedTeamDraftingPoints = false,
     this.updatedAt,
   });
 
@@ -50,6 +52,7 @@ class UserModel {
       'totalReferrals': totalReferrals,
       'referredBy': referredBy,
       'referralLevel': referralLevel,
+      'hasReceivedTeamDraftingPoints': hasReceivedTeamDraftingPoints,
       'updatedAt': updatedAt?.toIso8601String(),
     };
   }
@@ -67,6 +70,7 @@ class UserModel {
       totalReferrals: map['totalReferrals'] ?? 0,
       referredBy: map['referredBy'],
       referralLevel: map['referralLevel'] ?? 0,
+      hasReceivedTeamDraftingPoints: map['hasReceivedTeamDraftingPoints'] ?? false,
       updatedAt: map['updatedAt'] != null ? DateTime.parse(map['updatedAt']) : null,
     );
   }
@@ -83,6 +87,7 @@ class UserModel {
     int? totalReferrals,
     String? referredBy,
     int? referralLevel,
+    bool? hasReceivedTeamDraftingPoints,
     DateTime? updatedAt,
   }) {
     return UserModel(
@@ -97,6 +102,7 @@ class UserModel {
       totalReferrals: totalReferrals ?? this.totalReferrals,
       referredBy: referredBy ?? this.referredBy,
       referralLevel: referralLevel ?? this.referralLevel,
+      hasReceivedTeamDraftingPoints: hasReceivedTeamDraftingPoints ?? this.hasReceivedTeamDraftingPoints,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

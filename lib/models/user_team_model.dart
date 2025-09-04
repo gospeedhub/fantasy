@@ -3,7 +3,7 @@ import 'formation_model.dart';
 
 class UserTeam {
   final String userId;
-  final String leagueId;
+  final String? leagueId; // Allow null for general fantasy teams
   final String teamName;
   final Formation formation;
   final List<String> selectedPlayers;
@@ -17,7 +17,7 @@ class UserTeam {
 
   const UserTeam({
     required this.userId,
-    required this.leagueId,
+    this.leagueId, // Make optional for general fantasy teams
     required this.teamName,
     required this.formation,
     required this.selectedPlayers,
@@ -32,8 +32,8 @@ class UserTeam {
 
   factory UserTeam.fromJson(Map<String, dynamic> json) {
     return UserTeam(
-      userId: json['userId'] as String,
-      leagueId: json['leagueId'] as String,
+      userId: json['userId'] as String? ?? 'unknown',
+      leagueId: json['leagueId'] as String? ?? '', // Allow null for general fantasy teams
       teamName: json['teamName'] as String? ?? 'My Team',
       formation: Formation.fromJson(json['formation'] ?? {}),
       selectedPlayers: List<String>.from(json['selectedPlayers'] ?? []),
@@ -52,7 +52,7 @@ class UserTeam {
   Map<String, dynamic> toJson() {
     return {
       'userId': userId,
-      'leagueId': leagueId,
+      'leagueId': leagueId, // Can be null for general fantasy teams
       'teamName': teamName,
       'formation': formation.toJson(),
       'selectedPlayers': selectedPlayers,
@@ -82,7 +82,7 @@ class UserTeam {
   }) {
     return UserTeam(
       userId: userId ?? this.userId,
-      leagueId: leagueId ?? this.leagueId,
+      leagueId: leagueId ?? this.leagueId, // Allow null
       teamName: teamName ?? this.teamName,
       formation: formation ?? this.formation,
       selectedPlayers: selectedPlayers ?? this.selectedPlayers,
@@ -101,11 +101,11 @@ class UserTeam {
     if (identical(this, other)) return true;
     return other is UserTeam && 
            other.userId == userId && 
-           other.leagueId == leagueId;
+           other.leagueId == leagueId; // null == null is true
   }
 
   @override
-  int get hashCode => userId.hashCode ^ leagueId.hashCode;
+  int get hashCode => userId.hashCode ^ (leagueId?.hashCode ?? 0);
 
   @override
   String toString() {

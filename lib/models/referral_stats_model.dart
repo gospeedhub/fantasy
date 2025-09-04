@@ -30,6 +30,7 @@ class ReferralStatsModel {
   final String? inviteCode;
   final String? inviteLink;
   final int referralLevel;
+  final bool hasReceivedTeamDraftingPoints;
   final ReferralNetworkModel network;
   final List<ReferralModel> recentReferrals;
   final List<PointsTransactionModel> recentTransactions;
@@ -40,6 +41,7 @@ class ReferralStatsModel {
     this.inviteCode,
     this.inviteLink,
     required this.referralLevel,
+    this.hasReceivedTeamDraftingPoints = false,
     required this.network,
     required this.recentReferrals,
     required this.recentTransactions,
@@ -52,6 +54,7 @@ class ReferralStatsModel {
       inviteCode: map['inviteCode'],
       inviteLink: map['inviteLink'],
       referralLevel: map['referralLevel'] ?? 0,
+      hasReceivedTeamDraftingPoints: map['hasReceivedTeamDraftingPoints'] ?? false,
       network: ReferralNetworkModel.fromMap(map['network'] ?? {}),
       recentReferrals: (map['recentReferrals'] as List<dynamic>?)
           ?.map((item) => ReferralModel.fromMap(item))

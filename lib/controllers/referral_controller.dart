@@ -343,7 +343,8 @@ class ReferralController extends GetxController {
 
   // Check if user is registered in referral system
   Future<bool> checkReferralSystemRegistration() async {
-    return await _referralService.isUserRegisteredInReferralSystem();
+    if (_authService.currentUser == null) return false;
+    return await _referralService.isUserRegisteredInReferralSystem(_authService.currentUser!.uid);
   }
 
   // Get formatted points display

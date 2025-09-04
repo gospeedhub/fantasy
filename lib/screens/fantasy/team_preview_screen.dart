@@ -2,11 +2,80 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/team_controller.dart';
 import '../../models/premier_league_player_model.dart';
+import '../../models/user_team_model.dart';
+import '../../models/formation_model.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 
 class TeamPreviewScreen extends StatelessWidget {
   const TeamPreviewScreen({super.key});
+
+  Future<String?> _showTeamNamingDialog() {
+    final TextEditingController _teamNameController = TextEditingController();
+    final TeamController team = Get.find<TeamController>();
+    _teamNameController.text = team.teamName.value;
+
+    return showDialog<String>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        title: const Text('Team Name'),
+        content: TextField(
+          controller: _teamNameController,
+          decoration: const InputDecoration(
+            hintText: 'Enter your team name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = _teamNameController.text.trim();
+              if (newName.isNotEmpty) {
+                Navigator.of(context).pop(newName);
+              } else {
+                Get.snackbar(
+                  'Invalid Name',
+                  'Team name cannot be empty.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  UserTeam _createUserTeamFromCurrentState(TeamController team) {
+    final defaultFormation = Formation(
+      id: 'default',
+      name: '4-4-2',
+      positions: {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2},
+      description: 'Default formation',
+    );
+
+    return UserTeam(
+      userId: 'current_user_id', // Get from auth service
+      leagueId: null, // null for general fantasy team
+      teamName: team.teamName.value,
+      formation: team.selectedFormation.value ?? defaultFormation,
+      selectedPlayers: team.selected.map((p) => p.id).toList(),
+      substitutes: team.substitutes.map((p) => p.id).toList(),
+      captain: null, // TODO: Implement captain selection
+      viceCaptain: null, // TODO: Implement vice-captain selection
+      totalTeamValue: team.usedBudget,
+      remainingBudget: team.remainingBudget,
+      lastUpdatedAt: DateTime.now(),
+      isComplete: team.isFormationComplete,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,26 +189,85 @@ class TeamPreviewScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 _SubstitutesSection(team: team),
                 const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Get.snackbar(
-                      'Team Saved',
-                      'Your fantasy team has been saved successfully!',
-                      backgroundColor: Colors.green,
-                      colorText: Colors.white,
-                      duration: const Duration(seconds: 3),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          // Show team naming dialog if team name is default
+                          if (team.teamName.value == 'My Team') {
+                            final newTeamName = await _showTeamNamingDialog();
+                            if (newTeamName == null) {
+                              return; // User cancelled
+                            }
+                            team.setTeamName(newTeamName);
+                          }
+
+                          try {
+                            // Show loading indicator
+                            Get.dialog(
+                              const Center(child: CircularProgressIndicator()),
+                              barrierDismissible: false,
+                            );
+
+                            // Save the general fantasy team
+                            final success = await team.saveGeneralFantasyTeam();
+                            
+                            // Close loading dialog
+                            Get.back();
+                            
+                            if (success) {
+                              // Navigate back to team builder
+                              Get.back();
+                            }
+                          } catch (e) {
+                            // Close loading dialog
+                            Get.back();
+                            
+                            Get.snackbar(
+                              'Error', 
+                              'Failed to save team: $e',
+                              backgroundColor: Colors.red,
+                              colorText: Colors.white,
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.accentColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                        ),
+                        icon: const Icon(Icons.save),
+                        label: const Text('Save Team'),
+                      ),
                     ),
-                  ),
-                  icon: const Icon(Icons.save),
-                  label: const Text('Save Team'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          // Create a UserTeam object from current team state
+                          final userTeam = _createUserTeamFromCurrentState(team);
+                          Get.toNamed('/team-statistics', arguments: {
+                            'team': userTeam,
+                            'leagueId': null, // General fantasy team
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                        ),
+                        icon: const Icon(Icons.analytics),
+                        label: const Text('View Statistics'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

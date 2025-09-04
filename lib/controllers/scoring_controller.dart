@@ -150,8 +150,8 @@ class ScoringController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
 
-      final result = await _scoringService.testScoring(
-        stats: stats,
+      final result = await _scoringService.testScoringWithParams(
+        stats: stats.toJson(),
         position: position,
         ruleset: ruleset,
       );
@@ -173,7 +173,7 @@ class ScoringController extends GetxController {
   }) {
     try {
       return _scoringService.projectPointsLocally(
-        stats: stats,
+        stats: stats.toJson(),
         position: position,
         ruleset: ruleset,
       );
@@ -190,10 +190,15 @@ class ScoringController extends GetxController {
     Map<String, dynamic>? ruleset,
   }) {
     try {
-      return _scoringService.scorePlayerLocally(
-        stats: stats,
+      final result = _scoringService.scorePlayerLocally(
+        stats: stats.toJson(),
         position: position,
         ruleset: ruleset,
+      );
+      // Convert Map<String, dynamic> to ScoringResult
+      return ScoringResult(
+        pointsTotal: result['points'] ?? 0,
+        breakdown: Map<String, int>.from(result['breakdown'] ?? {}),
       );
     } catch (e) {
       print('Error scoring player locally: $e');

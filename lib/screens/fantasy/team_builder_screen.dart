@@ -238,29 +238,88 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: _clearTeam,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                side: BorderSide(color: Colors.grey[400]!),
+          // Team name display
+          Obx(() {
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.sports_soccer,
+                    color: AppTheme.primaryColor,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Team: ${_teamController.teamName.value}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  if (_teamController.currentSavedTeam.value != null)
+                    IconButton(
+                      onPressed: () => _showTeamNamingDialog().then((name) {
+                        if (name != null) {
+                          _teamController.setTeamName(name);
+                        }
+                      }),
+                      icon: const Icon(Icons.edit, size: 20),
+                      tooltip: 'Edit Team Name',
+                    ),
+                ],
               ),
-              child: const Text('Clear Team'),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: _saveTeam,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.accentColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
+            );
+          }),
+          const SizedBox(height: 12),
+          // Action buttons
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _clearTeam,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(color: Colors.grey[400]!),
+                  ),
+                  child: const Text('Clear Team'),
+                ),
               ),
-              child: const Text('Save Team'),
-            ),
+              const SizedBox(width: 12),
+              // Show delete button if team is saved, otherwise show save button
+              Obx(() {
+                if (_teamController.currentSavedTeam.value != null) {
+                  return Expanded(
+                    child: OutlinedButton(
+                      onPressed: _showDeleteTeamDialog,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: Colors.red),
+                        foregroundColor: Colors.red,
+                      ),
+                      child: const Text('Delete Team'),
+                    ),
+                  );
+                } else {
+                  return Expanded(
+                    child: ElevatedButton(
+                      onPressed: _saveTeam,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.accentColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text('Save Team'),
+                    ),
+                  );
+                }
+              }),
+            ],
           ),
         ],
       ),
@@ -298,6 +357,15 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       return;
     }
 
+    // Show team naming dialog if team name is default
+    if (_teamController.teamName.value == 'My Team') {
+      final newTeamName = await _showTeamNamingDialog();
+      if (newTeamName == null) {
+        return; // User cancelled
+      }
+      _teamController.setTeamName(newTeamName);
+    }
+
     try {
       // Show loading indicator
       Get.dialog(
@@ -305,21 +373,16 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         barrierDismissible: false,
       );
 
-      // Save the team to the specific league
-      await _leagueController.saveCurrentTeam();
+      // Save the team to Firestore using the new method
+      final success = await _teamController.saveTeamToFirestore(widget.leagueId!);
       
       // Close loading dialog
       Get.back();
       
-      Get.snackbar(
-        'Success', 
-        'Team saved successfully for ${_leagueController.currentLeague.value?.name ?? 'this league'}!',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-      
-      // Navigate back to league dashboard
-      Get.back();
+      if (success) {
+        // Navigate back to league dashboard
+        Get.back();
+      }
     } catch (e) {
       // Close loading dialog
       Get.back();
@@ -1998,6 +2061,95 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         colorText: Colors.white,
       );
     }
+  }
+
+  Future<String?> _showTeamNamingDialog() {
+    final TextEditingController _teamNameController = TextEditingController();
+    _teamNameController.text = _teamController.teamName.value;
+
+    return showDialog<String>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        title: const Text('Team Name'),
+        content: TextField(
+          controller: _teamNameController,
+          decoration: const InputDecoration(
+            hintText: 'Enter your team name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = _teamNameController.text.trim();
+              if (newName.isNotEmpty) {
+                Navigator.of(context).pop(newName);
+              } else {
+                Get.snackbar(
+                  'Invalid Name',
+                  'Team name cannot be empty.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteTeamDialog() {
+    showDialog(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Deletion'),
+        content: Text(
+          'Are you sure you want to delete your team? This action cannot be undone.'
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final success = await _teamController.deleteTeamFromFirestore(widget.leagueId!);
+              if (success) {
+                Get.snackbar(
+                  'Team Deleted',
+                  'Your team has been deleted.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.green,
+                  colorText: Colors.white,
+                );
+                Get.back(); // Close the dialog
+                Get.back(); // Navigate back to league dashboard
+              } else {
+                Get.snackbar(
+                  'Error',
+                  'Failed to delete team. Please try again.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
   }
 }
 
