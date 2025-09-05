@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/theme.dart';
 import '../routes/app_router.dart';
 
@@ -39,6 +40,14 @@ class MainBottomNav extends StatelessWidget {
       type: BottomNavigationBarType.fixed,
       currentIndex: currentIndex,
       onTap: _onTap,
+      selectedLabelStyle: GoogleFonts.poppins(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+      unselectedLabelStyle: GoogleFonts.poppins(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+      ),
       items: [
         BottomNavigationBarItem(
           icon: SvgPicture.asset(
@@ -47,8 +56,8 @@ class MainBottomNav extends StatelessWidget {
               currentIndex == 0 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: 24,
-            height: 24,
+            width: currentIndex == 0 ? 28 : 24,
+            height: currentIndex == 0 ? 28 : 24,
           ),
           label: 'Home',
         ),
@@ -59,8 +68,8 @@ class MainBottomNav extends StatelessWidget {
               currentIndex == 1 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: 24,
-            height: 24,
+            width: currentIndex == 1 ? 28 : 24,
+            height: currentIndex == 1 ? 28 : 24,
           ),
           label: 'Leagues',
         ),
@@ -71,8 +80,8 @@ class MainBottomNav extends StatelessWidget {
               currentIndex == 2 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: 24,
-            height: 24,
+            width: currentIndex == 2 ? 28 : 24,
+            height: currentIndex == 2 ? 28 : 24,
           ),
           label: 'Team Builder',
         ),
@@ -83,8 +92,8 @@ class MainBottomNav extends StatelessWidget {
               currentIndex == 3 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: 24,
-            height: 24,
+            width: currentIndex == 3 ? 28 : 24,
+            height: currentIndex == 3 ? 28 : 24,
           ),
           label: 'Referrals',
         ),
@@ -95,8 +104,8 @@ class MainBottomNav extends StatelessWidget {
               currentIndex == 4 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: 24,
-            height: 24,
+            width: currentIndex == 4 ? 28 : 24,
+            height: currentIndex == 4 ? 28 : 24,
           ),
           label: 'Profile',
         ),
