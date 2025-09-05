@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../widgets/progress_indicator.dart';
 import 'onboarding_slide.dart';
 import '../../theme/theme.dart';
@@ -16,23 +17,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentPage = 0;
 
-  // TODO: Replace icons with custom SVG illustrations for better visual appeal
-  // See TODOs in project for creating custom SVG assets for each slide
   final List<Map<String, dynamic>> slides = [
     {
       'title': 'Pick Your Team',
-      'desc': 'Choose your favorite players and build your dream squad.',
-      'icon': Icons.group_add, // TODO: Replace with custom SVG showing player selection
+      'desc':
+          'Choose your favorite players and build your dream squad with strategic precision.',
+      'lottieAsset': 'lib/assets/onboarding/pick_your_team.json',
     },
     {
       'title': 'Compete & Score',
-      'desc': 'Join leagues, compete with friends, and climb the leaderboard.',
-      'icon': Icons.emoji_events, // TODO: Replace with custom SVG showing competition/leaderboard
+      'desc':
+          'Join leagues, compete with friends, and climb the leaderboard with every match.',
+      'lottieAsset': 'lib/assets/onboarding/compite_and_score.json',
     },
     {
       'title': 'Win Big',
-      'desc': 'Win rewards and bragging rights as the ultimate manager!',
-      'icon': Icons.military_tech, // TODO: Replace with custom SVG showing trophy/rewards
+      'desc':
+          'Win rewards and bragging rights as the ultimate fantasy football manager!',
+      'lottieAsset': 'lib/assets/onboarding/winbig.json',
     },
   ];
 
@@ -48,17 +50,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _completeOnboarding() {
     try {
-      final AppLaunchService appLaunchService = Get.find<AppLaunchService>();
-      
-      // Mark first launch as complete
-      appLaunchService.markFirstLaunchComplete();
-      
-      // Mark onboarding as completed
-      appLaunchService.markOnboardingComplete();
-      
-      print('Onboarding completed - First launch: ${appLaunchService.isFirstLaunch.value}, Onboarding: ${appLaunchService.hasCompletedOnboarding.value}');
+      // Check if AppLaunchService is available
+      if (Get.isRegistered<AppLaunchService>()) {
+        final AppLaunchService appLaunchService = Get.find<AppLaunchService>();
+
+        // Mark first launch as complete
+        appLaunchService.markFirstLaunchComplete();
+
+        // Mark onboarding as completed
+        appLaunchService.markOnboardingComplete();
+
+        print(
+          'Onboarding completed - First launch: ${appLaunchService.isFirstLaunch.value}, Onboarding: ${appLaunchService.hasCompletedOnboarding.value}',
+        );
+      } else {
+        print('AppLaunchService not found, proceeding without saving state');
+      }
     } catch (e) {
       print('Error completing onboarding: $e');
+      // Continue anyway to prevent app from crashing
     }
   }
 
@@ -66,73 +76,109 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final accent = AppTheme.accentColor;
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            children: [
-              Row(
+        child: Column(
+          children: [
+            // Skip Button
+            Padding(
+              padding: const EdgeInsets.only(top: 16.0, right: 24.0),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
                     onPressed: _onSkip,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.textSecondary,
+                      textStyle: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     child: const Text('Skip'),
                   ),
                 ],
               ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: slides.length,
-                  onPageChanged: (i) => setState(() => _currentPage = i),
-                  itemBuilder: (ctx, i) => OnboardingSlide(
-                    title: slides[i]['title']!,
-                    desc: slides[i]['desc']!,
-                    icon: slides[i]['icon']!,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              CustomProgressIndicator(
-                currentIndex: _currentPage,
+            ),
+
+            // Main Content
+            Expanded(
+              child: PageView.builder(
+                controller: _controller,
                 itemCount: slides.length,
+                onPageChanged: (i) => setState(() => _currentPage = i),
+                itemBuilder: (ctx, i) {
+                  final slide = slides[i];
+                  return OnboardingSlide(
+                    title: slide['title'] ?? 'Title',
+                    desc: slide['desc'] ?? 'Description',
+                    lottieAsset:
+                        slide['lottieAsset'] ??
+                        'lib/assets/onboarding/pick_your_team.json',
+                  );
+                },
               ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_currentPage == slides.length - 1) {
-                      // Last slide - complete onboarding
-                      _onGetStarted();
-                    } else {
-                      // Other slides - go to next slide
-                      _controller.nextPage(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+            ),
+
+            // Bottom Section
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 32.0,
+              ),
+              child: Column(
+                children: [
+                  // Progress Indicator
+                  CustomProgressIndicator(
+                    currentIndex: _currentPage,
+                    itemCount: slides.length,
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Action Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_currentPage == slides.length - 1) {
+                          // Last slide - complete onboarding
+                          _onGetStarted();
+                        } else {
+                          // Other slides - go to next slide
+                          _controller.nextPage(
+                            duration: const Duration(milliseconds: 400),
+                            curve: Curves.easeInOut,
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: Text(
+                        _currentPage == slides.length - 1
+                            ? 'Get Started'
+                            : 'Next',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    _currentPage == slides.length - 1 ? 'Get Started' : 'Next',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+
+                  const SizedBox(height: 16),
+                ],
               ),
-              const SizedBox(height: 32),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

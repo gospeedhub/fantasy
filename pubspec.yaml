@@ -50,6 +50,8 @@ dependencies:
   flutter_dotenv: ^5.1.0 
   image_picker: ^1.0.7
   firebase_storage: ^12.2.1
+  lottie: ^3.3.1
+  
   
 
 
@@ -84,6 +86,14 @@ flutter:
     - lib/assets/svgs/profile.svg
     - lib/assets/svgs/referrals.svg
     - lib/assets/svgs/teambuild.svg
+    - lib/assets/svgs/google.svg
+    - lib/assets/svgs/apple.svg
+    - lib/assets/svgs/forgot_password.svg
+    - lib/assets/svgs/create_new_password.svg
+    - lib/assets/onboarding/compite_and_score.json
+    - lib/assets/onboarding/pick_your_team.json
+    - lib/assets/onboarding/winbig.json
+
     
 
 
