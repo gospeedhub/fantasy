@@ -263,16 +263,6 @@ class PredictionController extends GetxController {
     }).toList();
   }
 
-  /// Clear all data
-  void clearAllData() {
-    currentSeasonPrediction.value = null;
-    seasonPredictions.clear();
-    weeklyPredictions.clear();
-    upcomingMatches.clear();
-    predictionStats.value = null;
-    predictionLeaderboard.clear();
-    clearError();
-  }
 
   /// Refresh all data for a league
   Future<void> refreshLeagueData(String leagueId) async {
@@ -283,5 +273,27 @@ class PredictionController extends GetxController {
       getPredictionStats(leagueId),
       getLeaguePredictionLeaderboard(leagueId),
     ]);
+  }
+
+  /// Clear all prediction data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 PredictionController: Clearing all prediction data...');
+      
+      // Clear all reactive variables
+      isLoading.value = false;
+      isCreatingPrediction.value = false;
+      currentSeasonPrediction.value = null;
+      seasonPredictions.clear();
+      weeklyPredictions.clear();
+      upcomingMatches.clear();
+      predictionStats.value = null;
+      predictionLeaderboard.clear();
+      errorMessage.value = '';
+      
+      print('✅ PredictionController: All prediction data cleared');
+    } catch (e) {
+      print('❌ PredictionController: Error clearing data: $e');
+    }
   }
 }

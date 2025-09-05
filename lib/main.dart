@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'theme/theme.dart';
 import 'routes/app_router.dart';
 import 'services/auth_service.dart';
+import 'services/api_service.dart';
 import 'services/referral_service.dart';
 import 'services/app_launch_service.dart';
 import 'services/profile_picture_service.dart';
@@ -51,6 +52,9 @@ void main() async {
     // Initialize services as singletons first
     Get.put(AuthService(), permanent: true);
     print('✅ AuthService initialized');
+    
+    Get.put(ApiService(), permanent: true);
+    print('✅ ApiService initialized');
     
     Get.put(ReferralService(), permanent: true);
     print('✅ ReferralService initialized');
@@ -184,6 +188,13 @@ class AppTranslations extends Translations {
           'profile_name_updated': 'Display name updated successfully',
           'profile_security': 'Security',
           'profile_password_flow_hint': 'Password reset is available via your sign-in method.',
+          'profile_delete_account': 'Delete Account',
+          'profile_delete_account_warning': 'This action cannot be undone',
+          'profile_delete_account_title': 'Delete Account',
+          'profile_delete_account_message': 'Are you sure you want to permanently delete your account? This action cannot be undone.',
+          'profile_delete_account_data_warning': 'This will permanently delete:',
+          'profile_delete_account_data_list': '• Your profile and personal information\n• All your fantasy teams\n• All your league memberships\n• All your referral data and points\n• All your predictions\n• All your account history',
+          'profile_delete_account_confirm': 'Delete Account',
         },
         // Non-English locales removed per request for now
       };

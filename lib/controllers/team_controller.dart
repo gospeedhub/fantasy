@@ -679,12 +679,15 @@ class TeamController extends GetxController {
   // Load team for specific league
   Future<void> loadLeagueTeam(String leagueId) async {
     try {
+      print('🔄 TeamController: Loading team for league $leagueId');
       final leagueController = Get.find<LeagueController>();
       await leagueController.loadLeagueTeam(leagueId);
       
       // If there's an existing team for this league, load it into the team controller
       final existingTeam = leagueController.currentTeam.value;
       if (existingTeam != null) {
+        print('✅ TeamController: Found existing team "${existingTeam.teamName}" for league $leagueId');
+        
         // Load team name
         teamName.value = existingTeam.teamName;
         
@@ -724,13 +727,14 @@ class TeamController extends GetxController {
         // Set view mode if team is complete
         isViewMode.value = existingTeam.isComplete;
       } else {
+        print('ℹ️ TeamController: No existing team found for league $leagueId - clearing data');
         // No existing team, clear current data
         clearAllTeamData();
         currentSavedTeam.value = null;
         isViewMode.value = false;
       }
     } catch (e) {
-      print('Error loading league team: $e');
+      print('❌ TeamController: Error loading league team: $e');
       // If there's an error, just clear team data
       clearAllTeamData();
       currentSavedTeam.value = null;
@@ -771,29 +775,14 @@ class TeamController extends GetxController {
       if (savedTeam != null) {
         currentSavedTeam.value = savedTeam;
         isViewMode.value = true; // Set to view mode after saving
-        Get.snackbar(
-          'Success', 
-          'Team "${teamName.value}" saved successfully!',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
+        print('✅ TeamController: Team "${teamName.value}" saved successfully');
         return true;
       } else {
-        Get.snackbar(
-          'Error', 
-          'Failed to save team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        print('❌ TeamController: Failed to save team - no data returned');
         return false;
       }
     } catch (e) {
-      Get.snackbar(
-        'Error', 
-        'Failed to save team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      print('❌ TeamController: Error saving team: $e');
       return false;
     }
   }
@@ -802,6 +791,7 @@ class TeamController extends GetxController {
   Future<bool> deleteTeamFromFirestore(String leagueId) async {
     try {
       if (currentSavedTeam.value == null) {
+        print('❌ TeamController: No team to delete');
         Get.snackbar(
           'No Team', 
           'No team to delete.',
@@ -811,12 +801,25 @@ class TeamController extends GetxController {
         return false;
       }
 
+      print('🔄 TeamController: Deleting team "${teamName.value}" from league $leagueId');
       final success = await _leagueService.deleteUserTeam(leagueId);
       
       if (success) {
+        // Clear all team data and state
         currentSavedTeam.value = null;
         isViewMode.value = false;
         clearAllTeamData();
+        
+        // Also clear the league controller's current team
+        try {
+          final leagueController = Get.find<LeagueController>();
+          leagueController.currentTeam.value = null;
+          print('✅ TeamController: Cleared league controller team state');
+        } catch (e) {
+          print('⚠️ TeamController: Could not clear league controller state: $e');
+        }
+        
+        print('✅ TeamController: Team deleted successfully');
         Get.snackbar(
           'Success', 
           'Team deleted successfully.',
@@ -825,6 +828,7 @@ class TeamController extends GetxController {
         );
         return true;
       } else {
+        print('❌ TeamController: Failed to delete team - service returned false');
         Get.snackbar(
           'Error', 
           'Failed to delete team.',
@@ -834,6 +838,7 @@ class TeamController extends GetxController {
         return false;
       }
     } catch (e) {
+      print('❌ TeamController: Error deleting team: $e');
       Get.snackbar(
         'Error', 
         'Failed to delete team: $e',
@@ -1104,6 +1109,32 @@ class TeamController extends GetxController {
     final savedName = _box.read(_teamNameStorageKey);
     if (savedName is String && savedName.isNotEmpty) {
       teamName.value = savedName;
+    }
+  }
+
+  /// Clear all team data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 TeamController: Clearing all team data...');
+      
+      // Clear all reactive variables
+      selected.clear();
+      substitutes.clear();
+      selectedFormation.value = null;
+      selectedCoach.value = null;
+      teamName.value = 'My Team';
+      isViewMode.value = false;
+      currentSavedTeam.value = null;
+      
+      // Clear local storage
+      _box.remove(_storageKey);
+      _box.remove(_formationStorageKey);
+      _box.remove(_coachStorageKey);
+      _box.remove(_teamNameStorageKey);
+      
+      print('✅ TeamController: All team data cleared');
+    } catch (e) {
+      print('❌ TeamController: Error clearing data: $e');
     }
   }
 }

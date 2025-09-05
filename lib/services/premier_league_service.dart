@@ -179,4 +179,15 @@ class PremierLeagueService {
   Future<Map<String, dynamic>> clearCache() async {
     return await _apiService.clearMockCache();
   }
+
+  /// Clear all premier league service data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 PremierLeagueService: Clearing all premier league service data...');
+      // PremierLeagueService doesn't store local state, so just log
+      print('✅ PremierLeagueService: All premier league service data cleared');
+    } catch (e) {
+      print('❌ PremierLeagueService: Error clearing data: $e');
+    }
+  }
 }

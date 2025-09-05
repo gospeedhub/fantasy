@@ -27,9 +27,15 @@ class LeagueService {
     return await _apiService.joinLeagueByCode(inviteCode);
   }
 
-  // Get user's leagues
+  // Get user's leagues with error handling
   Future<List<League>> getUserLeagues() async {
-    return await _apiService.getUserLeagues();
+    try {
+      return await _apiService.getUserLeagues();
+    } catch (e) {
+      print('❌ LeagueService: Failed to get user leagues: $e');
+      // Return empty list instead of throwing to prevent app crashes
+      return [];
+    }
   }
 
   // Get league details
@@ -63,36 +69,60 @@ class LeagueService {
   }
 
   // Get user team in league (alias for getLeagueTeam)
-  Future<UserTeam> getUserTeam(String leagueId) async {
-    return await _apiService.getLeagueTeam(leagueId);
+  Future<UserTeam?> getUserTeam(String leagueId) async {
+    try {
+      print('🔄 LeagueService: Getting user team for league $leagueId');
+      final team = await _apiService.getLeagueTeam(leagueId);
+      print('✅ LeagueService: Team retrieved successfully');
+      return team;
+    } catch (e) {
+      print('❌ LeagueService: Failed to get user team: $e');
+      // If it's a 404 error (team not found), return null instead of throwing
+      if (e.toString().contains('404') || e.toString().contains('not found')) {
+        print('ℹ️ LeagueService: Team not found for league $leagueId');
+        return null;
+      }
+      rethrow;
+    }
   }
 
   // Save user team in league (alias for createLeagueTeam)
-  Future<UserTeam> saveUserTeam(String leagueId, UserTeam teamData) async {
-    final teamMap = {
-      'userId': teamData.userId,
-      'leagueId': teamData.leagueId,
-      'teamName': teamData.teamName,
-      'formation': teamData.formation,
-      'selectedPlayers': teamData.selectedPlayers,
-      'substitutes': teamData.substitutes,
-      'captain': teamData.captain,
-      'viceCaptain': teamData.viceCaptain,
-      'totalTeamValue': teamData.totalTeamValue,
-      'remainingBudget': teamData.remainingBudget,
-      'lastUpdatedAt': teamData.lastUpdatedAt?.toIso8601String(),
-      'isComplete': teamData.isComplete,
-    };
-    return await _apiService.createLeagueTeam(leagueId, teamMap);
+  Future<UserTeam?> saveUserTeam(String leagueId, UserTeam teamData) async {
+    try {
+      final teamMap = {
+        'userId': teamData.userId,
+        'leagueId': teamData.leagueId,
+        'teamName': teamData.teamName,
+        'formation': teamData.formation,
+        'selectedPlayers': teamData.selectedPlayers,
+        'substitutes': teamData.substitutes,
+        'captain': teamData.captain,
+        'viceCaptain': teamData.viceCaptain,
+        'totalTeamValue': teamData.totalTeamValue,
+        'remainingBudget': teamData.remainingBudget,
+        'lastUpdatedAt': teamData.lastUpdatedAt?.toIso8601String(),
+        'isComplete': teamData.isComplete,
+      };
+      
+      print('🔄 LeagueService: Saving team to league $leagueId');
+      final result = await _apiService.createLeagueTeam(leagueId, teamMap);
+      print('✅ LeagueService: Team saved successfully');
+      return result;
+    } catch (e) {
+      print('❌ LeagueService: Failed to save team: $e');
+      return null;
+    }
   }
 
   // Delete user team from league
   Future<bool> deleteUserTeam(String leagueId) async {
     try {
+      print('🔄 LeagueService: Deleting team from league $leagueId');
       await _apiService.deleteUserTeam(leagueId);
+      print('✅ LeagueService: Team deleted successfully');
       return true;
     } catch (e) {
-      print('Error deleting user team: $e');
+      print('❌ LeagueService: Failed to delete team: $e');
       return false;
     }
   }
@@ -153,5 +183,16 @@ class LeagueService {
   // Get league details (alias for getLeague)
   Future<League> getLeagueDetails(String leagueId) async {
     return await _apiService.getLeague(leagueId);
+  }
+
+  /// Clear all league service data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 LeagueService: Clearing all league service data...');
+      // LeagueService doesn't store local state, so just log
+      print('✅ LeagueService: All league service data cleared');
+    } catch (e) {
+      print('❌ LeagueService: Error clearing data: $e');
+    }
   }
 }
