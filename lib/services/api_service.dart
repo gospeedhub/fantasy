@@ -50,76 +50,133 @@ class ApiService {
     }
   }
 
-  /// Generic HTTP GET method
+  /// Generic HTTP GET method with retry logic
   Future<dynamic> _get(String endpoint, {Map<String, String>? queryParams, bool requiresAuth = true}) async {
-    try {
-      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint').replace(queryParameters: queryParams);
-      final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-      
-      print('🌐 ApiService: GET $url');
-      final response = await http.get(url, headers: headers);
-      
-      return _handleResponse(response);
-    } catch (e) {
-      print('❌ ApiService: GET error for $endpoint: $e');
-      rethrow;
-    }
+    return await _makeRequestWithRetry(
+      () async {
+        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint').replace(queryParameters: queryParams);
+        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
+        
+        print('🌐 ApiService: GET $url');
+        final response = await http.get(url, headers: headers).timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Request timeout after 30 seconds');
+          },
+        );
+        
+        return _handleResponse(response);
+      },
+      'GET $endpoint',
+    );
   }
 
-  /// Generic HTTP POST method
+  /// Generic HTTP POST method with retry logic
   Future<dynamic> _post(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
-    try {
-      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-      final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-      
-      print('🌐 ApiService: POST $url');
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      );
-      
-      return _handleResponse(response);
-    } catch (e) {
-      print('❌ ApiService: POST error for $endpoint: $e');
-      rethrow;
-    }
+    return await _makeRequestWithRetry(
+      () async {
+        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
+        
+        print('🌐 ApiService: POST $url');
+        final response = await http.post(
+          url,
+          headers: headers,
+          body: body != null ? jsonEncode(body) : null,
+        ).timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Request timeout after 30 seconds');
+          },
+        );
+        
+        return _handleResponse(response);
+      },
+      'POST $endpoint',
+    );
   }
 
-  /// Generic HTTP PUT method
+  /// Generic HTTP PUT method with retry logic
   Future<dynamic> _put(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
-    try {
-      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-      final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-      
-      print('🌐 ApiService: PUT $url');
-      final response = await http.put(
-        url,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      );
-      
-      return _handleResponse(response);
-    } catch (e) {
-      print('❌ ApiService: PUT error for $endpoint: $e');
-      rethrow;
-    }
+    return await _makeRequestWithRetry(
+      () async {
+        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
+        
+        print('🌐 ApiService: PUT $url');
+        final response = await http.put(
+          url,
+          headers: headers,
+          body: body != null ? jsonEncode(body) : null,
+        ).timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Request timeout after 30 seconds');
+          },
+        );
+        
+        return _handleResponse(response);
+      },
+      'PUT $endpoint',
+    );
   }
 
-  /// Generic HTTP DELETE method
+  /// Generic HTTP DELETE method with retry logic
   Future<dynamic> _delete(String endpoint, {bool requiresAuth = true}) async {
-    try {
-      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-      final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-      
-      print('🌐 ApiService: DELETE $url');
-      final response = await http.delete(url, headers: headers);
-      
-      return _handleResponse(response);
-    } catch (e) {
-      print('❌ ApiService: DELETE error for $endpoint: $e');
-      rethrow;
+    return await _makeRequestWithRetry(
+      () async {
+        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
+        
+        print('🌐 ApiService: DELETE $url');
+        final response = await http.delete(url, headers: headers).timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Request timeout after 30 seconds');
+          },
+        );
+        
+        return _handleResponse(response);
+      },
+      'DELETE $endpoint',
+    );
+  }
+
+  /// Make HTTP request with retry logic for unstable connections
+  Future<dynamic> _makeRequestWithRetry(
+    Future<dynamic> Function() requestFunction,
+    String operation,
+  ) async {
+    int maxRetries = 3;
+    int retryDelay = 1000; // Start with 1 second
+    
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        return await requestFunction();
+      } catch (e) {
+        final errorMessage = e.toString();
+        final isConnectionError = errorMessage.contains('Connection closed') ||
+            errorMessage.contains('Connection refused') ||
+            errorMessage.contains('timeout') ||
+            errorMessage.contains('SocketException') ||
+            errorMessage.contains('HandshakeException') ||
+            errorMessage.contains('Connection terminated');
+        
+        if (isConnectionError && attempt < maxRetries) {
+          print('⚠️ ApiService: $operation failed (attempt $attempt/$maxRetries): $e');
+          print('🔄 ApiService: Retrying in ${retryDelay}ms...');
+          
+          await Future.delayed(Duration(milliseconds: retryDelay));
+          retryDelay *= 2; // Exponential backoff
+          continue;
+        } else {
+          print('❌ ApiService: $operation failed after $attempt attempts: $e');
+          rethrow;
+        }
+      }
     }
+    
+    throw Exception('Max retries exceeded for $operation');
   }
 
   /// Handle HTTP response and convert to appropriate format
@@ -472,20 +529,40 @@ class ApiService {
 
   /// Create team in league
   Future<UserTeam> createLeagueTeam(String leagueId, Map<String, dynamic> teamData) async {
-    final data = await _post('$_leagueBaseUrl/$leagueId/team', body: teamData);
-    if (data['success'] == true) {
-      return UserTeam.fromJson(data['data']);
+    try {
+      print('🔄 ApiService: Creating team in league $leagueId');
+      final data = await _post('$_leagueBaseUrl/$leagueId/team', body: teamData);
+      
+      if (data['success'] == true) {
+        print('✅ ApiService: Team created successfully');
+        return UserTeam.fromJson(data['data']);
+      } else {
+        print('❌ ApiService: Team creation failed: ${data['error']}');
+        throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+      }
+    } catch (e) {
+      print('❌ ApiService: Error creating team: $e');
+      rethrow;
     }
-    throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
   }
 
   /// Get user's team in league
   Future<UserTeam> getLeagueTeam(String leagueId) async {
-    final data = await _get('$_leagueBaseUrl/$leagueId/team');
-    if (data['success'] == true) {
-      return UserTeam.fromJson(data['data']);
+    try {
+      print('🔄 ApiService: Getting team for league $leagueId');
+      final data = await _get('$_leagueBaseUrl/$leagueId/team');
+      
+      if (data['success'] == true) {
+        print('✅ ApiService: Team retrieved successfully');
+        return UserTeam.fromJson(data['data']);
+      } else {
+        print('❌ ApiService: Failed to get team: ${data['error']}');
+        throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+      }
+    } catch (e) {
+      print('❌ ApiService: Error getting team: $e');
+      rethrow;
     }
-    throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
   }
 
   /// Get all teams in league
@@ -501,9 +578,19 @@ class ApiService {
 
   /// Delete user's team from league
   Future<void> deleteUserTeam(String leagueId) async {
-    final data = await _delete('$_leagueBaseUrl/$leagueId/team');
-    if (data['success'] != true) {
-      throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+    try {
+      print('🔄 ApiService: Deleting team from league $leagueId');
+      final data = await _delete('$_leagueBaseUrl/$leagueId/team');
+      
+      if (data['success'] == true) {
+        print('✅ ApiService: Team deleted successfully');
+      } else {
+        print('❌ ApiService: Team deletion failed: ${data['error']}');
+        throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+      }
+    } catch (e) {
+      print('❌ ApiService: Error deleting team: $e');
+      rethrow;
     }
   }
 
@@ -925,14 +1012,24 @@ class ApiService {
     required String displayName,
     String? referralCode,
   }) async {
-    final data = await _post('/auth/register', body: {
+    final data = await _post('/api/auth/register', body: {
       'displayName': displayName,
       if (referralCode != null) 'referralCode': referralCode,
     });
-    if (data['success'] == true) {
-      return data['data'];
+  
+    // Backend returns: { message, user, inviteCode, inviteLink }
+    // Check if we have the expected fields
+    if (data['user'] != null && data['inviteCode'] != null) {
+      return data; // Return the full response
     }
-    throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+    
+    // If there's an error field, throw it
+    if (data['error'] != null) {
+      throw Exception('Backend error: ${data['error']}');
+    }
+    
+    // Fallback error
+    throw Exception('Backend error: Invalid response format');
   }
 
   /// Get referral statistics

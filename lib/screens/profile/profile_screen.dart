@@ -101,6 +101,14 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.orange,
                           onTap: () => _changePassword(context),
                         ),
+                      _buildModernTile(
+                        context,
+                        icon: Icons.delete_forever_outlined,
+                        title: 'profile_delete_account'.tr,
+                        subtitle: 'profile_delete_account_warning'.tr,
+                        color: Colors.red,
+                        onTap: () => _confirmDeleteAccount(context, authService),
+                      ),
                     ],
                   ),
 
@@ -508,6 +516,167 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => const _ChangePasswordDialog(),
     );
+  }
+
+  void _confirmDeleteAccount(BuildContext context, AuthService authService) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(Icons.warning, color: Colors.red, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'profile_delete_account_title'.tr,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'profile_delete_account_message'.tr,
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.withOpacity(0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'profile_delete_account_data_warning'.tr,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'profile_delete_account_data_list'.tr,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'cancel'.tr,
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await _deleteAccount(authService);
+            },
+            child: Text(
+              'profile_delete_account_confirm'.tr,
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteAccount(AuthService authService) async {
+    try {
+      print('🗑️ ProfileScreen: Starting account deletion process');
+      
+      // Show loading dialog with more informative message
+      Get.dialog(
+        AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(
+                'Deleting your account...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'This may take a few moments',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ),
+        barrierDismissible: false,
+      );
+
+      print('⏳ ProfileScreen: Loading dialog shown, calling authService.deleteAccount()');
+      final success = await authService.deleteAccount();
+      
+      print('📥 ProfileScreen: deleteAccount() completed with result: $success');
+      
+      // Close loading dialog
+      if (Get.isDialogOpen == true) {
+        Get.back();
+        print('✅ ProfileScreen: Loading dialog closed');
+      }
+      
+      if (success) {
+        print('🎉 ProfileScreen: Account deletion successful, navigating to auth screen');
+        // Navigate to auth screen
+        Get.offAllNamed('/auth');
+      } else {
+        print('❌ ProfileScreen: Account deletion failed');
+        // Error message is already shown by AuthService
+      }
+    } catch (e) {
+      print('❌ ProfileScreen: Exception during account deletion: $e');
+      print('❌ ProfileScreen: Exception type: ${e.runtimeType}');
+      
+      // Close loading dialog if it's still open
+      if (Get.isDialogOpen == true) {
+        Get.back();
+        print('✅ ProfileScreen: Loading dialog closed after exception');
+      }
+      
+      Get.snackbar(
+        'Error', 
+        'Failed to delete account: $e',
+        duration: const Duration(seconds: 5),
+        snackPosition: SnackPosition.TOP,
+      );
+    }
   }
 
   Future<void> _showProfilePictureOptions(BuildContext context) async {

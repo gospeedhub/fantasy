@@ -268,15 +268,6 @@ class PointsController extends GetxController {
     return sorted.take(limit).toList();
   }
 
-  /// Clear all data (for testing/reset)
-  void clearAllData() {
-    totalPoints.value = 0;
-    availableBudget.value = ScoringSystem.leagueBudget;
-    transactions.clear();
-    _box.remove(_pointsKey);
-    _box.remove(_budgetKey);
-    _box.remove(_transactionsKey);
-  }
 
   /// Force clear all old data and start fresh (for migration issues)
   void forceClearAndReset() {
@@ -428,6 +419,27 @@ class PointsController extends GetxController {
   void _persistTransactionsToStorage() {
     final data = transactions.map((t) => t.toJson()).toList();
     _box.write(_transactionsKey, data);
+  }
+
+  /// Clear all points data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 PointsController: Clearing all points data...');
+      
+      // Clear all reactive variables
+      totalPoints.value = 0;
+      availableBudget.value = ScoringSystem.leagueBudget;
+      transactions.clear();
+      
+      // Clear local storage
+      _box.remove(_pointsKey);
+      _box.remove(_budgetKey);
+      _box.remove(_transactionsKey);
+      
+      print('✅ PointsController: All points data cleared');
+    } catch (e) {
+      print('❌ PointsController: Error clearing data: $e');
+    }
   }
 }
 

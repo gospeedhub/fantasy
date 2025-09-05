@@ -19,16 +19,32 @@ class LeagueController extends GetxController {
     loadUserLeagues();
   }
 
-  // Load user's leagues
+  // Load user's leagues with retry logic
   Future<void> loadUserLeagues() async {
     try {
       isLoading.value = true;
       final leagues = await _leagueService.getUserLeagues();
       userLeagues.assignAll(leagues);
+      print('✅ LeagueController: Loaded ${leagues.length} leagues');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to load leagues: $e');
+      print('❌ LeagueController: Failed to load leagues: $e');
+      Get.snackbar('Error', 'Failed to load leagues. Please check your connection and try again.');
+      
+      // If we have cached leagues, keep them instead of clearing
+      if (userLeagues.isEmpty) {
+        // Show empty state message
+        Get.snackbar('No Leagues', 'Unable to load leagues. Pull down to refresh.');
+      }
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  // Preload league data when navigating to league screen
+  Future<void> preloadLeagueData() async {
+    if (userLeagues.isEmpty) {
+      print('🔄 LeagueController: Preloading league data...');
+      await loadUserLeagues();
     }
   }
 
@@ -85,10 +101,20 @@ class LeagueController extends GetxController {
   // Load team for current league
   Future<void> loadLeagueTeam(String leagueId) async {
     try {
+      print('🔄 LeagueController: Loading team for league $leagueId');
       final team = await _leagueService.getUserTeam(leagueId);
-      currentTeam.value = team;
+      
+      if (team != null) {
+        print('✅ LeagueController: Team loaded successfully: "${team.teamName}"');
+        currentTeam.value = team;
+      } else {
+        print('ℹ️ LeagueController: No team found for league $leagueId');
+        currentTeam.value = null;
+      }
     } catch (e) {
-      print('Failed to load team: $e');
+      print('❌ LeagueController: Failed to load team: $e');
+      // If there's an error (like 404), set team to null
+      currentTeam.value = null;
     }
   }
 
@@ -210,4 +236,21 @@ class LeagueController extends GetxController {
 
   // Get completed leagues
   List<League> get completedLeagues => getLeaguesByStatus('completed');
+
+  /// Clear all league data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 LeagueController: Clearing all league data...');
+      
+      // Clear all reactive variables
+      userLeagues.clear();
+      currentLeague.value = null;
+      currentTeam.value = null;
+      isLoading.value = false;
+      
+      print('✅ LeagueController: All league data cleared');
+    } catch (e) {
+      print('❌ LeagueController: Error clearing data: $e');
+    }
+  }
 }

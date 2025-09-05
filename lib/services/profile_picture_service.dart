@@ -205,4 +205,15 @@ class ProfilePictureService {
       return false;
     }
   }
+
+  /// Clear all profile picture service data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 ProfilePictureService: Clearing all profile picture service data...');
+      // ProfilePictureService doesn't store local state, so just log
+      print('✅ ProfilePictureService: All profile picture service data cleared');
+    } catch (e) {
+      print('❌ ProfilePictureService: Error clearing data: $e');
+    }
+  }
 }

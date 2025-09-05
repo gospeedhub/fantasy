@@ -366,33 +366,58 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       _teamController.setTeamName(newTeamName);
     }
 
-    try {
-      // Show loading indicator
-      Get.dialog(
-        const Center(child: CircularProgressIndicator()),
-        barrierDismissible: false,
-      );
+    // Set loading state
+    setState(() {
+      _isLoading = true;
+    });
 
+    try {
+      print('🔄 TeamBuilder: Starting team save process...');
+      
       // Save the team to Firestore using the new method
       final success = await _teamController.saveTeamToFirestore(widget.leagueId!);
       
-      // Close loading dialog
-      Get.back();
+      print('✅ TeamBuilder: Team save completed with success: $success');
       
       if (success) {
+        // Show success message
+        Get.snackbar(
+          'Success', 
+          'Team "${_teamController.teamName.value}" saved successfully!',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+        
+        // Wait a bit for the snackbar to show, then navigate back
+        await Future.delayed(const Duration(milliseconds: 1500));
+        
         // Navigate back to league dashboard
         Get.back();
+      } else {
+        // Show error message
+        Get.snackbar(
+          'Error', 
+          'Failed to save team. Please try again.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
-      // Close loading dialog
-      Get.back();
+      print('❌ TeamBuilder: Error saving team: $e');
       
+      // Show error message
       Get.snackbar(
         'Error', 
         'Failed to save team: $e',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
+    } finally {
+      // Always clear loading state
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 

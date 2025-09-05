@@ -7,14 +7,33 @@ import '../../theme/theme.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/main_bottom_nav.dart';
 
-class LeagueDashboardScreen extends StatelessWidget {
+class LeagueDashboardScreen extends StatefulWidget {
   const LeagueDashboardScreen({super.key});
 
   @override
+  State<LeagueDashboardScreen> createState() => _LeagueDashboardScreenState();
+}
+
+class _LeagueDashboardScreenState extends State<LeagueDashboardScreen> {
+  late LeagueController leagueController;
+  late PointsController pointsController;
+  late Color accent;
+
+  @override
+  void initState() {
+    super.initState();
+    leagueController = Get.find<LeagueController>();
+    pointsController = Get.find<PointsController>();
+    accent = AppTheme.accentColor;
+    
+    // Preload league data when screen is accessed
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      leagueController.preloadLeagueData();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final LeagueController leagueController = Get.find<LeagueController>();
-    final PointsController pointsController = Get.find<PointsController>();
-    final accent = AppTheme.accentColor;
 
     return Scaffold(
       appBar: AppBar(

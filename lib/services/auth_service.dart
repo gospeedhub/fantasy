@@ -2,6 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../utils/network_config.dart';
+import 'state_clear_service.dart'; // Added for state clearing
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -279,10 +283,21 @@ class AuthService extends GetxController {
   // Sign Out
   Future<void> signOut() async {
     try {
+      print('🚪 AuthService: Starting sign out process...');
+      
+      // Clear all user state before signing out
+      await StateClearService.clearAllUserState();
+      
+      // Sign out from Google and Firebase
       await _googleSignIn.signOut();
       await _auth.signOut();
+      
+      print('✅ AuthService: Sign out completed successfully');
+      
+      // Navigate to auth screen
       Get.offAllNamed('/auth');
     } catch (e) {
+      print('❌ AuthService: Error during sign out: $e');
       Get.snackbar('Error', 'Error signing out: $e');
     }
   }
@@ -473,6 +488,155 @@ class AuthService extends GetxController {
       return false;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  // Delete user account and all associated data
+  Future<bool> deleteAccount() async {
+    try {
+      print('🗑️ AuthService: Starting account deletion process');
+      
+      final user = _auth.currentUser;
+      if (user == null) {
+        print('❌ AuthService: No authenticated user found');
+        Get.snackbar('Error', 'You are not signed in.');
+        return false;
+      }
+
+      print('👤 AuthService: User found: ${user.email}');
+      isLoading.value = true;
+      
+      // Get the ID token for authentication
+      print('🔑 AuthService: Getting ID token...');
+      final idToken = await user.getIdToken();
+      if (idToken == null) {
+        print('❌ AuthService: Failed to get ID token');
+        Get.snackbar('Error', 'Unable to authenticate. Please try again.');
+        return false;
+      }
+      
+      print('✅ AuthService: ID token obtained successfully');
+      
+      // Make API call to delete account
+      print('🌐 AuthService: Making delete account API request...');
+      final response = await _makeDeleteAccountRequest(idToken);
+      
+      print('📥 AuthService: API response received: $response');
+      
+      if (response['success'] == true) {
+        print('✅ AuthService: Account deletion successful, clearing state and signing out...');
+        
+        // Clear all user state after successful account deletion
+        await StateClearService.clearAllUserState();
+        
+        // Sign out from Google and Firebase (without calling signOut() to avoid double clearing)
+        await _googleSignIn.signOut();
+        await _auth.signOut();
+        
+        print('✅ AuthService: Account deletion and state clearing completed');
+        Get.snackbar('Account Deleted', 'Your account and all associated data have been permanently deleted.');
+        Get.offAllNamed('/auth');
+        return true;
+      } else {
+        final errorMessage = response['error']?.toString() ?? 'Failed to delete account';
+        print('❌ AuthService: Account deletion failed: $errorMessage');
+        Get.snackbar('Error', errorMessage);
+        return false;
+      }
+    } catch (e) {
+      print('❌ AuthService: Exception during account deletion: $e');
+      print('❌ AuthService: Exception type: ${e.runtimeType}');
+      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      return false;
+    } finally {
+      print('🏁 AuthService: Account deletion process completed');
+      isLoading.value = false;
+    }
+  }
+
+  // Helper method to make the delete account API request
+  Future<Map<String, dynamic>> _makeDeleteAccountRequest(String idToken) async {
+    try {
+      // Use NetworkConfig to get the correct backend URL
+      final backendUrl = NetworkConfig.backendUrl;
+      final url = '$backendUrl/api/auth/delete-account';
+      
+      print('🌐 AuthService: Making DELETE request to: $url');
+      print('🌐 AuthService: Backend URL from NetworkConfig: $backendUrl');
+      print('🔑 AuthService: Using token: ${idToken.substring(0, 20)}...');
+      
+      // Test basic connectivity first
+      print('🔍 AuthService: Testing basic connectivity...');
+      try {
+        final testResponse = await http.get(
+          Uri.parse('$backendUrl/health'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(const Duration(seconds: 10));
+        print('✅ AuthService: Backend connectivity test successful: ${testResponse.statusCode}');
+      } catch (testError) {
+        print('❌ AuthService: Backend connectivity test failed: $testError');
+        return {
+          'success': false,
+          'error': 'Cannot connect to backend server. Please check your internet connection and try again.'
+        };
+      }
+      
+      final response = await http.delete(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+      ).timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          print('⏰ AuthService: Request timeout after 30 seconds');
+          throw Exception('Request timeout - please check your internet connection');
+        },
+      );
+
+      print('📡 AuthService: Response status: ${response.statusCode}');
+      print('📡 AuthService: Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = Map<String, dynamic>.from(json.decode(response.body));
+        print('✅ AuthService: Success response parsed: $responseData');
+        return responseData;
+      } else {
+        print('❌ AuthService: Error response status: ${response.statusCode}');
+        try {
+          final errorBody = Map<String, dynamic>.from(json.decode(response.body));
+          final errorMessage = errorBody['error']?.toString() ?? 'Failed to delete account';
+          print('❌ AuthService: Error message: $errorMessage');
+          return {
+            'success': false,
+            'error': errorMessage
+          };
+        } catch (parseError) {
+          print('❌ AuthService: Failed to parse error response: $parseError');
+          return {
+            'success': false,
+            'error': 'Server error (${response.statusCode}): ${response.body}'
+          };
+        }
+      }
+    } catch (e) {
+      print('❌ AuthService: Network request failed: $e');
+      print('❌ AuthService: Exception type: ${e.runtimeType}');
+      
+      String errorMessage = 'Network error: $e';
+      if (e.toString().contains('SocketException')) {
+        errorMessage = 'Network connection failed. Please check your internet connection.';
+      } else if (e.toString().contains('TimeoutException')) {
+        errorMessage = 'Request timed out. Please try again.';
+      } else if (e.toString().contains('FormatException')) {
+        errorMessage = 'Invalid response from server.';
+      }
+      
+      return {
+        'success': false,
+        'error': errorMessage
+      };
     }
   }
 }

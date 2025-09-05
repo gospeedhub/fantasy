@@ -40,7 +40,8 @@ class AppConfig {
       'http://localhost:3000',
       'http://localhost:5000',
       'https://*.ngrok.io',
-      'https://*.ngrok-free.app'
+      'https://*.ngrok-free.app',
+      '*'
     ];
     
     this.validateConfiguration();

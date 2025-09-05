@@ -43,6 +43,29 @@ class AppStateController extends GetxController {
     leagueIsPublic.value = isPublic;
     hasJoinedLeague.value = true;
   }
+
+  /// Clear all app state data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 AppStateController: Clearing all app state data...');
+      
+      // Clear all reactive variables
+      hasJoinedLeague.value = false;
+      leagueName.value = '';
+      leagueCode.value = '';
+      leagueIsPublic.value = true;
+      
+      // Clear local storage
+      _box.remove(_hasJoinedLeagueKey);
+      _box.remove(_leagueNameKey);
+      _box.remove(_leagueCodeKey);
+      _box.remove(_leagueIsPublicKey);
+      
+      print('✅ AppStateController: All app state data cleared');
+    } catch (e) {
+      print('❌ AppStateController: Error clearing data: $e');
+    }
+  }
 }
 
 
