@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../controllers/referral_controller.dart';
 import '../theme/theme.dart';
 import '../services/smart_invite_service.dart';
@@ -23,7 +24,7 @@ class ReferralWidget extends StatelessWidget {
         ),
       );
     }
-    
+
     return Obx(() {
       if (referralController == null) {
         return const Card(
@@ -33,18 +34,18 @@ class ReferralWidget extends StatelessWidget {
           ),
         );
       }
-      
+
       final stats = referralController.stats.value;
       final isLoading = referralController.isLoading.value;
-      
+
       if (stats == null) {
         return const SizedBox.shrink();
       }
-      
+
       return Card(
-        margin: const EdgeInsets.all(16),
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(12),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
@@ -58,7 +59,7 @@ class ReferralWidget extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -79,8 +80,10 @@ class ReferralWidget extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       'Referral Rewards',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
                     ),
                     const Spacer(),
@@ -90,9 +93,9 @@ class ReferralWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Quick Stats
                 Row(
                   children: [
@@ -124,64 +127,8 @@ class ReferralWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
-                // Action Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => Get.toNamed('/referral/invite'),
-                        icon: const Icon(Icons.share, size: 16),
-                        label: const Text('Invite Friends'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: () async {
-                        try {
-                          // Use the smart invite service for intelligent sharing
-                          final smartInviteService = Get.find<SmartInviteService>();
-                          final authService = Get.find<AuthService>();
-                          final currentUser = authService.currentUser;
-                          
-                          if (currentUser != null && stats.inviteCode != null) {
-                            await smartInviteService.shareSmartInviteLink(
-                              referrerId: currentUser.uid,
-                              inviteCode: stats.inviteCode,
-                              customMessage: 'Join me on Fantasy League!',
-                            );
-                          } else {
-                            // User or invite code not available, show error
-                            Get.snackbar('Error', 'User or invite code not available');
-                            print('Error: User or invite code not available for sharing');
-                          }
-                        } catch (e) {
-                          print('Error using smart invite service: $e');
-                          Get.snackbar('Error', 'Failed to share invite link: $e');
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      child: const Icon(Icons.share, size: 16),
-                    ),
-                  ],
-                ),
-                
                 // Invite Code Display
                 if (stats.inviteCode != null) ...[
                   const SizedBox(height: 12),
@@ -198,13 +145,15 @@ class ReferralWidget extends StatelessWidget {
                       children: [
                         Text(
                           'Your Code: ',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
                             color: AppTheme.textSecondary,
                           ),
                         ),
                         Text(
                           stats.inviteCode!,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 2,
                             color: AppTheme.accentColor,
@@ -214,6 +163,74 @@ class ReferralWidget extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 16),
+
+                // Action Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => Get.toNamed('/referral/invite'),
+                        icon: const Icon(Icons.share, size: 16),
+                        label: Text(
+                          'Invite Friends',
+                          style: GoogleFonts.poppins(),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton(
+                      onPressed: () async {
+                        try {
+                          // Use the smart invite service for intelligent sharing
+                          final smartInviteService =
+                              Get.find<SmartInviteService>();
+                          final authService = Get.find<AuthService>();
+                          final currentUser = authService.currentUser;
+
+                          if (currentUser != null && stats.inviteCode != null) {
+                            await smartInviteService.shareSmartInviteLink(
+                              referrerId: currentUser.uid,
+                              inviteCode: stats.inviteCode,
+                              customMessage: 'Join me on Fantasy League!',
+                            );
+                          } else {
+                            // User or invite code not available, show error
+                            Get.snackbar(
+                              'Error',
+                              'User or invite code not available',
+                            );
+                            print(
+                              'Error: User or invite code not available for sharing',
+                            );
+                          }
+                        } catch (e) {
+                          print('Error using smart invite service: $e');
+                          Get.snackbar(
+                            'Error',
+                            'Failed to share invite link: $e',
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.accentColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: const Icon(Icons.share, size: 16),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -221,7 +238,7 @@ class ReferralWidget extends StatelessWidget {
       );
     });
   }
-  
+
   Widget _buildQuickStat({
     required IconData icon,
     required String label,
@@ -234,7 +251,7 @@ class ReferralWidget extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: color,
@@ -242,7 +259,7 @@ class ReferralWidget extends StatelessWidget {
         ),
         Text(
           label,
-          style: const TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 11,
             color: AppTheme.textSecondary,
           ),

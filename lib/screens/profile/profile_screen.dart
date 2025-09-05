@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../services/profile_picture_service.dart';
 import '../../theme/theme.dart';
@@ -21,9 +22,9 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Profile',
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             color: Colors.white,
-            fontSize: 20,
+            fontSize: 24,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -32,9 +33,16 @@ class ProfileScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () => _confirmLogout(context, authService),
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(50),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.logout, color: Colors.white),
+              onPressed: () => _confirmLogout(context, authService),
+            ),
           ),
         ],
       ),
@@ -62,7 +70,7 @@ class ProfileScreen extends StatelessWidget {
 
                   // Referral Widget with enhanced design
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: const ReferralWidget(),
                   ),
 
@@ -86,6 +94,12 @@ class ProfileScreen extends StatelessWidget {
                           user?.displayName ?? '',
                         ),
                       ),
+                      const Divider(
+                        height: 1,
+                        color: Color.fromARGB(255, 192, 191, 191),
+                        indent: 16,
+                        endIndent: 16,
+                      ),
                       _buildModernTile(
                         context,
                         icon: Icons.email_outlined,
@@ -93,7 +107,13 @@ class ProfileScreen extends StatelessWidget {
                         subtitle: user?.email ?? 'profile_no_email'.tr,
                         color: Colors.green,
                       ),
-                      if (!(user?.isAnonymous ?? true))
+                      if (!(user?.isAnonymous ?? true)) ...[
+                        const Divider(
+                          height: 1,
+                          color: Color.fromARGB(255, 192, 191, 191),
+                          indent: 16,
+                          endIndent: 16,
+                        ),
                         _buildModernTile(
                           context,
                           icon: Icons.lock_outline,
@@ -101,6 +121,7 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.orange,
                           onTap: () => _changePassword(context),
                         ),
+                      ],
                     ],
                   ),
 
@@ -119,108 +140,126 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildProfileHeader(BuildContext context, dynamic user, Color accent) {
-    return Column(
-      children: [
-        // Profile Picture with enhanced design
-        Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 4),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Row(
+        children: [
+          // Profile Picture with enhanced design
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
-                child: CircleAvatar(
-                  radius: 48,
-                  backgroundColor: Colors.white,
-                  backgroundImage: user?.photoURL != null
-                      ? NetworkImage(user!.photoURL!)
-                      : null,
-                  child: user?.photoURL == null
-                      ? const Icon(Icons.person, color: Colors.grey, size: 40)
-                      : null,
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 36,
-                  height: 36,
+              ],
+            ),
+            child: Stack(
+              children: [
+                Container(
+                  width: 100,
+                  height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                    border: Border.all(color: Colors.white, width: 4),
+                  ),
+                  child: CircleAvatar(
+                    radius: 48,
+                    backgroundColor: Colors.white,
+                    backgroundImage: user?.photoURL != null
+                        ? NetworkImage(user!.photoURL!)
+                        : null,
+                    child: user?.photoURL == null
+                        ? const Icon(Icons.person, color: Colors.grey, size: 40)
+                        : null,
+                  ),
+                ),
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: Icon(Icons.camera_alt, color: accent, size: 18),
+                      onPressed: () => _showProfilePictureOptions(context),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 24),
+
+          // User Name and Email in Column
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Greeting with Name
+                RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: user?.displayName ?? 'profile_no_name'.tr,
+                        style: GoogleFonts.poppins(
+                          color: Colors.grey[800],
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
-                  child: IconButton(
-                    icon: Icon(Icons.camera_alt, color: accent, size: 18),
-                    onPressed: () => _showProfilePictureOptions(context),
-                    padding: EdgeInsets.zero,
-                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
-          ),
-        ),
 
-        const SizedBox(height: 16),
+                const SizedBox(height: 8),
 
-        // User Name with enhanced typography
-        Text(
-          user?.displayName ?? 'profile_no_name'.tr,
-          style: TextStyle(
-            color: Colors.grey[800],
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-          textAlign: TextAlign.center,
-        ),
-
-        const SizedBox(height: 8),
-
-        // User Email
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.grey[300]!, width: 1),
-          ),
-          child: Text(
-            user?.email ?? 'profile_no_email'.tr,
-            style: TextStyle(
-              color: Colors.grey[700],
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+                // User Email with subtle styling
+                Text(
+                  user?.email ?? 'profile_no_email'.tr,
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[500],
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    height: 1.2,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildStatsCards(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -232,7 +271,13 @@ class ProfileScreen extends StatelessWidget {
               color: Colors.blue,
             ),
           ),
-          const SizedBox(width: 16),
+
+          Container(
+            height: 85,
+            width: 2,
+            color: Colors.grey[300],
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+          ),
           Expanded(
             child: _buildStatCard(
               context,
@@ -242,14 +287,19 @@ class ProfileScreen extends StatelessWidget {
               color: Colors.green,
             ),
           ),
-          const SizedBox(width: 16),
+          Container(
+            height: 85,
+            width: 2,
+            color: Colors.grey[300],
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+          ),
           Expanded(
             child: _buildStatCard(
               context,
               title: 'Points',
               value: '2,450',
               icon: Icons.star,
-              color: Colors.orange,
+              color: Colors.orangeAccent,
             ),
           ),
         ],
@@ -264,50 +314,29 @@ class ProfileScreen extends StatelessWidget {
     required IconData icon,
     required Color color,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 12),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 20),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w400,
           ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
@@ -324,18 +353,9 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: AppTheme.accentColor, size: 20),
-              ),
-              const SizedBox(width: 12),
               Text(
                 title,
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
@@ -346,15 +366,23 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryColor.withOpacity(0.1),
+                  AppTheme.accentColor.withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              // boxShadow: [
+              //   BoxShadow(
+              //     color: Colors.black.withOpacity(0.05),
+              //     blurRadius: 10,
+              //     offset: const Offset(0, 2),
+              //   ),
+              // ],
             ),
             child: Column(children: children),
           ),
@@ -395,7 +423,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: Colors.black87,
@@ -405,14 +433,17 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
               if (onTap != null)
-                Icon(Icons.chevron_right, color: Colors.grey[400], size: 24),
+                Icon(Icons.chevron_right, color: Colors.black, size: 24),
             ],
           ),
         ),
@@ -425,12 +456,12 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('logout_title'.tr),
-        content: Text('logout_confirm'.tr),
+        title: Text('logout_title'.tr, style: GoogleFonts.poppins()),
+        content: Text('logout_confirm'.tr, style: GoogleFonts.poppins()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('cancel'.tr),
+            child: Text('cancel'.tr, style: GoogleFonts.poppins()),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -444,7 +475,7 @@ class ProfileScreen extends StatelessWidget {
               Navigator.of(ctx).pop();
               authService.signOut();
             },
-            child: Text('logout'.tr),
+            child: Text('logout'.tr, style: GoogleFonts.poppins()),
           ),
         ],
       ),
@@ -461,12 +492,14 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('profile_edit_name'.tr),
+        title: Text('profile_edit_name'.tr, style: GoogleFonts.poppins()),
         content: TextField(
           controller: controller,
           textCapitalization: TextCapitalization.words,
+          style: GoogleFonts.poppins(),
           decoration: InputDecoration(
             hintText: 'profile_name_hint'.tr,
+            hintStyle: GoogleFonts.poppins(),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -477,7 +510,7 @@ class ProfileScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('cancel'.tr),
+            child: Text('cancel'.tr, style: GoogleFonts.poppins()),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -496,7 +529,7 @@ class ProfileScreen extends StatelessWidget {
                 Get.snackbar('profile_updated'.tr, 'profile_name_updated'.tr);
               }
             },
-            child: Text('save'.tr),
+            child: Text('save'.tr, style: GoogleFonts.poppins()),
           ),
         ],
       ),
@@ -730,7 +763,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text('profile_change_password'.tr),
+      title: Text('profile_change_password'.tr, style: GoogleFonts.poppins()),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -759,7 +792,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('cancel'.tr),
+          child: Text('cancel'.tr, style: GoogleFonts.poppins()),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -787,7 +820,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             );
             if (ok && context.mounted) Navigator.of(context).pop();
           },
-          child: Text('save'.tr),
+          child: Text('save'.tr, style: GoogleFonts.poppins()),
         ),
       ],
     );
@@ -802,8 +835,10 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      style: GoogleFonts.poppins(),
       decoration: InputDecoration(
         labelText: label,
+        labelStyle: GoogleFonts.poppins(),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
