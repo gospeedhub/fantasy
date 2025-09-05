@@ -111,7 +111,7 @@ app.use((req, res, next) => {
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: 1000, // limit each IP to 100 requests per windowMs
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
@@ -390,6 +390,19 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       console.log(`Generated new invite code: ${inviteCode} for user ${userId}`);
     }
 
+    // Check if user has already received team drafting points
+    const hasReceivedTeamDraftingPoints = userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false;
+    
+    // Calculate points to award
+    let pointsToAward = 0;
+    let teamDraftingPointsAwarded = false;
+    
+    // Award 50 points for team drafting if user hasn't received them yet
+    if (!hasReceivedTeamDraftingPoints) {
+      pointsToAward += 50;
+      teamDraftingPointsAwarded = true;
+    }
+    
     // Create or update user document
     const userData = {
       uid: userId,
@@ -398,10 +411,11 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       photoURL: req.user.picture || null,
       inviteCode,
       inviteLink,
-      totalPoints: userExists ? (userDoc.data().totalPoints || 0) : 0,
+      totalPoints: userExists ? (userDoc.data().totalPoints || 0) + pointsToAward : pointsToAward,
       totalReferrals: userExists ? (userDoc.data().totalReferrals || 0) : 0,
       referredBy: userExists ? (userDoc.data().referredBy || referredBy) : referredBy,
       referralLevel: userExists ? (userDoc.data().referralLevel || referralLevel) : referralLevel,
+      hasReceivedTeamDraftingPoints: userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || teamDraftingPointsAwarded) : teamDraftingPointsAwarded,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
@@ -468,6 +482,20 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       if (referredBy && referralCode) {
         console.log(`Processing referral for user ${userId} with code ${referralCode}`);
         await processReferral(batch, userId, referredBy, referralCode);
+      }
+      
+      // Create team drafting points transaction if awarded
+      if (teamDraftingPointsAwarded) {
+        console.log(`Creating team drafting points transaction for user ${userId}`);
+        const teamDraftingTransactionId = db.collection('pointsTransactions').doc().id;
+        batch.set(db.collection('pointsTransactions').doc(teamDraftingTransactionId), {
+          id: teamDraftingTransactionId,
+          userId: userId,
+          type: 'team_drafting_bonus',
+          points: 50,
+          description: 'Team drafting bonus - Welcome to Fantasy League!',
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
       }
 
       console.log(`Committing batch for user ${userId}`);
@@ -727,6 +755,7 @@ app.get('/api/referral/stats/:userId', authenticateUser, async (req, res) => {
       inviteCode: userData.inviteCode,
       inviteLink: userData.inviteLink,
       referralLevel: userData.referralLevel || 0,
+      hasReceivedTeamDraftingPoints: userData.hasReceivedTeamDraftingPoints || false,
       network: {
         level1: hierarchyData?.level1?.length || 0,
         level2: hierarchyData?.level2?.length || 0,

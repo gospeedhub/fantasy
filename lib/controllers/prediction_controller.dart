@@ -49,8 +49,7 @@ class PredictionController extends GetxController {
 
       final prediction = await _predictionService.createSeasonWinnerPrediction(
         leagueId: leagueId,
-        predictedTeamId: predictedTeamId,
-        predictedTeamName: predictedTeamName,
+        teamId: predictedTeamId,
         reason: reason,
       );
 
@@ -126,15 +125,8 @@ class PredictionController extends GetxController {
       final prediction = await _predictionService.createWeeklyMatchPrediction(
         leagueId: leagueId,
         matchId: matchId,
-        homeTeamId: homeTeamId,
-        homeTeamName: homeTeamName,
-        awayTeamId: awayTeamId,
-        awayTeamName: awayTeamName,
-        predictedResult: predictedResult,
-        predictedHomeScore: predictedHomeScore,
-        predictedAwayScore: predictedAwayScore,
+        predictedWinner: predictedResult,
         reason: reason,
-        matchKickoff: matchKickoff,
       );
 
       // Update the list
@@ -184,7 +176,7 @@ class PredictionController extends GetxController {
       isLoading.value = true;
       clearError();
 
-      final predictions = await _predictionService.getWeeklyMatchPredictionsByLeague(leagueId, gameweek: gameweek);
+      final predictions = await _predictionService.getLeagueWeeklyMatchPredictions(leagueId);
       weeklyPredictions.assignAll(predictions);
     } catch (e) {
       errorMessage.value = e.toString();
@@ -199,7 +191,7 @@ class PredictionController extends GetxController {
       isLoading.value = true;
       clearError();
 
-      final matches = await _predictionService.getUpcomingMatchesForPrediction(leagueId, limit: limit);
+      final matches = await _predictionService.getUpcomingMatchesForPrediction(leagueId);
       upcomingMatches.assignAll(matches);
     } catch (e) {
       errorMessage.value = e.toString();

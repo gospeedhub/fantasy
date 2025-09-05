@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const LeagueService = require('../services/LeagueService');
 const UserTeamService = require('../services/UserTeamService');
+const admin = require('firebase-admin'); // Added for user details endpoint
 
 // Import the serialization function from utils
 const { serializeFirestoreData } = require('../utils/serialization');
@@ -247,6 +248,44 @@ router.get('/:leagueId/team', async (req, res) => {
   }
 });
 
+// Delete user team
+router.delete('/:leagueId/team', async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const userId = req.user.uid;
+    
+    if (!leagueId) {
+      return res.status(400).json({
+        success: false,
+        error: 'League ID is required'
+      });
+    }
+    
+    // Check if team exists
+    const existingTeam = await userTeamService.getUserTeam(userId, leagueId);
+    if (!existingTeam) {
+      return res.status(404).json({
+        success: false,
+        error: 'Team not found'
+      });
+    }
+    
+    // Delete the team
+    await userTeamService.deleteUserTeam(userId, leagueId);
+    
+    res.json({
+      success: true,
+      message: 'Team deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting team:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message || 'Failed to delete team'
+    });
+  }
+});
+
 // Get league teams (for admin/owner)
 router.get('/:leagueId/teams', async (req, res) => {
   try {
@@ -360,6 +399,107 @@ router.delete('/:leagueId', async (req, res) => {
     res.status(400).json({
       success: false,
       error: error.message || 'Failed to delete league'
+    });
+  }
+});
+
+// General Fantasy Team Routes (without league ID)
+// Save general fantasy team
+router.post('/fantasy-team', async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    const teamData = req.body;
+
+    if (!teamData) {
+      return res.status(400).json({ success: false, error: 'Team data is required' });
+    }
+
+    // Validate team data
+    const validation = userTeamService.validateTeam(teamData);
+    if (!validation.isValid) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Invalid team data', 
+        details: validation.errors 
+      });
+    }
+
+    const team = await userTeamService.saveGeneralFantasyTeam(userId, teamData);
+    res.json({ success: true, data: team });
+  } catch (error) {
+    console.error('Error saving general fantasy team:', error);
+    res.status(400).json({ success: false, error: error.message || 'Failed to save general fantasy team' });
+  }
+});
+
+// Get general fantasy team
+router.get('/fantasy-team', async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    const team = await userTeamService.getGeneralFantasyTeam(userId);
+    
+    if (!team) {
+      return res.status(404).json({ success: false, error: 'General fantasy team not found' });
+    }
+
+    res.json({ success: true, data: team });
+  } catch (error) {
+    console.error('Error getting general fantasy team:', error);
+    res.status(400).json({ success: false, error: error.message || 'Failed to get general fantasy team' });
+  }
+});
+
+// Delete general fantasy team
+router.delete('/fantasy-team', async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    await userTeamService.deleteGeneralFantasyTeam(userId);
+    res.json({ success: true, message: 'General fantasy team deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting general fantasy team:', error);
+    res.status(400).json({ success: false, error: error.message || 'Failed to delete general fantasy team' });
+  }
+});
+
+// Get user details by ID
+router.get('/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        error: 'User ID is required'
+      });
+    }
+
+    // Get user data from Firestore
+    const userDoc = await admin.firestore().collection('users').doc(userId).get();
+    
+    if (!userDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    const userData = userDoc.data();
+    
+    // Return only necessary user information
+    res.json({
+      success: true,
+      data: {
+        id: userId,
+        displayName: userData.displayName || 'Unknown User',
+        email: userData.email || '',
+        photoURL: userData.photoURL || null,
+      }
+    });
+  } catch (error) {
+    console.error('Error getting user details:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message || 'Failed to get user details'
     });
   }
 });

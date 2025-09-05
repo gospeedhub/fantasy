@@ -20,5 +20,11 @@
     "email": "test@example.com",
     "password": "password123",
     "id": 4
+  },
+  {
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123",
+    "id": 5
   }
 ]

@@ -26,6 +26,8 @@ import '../screens/scoring/players_list_screen.dart';
 import '../screens/predictions/prediction_dashboard_screen.dart';
 import '../screens/predictions/season_winner_prediction_screen.dart';
 import '../screens/predictions/weekly_match_prediction_screen.dart';
+import '../screens/league/league_details_screen.dart';
+import '../screens/fantasy/team_statistics_screen.dart';
 
 class AppRoutes {
   static const splash = '/';
@@ -54,6 +56,8 @@ class AppRoutes {
   static const predictionDashboard = '/predictions/dashboard';
   static const seasonWinnerPrediction = '/predictions/season-winner';
   static const weeklyMatchPrediction = '/predictions/weekly-match';
+  static const leagueDetails = '/league/details';
+  static const teamStatistics = '/team-statistics';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -105,5 +109,7 @@ class AppRoutes {
         leagueName: args?['leagueName'] ?? '',
       );
     }),
+    GetPage(name: leagueDetails, page: () => const LeagueDetailsScreen()),
+    GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
   ];
 }

@@ -177,7 +177,7 @@ class LeagueController extends GetxController {
   }
 
   // Get league details
-  Future<Map<String, dynamic>?> getLeagueDetails(String leagueId) async {
+  Future<League?> getLeagueDetails(String leagueId) async {
     try {
       return await _leagueService.getLeagueDetails(leagueId);
     } catch (e) {

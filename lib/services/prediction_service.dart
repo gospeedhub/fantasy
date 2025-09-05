@@ -1,320 +1,94 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:firebase_auth/firebase_auth.dart';
+import '../services/api_service.dart';
 import '../models/prediction_model.dart';
-import '../utils/network_config.dart';
 
+/// Unified PredictionService that uses the unified ApiService
+/// This maintains backward compatibility while using the new unified architecture
 class PredictionService {
-  static const String _baseUrl = '/api/predictions';
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  static final ApiService _apiService = ApiService();
 
-  Future<Map<String, String>> get _authHeaders async {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception('User not authenticated');
-    
-    final token = await user.getIdToken();
-    
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
-  }
-
-  // Season Winner Prediction Methods
-
-  /// Create a season winner prediction
+  /// Create season winner prediction
   Future<SeasonWinnerPrediction> createSeasonWinnerPrediction({
     required String leagueId,
-    required String predictedTeamId,
-    required String predictedTeamName,
-    required String reason,
+    required String teamId,
+    String? reason,
   }) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/season-winner';
-      final headers = await _authHeaders;
-      
-      final requestBody = {
-        'leagueId': leagueId,
-        'predictedTeamId': predictedTeamId,
-        'predictedTeamName': predictedTeamName,
-        'reason': reason,
-      };
-      
-      final response = await http.post(
-        Uri.parse(url),
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return SeasonWinnerPrediction.fromJson(data['data']);
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to create season winner prediction'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to create season winner prediction: $e');
-    }
+    final data = await _apiService.createSeasonWinnerPrediction(
+      leagueId: leagueId,
+      teamId: teamId,
+      reason: reason,
+    );
+    return SeasonWinnerPrediction.fromJson(data);
   }
 
-  /// Get user's season winner prediction for a league
+  /// Get season winner prediction
   Future<SeasonWinnerPrediction?> getSeasonWinnerPrediction(String leagueId) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/season-winner/$leagueId';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return data['data'] != null 
-              ? SeasonWinnerPrediction.fromJson(data['data'])
-              : null;
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get season winner prediction'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get season winner prediction: $e');
-    }
+    final data = await _apiService.getSeasonWinnerPrediction(leagueId);
+    return data != null ? SeasonWinnerPrediction.fromJson(data) : null;
   }
 
-  /// Get all season winner predictions for a league
-  Future<List<SeasonWinnerPrediction>> getSeasonWinnerPredictionsByLeague(String leagueId) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/season-winner/league/$leagueId';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          final List<dynamic> predictionsData = data['data'];
-          return predictionsData.map((json) => SeasonWinnerPrediction.fromJson(json)).toList();
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get season winner predictions'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get season winner predictions: $e');
-    }
+  /// Get league season winner predictions
+  Future<List<SeasonWinnerPrediction>> getLeagueSeasonWinnerPredictions(String leagueId) async {
+    final data = await _apiService.getLeagueSeasonWinnerPredictions(leagueId);
+    return data.map((item) => SeasonWinnerPrediction.fromJson(item)).toList();
   }
 
-  // Weekly Match Prediction Methods
-
-  /// Create a weekly match prediction
+  /// Create weekly match prediction
   Future<WeeklyMatchPrediction> createWeeklyMatchPrediction({
     required String leagueId,
     required String matchId,
-    required String homeTeamId,
-    required String homeTeamName,
-    required String awayTeamId,
-    required String awayTeamName,
-    required String predictedResult,
-    int? predictedHomeScore,
-    int? predictedAwayScore,
-    required String reason,
-    required DateTime matchKickoff,
+    required String predictedWinner,
+    String? reason,
   }) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/weekly-match';
-      final headers = await _authHeaders;
-      
-      final requestBody = {
-        'leagueId': leagueId,
-        'matchId': matchId,
-        'homeTeamId': homeTeamId,
-        'homeTeamName': homeTeamName,
-        'awayTeamId': awayTeamId,
-        'awayTeamName': awayTeamName,
-        'predictedResult': predictedResult,
-        'predictedHomeScore': predictedHomeScore,
-        'predictedAwayScore': predictedAwayScore,
-        'reason': reason,
-        'matchKickoff': matchKickoff.toIso8601String(),
-      };
-      
-      final response = await http.post(
-        Uri.parse(url),
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return WeeklyMatchPrediction.fromJson(data['data']);
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to create weekly match prediction'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to create weekly match prediction: $e');
-    }
+    final data = await _apiService.createWeeklyMatchPrediction(
+      leagueId: leagueId,
+      matchId: matchId,
+      predictedWinner: predictedWinner,
+      reason: reason,
+    );
+    return WeeklyMatchPrediction.fromJson(data);
   }
 
-  /// Get user's weekly match prediction for a specific match
+  /// Get weekly match prediction
   Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(String matchId) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/weekly-match/$matchId';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return data['data'] != null 
-              ? WeeklyMatchPrediction.fromJson(data['data'])
-              : null;
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get weekly match prediction'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get weekly match prediction: $e');
-    }
+    final data = await _apiService.getWeeklyMatchPrediction(matchId);
+    return data != null ? WeeklyMatchPrediction.fromJson(data) : null;
   }
 
-  /// Get all weekly match predictions for a league
-  Future<List<WeeklyMatchPrediction>> getWeeklyMatchPredictionsByLeague(String leagueId, {int? gameweek}) async {
-    try {
-      final queryParams = gameweek != null ? '?gameweek=$gameweek' : '';
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/weekly-match/league/$leagueId$queryParams';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          final List<dynamic> predictionsData = data['data'];
-          return predictionsData.map((json) => WeeklyMatchPrediction.fromJson(json)).toList();
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get weekly match predictions'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get weekly match predictions: $e');
-    }
+  /// Get league weekly match predictions
+  Future<List<WeeklyMatchPrediction>> getLeagueWeeklyMatchPredictions(String leagueId) async {
+    final data = await _apiService.getLeagueWeeklyMatchPredictions(leagueId);
+    return data.map((item) => WeeklyMatchPrediction.fromJson(item)).toList();
   }
 
-  /// Get upcoming matches for prediction
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction(String leagueId, {int limit = 10}) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/upcoming-matches/$leagueId?limit=$limit';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          final List<dynamic> matchesData = data['data'];
-          return matchesData.map((json) => Map<String, dynamic>.from(json)).toList();
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get upcoming matches'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get upcoming matches: $e');
-    }
+  /// Get upcoming matches for predictions
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions(String leagueId) async {
+    return await _apiService.getUpcomingMatchesForPredictions(leagueId);
   }
 
-  // Prediction Stats Methods
-
-  /// Get user's prediction stats for a league
-  Future<PredictionStats> getPredictionStats(String leagueId) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/stats/$leagueId';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          return PredictionStats.fromJson(data['data']);
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get prediction stats'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get prediction stats: $e');
-    }
+  /// Get prediction statistics
+  Future<PredictionStats?> getPredictionStats(String leagueId) async {
+    final data = await _apiService.getPredictionStats(leagueId);
+    return data != null ? PredictionStats.fromJson(data) : null;
   }
 
-  /// Get league prediction leaderboard
+  /// Get prediction leaderboard
+  Future<List<PredictionStats>> getPredictionLeaderboard(String leagueId) async {
+    final data = await _apiService.getPredictionLeaderboard(leagueId);
+    return data.map((item) => PredictionStats.fromJson(item)).toList();
+  }
+
+  /// Get season winner predictions by league (alias for getLeagueSeasonWinnerPredictions)
+  Future<List<SeasonWinnerPrediction>> getSeasonWinnerPredictionsByLeague(String leagueId) async {
+    return await getLeagueSeasonWinnerPredictions(leagueId);
+  }
+
+  /// Get upcoming matches for prediction (alias for getUpcomingMatchesForPredictions)
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction(String leagueId) async {
+    return await getUpcomingMatchesForPredictions(leagueId);
+  }
+
+  /// Get league prediction leaderboard (alias for getPredictionLeaderboard)
   Future<List<PredictionStats>> getLeaguePredictionLeaderboard(String leagueId) async {
-    try {
-      final url = '${NetworkConfig.backendUrl}$_baseUrl/leaderboard/$leagueId';
-      final headers = await _authHeaders;
-      
-      final response = await http.get(
-        Uri.parse(url),
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['success'] == true) {
-          final List<dynamic> leaderboardData = data['data'];
-          return leaderboardData.map((json) => PredictionStats.fromJson(json)).toList();
-        } else {
-          throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        throw Exception('HTTP ${response.statusCode}: ${errorData['error'] ?? 'Failed to get prediction leaderboard'}');
-      }
-    } catch (e) {
-      throw Exception('Failed to get prediction leaderboard: $e');
-    }
+    return await getPredictionLeaderboard(leagueId);
   }
 }

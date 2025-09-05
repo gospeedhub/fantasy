@@ -5,7 +5,9 @@ import '../models/premier_league_player_model.dart';
 import '../models/team_buildbudget_model.dart';
 import '../models/formation_model.dart';
 import '../models/coach_model.dart';
+import '../models/user_team_model.dart';
 import '../services/premier_league_service.dart';
+import '../services/league_service.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/league_controller.dart';
@@ -14,6 +16,7 @@ class TeamController extends GetxController {
   static const String _storageKey = 'fantasy_team_selected_players_v3';
   static const String _formationStorageKey = 'fantasy_team_formation_v2';
   static const String _coachStorageKey = 'fantasy_team_coach_v1';
+  static const String _teamNameStorageKey = 'fantasy_team_name_v1';
   
   // Budget system (50 points for all team building)
   static const int totalBudget = ScoringSystem.leagueBudget;
@@ -25,7 +28,12 @@ class TeamController extends GetxController {
   final RxList<PremierLeaguePlayer> substitutes = <PremierLeaguePlayer>[].obs;
   final Rx<Formation?> selectedFormation = Rx<Formation?>(null);
   final Rx<Coach?> selectedCoach = Rx<Coach?>(null);
+  final RxString teamName = 'My Team'.obs;
+  final RxBool isViewMode = false.obs; // True when user can only view, not edit
+  final Rx<UserTeam?> currentSavedTeam = Rx<UserTeam?>(null);
+  
   final GetStorage _box = GetStorage();
+  final LeagueService _leagueService = Get.find<LeagueService>();
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
@@ -107,11 +115,13 @@ class TeamController extends GetxController {
     _restoreFromStorage();
     _restoreFormationFromStorage();
     _restoreCoachFromStorage();
+    _restoreTeamNameFromStorage();
     // Persist on every change
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
     ever<List<PremierLeaguePlayer>>(substitutes, (_) => _persistToStorage());
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
     ever<Coach?>(selectedCoach, (_) => _persistCoachToStorage());
+    ever<String>(teamName, (_) => _persistTeamNameToStorage());
   }
 
   bool isInTeam(String playerId) => selected.any((p) => p.id == playerId);
@@ -119,6 +129,17 @@ class TeamController extends GetxController {
   bool isInAnyTeam(String playerId) => isInTeam(playerId) || isInSubstitutes(playerId);
 
   void addPlayer(PremierLeaguePlayer player) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
     
     // Check if we already have 11 players in starting XI
@@ -182,6 +203,17 @@ class TeamController extends GetxController {
   }
 
   void removePlayer(String playerId) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     final player = selected.firstWhere((p) => p.id == playerId);
     selected.removeWhere((p) => p.id == playerId);
     
@@ -196,6 +228,17 @@ class TeamController extends GetxController {
   }
 
   void addSubstitute(PremierLeaguePlayer player) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     if (isInAnyTeam(player.id)) return;
     
     // Check if we already have max substitutes
@@ -232,6 +275,17 @@ class TeamController extends GetxController {
   }
 
   void removeSubstitute(String playerId) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     final player = substitutes.firstWhere((p) => p.id == playerId);
     substitutes.removeWhere((p) => p.id == playerId);
     
@@ -247,6 +301,17 @@ class TeamController extends GetxController {
 
   /// Swap a player between starting XI and substitutes
   void substitutePlayer(String playerId, {required bool toStartingXI}) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     if (toStartingXI) {
       // Move from substitutes to starting XI
       final player = substitutes.firstWhere((p) => p.id == playerId);
@@ -294,6 +359,17 @@ class TeamController extends GetxController {
 
   /// Perform a substitution: swap a starting XI player with a substitute
   void performSubstitution(String startingXIPlayerId, String substitutePlayerId) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     final startingXIPlayer = selected.firstWhere((p) => p.id == startingXIPlayerId);
     final substitutePlayer = substitutes.firstWhere((p) => p.id == substitutePlayerId);
     
@@ -325,25 +401,93 @@ class TeamController extends GetxController {
     );
   }
 
-  void clearTeam() => selected.clear();
+  void clearTeam() {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    
+    selected.clear();
+  }
 
   /// Clear all team data and reset to clean state
   void clearAllTeamData() {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     selected.clear();
     substitutes.clear();
     selectedFormation.value = null;
     selectedCoach.value = null;
+    teamName.value = 'My Team';
     
     // Clear storage
     _box.remove(_storageKey);
     _box.remove(_formationStorageKey);
     _box.remove(_coachStorageKey);
+    _box.remove(_teamNameStorageKey);
     
     print('Team data cleared successfully');
   }
 
+  // Team naming functionality
+  void setTeamName(String name) {
+    if (name.trim().isEmpty) {
+      Get.snackbar(
+        'Invalid Name', 
+        'Team name cannot be empty.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    
+    if (name.length > 30) {
+      Get.snackbar(
+        'Name Too Long', 
+        'Team name must be 30 characters or less.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    
+    teamName.value = name.trim();
+    Get.snackbar(
+      'Team Named', 
+      'Team name updated to: ${teamName.value}',
+      backgroundColor: Colors.green,
+      colorText: Colors.white,
+    );
+  }
+
   // Formation management
   void selectFormation(Formation formation) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     selectedFormation.value = formation;
   }
 
@@ -351,6 +495,17 @@ class TeamController extends GetxController {
 
   // Coach management
   void selectCoach(Coach coach) {
+    // Check if in view mode
+    if (isViewMode.value) {
+      Get.snackbar(
+        'View Mode', 
+        'You can only view your team during non-drafting periods.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     selectedCoach.value = coach;
   }
 
@@ -393,8 +548,6 @@ class TeamController extends GetxController {
     
     return filled;
   }
-
-
 
   // Formation progress
   double get formationProgress {
@@ -491,8 +644,6 @@ class TeamController extends GetxController {
 
   // Get team value (now in points)
   int get teamValue => usedBudget;
-  
-
 
   // Team size getters
   int get startingXISize => selected.length;
@@ -534,6 +685,9 @@ class TeamController extends GetxController {
       // If there's an existing team for this league, load it into the team controller
       final existingTeam = leagueController.currentTeam.value;
       if (existingTeam != null) {
+        // Load team name
+        teamName.value = existingTeam.teamName;
+        
         // Load formation
         if (existingTeam.formation != null) {
           selectedFormation.value = existingTeam.formation;
@@ -563,15 +717,300 @@ class TeamController extends GetxController {
           
           substitutes.assignAll(substitutePlayers);
         }
+        
+        // Set current saved team
+        currentSavedTeam.value = existingTeam;
+        
+        // Set view mode if team is complete
+        isViewMode.value = existingTeam.isComplete;
       } else {
         // No existing team, clear current data
         clearAllTeamData();
+        currentSavedTeam.value = null;
+        isViewMode.value = false;
       }
     } catch (e) {
       print('Error loading league team: $e');
       // If there's an error, just clear team data
       clearAllTeamData();
+      currentSavedTeam.value = null;
+      isViewMode.value = false;
     }
+  }
+
+  // Save team to Firestore
+  Future<bool> saveTeamToFirestore(String leagueId) async {
+    try {
+      if (!isFormationComplete) {
+        Get.snackbar(
+          'Incomplete Team', 
+          'Please complete your team formation before saving.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      final teamData = UserTeam(
+        userId: 'current_user_id', // Get from auth service
+        leagueId: leagueId,
+        teamName: teamName.value,
+        formation: selectedFormation.value ?? defaultFormation,
+        selectedPlayers: selected.map((p) => p.id).toList(),
+        substitutes: substitutes.map((p) => p.id).toList(),
+        captain: null, // TODO: Implement captain selection
+        viceCaptain: null, // TODO: Implement vice-captain selection
+        totalTeamValue: usedBudget,
+        remainingBudget: remainingBudget,
+        lastUpdatedAt: DateTime.now(),
+        isComplete: isFormationComplete,
+      );
+      
+      final savedTeam = await _leagueService.saveUserTeam(leagueId, teamData);
+      
+      if (savedTeam != null) {
+        currentSavedTeam.value = savedTeam;
+        isViewMode.value = true; // Set to view mode after saving
+        Get.snackbar(
+          'Success', 
+          'Team "${teamName.value}" saved successfully!',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        return true;
+      } else {
+        Get.snackbar(
+          'Error', 
+          'Failed to save team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error', 
+        'Failed to save team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  // Delete team from Firestore
+  Future<bool> deleteTeamFromFirestore(String leagueId) async {
+    try {
+      if (currentSavedTeam.value == null) {
+        Get.snackbar(
+          'No Team', 
+          'No team to delete.',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      final success = await _leagueService.deleteUserTeam(leagueId);
+      
+      if (success) {
+        currentSavedTeam.value = null;
+        isViewMode.value = false;
+        clearAllTeamData();
+        Get.snackbar(
+          'Success', 
+          'Team deleted successfully.',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        return true;
+      } else {
+        Get.snackbar(
+          'Error', 
+          'Failed to delete team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error', 
+        'Failed to delete team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  // Save general fantasy team (without league ID)
+  Future<bool> saveGeneralFantasyTeam() async {
+    try {
+      if (!isFormationComplete) {
+        Get.snackbar(
+          'Incomplete Team', 
+          'Please complete your team formation before saving.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      final teamData = UserTeam(
+        userId: 'current_user_id', // Get from auth service
+        leagueId: null, // null for general fantasy team
+        teamName: teamName.value,
+        formation: selectedFormation.value ?? defaultFormation,
+        selectedPlayers: selected.map((p) => p.id).toList(),
+        substitutes: substitutes.map((p) => p.id).toList(),
+        captain: null, // TODO: Implement captain selection
+        viceCaptain: null, // TODO: Implement vice-captain selection
+        totalTeamValue: usedBudget,
+        remainingBudget: remainingBudget,
+        lastUpdatedAt: DateTime.now(),
+        isComplete: isFormationComplete,
+      );
+      
+      print('Saving general fantasy team with data: ${teamData.toString()}');
+      final savedTeam = await _leagueService.saveGeneralFantasyTeam(teamData);
+      print('Save result: ${savedTeam?.toString()}');
+      
+      if (savedTeam != null) {
+        currentSavedTeam.value = savedTeam;
+        isViewMode.value = true; // Set to view mode after saving
+        Get.snackbar(
+          'Success', 
+          'General fantasy team "${teamName.value}" saved successfully!',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        return true;
+      } else {
+        Get.snackbar(
+          'Error', 
+          'Failed to save general fantasy team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error', 
+        'Failed to save general fantasy team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  // Load general fantasy team
+  Future<bool> loadGeneralFantasyTeam() async {
+    try {
+      final existingTeam = await _leagueService.getGeneralFantasyTeam();
+      
+      if (existingTeam != null) {
+        // Load team data into controller
+        teamName.value = existingTeam.teamName;
+        selectedFormation.value = existingTeam.formation;
+        selected.clear();
+        substitutes.clear();
+        
+        // Load selected players
+        for (final playerId in existingTeam.selectedPlayers) {
+          try {
+            final service = Get.find<PremierLeagueService>();
+            final player = await service.getPlayerDetails(playerId);
+            selected.add(player);
+          } catch (e) {
+            print('Could not load player $playerId: $e');
+          }
+        }
+        
+        // Load substitutes
+        for (final playerId in existingTeam.substitutes) {
+          try {
+            final service = Get.find<PremierLeagueService>();
+            final player = await service.getPlayerDetails(playerId);
+            substitutes.add(player);
+          } catch (e) {
+            print('Could not load player $playerId: $e');
+          }
+        }
+        
+        // Set current saved team
+        currentSavedTeam.value = existingTeam;
+        isViewMode.value = existingTeam.isComplete;
+        
+        return true;
+      } else {
+        currentSavedTeam.value = null;
+        isViewMode.value = false;
+        return false;
+      }
+    } catch (e) {
+      print('Error loading general fantasy team: $e');
+      return false;
+    }
+  }
+
+  // Delete general fantasy team
+  Future<bool> deleteGeneralFantasyTeam() async {
+    try {
+      if (currentSavedTeam.value == null) {
+        Get.snackbar(
+          'No Team', 
+          'No general fantasy team to delete.',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      final success = await _leagueService.deleteGeneralFantasyTeam();
+      
+      if (success) {
+        currentSavedTeam.value = null;
+        isViewMode.value = false;
+        clearAllTeamData();
+        Get.snackbar(
+          'Success', 
+          'General fantasy team deleted successfully.',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        return true;
+      } else {
+        Get.snackbar(
+          'Error', 
+          'Failed to delete general fantasy team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error', 
+        'Failed to delete general fantasy team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  // Toggle view mode (for testing purposes - in real app this would be controlled by drafting windows)
+  void toggleViewMode() {
+    isViewMode.value = !isViewMode.value;
+    Get.snackbar(
+      isViewMode.value ? 'View Mode' : 'Edit Mode', 
+      isViewMode.value ? 'Team is now in view-only mode' : 'Team is now in edit mode',
+      backgroundColor: isViewMode.value ? Colors.orange : Colors.green,
+      colorText: Colors.white,
+    );
   }
 
   // Get budget display (50-point system)
@@ -657,6 +1096,16 @@ class TeamController extends GetxController {
     }
   }
 
+  void _persistTeamNameToStorage() {
+    _box.write(_teamNameStorageKey, teamName.value);
+  }
+
+  void _restoreTeamNameFromStorage() {
+    final savedName = _box.read(_teamNameStorageKey);
+    if (savedName is String && savedName.isNotEmpty) {
+      teamName.value = savedName;
+    }
+  }
 }
 
 

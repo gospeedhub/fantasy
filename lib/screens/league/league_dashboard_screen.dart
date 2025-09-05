@@ -321,12 +321,7 @@ class LeagueDashboardScreen extends StatelessWidget {
                 children: [
                   TextButton(
                     onPressed: () {
-                      // TODO: Navigate to league details
-                      Get.snackbar(
-                        'League Details',
-                        'League details screen coming soon!',
-                        snackPosition: SnackPosition.BOTTOM,
-                      );
+                      Get.toNamed('/league/details', arguments: league);
                     },
                     child: const Text('View Details'),
                   ),

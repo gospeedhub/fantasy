@@ -13,6 +13,7 @@ import 'services/profile_picture_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/smart_invite_service.dart';
 import 'services/premier_league_service.dart';
+import 'services/league_service.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
 import 'controllers/app_state_controller.dart';
@@ -72,6 +73,9 @@ void main() async {
     
     Get.put(PremierLeagueService(), permanent: true);
     print('✅ PremierLeagueService initialized');
+    
+    Get.put(LeagueService(), permanent: true);
+    print('✅ LeagueService initialized');
     
     // Initialize controllers (depend on services)
     Get.put(TeamController(), permanent: true);

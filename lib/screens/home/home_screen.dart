@@ -22,7 +22,23 @@ class HomeScreen extends StatelessWidget {
     final AuthService authService = Get.find<AuthService>();
 
     // Get PointsController (already initialized in main.dart)
-    final PointsController points = Get.find<PointsController>();
+
+    PointsController? points;
+    try {
+      points = Get.find<PointsController>();
+    } catch (e) {
+      print('PointsController not found, attempting to initialize: $e');
+      // Try to put the controller if it's not found
+      try {
+        points = Get.put(PointsController(), permanent: true);
+        print('PointsController initialized successfully');
+      } catch (e2) {
+        print('Failed to initialize PointsController: $e2');
+        // Create a temporary instance for this screen
+        
+      }
+    }
+    
 
     // Get ReferralController for invite code and points
     ReferralController? referralController;
@@ -123,26 +139,29 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               // Invite Code Card
-              Obx(() {
-                if (referralController == null) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceSoft,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: accent.withOpacity(0.3)),
-                    ),
-                    padding: const EdgeInsets.all(20),
-                    child: const Center(
-                      child: Text('Referral system not available'),
-                    ),
-                  );
-                }
 
-                final stats = referralController.stats.value;
-                final inviteCode = stats?.inviteCode ?? 'Loading...';
-
-                return Container(
-                  decoration: BoxDecoration(
+              Builder(
+                builder: (context) {
+                  if (referralController == null) {
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceSoft,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: accent.withOpacity(0.3)),
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      child: const Center(
+                        child: Text('Referral system not available'),
+                      ),
+                    );
+                  }
+                  
+                                     return Obx(() {
+                     final stats = referralController!.stats.value;
+                     final inviteCode = stats?.inviteCode ?? 'Loading...';
+                     
+                     return Container(
+     decoration: BoxDecoration(
                     color: AppTheme.surfaceSoft,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: accent.withOpacity(0.3)),
@@ -285,7 +304,9 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 );
-              }),
+                   });
+                 },
+               ),
               const SizedBox(height: 24),
             ],
 
@@ -315,52 +336,99 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Your Points',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(color: Colors.black),
-                          ),
-                          Obx(() {
-                            if (referralController != null) {
-                              final stats = referralController.stats.value;
-                              if (stats == null) {
-                                return Text(
-                                  'Loading...',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displayMedium
-                                      ?.copyWith(
-                                        color: Colors.black,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                );
-                              }
-                              // Use referral system points
-                              return Text(
-                                referralController.formattedTotalPoints,
-                                style: Theme.of(context).textTheme.displayMedium
-                                    ?.copyWith(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              );
-                            } else {
-                              // Fallback to points controller
-                              return Text(
-                                points.totalPoints.value.toString(),
-                                style: Theme.of(context).textTheme.displayMedium
-                                    ?.copyWith(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              );
-                            }
-                          }),
+
+                          Text('Your Points', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.black)),
+                                                     Builder(
+                             builder: (context) {
+                               if (referralController != null) {
+                                 return Obx(() {
+                                   final stats = referralController!.stats.value;
+                                   if (stats == null) {
+                                     return Text(
+                                       'Loading...',
+                                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                         color: Colors.black, 
+                                         fontWeight: FontWeight.bold
+                                       ),
+                                     );
+                                   }
+                                   // Use referral system points
+                                   return Text(
+                                     referralController!.formattedTotalPoints,
+                                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                       color: Colors.black, 
+                                       fontWeight: FontWeight.bold
+                                     ),
+                                   );
+                                 });
+                               } else {
+                                 // Fallback to points controller
+                                 return Obx(() {
+                                   return Text(
+                                     points?.totalPoints.value.toString() ?? '0',
+                                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                       color: Colors.black, 
+                                       fontWeight: FontWeight.bold
+                                     ),
+                                   );
+                                 });
+                               }
+                             },
+                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            'Tap to view details',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: Colors.black54),
+                          Builder(
+                            builder: (context) {
+                              if (referralController != null) {
+                                return Obx(() {
+                                  final stats = referralController!.stats.value;
+                                  if (stats != null) {
+                                    // Show points breakdown
+                                    final teamDraftingPoints = stats.hasReceivedTeamDraftingPoints == true ? 50 : 0;
+                                    final referralPoints = stats.totalPoints - teamDraftingPoints;
+                                    
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        if (teamDraftingPoints > 0)
+                                          Text(
+                                            'Team Drafting: +$teamDraftingPoints',
+                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Colors.black54,
+                                            ),
+                                          ),
+                                        if (referralPoints > 0)
+                                          Text(
+                                            'Referrals: +$referralPoints',
+                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Colors.black54,
+                                            ),
+                                          ),
+                                        if (teamDraftingPoints == 0 && referralPoints == 0)
+                                          Text(
+                                            'Tap to view details',
+                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Colors.black54,
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  }
+                                  return Text(
+                                    'Loading...',
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Colors.black54,
+                                    ),
+                                  );
+                                });
+                              }
+                              return Text(
+                                'Tap to view details',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: Colors.black54,
+                                ),
+                              );
+                            },
+
                           ),
                         ],
                       ),
