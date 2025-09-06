@@ -22,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final referralCodeController = TextEditingController();
-  final AuthService _authService = Get.find<AuthService>();
+  final AuthService _authService = Get.put(AuthService());
   late final ReferralController _referralController;
   final accent = AppTheme.accentColor;
   bool useOtp = false;
@@ -30,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
+  bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
   bool _otpSent = false;
   bool _canResend = true;
   int _resendCooldown = 0;
@@ -162,12 +163,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     Expanded(
                       child: CustomButton(
                         text: 'Google',
-                        leading: SvgPicture.asset(
-                          'lib/assets/svgs/google.svg',
-                          width: 24,
-                          height: 24,
-                        ),
-                        onPressed: () => _showGoogleSignInDialog(),
+                        leading: _isGoogleSignInLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.red,
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.black87,
+                                  ),
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                'lib/assets/svgs/google.svg',
+                                width: 24,
+                                height: 24,
+                              ),
+                        onPressed: _isGoogleSignInLoading
+                            ? null
+                            : () => _showGoogleSignInDialog(),
                         isOutlined: true,
                         backgroundColor: Colors.white,
                         textColor: Colors.black87,
@@ -712,6 +727,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleSignInDialog() {
+    print('📱 [LoginScreen] Opening Google Sign-In dialog...');
+    final dialogStopwatch = Stopwatch()..start();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -724,10 +742,18 @@ class _LoginScreenState extends State<LoginScreen> {
         referralController: _referralController,
         accent: accent,
         onContinue: (bool is18, bool showReferralField) async {
+          final dialogTime = dialogStopwatch.elapsedMilliseconds;
+          print(
+            '⏱️ [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+          );
+
           setState(() {
             this.is18 = is18;
             this.showReferralField = showReferralField;
           });
+          print(
+            '🎯 [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+          );
           await _handleGoogleSignIn();
         },
       ),
@@ -780,13 +806,24 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    print('🎯 [LoginScreen] Starting Google Sign-In handler...');
+
     if (!is18) {
+      print('❌ [LoginScreen] Age verification failed');
       Get.snackbar('Error', 'You must be 18 years or older to sign in');
       return;
     }
 
+    // Set loading state to show spinner on Google button
+    setState(() {
+      _isGoogleSignInLoading = true;
+    });
+
     try {
       final referralCode = referralCodeController.text.trim().toUpperCase();
+      print(
+        '🔗 [LoginScreen] Referral code: ${referralCode.isEmpty ? "None" : referralCode}',
+      );
 
       // Validate referral code if provided
       if (referralCode.isNotEmpty && referralCode.length == 8) {
@@ -815,9 +852,19 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
 
+      print('🚀 [LoginScreen] Calling AuthService.signInWithGoogle()...');
+      final authServiceStopwatch = Stopwatch()..start();
+
       final result = await _authService.signInWithGoogle();
+      final authServiceTime = authServiceStopwatch.elapsedMilliseconds;
+      print(
+        '⏱️ [LoginScreen] AuthService.signInWithGoogle() completed in ${authServiceTime}ms',
+      );
 
       if (result != null) {
+        print(
+          '✅ [LoginScreen] Google Sign-In successful, processing result...',
+        );
         // Check if this is a new user or existing user
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
@@ -883,6 +930,13 @@ class _LoginScreenState extends State<LoginScreen> {
         'Error',
         'An error occurred during Google sign-in. Please try again.',
       );
+    } finally {
+      // Reset loading state
+      if (mounted) {
+        setState(() {
+          _isGoogleSignInLoading = false;
+        });
+      }
     }
   }
 
