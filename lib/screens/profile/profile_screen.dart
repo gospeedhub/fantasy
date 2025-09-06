@@ -121,7 +121,12 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.orange,
                           onTap: () => _changePassword(context),
                         ),
-
+                        const Divider(
+                          height: 1,
+                          color: Color.fromARGB(255, 192, 191, 191),
+                          indent: 16,
+                          endIndent: 16,
+                        ),
                         _buildModernTile(
                           context,
                           icon: Icons.delete_forever_outlined,
