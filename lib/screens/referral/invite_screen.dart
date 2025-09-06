@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
@@ -27,12 +29,10 @@ class InviteScreen extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        body: const Center(
-          child: Text('Referral system not available'),
-        ),
+        body: const Center(child: Text('Referral system not available')),
       );
     }
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Invite Friends'),
@@ -52,49 +52,130 @@ class InviteScreen extends StatelessWidget {
             children: [
               // Header Section
               Container(
-                padding: const EdgeInsets.all(20),
+                height: 200,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
                   borderRadius: BorderRadius.circular(16),
+                  image: const DecorationImage(
+                    image: AssetImage('lib/assets/images/Onscreen/reward.jpg'),
+                    fit: BoxFit.cover,
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.card_giftcard,
-                      size: 48,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Earn Rewards by Inviting Friends!',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.black.withOpacity(
+                      0.4,
+                    ), // Dark overlay for text readability
+                  ),
+                  child: Stack(
+                    children: [
+                      // Background SVG Icon (Back)
+                      Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: SvgPicture.asset(
+                          'lib/assets/svgs/referrals.svg',
+                          width: 60,
+                          height: 60,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Get 5 points for each friend you invite, plus bonus points when they invite others!',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                      // Content
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Top section with icon and text
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Front SVG Icon
+                                SvgPicture.asset(
+                                  'lib/assets/svgs/referrals.svg',
+                                  width: 32,
+                                  height: 32,
+                                  colorFilter: const ColorFilter.mode(
+                                    Colors.white,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Earn Rewards by Inviting Friends!',
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Get 5 points for each friend you invite, plus bonus points when they invite others!',
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                            // Call to action at bottom
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.3),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.stars,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Start Earning Now',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              
+
               const SizedBox(height: 24),
-              
+
               // Points Breakdown
               Card(
                 elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -102,9 +183,8 @@ class InviteScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Reward Structure',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 16),
                       _buildRewardRow(
@@ -131,65 +211,80 @@ class InviteScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              
+
               const SizedBox(height: 24),
-              
+
               // Invite Code Section
               Obx(() {
                 final stats = referralController.stats.value;
                 if (stats == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                
+
                 return Column(
                   children: [
                     // Invite Code Card
                     Card(
                       elevation: 2,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
                           children: [
                             Text(
                               'Your Invite Code',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 16),
-                            
+
                             // Code Display
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppTheme.accentColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppTheme.accentColor.withOpacity(0.3)),
+                                border: Border.all(
+                                  color: AppTheme.accentColor.withOpacity(0.3),
+                                ),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
                                     stats.inviteCode ?? 'N/A',
-                                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 4,
-                                      color: AppTheme.accentColor,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 4,
+                                          color: AppTheme.accentColor,
+                                        ),
                                   ),
                                   const SizedBox(width: 16),
                                   IconButton(
-                                    onPressed: () => _copyToClipboard(stats.inviteCode ?? '', 'Invite code'),
-                                    icon: Icon(Icons.copy, color: AppTheme.accentColor),
+                                    onPressed: () => _copyToClipboard(
+                                      stats.inviteCode ?? '',
+                                      'Invite code',
+                                    ),
+                                    icon: Icon(
+                                      Icons.copy,
+                                      color: AppTheme.accentColor,
+                                    ),
                                     tooltip: 'Copy code',
                                   ),
                                 ],
                               ),
                             ),
-                            
+
                             const SizedBox(height: 16),
-                            
+
                             // Action Buttons
                             Row(
                               children: [
@@ -199,24 +294,40 @@ class InviteScreen extends StatelessWidget {
                                     onPressed: () async {
                                       try {
                                         // Use the smart invite service for intelligent sharing
-                                        final smartInviteService = Get.find<SmartInviteService>();
-                                        final authService = Get.find<AuthService>();
-                                        final currentUser = authService.currentUser;
-                                        
-                                        if (currentUser != null && stats.inviteCode != null) {
-                                          await smartInviteService.shareSmartInviteLink(
-                                            referrerId: currentUser.uid,
-                                            inviteCode: stats.inviteCode,
-                                            customMessage: 'Join me on Fantasy League!',
-                                          );
+                                        final smartInviteService =
+                                            Get.find<SmartInviteService>();
+                                        final authService =
+                                            Get.find<AuthService>();
+                                        final currentUser =
+                                            authService.currentUser;
+
+                                        if (currentUser != null &&
+                                            stats.inviteCode != null) {
+                                          await smartInviteService
+                                              .shareSmartInviteLink(
+                                                referrerId: currentUser.uid,
+                                                inviteCode: stats.inviteCode,
+                                                customMessage:
+                                                    'Join me on Fantasy League!',
+                                              );
                                         } else {
                                           // User or invite code not available, show error
-                                          Get.snackbar('Error', 'User or invite code not available');
-                                          print('Error: User or invite code not available for sharing');
+                                          Get.snackbar(
+                                            'Error',
+                                            'User or invite code not available',
+                                          );
+                                          print(
+                                            'Error: User or invite code not available for sharing',
+                                          );
                                         }
                                       } catch (e) {
-                                        print('Error using smart invite service: $e');
-                                        Get.snackbar('Error', 'Failed to share invite link: $e');
+                                        print(
+                                          'Error using smart invite service: $e',
+                                        );
+                                        Get.snackbar(
+                                          'Error',
+                                          'Failed to share invite link: $e',
+                                        );
                                       }
                                     },
                                     backgroundColor: AppTheme.primaryColor,
@@ -226,7 +337,10 @@ class InviteScreen extends StatelessWidget {
                                 Expanded(
                                   child: CustomButton(
                                     text: 'Copy Link',
-                                    onPressed: () => _copyToClipboard(stats.inviteLink ?? '', 'Invite link'),
+                                    onPressed: () => _copyToClipboard(
+                                      stats.inviteLink ?? '',
+                                      'Invite link',
+                                    ),
                                     backgroundColor: AppTheme.accentColor,
                                   ),
                                 ),
@@ -236,22 +350,23 @@ class InviteScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 20),
-                    
+
                     // QR Code Section
                     Card(
                       elevation: 2,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
                           children: [
                             Text(
                               'QR Code',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 16),
                             Container(
@@ -272,9 +387,8 @@ class InviteScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             Text(
                               'Let friends scan this QR code to join with your referral',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppTheme.textSecondary,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppTheme.textSecondary),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -284,17 +398,19 @@ class InviteScreen extends StatelessWidget {
                   ],
                 );
               }),
-              
+
               const SizedBox(height: 24),
-              
+
               // Current Stats
               Obx(() {
                 final stats = referralController.stats.value;
                 if (stats == null) return const SizedBox.shrink();
-                
+
                 return Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -302,9 +418,8 @@ class InviteScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Your Referral Stats',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 16),
                         Row(
@@ -355,18 +470,23 @@ class InviteScreen extends StatelessWidget {
                   ),
                 );
               }),
-              
+
               const SizedBox(height: 24),
-              
+
               // Generate New Code Button
-              Obx(() => CustomButton(
-                text: 'Generate New Code',
-                onPressed: referralController.isLoading.value 
-                    ? null 
-                    : () => _showGenerateNewCodeDialog(context, referralController),
-                backgroundColor: Colors.grey.shade600,
-              )),
-              
+              Obx(
+                () => CustomButton(
+                  text: 'Generate New Code',
+                  onPressed: referralController.isLoading.value
+                      ? null
+                      : () => _showGenerateNewCodeDialog(
+                          context,
+                          referralController,
+                        ),
+                  backgroundColor: Colors.grey.shade600,
+                ),
+              ),
+
               const SizedBox(height: 20),
             ],
           ),
@@ -382,7 +502,7 @@ class InviteScreen extends StatelessWidget {
       bottomNavigationBar: MainBottomNav(currentIndex: 3),
     );
   }
-  
+
   Widget _buildRewardRow({
     required IconData icon,
     required String title,
@@ -401,19 +521,19 @@ class InviteScreen extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+          child: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
         ),
         Text(
           points,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: color, fontWeight: FontWeight.bold),
         ),
       ],
     );
   }
-  
+
   Widget _buildStatItem({
     required IconData icon,
     required String label,
@@ -441,29 +561,29 @@ class InviteScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppTheme.textSecondary,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
-  
+
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
     Get.snackbar(
-      'Copied!', 
+      'Copied!',
       '$label copied to clipboard',
       duration: const Duration(seconds: 2),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
   }
-  
-  void _showGenerateNewCodeDialog(BuildContext context, ReferralController controller) {
+
+  void _showGenerateNewCodeDialog(
+    BuildContext context,
+    ReferralController controller,
+  ) {
     Get.dialog(
       AlertDialog(
         title: const Text('Generate New Code?'),
@@ -471,10 +591,7 @@ class InviteScreen extends StatelessWidget {
           'This will deactivate your current invite code and generate a new one. Your existing referrals will not be affected.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
               Get.back();
