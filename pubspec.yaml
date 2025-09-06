@@ -81,6 +81,7 @@ flutter:
   assets:
     - lib/assets/images/
     - lib/assets/images/pitch/
+    - lib/assets/images/Onscreen/reward.jpg
     - lib/assets/svgs/home.svg
     - lib/assets/svgs/leagues.svg
     - lib/assets/svgs/profile.svg
