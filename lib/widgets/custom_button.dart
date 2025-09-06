@@ -25,31 +25,40 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget iconWidget = leading ??
-        (icon != null
-            ? Icon(icon, size: iconSize ?? 24)
-            : const SizedBox());
+    final Widget iconWidget =
+        leading ??
+        (icon != null ? Icon(icon, size: iconSize ?? 24) : const SizedBox());
 
     return isOutlined
         ? OutlinedButton.icon(
             icon: iconWidget,
-            label: Text(text, style: TextStyle(color: textColor ?? AppTheme.accentColor)),
+            label: Text(
+              text,
+              style: TextStyle(color: textColor ?? Color(0xFF345DC8)),
+            ),
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              side: BorderSide(color: textColor ?? AppTheme.accentColor),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              foregroundColor: textColor ?? AppTheme.accentColor,
+              side: BorderSide(color: textColor ?? Color(0xFF345DC8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              foregroundColor: textColor ?? Color(0xFF345DC8),
             ),
           )
         : ElevatedButton.icon(
             icon: iconWidget,
-            label: Text(text, style: textColor != null ? TextStyle(color: textColor) : null),
+            label: Text(
+              text,
+              style: textColor != null ? TextStyle(color: textColor) : null,
+            ),
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              backgroundColor: backgroundColor,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              backgroundColor: backgroundColor ?? Color(0xFF345DC8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           );
   }
