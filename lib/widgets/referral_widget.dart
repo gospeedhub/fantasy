@@ -171,7 +171,7 @@ class ReferralWidget extends StatelessWidget {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => Get.toNamed('/referral/invite'),
-                        icon: const Icon(Icons.share, size: 16),
+
                         label: Text(
                           'Invite Friends',
                           style: GoogleFonts.poppins(),

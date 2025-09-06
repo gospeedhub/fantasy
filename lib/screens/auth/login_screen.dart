@@ -22,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final referralCodeController = TextEditingController();
-  final AuthService _authService = Get.find<AuthService>();
+  final AuthService _authService = Get.put(AuthService());
   late final ReferralController _referralController;
   final accent = AppTheme.accentColor;
   bool useOtp = false;
@@ -30,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
+  bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
   bool _otpSent = false;
   bool _canResend = true;
   int _resendCooldown = 0;
@@ -80,10 +81,61 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // App Logo
-                CircleAvatar(
-                  radius: 40,
-                  backgroundColor: accent.withOpacity(0.1),
-                  child: Icon(Icons.sports_soccer, color: accent, size: 48),
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      // Outer glow effect
+                      BoxShadow(
+                        color: accent.withOpacity(0.3),
+                        blurRadius: 30,
+                        spreadRadius: 5,
+                        offset: const Offset(0, 0),
+                      ),
+                      // Inner glow effect
+                      BoxShadow(
+                        color: accent.withOpacity(0.2),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 0),
+                      ),
+                      // Subtle depth shadow
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFF001F65), // dark navy blue
+                            Color(0xFF6895FD), // bright sky blue
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: accent.withOpacity(0.1),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'lib/assets/applogo/foreground.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -111,12 +163,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     Expanded(
                       child: CustomButton(
                         text: 'Google',
-                        leading: SvgPicture.asset(
-                          'lib/assets/svgs/google.svg',
-                          width: 24,
-                          height: 24,
-                        ),
-                        onPressed: () => _showGoogleSignInDialog(),
+                        leading: _isGoogleSignInLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.red,
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.black87,
+                                  ),
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                'lib/assets/svgs/google.svg',
+                                width: 24,
+                                height: 24,
+                              ),
+                        onPressed: _isGoogleSignInLoading
+                            ? null
+                            : () => _showGoogleSignInDialog(),
                         isOutlined: true,
                         backgroundColor: Colors.white,
                         textColor: Colors.black87,
@@ -661,6 +727,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleSignInDialog() {
+    print('📱 [LoginScreen] Opening Google Sign-In dialog...');
+    final dialogStopwatch = Stopwatch()..start();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -673,10 +742,18 @@ class _LoginScreenState extends State<LoginScreen> {
         referralController: _referralController,
         accent: accent,
         onContinue: (bool is18, bool showReferralField) async {
+          final dialogTime = dialogStopwatch.elapsedMilliseconds;
+          print(
+            '⏱️ [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+          );
+
           setState(() {
             this.is18 = is18;
             this.showReferralField = showReferralField;
           });
+          print(
+            '🎯 [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+          );
           await _handleGoogleSignIn();
         },
       ),
@@ -729,13 +806,24 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    print('🎯 [LoginScreen] Starting Google Sign-In handler...');
+
     if (!is18) {
+      print('❌ [LoginScreen] Age verification failed');
       Get.snackbar('Error', 'You must be 18 years or older to sign in');
       return;
     }
 
+    // Set loading state to show spinner on Google button
+    setState(() {
+      _isGoogleSignInLoading = true;
+    });
+
     try {
       final referralCode = referralCodeController.text.trim().toUpperCase();
+      print(
+        '🔗 [LoginScreen] Referral code: ${referralCode.isEmpty ? "None" : referralCode}',
+      );
 
       // Validate referral code if provided
       if (referralCode.isNotEmpty && referralCode.length == 8) {
@@ -764,12 +852,22 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
 
+      print('🚀 [LoginScreen] Calling AuthService.signInWithGoogle()...');
+      final authServiceStopwatch = Stopwatch()..start();
+
       final result = await _authService.signInWithGoogle();
+      final authServiceTime = authServiceStopwatch.elapsedMilliseconds;
+      print(
+        '⏱️ [LoginScreen] AuthService.signInWithGoogle() completed in ${authServiceTime}ms',
+      );
 
       if (result != null) {
+        print(
+          '✅ [LoginScreen] Google Sign-In successful, processing result...',
+        );
         // Check if this is a new user or existing user
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
-        
+
         if (isNewUser) {
           // NEW USER: Register in referral system
           try {
@@ -812,7 +910,9 @@ class _LoginScreenState extends State<LoginScreen> {
               'Welcome Back!',
               'Signed in successfully with Google!',
             );
-            print('Google sign-in: Existing user signed in, referral stats loaded');
+            print(
+              'Google sign-in: Existing user signed in, referral stats loaded',
+            );
           } catch (e) {
             print('Error loading referral stats for existing user: $e');
             Get.snackbar(
@@ -830,6 +930,13 @@ class _LoginScreenState extends State<LoginScreen> {
         'Error',
         'An error occurred during Google sign-in. Please try again.',
       );
+    } finally {
+      // Reset loading state
+      if (mounted) {
+        setState(() {
+          _isGoogleSignInLoading = false;
+        });
+      }
     }
   }
 
@@ -904,7 +1011,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Check if this is a new user or existing user by checking if account exists
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
-        
+
         if (isNewUser) {
           // NEW USER: Register in referral system
           try {
@@ -934,10 +1041,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Account Created',
                 'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
-              print('LoginScreen: Referral registration failed for new user'); // Debug print
+              print(
+                'LoginScreen: Referral registration failed for new user',
+              ); // Debug print
             }
           } catch (e) {
-            print('LoginScreen: Referral registration error for new user: $e'); // Debug print
+            print(
+              'LoginScreen: Referral registration error for new user: $e',
+            ); // Debug print
             Get.snackbar(
               'Account Created',
               'Your account was created but there was an issue with the referral system. You can still use the app normally.',
@@ -947,17 +1058,15 @@ class _LoginScreenState extends State<LoginScreen> {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
             await _referralController.loadReferralStats();
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with OTP!',
+            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
+            print(
+              'LoginScreen: Existing user signed in with OTP, referral stats loaded',
             );
-            print('LoginScreen: Existing user signed in with OTP, referral stats loaded');
           } catch (e) {
-            print('LoginScreen: Error loading referral stats for existing user: $e');
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with OTP!',
+            print(
+              'LoginScreen: Error loading referral stats for existing user: $e',
             );
+            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
           }
         }
 

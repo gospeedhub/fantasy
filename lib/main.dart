@@ -23,7 +23,7 @@ import 'controllers/prediction_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Load environment variables
   try {
     await dotenv.load(fileName: ".env");
@@ -32,48 +32,72 @@ void main() async {
     print('⚠️ Could not load .env file: $e');
     // Continue anyway - will use fallback values
   }
-  
+
+  // Initialize Firebase first
   try {
+    print('🔥 [Firebase Init] Starting Firebase initialization...');
+    final firebaseStopwatch = Stopwatch()..start();
+
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    print('✅ Firebase initialized successfully');
-    
+    final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
+    print(
+      '✅ [Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
+    );
+
+    // Firebase App Check removed for now to avoid initialization issues
+    print(
+      '⚠️ [Firebase Init] Firebase App Check skipped (will add back later if needed)',
+    );
+
     // Wait a bit to ensure Firebase is fully ready
+    print('⏳ [Firebase Init] Waiting 500ms for Firebase to be fully ready...');
     await Future.delayed(const Duration(milliseconds: 500));
-    
-    // Initialize local storage
+    print('✅ [Firebase Init] Firebase ready delay completed');
+  } catch (e) {
+    print('❌ Error during Firebase initialization: $e');
+    // Continue anyway - some features might not work
+  }
+
+  // Initialize local storage
+  try {
     await GetStorage.init();
     print('✅ GetStorage initialized');
-    
-    // Initialize services as singletons first
+  } catch (e) {
+    print('❌ Error initializing GetStorage: $e');
+  }
+
+  // Initialize services as singletons (always register these)
+  try {
     Get.put(AuthService(), permanent: true);
     print('✅ AuthService initialized');
-    
+
     Get.put(ApiService(), permanent: true);
     print('✅ ApiService initialized');
-    
+
     Get.put(ReferralService(), permanent: true);
     print('✅ ReferralService initialized');
-    
+
     Get.put(AppLaunchService(), permanent: true);
     print('✅ AppLaunchService initialized');
-    
+
     // Ensure ProfilePictureService is registered and available
     final profilePictureService = ProfilePictureService();
     Get.put(profilePictureService, permanent: true);
     print('✅ ProfilePictureService initialized');
-    
+
     // Initialize deep link and smart invite services
     final deepLinkService = DeepLinkService();
     Get.put(deepLinkService, permanent: true);
     print('✅ DeepLinkService initialized');
-    
+
     Get.put(SmartInviteService(), permanent: true);
     print('✅ SmartInviteService initialized');
-    
+
     Get.put(PremierLeagueService(), permanent: true);
     print('✅ PremierLeagueService initialized');
+
     
     // Initialize controllers (depend on services)
     Get.put(TeamController(), permanent: true);
@@ -81,46 +105,52 @@ void main() async {
     
   
     
+
+    
     Get.put(PointsController(), permanent: true);
     print('✅ PointsController initialized');
-    
+
     Get.put(ReferralController(), permanent: true);
     print('✅ ReferralController initialized');
-    
-  
+
     Get.put(ScoringController(), permanent: true);
     print('✅ ScoringController initialized');
-    
+
     Get.put(PredictionController(), permanent: true);
     print('✅ PredictionController initialized');
-    
+
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);
-    
+
     print('✅ All services and controllers initialized successfully');
   } catch (e) {
-    print('❌ Error during initialization: $e');
-    // Continue anyway - some features might not work
+    print('❌ Error during service initialization: $e');
+    // Try to register at least the essential services
+    try {
+      Get.put(AuthService(), permanent: true);
+      print('✅ AuthService registered as fallback');
+    } catch (fallbackError) {
+      print('❌ Critical: Could not register AuthService: $fallbackError');
+    }
   }
-  
+
   runApp(const MyApp());
 }
 
 /// Initialize deep linking system
 void _initializeDeepLinking(DeepLinkService deepLinkService) {
   print('🔗 Initializing deep linking system...');
-  
+
   try {
     // TODO: Add Firebase Dynamic Links initialization here
     // For now, we'll just log that the service is ready
-    
+
     print('🔗 Deep linking system initialized');
     print('🔗 Custom scheme: ${AppConfig.customScheme}');
     print('🔗 Web landing page: ${AppConfig.webLandingPageUrl}');
-    
+
     // Test the deep linking service
     deepLinkService.testDeepLinking();
-    
   } catch (e) {
     print('❌ Error initializing deep linking: $e');
   }
@@ -148,45 +178,48 @@ class MyApp extends StatelessWidget {
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
-        'en': {
-          // Forgot password
-          'forgot_title': 'Forgot password',
-          'forgot_subtitle': 'Enter your email and we will send you a reset link.',
-          'forgot_send': 'Send reset link',
-          'forgot_cta': 'Forgot Password?',
-          'email_label': 'Email',
-          'please_fill_fields': 'Please fill in all fields',
-          'passwords_do_not_match': 'Passwords do not match',
-          'current_password': 'Current password',
-          'new_password': 'New password',
-          'confirm_password': 'Confirm password',
-          'profile_title': 'Profile',
-          'profile_no_name': 'No name set',
-          'profile_no_email': 'No email',
-          'profile_account': 'Account',
-          'profile_edit_name': 'Edit display name',
-          'profile_email': 'Email',
-          'profile_change_password': 'Change password',
-          'profile_about': 'About',
-          'profile_about_desc': 'Fantora is your global fantasy football league.',
-          'logout_title': 'Logout',
-          'logout_confirm': 'Are you sure you want to log out?',
-          'logout': 'Logout',
-          'cancel': 'Cancel',
-          'save': 'Save',
-          'profile_name_hint': 'Enter your display name',
-          'profile_updated': 'Updated',
-          'profile_name_updated': 'Display name updated successfully',
-          'profile_security': 'Security',
-          'profile_password_flow_hint': 'Password reset is available via your sign-in method.',
-          'profile_delete_account': 'Delete Account',
-          'profile_delete_account_warning': 'This action cannot be undone',
-          'profile_delete_account_title': 'Delete Account',
-          'profile_delete_account_message': 'Are you sure you want to permanently delete your account? This action cannot be undone.',
-          'profile_delete_account_data_warning': 'This will permanently delete:',
-          'profile_delete_account_data_list': '• Your profile and personal information\n• All your fantasy teams\n• All your league memberships\n• All your referral data and points\n• All your predictions\n• All your account history',
-          'profile_delete_account_confirm': 'Delete Account',
-        },
-        // Non-English locales removed per request for now
-      };
+    'en': {
+      // Forgot password
+      'forgot_title': 'Forgot password',
+      'forgot_subtitle': 'Enter your email and we will send you a reset link.',
+      'forgot_send': 'Send reset link',
+      'forgot_cta': 'Forgot Password?',
+      'email_label': 'Email',
+      'please_fill_fields': 'Please fill in all fields',
+      'passwords_do_not_match': 'Passwords do not match',
+      'current_password': 'Current password',
+      'new_password': 'New password',
+      'confirm_password': 'Confirm password',
+      'profile_title': 'Profile',
+      'profile_no_name': 'No name set',
+      'profile_no_email': 'No email',
+      'profile_account': 'Account',
+      'profile_edit_name': 'Edit display name',
+      'profile_email': 'Email',
+      'profile_change_password': 'Change password',
+      'profile_about': 'About',
+      'profile_about_desc': 'Fantora is your global fantasy football league.',
+      'logout_title': 'Logout',
+      'logout_confirm': 'Are you sure you want to log out?',
+      'logout': 'Logout',
+      'cancel': 'Cancel',
+      'save': 'Save',
+      'profile_name_hint': 'Enter your display name',
+      'profile_updated': 'Updated',
+      'profile_name_updated': 'Display name updated successfully',
+      'profile_security': 'Security',
+      'profile_password_flow_hint':
+          'Password reset is available via your sign-in method.',
+      'profile_delete_account': 'Delete Account',
+      'profile_delete_account_warning': 'This action cannot be undone',
+      'profile_delete_account_title': 'Delete Account',
+      'profile_delete_account_message':
+          'Are you sure you want to permanently delete your account? This action cannot be undone.',
+      'profile_delete_account_data_warning': 'This will permanently delete:',
+      'profile_delete_account_data_list':
+          '• Your profile and personal information\n• All your fantasy teams\n• All your league memberships\n• All your referral data and points\n• All your predictions\n• All your account history',
+      'profile_delete_account_confirm': 'Delete Account',
+    },
+    // Non-English locales removed per request for now
+  };
 }

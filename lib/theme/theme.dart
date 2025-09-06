@@ -21,7 +21,11 @@ class AppTheme {
       backgroundColor: Colors.white,
       foregroundColor: Colors.black87,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.black87),
+      titleTextStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: Colors.black87,
+      ),
       iconTheme: IconThemeData(color: Colors.black87),
     ),
     cardTheme: CardThemeData(
@@ -31,7 +35,10 @@ class AppTheme {
       margin: EdgeInsets.zero,
     ),
     listTileTheme: const ListTileThemeData(iconColor: Colors.black54),
-    dividerTheme: const DividerThemeData(color: Color(0xFFE0E0E0), thickness: 1),
+    dividerTheme: const DividerThemeData(
+      color: Color(0xFFE0E0E0),
+      thickness: 1,
+    ),
     popupMenuTheme: PopupMenuThemeData(
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -40,7 +47,11 @@ class AppTheme {
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      titleTextStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.black87),
+      titleTextStyle: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: Colors.black87,
+      ),
       contentTextStyle: const TextStyle(color: Colors.black54),
     ),
     snackBarTheme: const SnackBarThemeData(
@@ -51,10 +62,9 @@ class AppTheme {
     // Use a professional, highly legible body font for all default text
     // and reserve BebasNeue for display/headline styles.
     textTheme: () {
-      final base = GoogleFonts.interTextTheme(ThemeData.light().textTheme).apply(
-        bodyColor: Colors.black87,
-        displayColor: Colors.black87,
-      );
+      final base = GoogleFonts.interTextTheme(
+        ThemeData.light().textTheme,
+      ).apply(bodyColor: Colors.black87, displayColor: Colors.black87);
       return base.copyWith(
         displayLarge: GoogleFonts.bebasNeue(textStyle: base.displayLarge),
         displayMedium: GoogleFonts.bebasNeue(textStyle: base.displayMedium),

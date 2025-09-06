@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import '../screens/auth/login_screen.dart';
+import '../theme/theme.dart';
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
@@ -10,9 +12,10 @@ class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthService authService = Get.find<AuthService>();
-    
+
     return Obx(() {
       final user = authService.user.value;
+
       final isLoggingOut = authService.isLoggingOut.value;
       
       print('AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut'); // Debug print
@@ -25,15 +28,35 @@ class AuthWrapper extends StatelessWidget {
       
       // Only navigate to home if user exists AND is not logging out
       if (user != null && !isLoggingOut) {
+
         // User is signed in, navigate to home screen first
         print('AuthWrapper: User signed in, navigating to home'); // Debug print
         WidgetsBinding.instance.addPostFrameCallback((_) {
           Get.offAllNamed('/home');
         });
-        // Return loading indicator while navigation happens
-        return const Scaffold(
+        // Return simple loading screen while navigation happens
+        return Scaffold(
+          backgroundColor: Colors.white,
           body: Center(
-            child: CircularProgressIndicator(),
+            child: TweenAnimationBuilder<Offset>(
+              duration: const Duration(milliseconds: 1500),
+              tween: Tween(begin: const Offset(0, 1), end: Offset.zero),
+              curve: Curves.easeOut, // smoother effect
+              builder: (context, offset, child) {
+                return Transform.translate(
+                  offset: offset * 50, // slide distance (50px)
+                  child: child,
+                );
+              },
+              child: Text(
+                'Setting up your experience...',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ),
           ),
         );
       } else {
