@@ -13,9 +13,18 @@ class AuthWrapper extends StatelessWidget {
     
     return Obx(() {
       final user = authService.user.value;
-      print('AuthWrapper: User state changed - user: ${user?.email}'); // Debug print
+      final isLoggingOut = authService.isLoggingOut.value;
       
-      if (user != null) {
+      print('AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut'); // Debug print
+      
+      // If user is logging out, show login screen and stay there
+      if (isLoggingOut) {
+        print('AuthWrapper: User is logging out, showing login screen'); // Debug print
+        return const LoginScreen();
+      }
+      
+      // Only navigate to home if user exists AND is not logging out
+      if (user != null && !isLoggingOut) {
         // User is signed in, navigate to home screen first
         print('AuthWrapper: User signed in, navigating to home'); // Debug print
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -28,8 +37,8 @@ class AuthWrapper extends StatelessWidget {
           ),
         );
       } else {
-        // User is not signed in, show login screen
-        print('AuthWrapper: No user, showing login screen'); // Debug print
+        // User is not signed in or is logging out, show login screen
+        print('AuthWrapper: No user or logging out, showing login screen'); // Debug print
         return const LoginScreen();
       }
     });

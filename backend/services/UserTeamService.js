@@ -1,92 +1,49 @@
 const admin = require('firebase-admin');
-const ScoringEngineService = require('./ScoringEngineService');
 
 class UserTeamService {
   constructor() {
     this.db = admin.firestore();
-    this.scoringEngine = new ScoringEngineService();
   }
 
-  // Save user team
-  async saveUserTeam(userId, leagueId, teamData) {
-    try {
-      // Calculate team statistics using scoring engine
-      const teamStats = await this.calculateTeamStats(teamData);
-      
-      const team = {
-        userId: userId,
-        leagueId: leagueId,
-        teamName: teamData.teamName || 'My Team',
-        formation: teamData.formation,
-        selectedPlayers: teamData.selectedPlayers || [],
-        substitutes: teamData.substitutes || [],
-        captain: teamData.captain || null,
-        viceCaptain: teamData.viceCaptain || null,
-        totalTeamValue: teamData.totalTeamValue || 0,
-        remainingBudget: teamData.remainingBudget || 50,
-        lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        isComplete: teamData.isComplete || false,
-        // Team statistics calculated using scoring engine
-        stats: teamStats,
-        // Fantasy team performance tracking (based on player performance)
-        totalFantasyPoints: 0, // Total fantasy points earned from player performance
-        averagePointsPerWeek: 0, // Average points per gameweek
-        bestWeekScore: 0, // Highest weekly score
-        worstWeekScore: 0, // Lowest weekly score
-        weeksPlayed: 0, // Number of gameweeks participated
-        // Weekly performance tracking
-        weeklyScores: [], // Array of weekly scores
-        // Season performance
-        seasonStats: {
-          totalFantasyPoints: 0,
-          averagePointsPerWeek: 0,
-          bestWeekScore: 0,
-          worstWeekScore: 0,
-          consistency: 0, // Standard deviation of weekly scores
-          totalWeeks: 0
-        }
-      };
-
-      await this.db.collection('userTeams')
-        .doc(userId)
-        .collection('teams')
-        .doc(leagueId)
-        .set(team);
-
-      return team;
-    } catch (error) {
-      console.error('Error saving user team:', error);
-      throw new Error('Failed to save team');
-    }
-  }
-
-  // Save general fantasy team (without league ID)
+  // Save general fantasy team (main method for user teams)
   async saveGeneralFantasyTeam(userId, teamData) {
     try {
-      console.log('Saving general fantasy team for user:', userId);
-      console.log('Team data received:', JSON.stringify(teamData, null, 2));
+      console.log('🚀 Saving general fantasy team for user:', userId);
+      console.log('📋 Team data received:', JSON.stringify(teamData, null, 2));
       
-      // For general fantasy teams, we'll skip the complex stats calculation
-      // and just save the basic team data
+      // Comprehensive validation
+      const validationResult = this.validateTeamData(userId, teamData);
+      if (!validationResult.isValid) {
+        console.error('❌ Team validation failed:', validationResult.errors);
+        throw new Error(`Team validation failed: ${validationResult.errors.join(', ')}`);
+      }
+
+      // Check if user already has a team (optional - you might want to allow updates)
+      const existingTeam = await this.getGeneralFantasyTeam(userId);
+      const isUpdate = existingTeam !== null;
+      
+      console.log(`📝 ${isUpdate ? 'Updating' : 'Creating'} team for user: ${userId}`);
+
+      // Prepare team data with proper validation
       const team = {
         userId: userId,
-        leagueId: null, // No league ID for general fantasy teams
-        teamName: teamData.teamName || 'My Team',
-        formation: teamData.formation || { id: 'default', name: '4-4-2', positions: { GK: 1, DEF: 4, MID: 4, FWD: 2 } },
-        selectedPlayers: teamData.selectedPlayers || [],
-        substitutes: teamData.substitutes || [],
-        captain: teamData.captain || null,
-        viceCaptain: teamData.viceCaptain || null,
-        totalTeamValue: teamData.totalTeamValue || 0,
-        remainingBudget: teamData.remainingBudget || 50,
+        teamName: this.sanitizeString(teamData.teamName) || 'My Team',
+        formation: this.validateFormation(teamData.formation),
+        selectedPlayers: this.validatePlayerArray(teamData.selectedPlayers),
+        substitutes: this.validatePlayerArray(teamData.substitutes || []),
+        captain: this.validatePlayerId(teamData.captain),
+        viceCaptain: this.validatePlayerId(teamData.viceCaptain),
+        totalTeamValue: this.validateNumber(teamData.totalTeamValue, 0, 200),
+        remainingBudget: this.validateNumber(teamData.remainingBudget, 0, 50),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        isComplete: teamData.isComplete || false,
-        // Basic stats for general fantasy teams
+        isComplete: this.validateBoolean(teamData.isComplete),
+        createdAt: isUpdate ? existingTeam.createdAt : admin.firestore.FieldValue.serverTimestamp(),
+        // Basic stats for fantasy teams
         stats: {
-          totalCost: teamData.totalTeamValue || 0,
-          remainingBudget: teamData.remainingBudget || 50,
+          totalCost: this.validateNumber(teamData.totalTeamValue, 0, 200),
+          remainingBudget: this.validateNumber(teamData.remainingBudget, 0, 50),
           positionCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
-          formation: teamData.formation?.name || '4-4-2',
+          formation: this.validateFormation(teamData.formation)?.name || '4-4-2',
           playerDistribution: { goalkeepers: 0, defenders: 0, midfielders: 0, forwards: 0 },
           totalFantasyPoints: 0,
           averageFantasyPoints: 0,
@@ -96,36 +53,51 @@ class UserTeamService {
           budgetEfficiency: 0,
           formationBalance: 0
         },
-        // Fantasy team performance tracking (based on player performance)
-        totalFantasyPoints: 0, // Total fantasy points earned from player performance
-        averagePointsPerWeek: 0, // Average points per gameweek
-        bestWeekScore: 0, // Highest weekly score
-        worstWeekScore: 0, // Lowest weekly score
-        weeksPlayed: 0, // Number of gameweeks participated
-        // Weekly performance tracking
-        weeklyScores: [], // Array of weekly scores
-        // Season performance
+        // Fantasy team performance tracking
+        totalFantasyPoints: 0,
+        averagePointsPerWeek: 0,
+        bestWeekScore: 0,
+        worstWeekScore: 0,
+        weeksPlayed: 0,
+        weeklyScores: [],
         seasonStats: {
           totalFantasyPoints: 0,
           averagePointsPerWeek: 0,
           bestWeekScore: 0,
           worstWeekScore: 0,
-          consistency: 0, // Standard deviation of weekly scores
+          consistency: 0,
           totalWeeks: 0
         }
       };
 
-      console.log('Processed team data:', JSON.stringify(team, null, 2));
+      console.log('✅ Processed and validated team data:', JSON.stringify(team, null, 2));
 
-      // Save to general fantasy teams collection
-      await this.db.collection('generalFantasyTeams')
-        .doc(userId)
-        .set(team);
+      // Save to Firebase with proper error handling
+      const docRef = this.db.collection('userTeams').doc(userId);
+      console.log('🔍 UserTeamService: Document reference path:', docRef.path);
+      console.log('🔍 UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
+      
+      // Use transaction to ensure data consistency
+      await this.db.runTransaction(async (transaction) => {
+        const doc = await transaction.get(docRef);
+        console.log('🔍 UserTeamService: Document exists:', doc.exists);
+        
+        if (doc.exists && !isUpdate) {
+          throw new Error('User already has a team. Use update method instead.');
+        }
+        
+        console.log('🔍 UserTeamService: Setting document with merge:', isUpdate);
+        transaction.set(docRef, team, { merge: isUpdate });
+      });
 
-      console.log('General fantasy team saved successfully');
-      return team;
+      console.log(`✅ General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
+      console.log(`✅ Firebase path: userTeams/${userId}`);
+      
+      // Return the saved team data
+      const savedTeam = await this.getGeneralFantasyTeam(userId);
+      return savedTeam;
     } catch (error) {
-      console.error('Error saving general fantasy team:', error);
+      console.error('❌ Error saving general fantasy team:', error);
       throw new Error('Failed to save general fantasy team: ' + error.message);
     }
   }
@@ -133,7 +105,7 @@ class UserTeamService {
   // Get general fantasy team
   async getGeneralFantasyTeam(userId) {
     try {
-      const teamDoc = await this.db.collection('generalFantasyTeams')
+      const teamDoc = await this.db.collection('userTeams')
         .doc(userId)
         .get();
 
@@ -151,7 +123,7 @@ class UserTeamService {
   // Delete general fantasy team
   async deleteGeneralFantasyTeam(userId) {
     try {
-      await this.db.collection('generalFantasyTeams')
+      await this.db.collection('userTeams')
         .doc(userId)
         .delete();
 
@@ -162,245 +134,7 @@ class UserTeamService {
     }
   }
 
-  // Get user team for specific league
-  async getUserTeam(userId, leagueId) {
-    try {
-      const teamDoc = await this.db.collection('userTeams')
-        .doc(userId)
-        .collection('teams')
-        .doc(leagueId)
-        .get();
-
-      if (!teamDoc.exists) {
-        return null;
-      }
-
-      return teamDoc.data();
-    } catch (error) {
-      console.error('Error getting user team:', error);
-      throw new Error('Failed to get team');
-    }
-  }
-
-  // Calculate team statistics using scoring engine (fantasy points from player performance)
-  async calculateTeamStats(teamData) {
-    try {
-      const positionCosts = {
-        GK: 1,
-        DEF: 2,
-        MID: 3,
-        FWD: 5,
-      };
-
-      const positionCounts = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
-      let totalCost = 0;
-      let totalFantasyPoints = 0;
-      let playerScores = [];
-
-      // Calculate costs and get fantasy points for selected players
-      for (const playerId of teamData.selectedPlayers || []) {
-        const player = await this.getPlayerById(playerId);
-        if (player) {
-          const cost = positionCosts[player.position] || 1;
-          totalCost += cost;
-          positionCounts[player.position]++;
-
-          // Get player's fantasy points using scoring engine
-          try {
-            const playerStats = await this.scoringEngine.getPlayerStatistics(playerId);
-            if (playerStats.success) {
-              const playerFantasyPoints = playerStats.data.fantasy.pointsTotal;
-              totalFantasyPoints += playerFantasyPoints;
-              playerScores.push({
-                playerId: playerId,
-                playerName: player.name,
-                position: player.position,
-                fantasyPoints: playerFantasyPoints,
-                breakdown: playerStats.data.fantasy.breakdown
-              });
-            }
-          } catch (error) {
-            console.warn(`Could not get fantasy points for player ${playerId}:`, error.message);
-            // If scoring engine fails, use a default score based on position
-            const defaultPoints = this.getDefaultPlayerFantasyPoints(player.position);
-            totalFantasyPoints += defaultPoints;
-            playerScores.push({
-              playerId: playerId,
-              playerName: player.name,
-              position: player.position,
-              fantasyPoints: defaultPoints,
-              breakdown: { default: defaultPoints }
-            });
-          }
-        }
-      }
-
-      // Calculate average fantasy points per player
-      const averageFantasyPoints = teamData.selectedPlayers && teamData.selectedPlayers.length > 0 
-        ? Math.round(totalFantasyPoints / teamData.selectedPlayers.length * 100) / 100 
-        : 0;
-
-      // Get top performing players
-      const topPerformers = this.getTopPerformers(playerScores, 3);
-
-      // Analyze team performance
-      const teamPerformance = this.analyzeTeamPerformance(playerScores, positionCounts);
-
-      return {
-        // Budget and formation stats
-        totalCost: totalCost,
-        remainingBudget: 50 - totalCost,
-        positionCounts: positionCounts,
-        formation: `${positionCounts.DEF}-${positionCounts.MID}-${positionCounts.FWD}`,
-        playerDistribution: {
-          goalkeepers: positionCounts.GK,
-          defenders: positionCounts.DEF,
-          midfielders: positionCounts.MID,
-          forwards: positionCounts.FWD
-        },
-        // Fantasy points stats (based on player performance)
-        totalFantasyPoints: totalFantasyPoints,
-        averageFantasyPoints: averageFantasyPoints,
-        playerScores: playerScores,
-        topPerformers: topPerformers,
-        teamPerformance: teamPerformance,
-        // Team analysis
-        budgetEfficiency: Math.round((totalCost / 50) * 100) / 100,
-        formationBalance: this.calculateFormationBalance(positionCounts)
-      };
-    } catch (error) {
-      console.error('Error calculating team stats:', error);
-      return {
-        totalCost: 0,
-        remainingBudget: 50,
-        positionCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
-        formation: 'Invalid',
-        playerDistribution: { goalkeepers: 0, defenders: 0, midfielders: 0, forwards: 0 },
-        totalFantasyPoints: 0,
-        averageFantasyPoints: 0,
-        playerScores: [],
-        topPerformers: [],
-        teamPerformance: { balance: 0, strength: 0, potential: 0 },
-        budgetEfficiency: 0,
-        formationBalance: 0
-      };
-    }
-  }
-
-  // Get default player fantasy points based on position (fallback when scoring engine fails)
-  getDefaultPlayerFantasyPoints(position) {
-    const defaultPoints = {
-      GK: 15, // Goalkeepers typically score well due to clean sheets and saves
-      DEF: 12, // Defenders get points from clean sheets and occasional goals
-      MID: 18, // Midfielders are often the highest scorers due to goals and assists
-      FWD: 16  // Forwards score goals but may not get as many assists
-    };
-    return defaultPoints[position] || 15;
-  }
-
-  // Get top performing players
-  getTopPerformers(playerScores, count = 3) {
-    return playerScores
-      .sort((a, b) => b.fantasyPoints - a.fantasyPoints)
-      .slice(0, count)
-      .map(player => ({
-        playerId: player.playerId,
-        name: player.playerName,
-        position: player.position,
-        fantasyPoints: player.fantasyPoints
-      }));
-  }
-
-  // Analyze team performance based on player fantasy points
-  analyzeTeamPerformance(playerScores, positionCounts) {
-    if (playerScores.length === 0) {
-      return { balance: 0, strength: 0, potential: 0 };
-    }
-
-    const points = playerScores.map(p => p.fantasyPoints);
-    const avgPoints = points.reduce((sum, score) => sum + score, 0) / points.length;
-    const maxPoints = Math.max(...points);
-    const minPoints = Math.min(...points);
-
-    // Calculate balance (how consistent the team is)
-    const variance = points.reduce((sum, score) => sum + Math.pow(score - avgPoints, 2), 0) / points.length;
-    const balance = Math.max(0, 1 - (variance / 100)); // Normalize to 0-1
-
-    // Calculate strength (overall team quality)
-    const strength = Math.min(1, avgPoints / 25); // Normalize to 0-1, assuming 25 is excellent
-
-    // Calculate potential (how much room for improvement)
-    const potential = Math.max(0, (30 - avgPoints) / 30); // Assuming 30 is max potential
-
-    return {
-      balance: Math.round(balance * 100) / 100,
-      strength: Math.round(strength * 100) / 100,
-      potential: Math.round(potential * 100) / 100,
-      averagePoints: Math.round(avgPoints * 100) / 100,
-      highestPoints: maxPoints,
-      lowestPoints: minPoints
-    };
-  }
-
-  // Calculate formation balance
-  calculateFormationBalance(positionCounts) {
-    const totalPlayers = Object.values(positionCounts).reduce((sum, count) => sum + count, 0);
-    if (totalPlayers === 0) return 0;
-
-    const idealDistribution = { GK: 1, DEF: 4, MID: 4, FWD: 2 }; // 4-4-2 as ideal
-    const balance = 1 - (
-      Math.abs(positionCounts.GK - idealDistribution.GK) +
-      Math.abs(positionCounts.DEF - idealDistribution.DEF) +
-      Math.abs(positionCounts.MID - idealDistribution.MID) +
-      Math.abs(positionCounts.FWD - idealDistribution.FWD)
-    ) / 10; // Normalize to 0-1 scale
-
-    return Math.round(balance * 100) / 100;
-  }
-
-  // Get player by ID using scoring engine's mock data service
-  async getPlayerById(playerId) {
-    try {
-      // Use the scoring engine's mock data service to get player info
-      const playerStats = await this.scoringEngine.getPlayerStatistics(playerId);
-      if (playerStats.success) {
-        return {
-          id: playerId,
-          position: playerStats.data.player.position,
-          name: playerStats.data.player.name,
-          teamId: playerStats.data.player.teamId,
-          photoUrl: playerStats.data.player.photoUrl
-        };
-      }
-    } catch (error) {
-      console.warn(`Could not get player ${playerId} from scoring engine:`, error.message);
-    }
-
-    // Fallback to mock implementation if scoring engine fails
-    return {
-      id: playerId,
-      position: 'MID', // Default position
-      name: `Player ${playerId}`,
-      teamId: 'unknown',
-      photoUrl: ''
-    };
-  }
-
-  // Get all teams for a league
-  async getLeagueTeams(leagueId) {
-    try {
-      const teamsQuery = await this.db.collectionGroup('teams')
-        .where('leagueId', '==', leagueId)
-        .get();
-
-      return teamsQuery.docs.map(doc => doc.data());
-    } catch (error) {
-      console.error('Error getting league teams:', error);
-      throw new Error('Failed to get league teams');
-    }
-  }
-
-  // Validate team with new cost system
+  // Validate team data
   validateTeam(teamData) {
     try {
       console.log('Validating team data:', JSON.stringify(teamData, null, 2));
@@ -445,44 +179,36 @@ class UserTeamService {
       // Check if formation exists (be more lenient)
       if (!teamData.formation) {
         console.log('Warning: No formation provided, using default');
-        // Don't fail validation, just use a default formation
       }
 
-      // For general fantasy teams, be more lenient with validation
-      // Just check basic requirements without strict position validation
       const selectedPlayers = teamData.selectedPlayers;
       const errors = [];
 
-      // Check if we have exactly 11 players (be more lenient)
+      // Check if we have exactly 11 players
       if (selectedPlayers.length !== 11) {
         console.log(`Warning: Team has ${selectedPlayers.length} players instead of 11`);
-        // For general fantasy teams, we'll be more lenient
         if (selectedPlayers.length < 11) {
           errors.push(`Team must have exactly 11 starting players (currently has ${selectedPlayers.length})`);
         } else {
-          console.log('Team has more than 11 players, this might be okay for general fantasy teams');
+          console.log('Team has more than 11 players, this might be okay for fantasy teams');
         }
       }
 
       // Check if we have substitutes (optional but good to have)
       const substitutes = teamData.substitutes || [];
       if (substitutes.length === 0) {
-        // This is just a warning, not an error
         console.log('Warning: No substitutes selected');
       }
 
-      // For general fantasy teams, we'll be more lenient with budget and position validation
-      // since we don't have real player data during validation
+      // Basic budget check
       const totalCost = teamData.totalTeamValue || 0;
       const remainingBudget = teamData.remainingBudget || 50;
 
-      // Basic budget check (be very lenient for general fantasy teams)
-      if (totalCost > 200) { // Very high limit for general fantasy teams
+      if (totalCost > 200) { // High limit for fantasy teams
         console.log(`Warning: Team cost (${totalCost}) seems very high`);
         errors.push(`Team cost (${totalCost}) seems too high`);
       }
 
-      // For general fantasy teams, we'll be very lenient with validation
       // Only fail if there are critical errors
       const isValid = selectedPlayers.length >= 11 && totalCost <= 200 && errors.length === 0;
 
@@ -511,12 +237,10 @@ class UserTeamService {
   }
 
   // Update team completion status
-  async updateTeamCompletion(userId, leagueId, isComplete) {
+  async updateTeamCompletion(userId, isComplete) {
     try {
       await this.db.collection('userTeams')
         .doc(userId)
-        .collection('teams')
-        .doc(leagueId)
         .update({
           isComplete: isComplete,
           lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -527,24 +251,24 @@ class UserTeamService {
     }
   }
 
-  // Delete user team
-  async deleteUserTeam(userId, leagueId) {
+  // Get all user teams (for admin purposes)
+  async getAllUserTeams() {
     try {
-      await this.db.collection('userTeams')
-        .doc(userId)
-        .collection('teams')
-        .doc(leagueId)
-        .delete();
+      const teamsQuery = await this.db.collection('userTeams').get();
+      return teamsQuery.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
     } catch (error) {
-      console.error('Error deleting user team:', error);
-      throw new Error('Failed to delete team');
+      console.error('Error getting all user teams:', error);
+      throw new Error('Failed to get all user teams');
     }
   }
 
-  // Get team statistics for a league
-  async getLeagueTeamStats(leagueId) {
+  // Get team statistics summary
+  async getTeamStatsSummary() {
     try {
-      const teams = await this.getLeagueTeams(leagueId);
+      const teams = await this.getAllUserTeams();
       
       const stats = {
         totalTeams: teams.length,
@@ -564,9 +288,125 @@ class UserTeamService {
 
       return stats;
     } catch (error) {
-      console.error('Error getting league team stats:', error);
-      throw new Error('Failed to get league team stats');
+      console.error('Error getting team stats summary:', error);
+      throw new Error('Failed to get team stats summary');
     }
+  }
+
+  // Comprehensive team data validation
+  validateTeamData(userId, teamData) {
+    const errors = [];
+
+    // Validate userId
+    if (!userId || typeof userId !== 'string' || userId.trim() === '') {
+      errors.push('Valid user ID is required');
+    }
+
+    // Validate teamData object
+    if (!teamData || typeof teamData !== 'object') {
+      errors.push('Team data object is required');
+      return { isValid: false, errors };
+    }
+
+    // Validate team name
+    if (!teamData.teamName || typeof teamData.teamName !== 'string' || teamData.teamName.trim() === '') {
+      errors.push('Team name is required');
+    } else if (teamData.teamName.length > 50) {
+      errors.push('Team name must be 50 characters or less');
+    }
+
+    // Validate selected players
+    if (!teamData.selectedPlayers || !Array.isArray(teamData.selectedPlayers)) {
+      errors.push('Selected players array is required');
+    } else if (teamData.selectedPlayers.length !== 11) {
+      errors.push('Exactly 11 players must be selected');
+    } else {
+      // Validate each player ID
+      const invalidPlayers = teamData.selectedPlayers.filter(id => 
+        !id || typeof id !== 'string' || id.trim() === ''
+      );
+      if (invalidPlayers.length > 0) {
+        errors.push('All player IDs must be valid strings');
+      }
+    }
+
+    // Validate substitutes (optional but should be array if provided)
+    if (teamData.substitutes && !Array.isArray(teamData.substitutes)) {
+      errors.push('Substitutes must be an array');
+    }
+
+    // Validate formation
+    if (teamData.formation && typeof teamData.formation !== 'object') {
+      errors.push('Formation must be an object');
+    }
+
+    // Validate numeric values
+    if (teamData.totalTeamValue !== undefined && (typeof teamData.totalTeamValue !== 'number' || teamData.totalTeamValue < 0)) {
+      errors.push('Total team value must be a non-negative number');
+    }
+
+    if (teamData.remainingBudget !== undefined && (typeof teamData.remainingBudget !== 'number' || teamData.remainingBudget < 0)) {
+      errors.push('Remaining budget must be a non-negative number');
+    }
+
+    // Validate boolean values
+    if (teamData.isComplete !== undefined && typeof teamData.isComplete !== 'boolean') {
+      errors.push('isComplete must be a boolean');
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
+  // Sanitize string input
+  sanitizeString(input) {
+    if (typeof input !== 'string') return null;
+    return input.trim().substring(0, 100); // Limit to 100 characters
+  }
+
+  // Validate formation object
+  validateFormation(formation) {
+    if (!formation || typeof formation !== 'object') {
+      return { id: 'default', name: '4-4-2', positions: { GK: 1, DEF: 4, MID: 4, FWD: 2 } };
+    }
+    
+    // Ensure required fields exist
+    return {
+      id: formation.id || 'default',
+      name: formation.name || '4-4-2',
+      positions: formation.positions || { GK: 1, DEF: 4, MID: 4, FWD: 2 },
+      description: formation.description || 'Default formation'
+    };
+  }
+
+  // Validate player array
+  validatePlayerArray(players) {
+    if (!Array.isArray(players)) return [];
+    
+    return players.filter(playerId => 
+      playerId && typeof playerId === 'string' && playerId.trim() !== ''
+    );
+  }
+
+  // Validate player ID
+  validatePlayerId(playerId) {
+    if (!playerId || typeof playerId !== 'string' || playerId.trim() === '') {
+      return null;
+    }
+    return playerId.trim();
+  }
+
+  // Validate number with range
+  validateNumber(value, min = 0, max = Infinity) {
+    if (typeof value !== 'number' || isNaN(value)) return min;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  // Validate boolean
+  validateBoolean(value) {
+    return Boolean(value);
   }
 }
 

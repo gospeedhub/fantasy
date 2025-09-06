@@ -7,10 +7,9 @@ import '../models/formation_model.dart';
 import '../models/coach_model.dart';
 import '../models/user_team_model.dart';
 import '../services/premier_league_service.dart';
-import '../services/league_service.dart';
+import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import 'package:flutter/material.dart';
-
-import '../controllers/league_controller.dart';
 
 class TeamController extends GetxController {
   static const String _storageKey = 'fantasy_team_selected_players_v3';
@@ -33,7 +32,7 @@ class TeamController extends GetxController {
   final Rx<UserTeam?> currentSavedTeam = Rx<UserTeam?>(null);
   
   final GetStorage _box = GetStorage();
-  final LeagueService _leagueService = Get.find<LeagueService>();
+  final ApiService _apiService = ApiService();
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
@@ -196,7 +195,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Player Added', 
       message,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(milliseconds: 1000),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -221,7 +220,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Player Removed', 
       '${player.name} (${playerCost} points) removed from your starting XI.', 
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 700),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
@@ -268,7 +267,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Substitute Added', 
       '${player.name} (${playerCost} points) added to your substitutes!', 
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 700),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -293,7 +292,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Substitute Removed', 
       '${player.name} (${playerCost} points) removed from your substitutes.', 
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
@@ -321,7 +320,7 @@ class TeamController extends GetxController {
         Get.snackbar(
           'Cannot Promote Player',
           'Position ${player.position} is full in your starting XI.',
-          duration: const Duration(seconds: 3),
+          duration: const Duration(milliseconds: 1000),
           backgroundColor: Colors.orange,
           colorText: Colors.white,
         );
@@ -335,10 +334,10 @@ class TeamController extends GetxController {
       Get.snackbar(
         'Player Promoted',
         '${player.name} moved from substitutes to starting XI!',
-        duration: const Duration(seconds: 2),
+        duration: const Duration(milliseconds: 1000),
         backgroundColor: Colors.green,
         colorText: Colors.white,
-        );
+      );
     } else {
       // Move from starting XI to substitutes
       final player = selected.firstWhere((p) => p.id == playerId);
@@ -350,7 +349,7 @@ class TeamController extends GetxController {
       Get.snackbar(
         'Player Demoted',
         '${player.name} moved from starting XI to substitutes!',
-        duration: const Duration(seconds: 2),
+        duration: const Duration(milliseconds: 1000),
         backgroundColor: Colors.blue,
         colorText: Colors.white,
       );
@@ -378,7 +377,7 @@ class TeamController extends GetxController {
       Get.snackbar(
         'Position Mismatch',
         'Can only substitute players of the same position.',
-        duration: const Duration(seconds: 3),
+        duration: const Duration(milliseconds: 1000),
         backgroundColor: Colors.orange,
         colorText: Colors.white,
       );
@@ -395,7 +394,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Substitution Made',
       '${substitutePlayer.name} ↔ ${startingXIPlayer.name}',
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 1000),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -429,6 +428,16 @@ class TeamController extends GetxController {
       return;
     }
 
+    _clearTeamDataInternal();
+  }
+
+  // Force clear all team data (used during deletion)
+  void forceClearAllTeamData() {
+    _clearTeamDataInternal();
+  }
+
+  // Internal method to clear team data
+  void _clearTeamDataInternal() {
     selected.clear();
     substitutes.clear();
     selectedFormation.value = null;
@@ -470,6 +479,7 @@ class TeamController extends GetxController {
     Get.snackbar(
       'Team Named', 
       'Team name updated to: ${teamName.value}',
+      duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -675,195 +685,20 @@ class TeamController extends GetxController {
       'isLeagueMode': true,
     };
   }
-
-  // Load team for specific league
-  Future<void> loadLeagueTeam(String leagueId) async {
-    try {
-      print('🔄 TeamController: Loading team for league $leagueId');
-      final leagueController = Get.find<LeagueController>();
-      await leagueController.loadLeagueTeam(leagueId);
-      
-      // If there's an existing team for this league, load it into the team controller
-      final existingTeam = leagueController.currentTeam.value;
-      if (existingTeam != null) {
-        print('✅ TeamController: Found existing team "${existingTeam.teamName}" for league $leagueId');
-        
-        // Load team name
-        teamName.value = existingTeam.teamName;
-        
-        // Load formation
-        if (existingTeam.formation != null) {
-          selectedFormation.value = existingTeam.formation;
-        }
-        
-        // Load selected players
-        if (existingTeam.selectedPlayers.isNotEmpty) {
-          // Get player details from the service
-          final service = Get.find<PremierLeagueService>();
-          final allPlayers = await service.getAllPlayers();
-          
-          final selectedPlayers = allPlayers.where((p) => 
-            existingTeam.selectedPlayers.contains(p.id)
-          ).toList();
-          
-          selected.assignAll(selectedPlayers);
-        }
-        
-        // Load substitutes
-        if (existingTeam.substitutes.isNotEmpty) {
-          final service = Get.find<PremierLeagueService>();
-          final allPlayers = await service.getAllPlayers();
-          
-          final substitutePlayers = allPlayers.where((p) => 
-            existingTeam.substitutes.contains(p.id)
-          ).toList();
-          
-          substitutes.assignAll(substitutePlayers);
-        }
-        
-        // Set current saved team
-        currentSavedTeam.value = existingTeam;
-        
-        // Set view mode if team is complete
-        isViewMode.value = existingTeam.isComplete;
-      } else {
-        print('ℹ️ TeamController: No existing team found for league $leagueId - clearing data');
-        // No existing team, clear current data
-        clearAllTeamData();
-        currentSavedTeam.value = null;
-        isViewMode.value = false;
-      }
-    } catch (e) {
-      print('❌ TeamController: Error loading league team: $e');
-      // If there's an error, just clear team data
-      clearAllTeamData();
-      currentSavedTeam.value = null;
-      isViewMode.value = false;
-    }
-  }
-
-  // Save team to Firestore
-  Future<bool> saveTeamToFirestore(String leagueId) async {
-    try {
-      if (!isFormationComplete) {
-        Get.snackbar(
-          'Incomplete Team', 
-          'Please complete your team formation before saving.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-        return false;
-      }
-
-      final teamData = UserTeam(
-        userId: 'current_user_id', // Get from auth service
-        leagueId: leagueId,
-        teamName: teamName.value,
-        formation: selectedFormation.value ?? defaultFormation,
-        selectedPlayers: selected.map((p) => p.id).toList(),
-        substitutes: substitutes.map((p) => p.id).toList(),
-        captain: null, // TODO: Implement captain selection
-        viceCaptain: null, // TODO: Implement vice-captain selection
-        totalTeamValue: usedBudget,
-        remainingBudget: remainingBudget,
-        lastUpdatedAt: DateTime.now(),
-        isComplete: isFormationComplete,
-      );
-      
-      final savedTeam = await _leagueService.saveUserTeam(leagueId, teamData);
-      
-      if (savedTeam != null) {
-        currentSavedTeam.value = savedTeam;
-        isViewMode.value = true; // Set to view mode after saving
-        print('✅ TeamController: Team "${teamName.value}" saved successfully');
-        return true;
-      } else {
-        print('❌ TeamController: Failed to save team - no data returned');
-        return false;
-      }
-    } catch (e) {
-      print('❌ TeamController: Error saving team: $e');
-      return false;
-    }
-  }
-
-  // Delete team from Firestore
-  Future<bool> deleteTeamFromFirestore(String leagueId) async {
-    try {
-      if (currentSavedTeam.value == null) {
-        print('❌ TeamController: No team to delete');
-        Get.snackbar(
-          'No Team', 
-          'No team to delete.',
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
-        return false;
-      }
-
-      print('🔄 TeamController: Deleting team "${teamName.value}" from league $leagueId');
-      final success = await _leagueService.deleteUserTeam(leagueId);
-      
-      if (success) {
-        // Clear all team data and state
-        currentSavedTeam.value = null;
-        isViewMode.value = false;
-        clearAllTeamData();
-        
-        // Also clear the league controller's current team
-        try {
-          final leagueController = Get.find<LeagueController>();
-          leagueController.currentTeam.value = null;
-          print('✅ TeamController: Cleared league controller team state');
-        } catch (e) {
-          print('⚠️ TeamController: Could not clear league controller state: $e');
-        }
-        
-        print('✅ TeamController: Team deleted successfully');
-        Get.snackbar(
-          'Success', 
-          'Team deleted successfully.',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
-        return true;
-      } else {
-        print('❌ TeamController: Failed to delete team - service returned false');
-        Get.snackbar(
-          'Error', 
-          'Failed to delete team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-        return false;
-      }
-    } catch (e) {
-      print('❌ TeamController: Error deleting team: $e');
-      Get.snackbar(
-        'Error', 
-        'Failed to delete team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return false;
-    }
-  }
-
+  
   // Save general fantasy team (without league ID)
   Future<bool> saveGeneralFantasyTeam() async {
     try {
       if (!isFormationComplete) {
-        Get.snackbar(
-          'Incomplete Team', 
-          'Please complete your team formation before saving.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        print('❌ TeamController: Cannot save - team formation incomplete');
         return false;
       }
 
+      final userId = _getCurrentUserId();
+      print('🔍 TeamController: Creating team data with userId: $userId');
+      
       final teamData = UserTeam(
-        userId: 'current_user_id', // Get from auth service
+        userId: userId, // Get actual user ID from auth service
         leagueId: null, // null for general fantasy team
         teamName: teamName.value,
         formation: selectedFormation.value ?? defaultFormation,
@@ -877,36 +712,30 @@ class TeamController extends GetxController {
         isComplete: isFormationComplete,
       );
       
-      print('Saving general fantasy team with data: ${teamData.toString()}');
-      final savedTeam = await _leagueService.saveGeneralFantasyTeam(teamData);
-      print('Save result: ${savedTeam?.toString()}');
+      print('🔍 TeamController: Team data created:');
+      print('🔍 TeamController: - userId: ${teamData.userId}');
+      print('🔍 TeamController: - teamName: ${teamData.teamName}');
+      print('🔍 TeamController: - selectedPlayers: ${teamData.selectedPlayers.length}');
       
-      if (savedTeam != null) {
+      final teamJson = teamData.toJson();
+      print('🔍 TeamController: Team JSON userId: ${teamJson['userId']}');
+      
+      final savedTeamData = await _apiService.saveGeneralFantasyTeam(teamJson);
+      print('Save result: ${savedTeamData.toString()}');
+      
+      if (savedTeamData.isNotEmpty) {
+        final savedTeam = UserTeam.fromJson(savedTeamData);
         currentSavedTeam.value = savedTeam;
         isViewMode.value = true; // Set to view mode after saving
-        Get.snackbar(
-          'Success', 
-          'General fantasy team "${teamName.value}" saved successfully!',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
+        // Don't show snackbar here - let the calling screen handle it
         return true;
       } else {
-        Get.snackbar(
-          'Error', 
-          'Failed to save general fantasy team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        // Don't show snackbar here - let the calling screen handle it
         return false;
       }
     } catch (e) {
-      Get.snackbar(
-        'Error', 
-        'Failed to save general fantasy team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      // Don't show snackbar here - let the calling screen handle it
+      print('❌ TeamController: Error saving team: $e');
       return false;
     }
   }
@@ -914,9 +743,10 @@ class TeamController extends GetxController {
   // Load general fantasy team
   Future<bool> loadGeneralFantasyTeam() async {
     try {
-      final existingTeam = await _leagueService.getGeneralFantasyTeam();
+      final existingTeamData = await _apiService.getGeneralFantasyTeam();
       
-      if (existingTeam != null) {
+      if (existingTeamData.isNotEmpty) {
+        final existingTeam = UserTeam.fromJson(existingTeamData);
         // Load team data into controller
         teamName.value = existingTeam.teamName;
         selectedFormation.value = existingTeam.formation;
@@ -974,35 +804,17 @@ class TeamController extends GetxController {
         return false;
       }
 
-      final success = await _leagueService.deleteGeneralFantasyTeam();
+      await _apiService.deleteGeneralFantasyTeam();
       
-      if (success) {
-        currentSavedTeam.value = null;
-        isViewMode.value = false;
-        clearAllTeamData();
-        Get.snackbar(
-          'Success', 
-          'General fantasy team deleted successfully.',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
-        return true;
-      } else {
-        Get.snackbar(
-          'Error', 
-          'Failed to delete general fantasy team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-        return false;
-      }
+      // Always clear the team data after deletion attempt
+      currentSavedTeam.value = null;
+      isViewMode.value = false;
+      forceClearAllTeamData(); // Force clear regardless of view mode
+      
+      print('✅ TeamController: General fantasy team deleted successfully');
+      return true;
     } catch (e) {
-      Get.snackbar(
-        'Error', 
-        'Failed to delete general fantasy team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      print('❌ TeamController: Failed to delete general fantasy team: $e');
       return false;
     }
   }
@@ -1135,6 +947,33 @@ class TeamController extends GetxController {
       print('✅ TeamController: All team data cleared');
     } catch (e) {
       print('❌ TeamController: Error clearing data: $e');
+    }
+  }
+
+  // Get current user ID from AuthService
+  String _getCurrentUserId() {
+    try {
+      print('🔍 TeamController: Attempting to get current user ID...');
+      final authService = Get.find<AuthService>();
+      print('🔍 TeamController: AuthService found: true');
+      
+      final currentUser = authService.currentUser;
+      print('🔍 TeamController: Current user: ${currentUser?.email ?? 'null'}');
+      print('🔍 TeamController: User UID: ${currentUser?.uid ?? 'null'}');
+      print('🔍 TeamController: Is signed in: ${authService.isSignedIn}');
+      
+      if (currentUser != null) {
+        final userId = currentUser.uid;
+        print('✅ TeamController: Using authenticated user ID: $userId');
+        return userId;
+      } else {
+        print('⚠️ TeamController: No authenticated user found, using fallback ID');
+        return 'current_user_id'; // Fallback for development/testing
+      }
+    } catch (e) {
+      print('❌ TeamController: Error getting user ID: $e');
+      print('❌ TeamController: Error stack trace: ${StackTrace.current}');
+      return 'current_user_id'; // Fallback for development/testing
     }
   }
 }

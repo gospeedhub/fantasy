@@ -132,8 +132,9 @@ class ProfileScreen extends StatelessWidget {
                       ),
 
                     ],
+                    ]
                   ),
-
+                
                   const SizedBox(height: 20),
 
                   // Debug section (only in development)

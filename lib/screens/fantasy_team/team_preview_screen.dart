@@ -9,7 +9,12 @@ import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
-  const TeamPreviewScreen({super.key});
+  final bool isViewMode; // Whether this is viewing an already saved team
+  
+  const TeamPreviewScreen({
+    super.key,
+    this.isViewMode = false,
+  });
 
   @override
   State<TeamPreviewScreen> createState() => _TeamPreviewScreenState();
@@ -56,9 +61,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
       teamController.teamName.value = team.teamName;
       
       // Load formation
-      if (team.formation != null) {
-        teamController.selectedFormation.value = team.formation;
-      }
+      teamController.selectedFormation.value = team.formation;
       
       // Load selected players
       if (team.selectedPlayers.isNotEmpty) {
@@ -279,60 +282,96 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                 const SizedBox(height: 24),
                 Row(
                   children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () async {
-                          // Show team naming dialog if team name is default
-                          if (team.teamName.value == 'My Team') {
-                            final newTeamName = await _showTeamNamingDialog();
-                            if (newTeamName == null) {
-                              return; // User cancelled
+                    // Only show Save Team button if not in view mode (i.e., when drafting)
+                    if (!widget.isViewMode) ...[
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            // Check if team formation is complete before proceeding
+                            if (!team.isFormationComplete) {
+                              Get.snackbar(
+                                'Incomplete Team',
+                                'Please complete your team formation (11 players required) before saving.',
+                                backgroundColor: Colors.red,
+                                colorText: Colors.white,
+                                duration: const Duration(milliseconds: 1500),
+                              );
+                              return;
                             }
-                            team.setTeamName(newTeamName);
-                          }
 
-                          try {
-                            // Show loading indicator
-                            Get.dialog(
-                              const Center(child: CircularProgressIndicator()),
-                              barrierDismissible: false,
-                            );
+                            // Show team naming dialog if team name is default
+                            if (team.teamName.value == 'My Team') {
+                              final newTeamName = await _showTeamNamingDialog();
+                              if (newTeamName == null) {
+                                return; // User cancelled
+                              }
+                              team.setTeamName(newTeamName);
+                            }
 
-                            // Save the general fantasy team
-                            final success = await team.saveGeneralFantasyTeam();
-                            
-                            // Close loading dialog
-                            Get.back();
-                            
-                            if (success) {
-                              // Navigate back to team builder
+                            try {
+                              // Show loading indicator
+                              Get.dialog(
+                                const Center(child: CircularProgressIndicator()),
+                                barrierDismissible: false,
+                              );
+
+                              // Save the general fantasy team
+                              final success = await team.saveGeneralFantasyTeam();
+                              
+                              // Close loading dialog
                               Get.back();
+                              
+                              if (success) {
+                                // Show success message
+                                Get.snackbar(
+                                  'Success',
+                                  'Team "${team.teamName.value}" saved successfully!',
+                                  backgroundColor: Colors.green,
+                                  colorText: Colors.white,
+                                  duration: const Duration(milliseconds: 1500),
+                                );
+                                
+                                // Wait a moment for the snackbar to show, then navigate to team management
+                                await Future.delayed(const Duration(milliseconds: 300));
+                                Get.offNamed('/team-management'); // Navigate to team management screen
+                              } else {
+                                // Show error message
+                                Get.snackbar(
+                                  'Error',
+                                  'Failed to save team. Please try again.',
+                                  backgroundColor: Colors.red,
+                                  colorText: Colors.white,
+                                  duration: const Duration(milliseconds: 1500),
+                                );
+                              }
+                            } catch (e) {
+                              // Close loading dialog
+                              Get.back();
+                              
+                              Get.snackbar(
+                                'Error', 
+                                'Failed to save team: $e',
+                                backgroundColor: Colors.red,
+                                colorText: Colors.white,
+                                duration: const Duration(milliseconds: 1500),
+                              );
                             }
-                          } catch (e) {
-                            // Close loading dialog
-                            Get.back();
-                            
-                            Get.snackbar(
-                              'Error', 
-                              'Failed to save team: $e',
-                              backgroundColor: Colors.red,
-                              colorText: Colors.white,
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.accentColor,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.accentColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(25),
+                            ),
                           ),
+                          icon: const Icon(Icons.save),
+                          label: const Text('Save Team'),
                         ),
-                        icon: const Icon(Icons.save),
-                        label: const Text('Save Team'),
                       ),
-                    ),
-                    const SizedBox(width: 12),
+                      const SizedBox(width: 12),
+                    ],
+                    // View Statistics button (always shown)
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {

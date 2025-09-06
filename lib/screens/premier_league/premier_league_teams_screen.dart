@@ -104,7 +104,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
                 Expanded(child: _buildTeamsGrid()),
               ],
             ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
     );
   }
 

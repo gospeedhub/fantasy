@@ -282,21 +282,47 @@ class PlayerCard extends StatelessWidget {
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        final fullUrl = '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+         
+        // Ensure the URL has proper protocol
+        final baseUrl = NetworkConfig.mockImagesApiUrl;
+        final fullUrl = '$baseUrl/$type/$filename';
+        
         print('🖼️ PlayerCard: Converting $photoUrl to $fullUrl');
         print('🖼️ PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
         print('🖼️ PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}');
+        print('🖼️ PlayerCard: Final constructed URL: $fullUrl');
+        
+        // Validate URL format
+        if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
+          print('❌ PlayerCard: Invalid URL format - missing protocol: $fullUrl');
+          return null;
+        }
+        
         return fullUrl;
       }
       // Fallback to static endpoint
       final fallbackUrl = '${NetworkConfig.staticFilesUrl}/$photoUrl';
       print('🖼️ PlayerCard: Using fallback URL: $fallbackUrl');
+      
+      // Validate fallback URL format
+      if (!fallbackUrl.startsWith('http://') && !fallbackUrl.startsWith('https://')) {
+        print('❌ PlayerCard: Invalid fallback URL format - missing protocol: $fallbackUrl');
+        return null;
+      }
+      
       return fallbackUrl;
     }
     
     if (photoUrl.startsWith('/static/')) {
       final staticUrl = '${NetworkConfig.imageBaseUrl}$photoUrl';
       print('🖼️ PlayerCard: Using static URL: $staticUrl');
+      
+      // Validate static URL format
+      if (!staticUrl.startsWith('http://') && !staticUrl.startsWith('https://')) {
+        print('❌ PlayerCard: Invalid static URL format - missing protocol: $staticUrl');
+        return null;
+      }
+      
       return staticUrl;
     }
     

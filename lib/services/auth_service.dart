@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
+import 'progressive_state_clear_service.dart'; // Added for optimized logout
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -15,6 +16,7 @@ class AuthService extends GetxController {
   final Rx<User?> user = Rx<User?>(null);
   final RxBool isLoading = false.obs;
   final RxString inviteLink = ''.obs;
+  final RxBool isLoggingOut = false.obs; // Flag to prevent AuthWrapper interference
 
   @override
   void onInit() {
@@ -280,25 +282,82 @@ class AuthService extends GetxController {
     }
   }
 
-  // Sign Out
+  // Sign Out with immediate UI feedback
   Future<void> signOut() async {
     try {
-      print('🚪 AuthService: Starting sign out process...');
+      print('🚪 AuthService: Starting optimized sign out process...');
       
-      // Clear all user state before signing out
-      await StateClearService.clearAllUserState();
+      // Set logout flag to prevent AuthWrapper interference
+      isLoggingOut.value = true;
       
-      // Sign out from Google and Firebase
-      await _googleSignIn.signOut();
-      await _auth.signOut();
-      
-      print('✅ AuthService: Sign out completed successfully');
-      
-      // Navigate to auth screen
+      // Phase 1: Immediate UI feedback - navigate first
+      print('🎨 AuthService: Providing immediate UI feedback...');
       Get.offAllNamed('/auth');
+      
+      // Phase 2: Clear state progressively in background
+      print('🧹 AuthService: Clearing state progressively...');
+      Future.microtask(() async {
+        try {
+          // Clear UI state immediately
+          ProgressiveStateClearService.clearStateProgressively();
+          
+          // Sign out from Google and Firebase
+          await _googleSignIn.signOut();
+          await _auth.signOut();
+          
+          // Wait a moment for auth state to propagate
+          await Future.delayed(const Duration(milliseconds: 500));
+          
+          // Clear logout flag after successful sign out
+          isLoggingOut.value = false;
+          
+          print('✅ AuthService: Background sign out completed successfully');
+        } catch (e) {
+          print('❌ AuthService: Error in background sign out: $e');
+          // If background sign out fails, try immediate clearing as fallback
+          try {
+            await ProgressiveStateClearService.clearAllStateImmediately();
+            await _googleSignIn.signOut();
+            await _auth.signOut();
+            
+            // Wait a moment for auth state to propagate
+            await Future.delayed(const Duration(milliseconds: 500));
+            
+            // Clear logout flag after fallback sign out
+            isLoggingOut.value = false;
+            
+            print('✅ AuthService: Fallback sign out completed');
+          } catch (fallbackError) {
+            print('❌ AuthService: Fallback sign out also failed: $fallbackError');
+            // Clear logout flag even on failure to prevent stuck state
+            isLoggingOut.value = false;
+          }
+        }
+      });
+      
+      print('✅ AuthService: Sign out initiated with immediate UI feedback');
     } catch (e) {
-      print('❌ AuthService: Error during sign out: $e');
-      Get.snackbar('Error', 'Error signing out: $e');
+      print('❌ AuthService: Error during sign out initiation: $e');
+      // Fallback to immediate clearing if progressive approach fails
+      try {
+        await ProgressiveStateClearService.clearAllStateImmediately();
+        await _googleSignIn.signOut();
+        await _auth.signOut();
+        
+        // Wait a moment for auth state to propagate
+        await Future.delayed(const Duration(milliseconds: 500));
+        
+        // Clear logout flag after fallback sign out
+        isLoggingOut.value = false;
+        
+        Get.offAllNamed('/auth');
+        print('✅ AuthService: Fallback sign out completed');
+      } catch (fallbackError) {
+        print('❌ AuthService: Complete sign out failure: $fallbackError');
+        // Clear logout flag even on failure to prevent stuck state
+        isLoggingOut.value = false;
+        Get.snackbar('Error', 'Error signing out: $fallbackError');
+      }
     }
   }
 

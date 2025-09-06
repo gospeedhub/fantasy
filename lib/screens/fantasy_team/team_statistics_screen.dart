@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../controllers/team_controller.dart';
 import '../../models/user_team_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../services/premier_league_service.dart';
@@ -16,7 +15,6 @@ class TeamStatisticsScreen extends StatefulWidget {
 
 class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
     with TickerProviderStateMixin {
-  final TeamController _teamController = Get.find<TeamController>();
   final PremierLeagueService _premierLeagueService = PremierLeagueService();
   final ScoringService _scoringService = ScoringService();
 
@@ -24,7 +22,6 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   late Animation<double> _fadeIn;
 
   UserTeam? _team;
-  String? _leagueId;
   List<PremierLeaguePlayer> _selectedPlayers = [];
   List<PremierLeaguePlayer> _substitutes = [];
   bool _isLoading = true;
@@ -54,7 +51,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       final args = Get.arguments as Map<String, dynamic>?;
       if (args != null) {
         _team = args['team'] as UserTeam?;
-        _leagueId = args['leagueId'] as String?;
+        // League ID no longer needed
         _loadTeamData();
       } else {
         Get.snackbar('Error', 'No team data provided');
@@ -73,7 +70,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
 
       // Then scoring stats
       final stats = await _scoringService.getPlayerStatistics(playerId);
-      final fantasy = (stats is Map<String, dynamic>) ? stats['fantasy'] as Map<String, dynamic>? : null;
+      final fantasy = stats['fantasy'] as Map<String, dynamic>?;
       final total = (fantasy?['pointsTotal'] as num?)?.toInt();
 
       if (total != null) {
@@ -154,14 +151,14 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
 
     final totalFantasyPoints = allPlayers.fold<int>(
       0,
-      (sum, p) => sum + (p.totalPoints ?? 0),
+      (sum, p) => sum + p.totalPoints,
     );
 
     final averagePoints =
         allPlayers.isNotEmpty ? totalFantasyPoints / allPlayers.length : 0.0;
 
     final sorted = List<PremierLeaguePlayer>.from(allPlayers)
-      ..sort((a, b) => (b.totalPoints ?? 0).compareTo(a.totalPoints ?? 0));
+      ..sort((a, b) => b.totalPoints.compareTo(a.totalPoints));
     final topPerformers = sorted.take(3).toList();
 
     return {
@@ -524,7 +521,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              '${player.totalPoints ?? 0} pts',
+              '${player.totalPoints} pts',
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -646,7 +643,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              '${player.totalPoints ?? 0} pts',
+              '${player.totalPoints} pts',
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,

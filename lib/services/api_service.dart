@@ -1,15 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get/get.dart';
 import '../utils/network_config.dart';
 import '../models/premier_league_team_model.dart';
 import '../models/premier_league_player_model.dart';
 import '../models/league_model.dart';
 import '../models/user_team_model.dart';
-import '../models/scoring_model.dart';
-import '../models/formation_model.dart';
-import '../models/coach_model.dart';
 
 /// Unified API Service for all backend communication
 /// This service consolidates all API calls into a single, consistent interface
@@ -22,7 +18,6 @@ class ApiService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // Base URLs for different API domains
-  static const String _baseUrl = '/api';
   static const String _mockBaseUrl = '/api/mock';
   static const String _premierLeagueBaseUrl = '/api/premier-league';
   static const String _leagueBaseUrl = '/api/leagues';
@@ -40,10 +35,14 @@ class ApiService {
       }
 
       final token = await user.getIdToken();
-      return {
+      final headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
+        'user-id': user.uid, // Add user ID to headers
       };
+      print('🔍 ApiService: Auth headers created for user: ${user.uid}');
+      print('🔍 ApiService: User email: ${user.email}');
+      return headers;
     } catch (e) {
       print('Error getting auth headers: $e');
       rethrow;
@@ -475,25 +474,6 @@ class ApiService {
   // LEAGUE ENDPOINTS
   // ============================================================================
 
-  /// Create league
-  Future<League> createLeague({
-    required String name,
-    required String description,
-    required bool isPublic,
-    int maxParticipants = 20,
-  }) async {
-    final data = await _post('$_leagueBaseUrl/create', body: {
-      'name': name,
-      'description': description,
-      'isPublic': isPublic,
-      'maxParticipants': maxParticipants,
-    });
-    
-    if (data['success'] == true) {
-      return League.fromJson(data['data']);
-    }
-    throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
-  }
 
   /// Join league by invite code
   Future<League> joinLeagueByCode(String inviteCode) async {

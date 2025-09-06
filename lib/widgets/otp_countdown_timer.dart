@@ -98,23 +98,6 @@ class _OtpCountdownTimerState extends State<OtpCountdownTimer> {
     }
   }
 
-  // Force reset timer - stops current timer and resets state
-  void _forceResetTimer() {
-    print('OtpCountdownTimer: _forceResetTimer called');
-    print('OtpCountdownTimer: Current _remainingSeconds: $_remainingSeconds, _isExpired: $_isExpired');
-    _stopTimer();
-    _resetTimer();
-    print('OtpCountdownTimer: After reset - _remainingSeconds: $_remainingSeconds, _isExpired: $_isExpired');
-    if (widget.isActive) {
-      // Use a small delay to ensure state is properly updated
-      Future.microtask(() {
-        if (mounted) {
-          print('OtpCountdownTimer: Starting timer after reset');
-          _startTimer();
-        }
-      });
-    }
-  }
 
   String _formatTime(int seconds) {
     final minutes = seconds ~/ 60;

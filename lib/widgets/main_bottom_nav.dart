@@ -17,10 +17,12 @@ class MainBottomNav extends StatelessWidget {
         Get.offAllNamed(AppRoutes.home);
         break;
       case 1:
-        Get.offAllNamed(AppRoutes.league);
+        Get.snackbar('info', 'leagues comming soon');
+        // Get.offAllNamed(AppRoutes.league);
         break;
       case 2:
-        Get.offAllNamed(AppRoutes.teamBuilder);
+        // Check if user has a team, if yes go to management, if no go to team builder
+        Get.offAllNamed(AppRoutes.teamManagement);
         break;
       case 3:
         Get.offAllNamed(AppRoutes.referralStats);
@@ -83,7 +85,7 @@ class MainBottomNav extends StatelessWidget {
             width: currentIndex == 2 ? 28 : 24,
             height: currentIndex == 2 ? 28 : 24,
           ),
-          label: 'Team Builder',
+          label: 'My Team',
         ),
         BottomNavigationBarItem(
           icon: SvgPicture.asset(
