@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart'; // Custom sports font
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../services/app_launch_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -10,33 +11,13 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
 
-    // Animation controller
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 1),
-    );
-
-    // Scale and fade animations
-    _scaleAnimation =
-        CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
-    _fadeAnimation =
-        CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-
-    // Start animation
-    _controller.forward();
-
     // Move to next screen after delay
-    Future.delayed(const Duration(seconds: 3), () {
+    Future.delayed(const Duration(seconds: 5), () {
       _navigateToNextScreen();
     });
   }
@@ -45,11 +26,13 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       final AppLaunchService appLaunchService = Get.find<AppLaunchService>();
       final String nextRoute = appLaunchService.getNextRoute();
-      
+
       print('Splash Screen - Navigating to: $nextRoute');
       print('First Launch: ${appLaunchService.isFirstLaunch.value}');
-      print('Onboarding Completed: ${appLaunchService.hasCompletedOnboarding.value}');
-      
+      print(
+        'Onboarding Completed: ${appLaunchService.hasCompletedOnboarding.value}',
+      );
+
       Get.offAllNamed(nextRoute);
     } catch (e) {
       print('Error getting next route, defaulting to onboarding: $e');
@@ -59,67 +42,93 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedContainer(
-        duration: const Duration(seconds: 2),
+      body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF134D85), Color(0xFF0E3A63)],
+            colors: [
+              Color(0xFF001F65), // dark navy blue
+              Color(0xFF6895FD), // bright sky blue
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
         ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ScaleTransition(
-                scale: _scaleAnimation,
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SizedBox(
-                    height: 150,
-                    child: Image.asset('lib/assets/images/fantasy_league_logo.png'),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Text(
-                  'Fantasy League',
-                  style: GoogleFonts.bebasNeue( // Bold sports-style font
+        child: Column(
+          children: [
+            // Spacer to push content to center
+            const Spacer(),
+
+            // Centered Logo and App Name
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Logo Animation
+                Image.asset(
+                  'lib/assets/applogo/foreground.png',
+                  height: 180,
+                ).animate().fadeIn(),
+
+                const SizedBox(height: 20),
+
+                // App Name
+                Text(
+                  "Fantasy League",
+                  style: GoogleFonts.poppins(
                     textStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 42,
+                      fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Text(
-                  'Pick. Play. Win.',
-                  style: GoogleFonts.roboto(
-                    textStyle: const TextStyle(
                       color: Colors.white,
-                      fontSize: 18,
                     ),
                   ),
-                ),
+                ).animate().fadeIn(delay: 800.ms),
+              ],
+            ),
+
+            // Spacer to push tagline to bottom
+            const Spacer(),
+
+            // Tagline at bottom (Pick. Play. Win.)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 60),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "Pick. ",
+                    style: GoogleFonts.poppins(
+                      textStyle: const TextStyle(
+                        color: Color(0xFFEE3042),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ).animate().fadeIn(delay: 1200.ms),
+                  Text(
+                    "Play. ",
+                    style: GoogleFonts.poppins(
+                      textStyle: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ).animate().fadeIn(delay: 1600.ms),
+                  Text(
+                    "Win.",
+                    style: GoogleFonts.poppins(
+                      textStyle: const TextStyle(
+                        color: Colors.yellowAccent,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ).animate().fadeIn(delay: 2000.ms),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

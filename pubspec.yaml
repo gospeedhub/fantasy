@@ -52,6 +52,7 @@ dependencies:
   firebase_storage: ^12.2.1
   lottie: ^3.3.1
   flutter_launcher_icons: ^0.14.4
+  flutter_animate: ^4.5.2
   
   
 
@@ -83,6 +84,7 @@ flutter:
     - lib/assets/images/
     - lib/assets/images/pitch/
     - lib/assets/applogo/icon.png
+    - lib/assets/applogo/foreground.png
     - lib/assets/images/Onscreen/reward.jpg
     - lib/assets/svgs/home.svg
     - lib/assets/svgs/leagues.svg
