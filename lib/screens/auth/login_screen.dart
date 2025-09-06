@@ -80,10 +80,61 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // App Logo
-                CircleAvatar(
-                  radius: 40,
-                  backgroundColor: accent.withOpacity(0.1),
-                  child: Icon(Icons.sports_soccer, color: accent, size: 48),
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      // Outer glow effect
+                      BoxShadow(
+                        color: accent.withOpacity(0.3),
+                        blurRadius: 30,
+                        spreadRadius: 5,
+                        offset: const Offset(0, 0),
+                      ),
+                      // Inner glow effect
+                      BoxShadow(
+                        color: accent.withOpacity(0.2),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 0),
+                      ),
+                      // Subtle depth shadow
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFF001F65), // dark navy blue
+                            Color(0xFF6895FD), // bright sky blue
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: accent.withOpacity(0.1),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'lib/assets/applogo/foreground.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -769,7 +820,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (result != null) {
         // Check if this is a new user or existing user
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
-        
+
         if (isNewUser) {
           // NEW USER: Register in referral system
           try {
@@ -812,7 +863,9 @@ class _LoginScreenState extends State<LoginScreen> {
               'Welcome Back!',
               'Signed in successfully with Google!',
             );
-            print('Google sign-in: Existing user signed in, referral stats loaded');
+            print(
+              'Google sign-in: Existing user signed in, referral stats loaded',
+            );
           } catch (e) {
             print('Error loading referral stats for existing user: $e');
             Get.snackbar(
@@ -904,7 +957,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Check if this is a new user or existing user by checking if account exists
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
-        
+
         if (isNewUser) {
           // NEW USER: Register in referral system
           try {
@@ -934,10 +987,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Account Created',
                 'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
-              print('LoginScreen: Referral registration failed for new user'); // Debug print
+              print(
+                'LoginScreen: Referral registration failed for new user',
+              ); // Debug print
             }
           } catch (e) {
-            print('LoginScreen: Referral registration error for new user: $e'); // Debug print
+            print(
+              'LoginScreen: Referral registration error for new user: $e',
+            ); // Debug print
             Get.snackbar(
               'Account Created',
               'Your account was created but there was an issue with the referral system. You can still use the app normally.',
@@ -947,17 +1004,15 @@ class _LoginScreenState extends State<LoginScreen> {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
             await _referralController.loadReferralStats();
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with OTP!',
+            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
+            print(
+              'LoginScreen: Existing user signed in with OTP, referral stats loaded',
             );
-            print('LoginScreen: Existing user signed in with OTP, referral stats loaded');
           } catch (e) {
-            print('LoginScreen: Error loading referral stats for existing user: $e');
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with OTP!',
+            print(
+              'LoginScreen: Error loading referral stats for existing user: $e',
             );
+            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
           }
         }
 
