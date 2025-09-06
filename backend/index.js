@@ -1072,11 +1072,7 @@ app.get('/api/points/transactions/:userId', authenticateUser, async (req, res) =
   }
 });
 
-// League API endpoints
-const leagueRoutes = require('./routes/league');
-
-// League API endpoints
-app.use('/api/leagues', authenticateUser, leagueRoutes);
+// League API endpoints removed
 
 // Scoring API endpoints
 const scoringRoutes = require('./routes/scoring');
@@ -1273,7 +1269,9 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
 
 // Import Mock Data Service
 const MockDataService = require('./services/MockDataService');
+const UserTeamService = require('./services/UserTeamService');
 const mockDataService = new MockDataService();
+const userTeamService = new UserTeamService();
 
 // MOCK DATA ENDPOINTS (using real backend with mock data)
 
@@ -1504,6 +1502,176 @@ app.get('/api/mock/users/:id/teams', async (req, res) => {
   }
 });
 
+// Fantasy team endpoints
+app.post('/api/leagues/fantasy-team', async (req, res) => {
+  try {
+    console.log('🚀 Fantasy team save request received');
+    console.log('📋 Request body:', JSON.stringify(req.body, null, 2));
+    console.log('🔐 Headers:', JSON.stringify(req.headers, null, 2));
+    
+    const teamData = req.body;
+    
+    // Enhanced user ID validation - check multiple sources
+    console.log('🔍 Backend: teamData.userId:', teamData.userId);
+    console.log('🔍 Backend: req.headers["user-id"]:', req.headers['user-id']);
+    console.log('🔍 Backend: req.headers["userid"]:', req.headers['userid']);
+    console.log('🔍 Backend: All headers:', JSON.stringify(req.headers, null, 2));
+    
+    let userId = teamData.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
+    
+    // Sanitize user ID
+    if (typeof userId !== 'string' || userId.trim() === '') {
+      userId = 'current_user_id';
+    }
+    userId = userId.trim();
+    
+    console.log('👤 Backend: Final user ID:', userId);
+    
+    // Validate request body structure
+    if (!teamData || typeof teamData !== 'object') {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid request body - must be a JSON object'
+      });
+    }
+    
+    // Basic required field validation (detailed validation is done in UserTeamService)
+    if (!teamData.teamName || typeof teamData.teamName !== 'string' || teamData.teamName.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        error: 'Team name is required and must be a non-empty string'
+      });
+    }
+    
+    if (!teamData.selectedPlayers || !Array.isArray(teamData.selectedPlayers)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Selected players array is required'
+      });
+    }
+    
+    if (teamData.selectedPlayers.length !== 11) {
+      return res.status(400).json({
+        success: false,
+        error: `Exactly 11 players must be selected (currently: ${teamData.selectedPlayers.length})`
+      });
+    }
+    
+    // Ensure userId is in the teamData for UserTeamService
+    teamData.userId = userId;
+    
+    console.log('✅ Basic validation passed, calling UserTeamService...');
+    
+    // Save the fantasy team using UserTeamService (with comprehensive validation)
+    const savedTeam = await userTeamService.saveGeneralFantasyTeam(userId, teamData);
+    
+    console.log('✅ Fantasy team saved successfully for user:', userId);
+    console.log('📊 Saved team data:', JSON.stringify(savedTeam, null, 2));
+    
+    // Serialize Firestore data for API response
+    const serializedTeam = serializeFirestoreData(savedTeam);
+    
+    res.json({
+      success: true,
+      data: serializedTeam,
+      message: `Fantasy team saved successfully for user: ${userId}`,
+      userId: userId
+    });
+  } catch (error) {
+    console.error('❌ Error saving fantasy team:', error);
+    console.error('❌ Error stack:', error.stack);
+    
+    // Return more specific error messages
+    if (error.message.includes('validation failed')) {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+        type: 'validation_error'
+      });
+    }
+    
+    if (error.message.includes('already has a team')) {
+      return res.status(409).json({
+        success: false,
+        error: error.message,
+        type: 'conflict_error'
+      });
+    }
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to save fantasy team: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+app.get('/api/leagues/fantasy-team', async (req, res) => {
+  try {
+    console.log('🚀 Fantasy team fetch request received');
+    console.log('🔐 Headers:', JSON.stringify(req.headers, null, 2));
+    console.log('📋 Query params:', JSON.stringify(req.query, null, 2));
+    
+    // Enhanced user ID validation - check multiple sources
+    let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
+    
+    // Sanitize user ID
+    if (typeof userId !== 'string' || userId.trim() === '') {
+      userId = 'current_user_id';
+    }
+    userId = userId.trim();
+    
+    console.log('👤 Fetching team for user ID:', userId);
+    
+    const fantasyTeam = await userTeamService.getGeneralFantasyTeam(userId);
+    
+    console.log('📊 Team fetch result:', fantasyTeam ? 'Team found' : 'No team found');
+    
+    // Serialize Firestore data for API response
+    const serializedTeam = fantasyTeam ? serializeFirestoreData(fantasyTeam) : null;
+    
+    res.json({
+      success: true,
+      data: serializedTeam,
+      message: fantasyTeam ? `Fantasy team found for user: ${userId}` : `No fantasy team found for user: ${userId}`,
+      userId: userId,
+      found: !!fantasyTeam
+    });
+  } catch (error) {
+    console.error('❌ Error fetching fantasy team:', error);
+    console.error('❌ Error stack:', error.stack);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch fantasy team: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+app.delete('/api/leagues/fantasy-team', async (req, res) => {
+  try {
+    console.log('🚀 Fantasy team delete request received');
+    
+    // Get user ID from query params or headers
+    const userId = req.query.userId || req.headers['user-id'] || 'current_user_id';
+    
+    // Delete the fantasy team using UserTeamService
+    await userTeamService.deleteGeneralFantasyTeam(userId);
+    
+    res.json({
+      success: true,
+      message: 'Fantasy team deleted successfully'
+    });
+  } catch (error) {
+    console.error('❌ Error deleting fantasy team:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete fantasy team'
+    });
+  }
+});
+
 // Transfers endpoints
 app.get('/api/mock/transfers', async (req, res) => {
   try {
@@ -1639,16 +1807,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  POST /api/referral/validate-code');
   console.log('  GET  /api/points/transactions/:userId');
   console.log('  POST /api/referral/generate-code');
-  console.log('\n League Endpoints:');
-  console.log('  POST /api/leagues/create');
-  console.log('  POST /api/leagues/join');
-  console.log('  GET  /api/leagues/my-leagues');
-  console.log('  GET  /api/leagues/:leagueId');
-  console.log('  POST /api/leagues/:leagueId/team');
-  console.log('  GET  /api/leagues/:leagueId/team');
-  console.log('  GET  /api/leagues/:leagueId/teams');
-  console.log('  PATCH /api/leagues/:leagueId/status');
-  console.log('  DELETE /api/leagues/:leagueId');
+  
   console.log('\n Scoring Endpoints:');
   console.log('  GET  /api/scoring/config');
   console.log('  PUT  /api/scoring/config');

@@ -61,7 +61,7 @@ class UserTeam {
       'viceCaptain': viceCaptain,
       'totalTeamValue': totalTeamValue,
       'remainingBudget': remainingBudget,
-      'lastUpdatedAt': Timestamp.fromDate(lastUpdatedAt),
+      'lastUpdatedAt': lastUpdatedAt.toIso8601String(),
       'isComplete': isComplete,
     };
   }

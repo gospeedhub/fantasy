@@ -28,12 +28,14 @@ class NetworkConfig {
     if (Platform.isAndroid || Platform.isIOS) {
       // For mobile, use local IP address
       print('🌐 NetworkConfig: Using local IP for mobile: $_devLocalIP');
+      print('🌐 NetworkConfig: _devLocalIP value: "$_devLocalIP"');
       return _devLocalIP;
     } else {
       // For web/desktop, use localhost
       print(
         '🌐 NetworkConfig: Using localhost for web/desktop: $_devLocalhost',
       );
+      print('🌐 NetworkConfig: _devLocalhost value: "$_devLocalhost"');
       return _devLocalhost;
     }
   }
@@ -76,8 +78,11 @@ class NetworkConfig {
 
   // Get API endpoint for mock images
   static String get mockImagesApiUrl {
-    final url = '$backendUrl/api/mock/images';
+    final baseUrl = backendUrl;
+    final url = '$baseUrl/api/mock/images';
+    print('🖼️ NetworkConfig: Base URL: $baseUrl');
     print('🖼️ NetworkConfig: Mock images API URL: $url');
+    print('🖼️ NetworkConfig: URL starts with http: ${url.startsWith('http')}');
     return url;
   }
 

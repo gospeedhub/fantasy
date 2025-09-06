@@ -7,17 +7,14 @@ import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/home/home_screen.dart';
 
-import '../screens/fantasy/team_builder_screen.dart';
-import '../screens/fantasy/team_preview_screen.dart';
+import '../screens/fantasy_team/team_builder_screen.dart';
+import '../screens/fantasy_team/team_preview_screen.dart';
 import '../screens/premier_league/premier_league_teams_screen.dart';
 import '../screens/premier_league/team_details_screen.dart';
 import '../screens/premier_league/player_details_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/auth_wrapper.dart';
-import '../screens/league/league_onboarding_screen.dart';
-import '../screens/league/league_dashboard_screen.dart';
-import '../screens/league/league_creation_screen.dart';
-import '../screens/league/league_join_screen.dart';
+
 
 import '../screens/referral/invite_screen.dart';
 import '../screens/referral/referral_stats_screen.dart';
@@ -26,8 +23,10 @@ import '../screens/scoring/players_list_screen.dart';
 import '../screens/predictions/prediction_dashboard_screen.dart';
 import '../screens/predictions/season_winner_prediction_screen.dart';
 import '../screens/predictions/weekly_match_prediction_screen.dart';
-import '../screens/league/league_details_screen.dart';
-import '../screens/fantasy/team_statistics_screen.dart';
+
+import '../screens/fantasy_team/team_statistics_screen.dart';
+import '../screens/league/epl_team_selection_screen.dart';
+import '../screens/fantasy_team/team_management_screen.dart';
 
 class AppRoutes {
   static const splash = '/';
@@ -37,9 +36,6 @@ class AppRoutes {
   static const forgotPassword = '/forgot-password';
   static const resetPassword = '/reset-password';
   static const home = '/home';
-  static const leagueOnboarding = '/league-onboarding';
-  static const league = '/league';
-  static const leagueCreation = '/league/create';
   static const leagueJoin = '/league/join';
   static const leagueTeamDraft = '/league/draft';
   static const fantasyTeamBuilder = '/fantasy-team-builder';
@@ -58,6 +54,8 @@ class AppRoutes {
   static const weeklyMatchPrediction = '/predictions/weekly-match';
   static const leagueDetails = '/league/details';
   static const teamStatistics = '/team-statistics';
+  static const eplTeamSelection = '/league/team-selection';
+  static const teamManagement = '/team-management';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -68,19 +66,30 @@ class AppRoutes {
     GetPage(name: forgotPassword, page: () => const ForgotPasswordScreen()),
     GetPage(name: resetPassword, page: () => const ResetPasswordScreen()),
     GetPage(name: home, page: () => const HomeScreen()),
-    GetPage(name: leagueOnboarding, page: () => const LeagueOnboardingScreen()),
-    GetPage(name: league, page: () => const LeagueDashboardScreen()),
-    GetPage(name: leagueCreation, page: () => const LeagueCreationScreen()),
-    GetPage(name: leagueJoin, page: () => const LeagueJoinScreen()),
+    
     GetPage(name: leagueTeamDraft, page: () {
       final args = Get.arguments as Map<String, dynamic>?;
       return TeamBuilderScreen(
         leagueId: args?['leagueId'],
       );
     }),
+    GetPage(name: eplTeamSelection, page: () => const EPLTeamSelectionScreen()),
+    GetPage(name: teamManagement, page: () => const TeamManagementScreen()),
     // GetPage(name: fantasyTeamBuilder, page: () => const FantasyTeamBuilderScreen()),
-            GetPage(name: teamBuilder, page: () => const TeamBuilderScreen()),
-    GetPage(name: teamPreview, page: () => const TeamPreviewScreen()),
+    GetPage(name: teamBuilder, page: () {
+      final args = Get.arguments as Map<String, dynamic>?;
+      return TeamBuilderScreen(
+        selectedTeamId: args?['teamId'],
+        selectedTeamName: args?['teamName'],
+        bottomNavIndex: args?['bottomNavIndex'] ?? 2, // Default to 2 (My Team)
+      );
+    }),
+    GetPage(name: teamPreview, page: () {
+      final args = Get.arguments as Map<String, dynamic>?;
+      return TeamPreviewScreen(
+        isViewMode: args?['isViewMode'] ?? false,
+      );
+    }),
     GetPage(name: premierLeagueTeams, page: () => const PremierLeagueTeamsScreen()),
     GetPage(name: teamDetails, page: () => const TeamDetailsScreen()),
     GetPage(name: playerDetails, page: () => const PlayerDetailsScreen()),
@@ -109,7 +118,7 @@ class AppRoutes {
         leagueName: args?['leagueName'] ?? '',
       );
     }),
-    GetPage(name: leagueDetails, page: () => const LeagueDetailsScreen()),
+    
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
   ];
 }

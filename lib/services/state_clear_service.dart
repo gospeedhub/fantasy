@@ -1,17 +1,14 @@
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../controllers/team_controller.dart';
-import '../controllers/app_state_controller.dart';
 import '../controllers/points_controller.dart';
 import '../controllers/referral_controller.dart';
-import '../controllers/league_controller.dart';
 import '../controllers/scoring_controller.dart';
 import '../controllers/prediction_controller.dart';
 import '../services/referral_service.dart';
 import '../services/profile_picture_service.dart';
 import '../services/smart_invite_service.dart';
 import '../services/premier_league_service.dart';
-import '../services/league_service.dart';
 import '../services/app_launch_service.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
@@ -50,12 +47,6 @@ class StateClearService {
         print('✅ TeamController cleared');
       }
       
-      // Clear AppStateController
-      if (Get.isRegistered<AppStateController>()) {
-        final appStateController = Get.find<AppStateController>();
-        appStateController.clearAllData();
-        print('✅ AppStateController cleared');
-      }
       
       // Clear PointsController
       if (Get.isRegistered<PointsController>()) {
@@ -71,12 +62,6 @@ class StateClearService {
         print('✅ ReferralController cleared');
       }
       
-      // Clear LeagueController
-      if (Get.isRegistered<LeagueController>()) {
-        final leagueController = Get.find<LeagueController>();
-        leagueController.clearAllData();
-        print('✅ LeagueController cleared');
-      }
       
       // Clear ScoringController
       if (Get.isRegistered<ScoringController>()) {
@@ -130,12 +115,6 @@ class StateClearService {
         print('✅ PremierLeagueService cleared');
       }
       
-      // Clear LeagueService
-      if (Get.isRegistered<LeagueService>()) {
-        final leagueService = Get.find<LeagueService>();
-        leagueService.clearAllData();
-        print('✅ LeagueService cleared');
-      }
       
     } catch (e) {
       print('❌ StateClearService: Error clearing services: $e');
@@ -160,19 +139,10 @@ class StateClearService {
         'fantasy_budget_v2',
         'fantasy_transactions_v2',
         
-        // AppStateController keys
-        'app_state_v1',
-        'user_preferences_v1',
-        
         // ReferralController keys
         'referral_stats_v1',
         'referral_hierarchy_v1',
         'referral_transactions_v1',
-        
-        // LeagueController keys
-        'user_leagues_v1',
-        'current_league_v1',
-        'current_team_v1',
         
         // ScoringController keys
         'scoring_config_v1',
@@ -186,7 +156,6 @@ class StateClearService {
         'profile_picture_url_v1',
         'smart_invite_data_v1',
         'premier_league_cache_v1',
-        'league_cache_v1',
         
         // Any other user-specific keys
         'user_data_v1',

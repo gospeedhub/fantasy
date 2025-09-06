@@ -1,5 +1,6 @@
 const fs = require('fs').promises;
 const path = require('path');
+const admin = require('firebase-admin');
 
 class MockDataService {
   constructor() {
@@ -7,6 +8,7 @@ class MockDataService {
     this.imagesPath = path.join(__dirname, '../../epl_mock_api/images');
     this.cache = new Map();
     this.cacheExpiry = 5 * 60 * 1000; // 5 minutes
+    this.db = admin.firestore();
   }
 
   // Helper function to load JSON data with caching
@@ -258,6 +260,7 @@ class MockDataService {
     await this.saveJsonData('teams.json', teams);
     return newTeam;
   }
+
 
   async updateTeam(teamData) {
     const teams = await this.loadJsonData('teams.json');

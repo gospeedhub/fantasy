@@ -1,20 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/points_controller.dart';
 import '../../controllers/referral_controller.dart';
-import '../../controllers/league_controller.dart';
-import '../../models/league_model.dart';
 import 'package:flutter/services.dart';
 import '../../services/smart_invite_service.dart';
+import '../premier_league/premier_league_teams_screen.dart';
+import '../league/epl_team_selection_screen.dart';
+import '../../controllers/team_controller.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _hasTeam = false;
+  bool _isLoadingTeam = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkIfUserHasTeam();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Refresh team status when returning to this screen
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkIfUserHasTeam();
+    });
+  }
+
+  Future<void> _checkIfUserHasTeam() async {
+    try {
+      final teamController = Get.find<TeamController>();
+      final hasTeam = await teamController.loadGeneralFantasyTeam();
+      setState(() {
+        _hasTeam = hasTeam;
+        _isLoadingTeam = false;
+      });
+    } catch (e) {
+      print('❌ HomeScreen: Error checking team status: $e');
+      setState(() {
+        _hasTeam = false;
+        _isLoadingTeam = false;
+      });
+    }
+  }
+
+  // Method to refresh team status (can be called when returning from other screens)
+  Future<void> refreshTeamStatus() async {
+    await _checkIfUserHasTeam();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +399,7 @@ class HomeScreen extends StatelessWidget {
                                    }
                                    // Use referral system points
                                    return Text(
-                                     referralController!.formattedTotalPoints,
+                                     referralController.formattedTotalPoints,
                                      style: Theme.of(context).textTheme.displayMedium?.copyWith(
                                        color: Colors.black, 
                                        fontWeight: FontWeight.bold
@@ -513,7 +558,7 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.emoji_events,
                     title: 'Teams',
                     subtitle: 'View all teams',
-                    onTap: () => Get.toNamed('/premier-league-teams'),
+                    onTap: () => Get.to(() => const PremierLeagueTeamsScreen()),
                     color: Colors.purple,
                   ),
                 ),
@@ -550,8 +595,8 @@ class HomeScreen extends StatelessWidget {
                   child: _buildQuickActionCard(
                     context,
                     icon: Icons.analytics,
-                    title: 'Scoring',
-                    subtitle: 'View player stats',
+                    title: 'Player stats',
+                    subtitle: 'View player stats and scores',
                     onTap: () => Get.toNamed('/scoring/players'),
                     color: Colors.indigo,
                   ),
@@ -563,7 +608,9 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.sports_soccer,
                     title: 'Predictions',
                     subtitle: 'Make match predictions',
-                    onTap: () => _showPredictionOptions(context),
+                    onTap: () {
+                      Get.snackbar('info', 'predictions comming soon');
+                    },
                     color: Colors.teal,
                   ),
                 ),
@@ -573,14 +620,24 @@ class HomeScreen extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.edit,
-                    title: 'Draft Team',
-                    subtitle: 'Draft team for league',
-                    onTap: () => _showDraftTeamOptions(context),
-                    color: Colors.purple,
-                  ),
+                  child: _isLoadingTeam
+                      ? _buildLoadingCard(context)
+                      : _buildQuickActionCard(
+                          context,
+                          icon: _hasTeam ? Icons.settings : Icons.edit,
+                          title: _hasTeam ? 'Manage Your Team' : 'Draft Team',
+                          subtitle: _hasTeam 
+                              ? 'View and manage your fantasy team'
+                              : 'Choose EPL team and draft players',
+                          onTap: () {
+                            if (_hasTeam) {
+                              Get.toNamed('/team-management');
+                            } else {
+                              Get.to(() => const EPLTeamSelectionScreen());
+                            }
+                          },
+                          color: _hasTeam ? Colors.green : Colors.purple,
+                        ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -589,7 +646,9 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.emoji_events,
                     title: 'Season Winner',
                     subtitle: 'Predict season winner',
-                    onTap: () => _showSeasonPredictionOptions(context),
+                    onTap: () {
+                      Get.snackbar('Info', 'Season prediction comming soon');
+                    },
                     color: Colors.amber,
                   ),
                 ),
@@ -599,6 +658,29 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: const MainBottomNav(currentIndex: 0),
+    );
+  }
+
+  Widget _buildLoadingCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Column(
+        children: [
+          const CircularProgressIndicator(strokeWidth: 2),
+          const SizedBox(height: 8),
+          Text(
+            'Loading...',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -642,219 +724,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _showPredictionOptions(BuildContext context) {
-    // Import LeagueController to check user leagues
-    try {
-      final leagueController = Get.find<LeagueController>();
-      if (leagueController.userLeagues.isEmpty) {
-        Get.snackbar(
-          'No Leagues',
-          'You need to join a league first to make predictions',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
-        return;
-      }
 
-      if (leagueController.userLeagues.length == 1) {
-        final league = leagueController.userLeagues.first;
-        Get.toNamed(
-          '/predictions/dashboard',
-          arguments: {'leagueId': league.id, 'leagueName': league.name},
-        );
-      } else {
-        showModalBottomSheet(
-          context: context,
-          builder: (context) => Container(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Select League for Predictions',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                ...leagueController.userLeagues
-                    .map(
-                      (league) => ListTile(
-                        leading: const Icon(Icons.leaderboard),
-                        title: Text(league.name),
-                        subtitle: Text(
-                          '${league.currentParticipants}/${league.maxParticipants} members',
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Get.toNamed(
-                            '/predictions/dashboard',
-                            arguments: {
-                              'leagueId': league.id,
-                              'leagueName': league.name,
-                            },
-                          );
-                        },
-                      ),
-                    )
-                    .toList(),
-              ],
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Unable to access leagues. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
 
-  void _showSeasonPredictionOptions(BuildContext context) {
-    try {
-      final leagueController = Get.find<LeagueController>();
-      if (leagueController.userLeagues.isEmpty) {
-        Get.snackbar(
-          'No Leagues',
-          'You need to join a league first to make season predictions',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
-        return;
-      }
 
-      if (leagueController.userLeagues.length == 1) {
-        final league = leagueController.userLeagues.first;
-        Get.toNamed(
-          '/predictions/season-winner',
-          arguments: {'leagueId': league.id, 'leagueName': league.name},
-        );
-      } else {
-        showModalBottomSheet(
-          context: context,
-          builder: (context) => Container(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Select League for Season Prediction',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                ...leagueController.userLeagues
-                    .map(
-                      (league) => ListTile(
-                        leading: const Icon(Icons.emoji_events),
-                        title: Text(league.name),
-                        subtitle: Text(
-                          '${league.currentParticipants}/${league.maxParticipants} members',
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Get.toNamed(
-                            '/predictions/season-winner',
-                            arguments: {
-                              'leagueId': league.id,
-                              'leagueName': league.name,
-                            },
-                          );
-                        },
-                      ),
-                    )
-                    .toList(),
-              ],
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Unable to access leagues. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  void _showDraftTeamOptions(BuildContext context) {
-    try {
-      final leagueController = Get.find<LeagueController>();
-      if (leagueController.userLeagues.isEmpty) {
-        Get.snackbar(
-          'No Leagues',
-          'You need to join a league first to draft a team',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
-        return;
-      }
-
-      if (leagueController.userLeagues.length == 1) {
-        final league = leagueController.userLeagues.first;
-        _draftTeamForLeague(league);
-      } else {
-        showModalBottomSheet(
-          context: context,
-          builder: (context) => Container(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Select League for Team Draft',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                ...leagueController.userLeagues
-                    .map(
-                      (league) => ListTile(
-                        leading: const Icon(Icons.edit),
-                        title: Text(league.name),
-                        subtitle: Text(
-                          '${league.currentParticipants}/${league.maxParticipants} members',
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          _draftTeamForLeague(league);
-                        },
-                      ),
-                    )
-                    .toList(),
-              ],
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Unable to access leagues. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  void _draftTeamForLeague(League league) {
-    // Set the current league in the controller
-    final leagueController = Get.find<LeagueController>();
-    leagueController.currentLeague.value = league;
-
-    // Navigate to the league team draft screen
-    Get.toNamed(
-      '/league/draft',
-      arguments: {'leagueId': league.id, 'leagueName': league.name},
-    );
-  }
+  
 
   void _showLogoutDialog(BuildContext context, AuthService authService) {
     showDialog(
@@ -870,6 +743,13 @@ class HomeScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
+              // Show immediate feedback
+              Get.snackbar(
+                'Logging out...',
+                'you are signed out',
+                duration: const Duration(seconds: 1),
+                snackPosition: SnackPosition.TOP,
+              );
               authService.signOut();
             },
             child: const Text('Logout'),

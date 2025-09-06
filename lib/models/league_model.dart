@@ -30,9 +30,7 @@ class LeagueSettings {
   Map<String, dynamic> toJson() {
     return {
       'allowTransfers': allowTransfers,
-      'transferDeadline': transferDeadline != null 
-          ? Timestamp.fromDate(transferDeadline!) 
-          : null,
+      'transferDeadline': transferDeadline?.toIso8601String(),
       'scoringSystem': scoringSystem,
       'formationRules': formationRules,
       'budgetRules': budgetRules,
@@ -120,9 +118,9 @@ class League {
       'currentParticipants': currentParticipants,
       'status': status,
       'season': season,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt.toIso8601String(),
       'createdBy': createdBy,
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'updatedAt': updatedAt.toIso8601String(),
       'settings': settings.toJson(),
     };
   }

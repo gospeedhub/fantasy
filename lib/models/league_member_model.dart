@@ -53,13 +53,13 @@ class LeagueMember {
       'userId': userId,
       'displayName': displayName,
       'photoURL': photoURL,
-      'joinedAt': Timestamp.fromDate(joinedAt),
+      'joinedAt': joinedAt.toIso8601String(),
       'role': role,
       'status': status,
       'teamName': teamName,
       'totalPoints': totalPoints,
       'rank': rank,
-      'lastActiveAt': Timestamp.fromDate(lastActiveAt),
+      'lastActiveAt': lastActiveAt.toIso8601String(),
     };
   }
 

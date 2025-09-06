@@ -14,13 +14,10 @@ import 'services/profile_picture_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/smart_invite_service.dart';
 import 'services/premier_league_service.dart';
-import 'services/league_service.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
-import 'controllers/app_state_controller.dart';
 import 'controllers/points_controller.dart';
 import 'controllers/referral_controller.dart';
-import 'controllers/league_controller.dart';
 import 'controllers/scoring_controller.dart';
 import 'controllers/prediction_controller.dart';
 
@@ -101,24 +98,20 @@ void main() async {
     Get.put(PremierLeagueService(), permanent: true);
     print('✅ PremierLeagueService initialized');
 
-    Get.put(LeagueService(), permanent: true);
-    print('✅ LeagueService initialized');
-
+    
     // Initialize controllers (depend on services)
     Get.put(TeamController(), permanent: true);
     print('✅ TeamController initialized');
+    
+  
+    
 
-    Get.put(AppStateController(), permanent: true);
-    print('✅ AppStateController initialized');
-
+    
     Get.put(PointsController(), permanent: true);
     print('✅ PointsController initialized');
 
     Get.put(ReferralController(), permanent: true);
     print('✅ ReferralController initialized');
-
-    Get.put(LeagueController(), permanent: true);
-    print('✅ LeagueController initialized');
 
     Get.put(ScoringController(), permanent: true);
     print('✅ ScoringController initialized');

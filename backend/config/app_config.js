@@ -19,7 +19,7 @@ class AppConfig {
     // Base URL configuration
     console.log('🔧 AppConfig: Loading environment variables...');
     console.log('🔧 AppConfig: APP_BASE_URL from env:', process.env.APP_BASE_URL);
-    this.appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:5000';
+    this.appBaseUrl = process.env.APP_BASE_URL;
     console.log('🔧 AppConfig: Final appBaseUrl:', this.appBaseUrl);
     
     // Firebase configuration

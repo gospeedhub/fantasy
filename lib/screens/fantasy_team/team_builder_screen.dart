@@ -7,15 +7,20 @@ import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
-import '../../controllers/league_controller.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
   final String? leagueId; // Optional league ID for league team drafting
+  final String? selectedTeamId; // Team ID for team-specific drafting
+  final String? selectedTeamName; // Team name for team-specific drafting
+  final int? bottomNavIndex; // Bottom navigation index (0 for home, 2 for my team)
   
   const TeamBuilderScreen({
     super.key,
     this.leagueId,
+    this.selectedTeamId,
+    this.selectedTeamName,
+    this.bottomNavIndex,
   });
 
   @override
@@ -26,7 +31,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     with TickerProviderStateMixin {
   final PremierLeagueService _service = Get.find<PremierLeagueService>();
   final TeamController _teamController = Get.find<TeamController>();
-  final LeagueController _leagueController = Get.find<LeagueController>();
+  
   
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -38,9 +43,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   List<PremierLeaguePlayer> _availablePlayers = [];
   bool _isLoading = true;
   String _positionFilter = 'All';
-  String _teamFilter = 'All';
   final TextEditingController _searchController = TextEditingController();
-  List<String> _teams = ['All'];
   bool _showSearch = false;
   bool _showFilters = false;
 
@@ -66,15 +69,22 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   Future<void> _loadData() async {
     try {
-      // If this is a league team draft, enable league mode and load existing team
-      if (widget.leagueId != null) {
-        await _teamController.loadLeagueTeam(widget.leagueId!);
-      }
-      
       final formations = await _service.getFormations();
-      final coaches = await _service.getCoaches();
-      final players = await _service.getAllPlayers();
-      final teams = await _service.getAllTeams();
+      
+      List<PremierLeaguePlayer> players;
+      List<Coach> coaches;
+      
+      // Load team-specific players and coach if team is selected
+      if (widget.selectedTeamId != null) {
+        players = await _service.getTeamPlayers(widget.selectedTeamId!);
+        // Get team-specific coach (mock implementation - in real app, get coach from team data)
+        coaches = await _service.getCoaches();
+        // Filter to only show coaches from the selected team (mock: take first coach)
+        coaches = coaches.take(1).toList();
+      } else {
+        players = await _service.getAllPlayers();
+        coaches = await _service.getCoaches();
+      }
       
       setState(() {
         _formations = formations;
@@ -82,11 +92,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         _coaches = coaches;
         _selectedCoach = coaches.isNotEmpty ? coaches.first : null;
         _availablePlayers = players;
-        _teams = ['All', ...teams.map((t) => t.name).toList()];
         _isLoading = false;
       });
       
-      // Set default formation and coach in team controller
+      // Set team name, formation and coach in team controller
+      if (widget.selectedTeamName != null) {
+        _teamController.teamName.value = widget.selectedTeamName!;
+      }
       if (_selectedFormation != null) {
         _teamController.selectFormation(_selectedFormation!);
       }
@@ -99,6 +111,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       setState(() {
         _isLoading = false;
       });
+      Get.snackbar(
+        'Error',
+        'Failed to load data: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     }
   }
 
@@ -108,10 +126,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           .contains(_searchController.text.toLowerCase());
       final matchesPosition = _positionFilter == 'All' || 
           player.position == _positionFilter;
-      final matchesTeam = _teamFilter == 'All' || 
-          player.teamName == _teamFilter;
       
-      return matchesSearch && matchesPosition && matchesTeam;
+      return matchesSearch && matchesPosition;
     }).toList();
   }
 
@@ -121,7 +137,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       backgroundColor: AppTheme.surfaceSoft,
       appBar: AppBar(
         title: Text(
-          widget.leagueId != null ? 'Draft Your Team' : 'Team Builder',
+          widget.selectedTeamId != null 
+            ? 'Draft ${widget.selectedTeamName} Team'
+            : widget.leagueId != null 
+              ? 'Draft Your Team' 
+              : 'Team Builder',
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -180,11 +200,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           ),
           const SizedBox(width: 8),
           // Predictions Button
-          IconButton(
-            icon: const Icon(Icons.sports_soccer),
-            onPressed: () => _showPredictionOptions(context),
-            tooltip: 'Predictions',
-          ),
           const SizedBox(width: 8),
           // Team Preview Button
           IconButton(
@@ -192,17 +207,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             onPressed: () => Get.to(() => const TeamPreviewScreen()),
             tooltip: 'View Team',
           ),
-          // Save Team Button (only for league mode)
-          if (widget.leagueId != null) ...[
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: _saveTeam,
-              child: const Text(
-                'Save Team',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
         ],
       ),
       body: _isLoading
@@ -219,207 +223,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 _buildCompactStatusBar(),
               ],
             ),
-      bottomNavigationBar: widget.leagueId == null ? const MainBottomNav(currentIndex: 2) : null,
-      // Action buttons for league mode
-      bottomSheet: widget.leagueId != null ? _buildLeagueActionButtons() : null,
+      bottomNavigationBar: widget.leagueId == null 
+          ? MainBottomNav(currentIndex: widget.bottomNavIndex ?? 2) 
+          : null,
     );
   }
 
-  Widget _buildLeagueActionButtons() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 4,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Team name display
-          Obx(() {
-            return Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.sports_soccer,
-                    color: AppTheme.primaryColor,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Team: ${_teamController.teamName.value}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  if (_teamController.currentSavedTeam.value != null)
-                    IconButton(
-                      onPressed: () => _showTeamNamingDialog().then((name) {
-                        if (name != null) {
-                          _teamController.setTeamName(name);
-                        }
-                      }),
-                      icon: const Icon(Icons.edit, size: 20),
-                      tooltip: 'Edit Team Name',
-                    ),
-                ],
-              ),
-            );
-          }),
-          const SizedBox(height: 12),
-          // Action buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _clearTeam,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(color: Colors.grey[400]!),
-                  ),
-                  child: const Text('Clear Team'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Show delete button if team is saved, otherwise show save button
-              Obx(() {
-                if (_teamController.currentSavedTeam.value != null) {
-                  return Expanded(
-                    child: OutlinedButton(
-                      onPressed: _showDeleteTeamDialog,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Colors.red),
-                        foregroundColor: Colors.red,
-                      ),
-                      child: const Text('Delete Team'),
-                    ),
-                  );
-                } else {
-                  return Expanded(
-                    child: ElevatedButton(
-                      onPressed: _saveTeam,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text('Save Team'),
-                    ),
-                  );
-                }
-              }),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
-  void _clearTeam() {
-    _teamController.clearAllTeamData();
-    Get.snackbar(
-      'Team Cleared', 
-      'Your team has been reset',
-      backgroundColor: Colors.orange,
-      colorText: Colors.white,
-    );
-  }
 
-  void _saveTeam() async {
-    if (!_teamController.isFormationComplete) {
-      Get.snackbar(
-        'Incomplete Team', 
-        'Please complete your team formation (11 players required)',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
-    if (_teamController.remainingBudget < 0) {
-      Get.snackbar(
-        'Budget Exceeded', 
-        'Your team exceeds the 50-point budget limit',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
-    // Show team naming dialog if team name is default
-    if (_teamController.teamName.value == 'My Team') {
-      final newTeamName = await _showTeamNamingDialog();
-      if (newTeamName == null) {
-        return; // User cancelled
-      }
-      _teamController.setTeamName(newTeamName);
-    }
-
-    // Set loading state
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      print('🔄 TeamBuilder: Starting team save process...');
-      
-      // Save the team to Firestore using the new method
-      final success = await _teamController.saveTeamToFirestore(widget.leagueId!);
-      
-      print('✅ TeamBuilder: Team save completed with success: $success');
-      
-      if (success) {
-        // Show success message
-        Get.snackbar(
-          'Success', 
-          'Team "${_teamController.teamName.value}" saved successfully!',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
-        );
-        
-        // Wait a bit for the snackbar to show, then navigate back
-        await Future.delayed(const Duration(milliseconds: 1500));
-        
-        // Navigate back to league dashboard
-        Get.back();
-      } else {
-        // Show error message
-        Get.snackbar(
-          'Error', 
-          'Failed to save team. Please try again.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } catch (e) {
-      print('❌ TeamBuilder: Error saving team: $e');
-      
-      // Show error message
-      Get.snackbar(
-        'Error', 
-        'Failed to save team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    } finally {
-      // Always clear loading state
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
 
   IconData _getPositionIconFromMainClass(String position) {
     switch (position) {
@@ -616,7 +427,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               const Spacer(),
               
               // Active Filters Indicator
-              if (_positionFilter != 'All' || _teamFilter != 'All')
+              if (_positionFilter != 'All')
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -637,7 +448,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       ),
                       const SizedBox(width: 4),
                 Text(
-                        '${(_positionFilter != 'All' ? 1 : 0) + (_teamFilter != 'All' ? 1 : 0)} Active',
+                        '${_positionFilter != 'All' ? 1 : 0} Active',
                   style: TextStyle(
                           fontSize: 10,
                           color: AppTheme.primaryColor,
@@ -749,7 +560,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         onPressed: () {
                           setState(() {
                             _positionFilter = 'All';
-                            _teamFilter = 'All';
                           });
                         },
                         style: TextButton.styleFrom(
@@ -847,77 +657,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                      ],
                    ),
                    
-                   const SizedBox(height: 16),
-                   
-                   // Filter Controls - Team Filter
-                   Column(
-                     crossAxisAlignment: CrossAxisAlignment.start,
-                     children: [
-                       Text(
-                  'Team',
-                         style: TextStyle(
-                           fontSize: 12,
-                           fontWeight: FontWeight.w600,
-                           color: Colors.grey[700],
-                         ),
-                       ),
-                       const SizedBox(height: 6),
-                       Container(
-                         width: double.infinity,
-                         decoration: BoxDecoration(
-                           borderRadius: BorderRadius.circular(8),
-                           border: Border.all(
-                             color: Colors.grey[300]!,
-                             width: 1,
-                           ),
-                         ),
-                                                   child: DropdownButtonFormField<String>(
-                            value: _teamFilter,
-                            decoration: InputDecoration(
-                              labelText: 'Select Team',
-                              labelStyle: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                            ),
-                           style: TextStyle(
-                             color: AppTheme.primaryColor,
-                             fontSize: 12,
-                             fontWeight: FontWeight.w600,
-                           ),
-                           items: _teams.map((team) {
-                             return DropdownMenuItem(
-                               value: team,
-                               child: Text(
-                                 team == 'All' ? 'All Teams' : team,
-                                 style: TextStyle(
-                                   color: team == 'All' ? Colors.grey[600] : AppTheme.primaryColor,
-                                   fontWeight: team == 'All' ? FontWeight.w500 : FontWeight.w600,
-                                   fontSize: 12,
-                                 ),
-                                 overflow: TextOverflow.ellipsis,
-                               ),
-                             );
-                           }).toList(),
-                           onChanged: (value) {
-                    setState(() {
-                               _teamFilter = value!;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
         ],
       ),
             ),
           ],
           
           // Active Filters Summary (Always visible when filters are active)
-          if (_positionFilter != 'All' || _teamFilter != 'All')
+          if (_positionFilter != 'All')
             Container(
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -962,29 +708,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         ),
                       ),
                     ),
-                  if (_teamFilter != 'All')
-                    Container(
-                      margin: const EdgeInsets.only(left: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _teamFilter,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
                   const Spacer(),
                   TextButton(
                     onPressed: () {
                       setState(() {
                         _positionFilter = 'All';
-                        _teamFilter = 'All';
                       });
                     },
                     style: TextButton.styleFrom(
@@ -1995,21 +1723,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-  // Helper method to get position icon
-  IconData _getPositionIcon(String position) {
-    switch (position) {
-      case 'GK':
-        return Icons.sports_soccer;
-      case 'DEF':
-        return Icons.shield;
-      case 'MID':
-        return Icons.trending_up;
-      case 'FWD':
-        return Icons.flash_on;
-      default:
-        return Icons.person;
-    }
-  }
 
   // Helper method to get position color
   Color _getPositionColor(String position) {
@@ -2027,155 +1740,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     }
   }
 
-  void _showPredictionOptions(BuildContext context) {
-    try {
-      final leagueController = Get.find<LeagueController>();
-      if (leagueController.userLeagues.isEmpty) {
-        Get.snackbar(
-          'No Leagues',
-          'You need to join a league first to make predictions',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
-        return;
-      }
-
-      if (leagueController.userLeagues.length == 1) {
-        final league = leagueController.userLeagues.first;
-        Get.toNamed('/predictions/dashboard', arguments: {
-          'leagueId': league.id,
-          'leagueName': league.name,
-        });
-      } else {
-        showModalBottomSheet(
-          context: context,
-          builder: (context) => Container(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Select League for Predictions',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                ...leagueController.userLeagues.map((league) => ListTile(
-                  leading: const Icon(Icons.leaderboard),
-                  title: Text(league.name),
-                  subtitle: Text('${league.currentParticipants}/${league.maxParticipants} members'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Get.toNamed('/predictions/dashboard', arguments: {
-                      'leagueId': league.id,
-                      'leagueName': league.name,
-                    });
-                  },
-                )).toList(),
-              ],
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Unable to access leagues. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  Future<String?> _showTeamNamingDialog() {
-    final TextEditingController _teamNameController = TextEditingController();
-    _teamNameController.text = _teamController.teamName.value;
-
-    return showDialog<String>(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        title: const Text('Team Name'),
-        content: TextField(
-          controller: _teamNameController,
-          decoration: const InputDecoration(
-            hintText: 'Enter your team name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final newName = _teamNameController.text.trim();
-              if (newName.isNotEmpty) {
-                Navigator.of(context).pop(newName);
-              } else {
-                Get.snackbar(
-                  'Invalid Name',
-                  'Team name cannot be empty.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
-                );
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showDeleteTeamDialog() {
-    showDialog(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Deletion'),
-        content: Text(
-          'Are you sure you want to delete your team? This action cannot be undone.'
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final success = await _teamController.deleteTeamFromFirestore(widget.leagueId!);
-              if (success) {
-                Get.snackbar(
-                  'Team Deleted',
-                  'Your team has been deleted.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.green,
-                  colorText: Colors.white,
-                );
-                Get.back(); // Close the dialog
-                Get.back(); // Navigate back to league dashboard
-              } else {
-                Get.snackbar(
-                  'Error',
-                  'Failed to delete team. Please try again.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _BudgetMetric extends StatelessWidget {

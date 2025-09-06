@@ -23,7 +23,7 @@ class PredictionService {
   /// Get season winner prediction
   Future<SeasonWinnerPrediction?> getSeasonWinnerPrediction(String leagueId) async {
     final data = await _apiService.getSeasonWinnerPrediction(leagueId);
-    return data != null ? SeasonWinnerPrediction.fromJson(data) : null;
+    return SeasonWinnerPrediction.fromJson(data);
   }
 
   /// Get league season winner predictions
@@ -51,7 +51,7 @@ class PredictionService {
   /// Get weekly match prediction
   Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(String matchId) async {
     final data = await _apiService.getWeeklyMatchPrediction(matchId);
-    return data != null ? WeeklyMatchPrediction.fromJson(data) : null;
+    return WeeklyMatchPrediction.fromJson(data);
   }
 
   /// Get league weekly match predictions
@@ -68,7 +68,7 @@ class PredictionService {
   /// Get prediction statistics
   Future<PredictionStats?> getPredictionStats(String leagueId) async {
     final data = await _apiService.getPredictionStats(leagueId);
-    return data != null ? PredictionStats.fromJson(data) : null;
+    return PredictionStats.fromJson(data);
   }
 
   /// Get prediction leaderboard
