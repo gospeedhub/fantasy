@@ -19,21 +19,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<Map<String, dynamic>> slides = [
     {
-      'title': 'Pick Your Team',
+      'title': 'Welcome to Fantasy League',
       'desc':
-          'Choose your favorite players and build your dream squad with strategic precision.',
+          'Start your journey by picking your favorite players and building a winning squad with smart strategies.',
       'lottieAsset': 'lib/assets/onboarding/pick_your_team.json',
     },
     {
-      'title': 'Compete & Score',
+      'title': 'Play, Score, Lead',
       'desc':
-          'Join leagues, compete with friends, and climb the leaderboard with every match.',
+          'Compete with friends, predict match outcomes to earn points, and claim your spot at the top.',
       'lottieAsset': 'lib/assets/onboarding/compite_and_score.json',
     },
     {
-      'title': 'Win Big',
+      'title': 'Victory Awaits',
       'desc':
-          'Win rewards and bragging rights as the ultimate fantasy football manager!',
+          'Win rewards and bragging rights for your fantasy football mastery!',
       'lottieAsset': 'lib/assets/onboarding/winbig.json',
     },
   ];
