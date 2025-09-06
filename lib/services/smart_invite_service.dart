@@ -323,4 +323,15 @@ class SmartInviteService extends GetxController {
       _log('❌ Error during functionality testing: $e');
     }
   }
+
+  /// Clear all smart invite service data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 SmartInviteService: Clearing all smart invite service data...');
+      // SmartInviteService doesn't store local state, so just log
+      print('✅ SmartInviteService: All smart invite service data cleared');
+    } catch (e) {
+      print('❌ SmartInviteService: Error clearing data: $e');
+    }
+  }
 }

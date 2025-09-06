@@ -4,11 +4,97 @@ import '../../controllers/team_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/user_team_model.dart';
 import '../../models/formation_model.dart';
+import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 
-class TeamPreviewScreen extends StatelessWidget {
+class TeamPreviewScreen extends StatefulWidget {
   const TeamPreviewScreen({super.key});
+
+  @override
+  State<TeamPreviewScreen> createState() => _TeamPreviewScreenState();
+}
+
+class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
+  bool _isLoading = true;
+  UserTeam? _passedTeam;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTeamData();
+  }
+
+  Future<void> _loadTeamData() async {
+    try {
+      // Check if team data was passed as arguments
+      final arguments = Get.arguments;
+      if (arguments is UserTeam) {
+        _passedTeam = arguments;
+        print('🔄 TeamPreview: Loading passed team data: "${_passedTeam!.teamName}"');
+        
+        // Load the team data into the TeamController
+        final teamController = Get.find<TeamController>();
+        await _loadTeamIntoController(teamController, _passedTeam!);
+        
+        print('✅ TeamPreview: Team data loaded successfully');
+      } else {
+        print('ℹ️ TeamPreview: No team data passed, using current TeamController state');
+      }
+    } catch (e) {
+      print('❌ TeamPreview: Error loading team data: $e');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadTeamIntoController(TeamController teamController, UserTeam team) async {
+    try {
+      // Load team name
+      teamController.teamName.value = team.teamName;
+      
+      // Load formation
+      if (team.formation != null) {
+        teamController.selectedFormation.value = team.formation;
+      }
+      
+      // Load selected players
+      if (team.selectedPlayers.isNotEmpty) {
+        final service = Get.find<PremierLeagueService>();
+        final allPlayers = await service.getAllPlayers();
+        
+        final selectedPlayers = allPlayers.where((p) => 
+          team.selectedPlayers.contains(p.id)
+        ).toList();
+        
+        teamController.selected.assignAll(selectedPlayers);
+      }
+      
+      // Load substitutes
+      if (team.substitutes.isNotEmpty) {
+        final service = Get.find<PremierLeagueService>();
+        final allPlayers = await service.getAllPlayers();
+        
+        final substitutePlayers = allPlayers.where((p) => 
+          team.substitutes.contains(p.id)
+        ).toList();
+        
+        teamController.substitutes.assignAll(substitutePlayers);
+      }
+      
+      // Set current saved team
+      teamController.currentSavedTeam.value = team;
+      
+      // Set view mode if team is complete
+      teamController.isViewMode.value = team.isComplete;
+      
+      print('✅ TeamPreview: Team loaded into controller - ${teamController.selected.length} selected, ${teamController.substitutes.length} substitutes');
+    } catch (e) {
+      print('❌ TeamPreview: Error loading team into controller: $e');
+    }
+  }
 
   Future<String?> _showTeamNamingDialog() {
     final TextEditingController _teamNameController = TextEditingController();
@@ -129,48 +215,50 @@ class TeamPreviewScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: Obx(() {
-          if (team.selected.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.sports_soccer,
-                    size: 64,
-                    color: Colors.grey[400],
+        child: _isLoading 
+          ? const Center(child: CircularProgressIndicator())
+          : Obx(() {
+              if (team.selected.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.sports_soccer,
+                        size: 64,
+                        color: Colors.grey[400],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No players in your team yet',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Go to Team Builder to add players',
+                        style: TextStyle(
+                          color: Colors.grey[500],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton.icon(
+                        onPressed: () => Get.back(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add Players'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.accentColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No players in your team yet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey[600],
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Go to Team Builder to add players',
-                    style: TextStyle(
-                      color: Colors.grey[500],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Players'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accentColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
+                );
+              }
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),

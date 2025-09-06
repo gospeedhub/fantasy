@@ -767,38 +767,59 @@ class _LoginScreenState extends State<LoginScreen> {
       final result = await _authService.signInWithGoogle();
 
       if (result != null) {
-        try {
-          // Always register in referral system (with or without referral code)
-          final referralSuccess = await _referralController
-              .registerWithReferral(
-                displayName: result.user?.displayName ?? 'User',
-                referralCode: referralCode.isNotEmpty ? referralCode : null,
-              );
+        // Check if this is a new user or existing user
+        final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
+        
+        if (isNewUser) {
+          // NEW USER: Register in referral system
+          try {
+            final referralSuccess = await _referralController
+                .registerWithReferral(
+                  displayName: result.user?.displayName ?? 'User',
+                  referralCode: referralCode.isNotEmpty ? referralCode : null,
+                );
 
-          if (referralSuccess) {
-            if (referralCode.isNotEmpty) {
-              Get.snackbar(
-                'Welcome!',
-                'Signed in successfully with referral bonus!',
-              );
+            if (referralSuccess) {
+              if (referralCode.isNotEmpty) {
+                Get.snackbar(
+                  'Welcome!',
+                  'Account created successfully with referral bonus!',
+                );
+              } else {
+                Get.snackbar(
+                  'Welcome!',
+                  'Account created successfully! You are now registered in the referral system.',
+                );
+              }
             } else {
               Get.snackbar(
-                'Welcome!',
-                'Signed in successfully! Your referral code has been generated.',
+                'Account Created',
+                'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
             }
-          } else {
+          } catch (e) {
+            print('Referral registration error for new user: $e');
             Get.snackbar(
-              'Signed In',
-              'Signed in successfully but there was an issue with the referral system.',
+              'Account Created',
+              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
             );
           }
-        } catch (e) {
-          print('Referral registration error: $e');
-          Get.snackbar(
-            'Signed In',
-            'Signed in successfully but there was an issue with the referral system.',
-          );
+        } else {
+          // EXISTING USER: Only fetch referral stats, don't register
+          try {
+            await _referralController.loadReferralStats();
+            Get.snackbar(
+              'Welcome Back!',
+              'Signed in successfully with Google!',
+            );
+            print('Google sign-in: Existing user signed in, referral stats loaded');
+          } catch (e) {
+            print('Error loading referral stats for existing user: $e');
+            Get.snackbar(
+              'Welcome Back!',
+              'Signed in successfully with Google!',
+            );
+          }
         }
       }
 
@@ -881,21 +902,19 @@ class _LoginScreenState extends State<LoginScreen> {
           'LoginScreen: OTP sign in successful for: ${result.user?.email}',
         ); // Debug print
 
-        // Check if this is a new user or existing user
-        // Since UserCredential doesn't have data, we'll assume it's a new user if we're in OTP mode
-        // This is a reasonable assumption since OTP is typically used for new registrations
-        final isNewUser = true; // OTP mode is typically for new users
+        // Check if this is a new user or existing user by checking if account exists
+        final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
+        
+        if (isNewUser) {
+          // NEW USER: Register in referral system
+          try {
+            final referralSuccess = await _referralController
+                .registerWithReferral(
+                  displayName: result.user?.displayName ?? 'User',
+                  referralCode: referralCode.isNotEmpty ? referralCode : null,
+                );
 
-        // Register in referral system (for new users or users not in referral system)
-        try {
-          final referralSuccess = await _referralController
-              .registerWithReferral(
-                displayName: result.user?.displayName ?? 'User',
-                referralCode: referralCode.isNotEmpty ? referralCode : null,
-              );
-
-          if (referralSuccess) {
-            if (isNewUser) {
+            if (referralSuccess) {
               if (referralCode.isNotEmpty) {
                 Get.snackbar(
                   'Welcome!',
@@ -907,47 +926,37 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Account created successfully! You are now registered in the referral system.',
                 );
               }
+              print(
+                'LoginScreen: Referral registration successful for new user',
+              ); // Debug print
             } else {
-              if (referralCode.isNotEmpty) {
-                Get.snackbar(
-                  'Success',
-                  'Signed in successfully with referral bonus!',
-                );
-              } else {
-                Get.snackbar(
-                  'Success',
-                  'Signed in successfully and registered in referral system!',
-                );
-              }
-            }
-            print(
-              'LoginScreen: Referral registration successful',
-            ); // Debug print
-          } else {
-            if (isNewUser) {
               Get.snackbar(
                 'Account Created',
                 'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
-            } else {
-              Get.snackbar(
-                'Signed In',
-                'Signed in successfully but there was an issue with the referral system. You can still use the app normally.',
-              );
+              print('LoginScreen: Referral registration failed for new user'); // Debug print
             }
-            print('LoginScreen: Referral registration failed'); // Debug print
-          }
-        } catch (e) {
-          print('LoginScreen: Referral registration error: $e'); // Debug print
-          if (isNewUser) {
+          } catch (e) {
+            print('LoginScreen: Referral registration error for new user: $e'); // Debug print
             Get.snackbar(
               'Account Created',
               'Your account was created but there was an issue with the referral system. You can still use the app normally.',
             );
-          } else {
+          }
+        } else {
+          // EXISTING USER: Only fetch referral stats, don't register
+          try {
+            await _referralController.loadReferralStats();
             Get.snackbar(
-              'Signed In',
-              'Signed in successfully but there was an issue with the referral system. You can still use the app normally.',
+              'Welcome Back!',
+              'Signed in successfully with OTP!',
+            );
+            print('LoginScreen: Existing user signed in with OTP, referral stats loaded');
+          } catch (e) {
+            print('LoginScreen: Error loading referral stats for existing user: $e');
+            Get.snackbar(
+              'Welcome Back!',
+              'Signed in successfully with OTP!',
             );
           }
         }

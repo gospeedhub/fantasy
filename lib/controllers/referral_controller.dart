@@ -250,6 +250,9 @@ class ReferralController extends GetxController {
         // Refresh auth service to get updated user data
         await _authService.refreshCurrentUser();
         
+        // Wait a moment for backend to fully process the registration
+        await Future.delayed(const Duration(milliseconds: 1000));
+        
         // Load referral stats for the newly registered user
         await loadReferralStats();
         
@@ -386,5 +389,25 @@ class ReferralController extends GetxController {
       loadPointsTransactions(refresh: true),
       loadReferralHierarchy(),
     ]);
+  }
+
+  /// Clear all referral data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 ReferralController: Clearing all referral data...');
+      
+      // Clear all reactive variables
+      stats.value = null;
+      transactions.clear();
+      hierarchy.clear();
+      isLoading.value = false;
+      isValidatingCode.value = false;
+      lastValidatedCode.value = '';
+      codeValidationResult.value = null;
+      
+      print('✅ ReferralController: All referral data cleared');
+    } catch (e) {
+      print('❌ ReferralController: Error clearing data: $e');
+    }
   }
 }

@@ -250,10 +250,16 @@ const generateUniqueInviteCode = async () => {
   let isUnique = false;
   let attempts = 0;
   
+  console.log(`🔧 generateUniqueInviteCode: Starting to generate unique code`);
+  
   while (!isUnique && attempts < 10) {
     code = generateInviteCode();
+    console.log(`🔧 generateUniqueInviteCode: Generated code: ${code} (attempt ${attempts + 1})`);
+    
     const existingCode = await db.collection('inviteCodes').doc(code).get();
     isUnique = !existingCode.exists;
+    
+    console.log(`🔧 generateUniqueInviteCode: Code ${code} is unique: ${isUnique}`);
     attempts++;
   }
   
@@ -261,6 +267,7 @@ const generateUniqueInviteCode = async () => {
     throw new Error('Failed to generate unique invite code');
   }
   
+  console.log(`✅ generateUniqueInviteCode: Successfully generated unique code: ${code}`);
   return code;
 };
 
@@ -375,20 +382,37 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       referralLevel = Math.min(referrerLevel + 1, 3); // Cap at level 3
     }
 
-    // Generate unique invite code for new user (or use existing one)
+    // Generate unique invite code for new user
     let inviteCode, inviteLink;
+    console.log(`🔍 DEBUG: referralCode from request: ${referralCode}`);
+    console.log(`🔍 DEBUG: userExists: ${userExists}`);
+    
     if (userExists) {
-      // Use existing invite code if available
+      // Check if user already has an invite code
       const existingUserData = userDoc.data();
-      inviteCode = existingUserData.inviteCode || await generateUniqueInviteCode();
-      inviteLink = existingUserData.inviteLink || `https://yourapp.com/invite/${inviteCode}`;
-      console.log(`Using existing invite code: ${inviteCode} for user ${userId}`);
+      console.log(`🔍 DEBUG: existingUserData.inviteCode: ${existingUserData.inviteCode}`);
+      
+      if (existingUserData.inviteCode) {
+        // User already has an invite code, use it
+        inviteCode = existingUserData.inviteCode;
+        inviteLink = existingUserData.inviteLink;
+        console.log(`✅ Using existing invite code: ${inviteCode} for user ${userId}`);
+      } else {
+        // User doesn't have an invite code, generate a new one
+        inviteCode = await generateUniqueInviteCode();
+        inviteLink = `https://yourapp.com/invite/${inviteCode}`;
+        console.log(`✅ Generated new invite code: ${inviteCode} for existing user ${userId}`);
+      }
     } else {
-      // Generate new invite code
+      // Generate new invite code for new user
       inviteCode = await generateUniqueInviteCode();
       inviteLink = `https://yourapp.com/invite/${inviteCode}`;
-      console.log(`Generated new invite code: ${inviteCode} for user ${userId}`);
+      console.log(`✅ Generated new invite code: ${inviteCode} for new user ${userId}`);
     }
+    
+    console.log(`🔍 DEBUG: Final inviteCode assigned: ${inviteCode}`);
+    console.log(`🔍 DEBUG: referralCode used for signup: ${referralCode}`);
+    console.log(`🔍 DEBUG: Are they the same? ${inviteCode === referralCode}`);
 
     // Check if user has already received team drafting points
     const hasReceivedTeamDraftingPoints = userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false;
@@ -522,6 +546,48 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       userEmail: req.user?.email
     });
     res.status(500).json({ error: 'Internal server error during registration' });
+  }
+});
+
+// Delete user account and all associated data
+app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const userId = req.user.uid;
+    console.log(`🗑️  Delete account request for user: ${userId}`);
+
+    // Import UserAccountService
+    const UserAccountService = require('./services/UserAccountService');
+    const userAccountService = new UserAccountService();
+
+    // Delete all user data
+    const result = await userAccountService.deleteUserAccount(userId);
+
+    console.log(`✅ Account deletion completed for user: ${userId}`);
+    res.status(200).json({
+      success: true,
+      message: 'Account and all associated data deleted successfully',
+      deletedCollections: result.deletedCollections
+    });
+
+  } catch (error) {
+    console.error('Account deletion error:', error);
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+      userId: req.user?.uid,
+      userEmail: req.user?.email
+    });
+    res.status(500).json({ 
+      error: 'Failed to delete account. Please try again or contact support.',
+      details: error.message
+    });
   }
 });
 
@@ -1566,6 +1632,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  GET  /health');
   console.log('  GET  /firebase-status');
   console.log('  POST /api/auth/register');
+  console.log('  DELETE /api/auth/delete-account');
   console.log('  GET  /api/referral/stats/:userId');
   console.log('  GET  /api/referral/hierarchy/:userId');
   console.log('  POST /api/referral/validate-code-public');

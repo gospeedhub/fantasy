@@ -245,4 +245,22 @@ class ScoringController extends GetxController {
   String formatPoints(int points) {
     return ScoringSystem.formatPoints(points);
   }
+
+  /// Clear all scoring data (used when user logs out or deletes account)
+  void clearAllData() {
+    try {
+      print('🧹 ScoringController: Clearing all scoring data...');
+      
+      // Clear all reactive variables
+      scoringConfig.value = {};
+      isLoading.value = false;
+      errorMessage.value = '';
+      playerStatistics.clear();
+      leaderboard.clear();
+      
+      print('✅ ScoringController: All scoring data cleared');
+    } catch (e) {
+      print('❌ ScoringController: Error clearing data: $e');
+    }
+  }
 }
