@@ -21,6 +21,8 @@ import '../screens/referral/referral_stats_screen.dart';
 import '../screens/scoring/players_list_screen.dart';
 
 import '../screens/predictions/prediction_dashboard_screen.dart';
+import '../screens/predictions/predictions_screen.dart';
+import '../screens/predictions/live_match_updates_screen.dart';
 import '../screens/predictions/season_winner_prediction_screen.dart';
 import '../screens/predictions/weekly_match_prediction_screen.dart';
 
@@ -49,7 +51,9 @@ class AppRoutes {
   static const referralInvite = '/referral/invite';
   static const referralStats = '/referral/stats';
   static const playersList = '/scoring/players';
-  static const predictionDashboard = '/predictions/dashboard';
+  static const predictions = '/predictions';
+  static const predictionDashboard = '/prediction-dashboard';
+  static const liveMatches = '/live-matches';
   static const seasonWinnerPrediction = '/predictions/season-winner';
   static const weeklyMatchPrediction = '/predictions/weekly-match';
   static const leagueDetails = '/league/details';
@@ -97,27 +101,11 @@ class AppRoutes {
     GetPage(name: referralInvite, page: () => const InviteScreen()),
     GetPage(name: referralStats, page: () => const ReferralStatsScreen()),
             GetPage(name: playersList, page: () => const PlayersListScreen()),
-    GetPage(name: predictionDashboard, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return PredictionDashboardScreen(
-        leagueId: args?['leagueId'] ?? '',
-        leagueName: args?['leagueName'] ?? '',
-      );
-    }),
-    GetPage(name: seasonWinnerPrediction, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return SeasonWinnerPredictionScreen(
-        leagueId: args?['leagueId'] ?? '',
-        leagueName: args?['leagueName'] ?? '',
-      );
-    }),
-    GetPage(name: weeklyMatchPrediction, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return WeeklyMatchPredictionScreen(
-        leagueId: args?['leagueId'] ?? '',
-        leagueName: args?['leagueName'] ?? '',
-      );
-    }),
+    GetPage(name: predictions, page: () => const PredictionsScreen()),
+    GetPage(name: predictionDashboard, page: () => const PredictionDashboardScreen()),
+    GetPage(name: liveMatches, page: () => const LiveMatchUpdatesScreen()),
+    GetPage(name: seasonWinnerPrediction, page: () => const SeasonWinnerPredictionScreen()),
+    GetPage(name: weeklyMatchPrediction, page: () => const WeeklyMatchPredictionScreen()),
     
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
   ];

@@ -17,17 +17,13 @@ class MainBottomNav extends StatelessWidget {
         Get.offAllNamed(AppRoutes.home);
         break;
       case 1:
-        Get.snackbar('info', 'leagues comming soon');
-        // Get.offAllNamed(AppRoutes.league);
-        break;
-      case 2:
         // Check if user has a team, if yes go to management, if no go to team builder
         Get.offAllNamed(AppRoutes.teamManagement);
         break;
-      case 3:
+      case 2:
         Get.offAllNamed(AppRoutes.referralStats);
         break;
-      case 4:
+      case 3:
         Get.offAllNamed(AppRoutes.profile);
         break;
     }
@@ -65,7 +61,7 @@ class MainBottomNav extends StatelessWidget {
         ),
         BottomNavigationBarItem(
           icon: SvgPicture.asset(
-            'lib/assets/svgs/leagues.svg',
+            'lib/assets/svgs/teambuild.svg',
             colorFilter: ColorFilter.mode(
               currentIndex == 1 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
@@ -73,11 +69,11 @@ class MainBottomNav extends StatelessWidget {
             width: currentIndex == 1 ? 28 : 24,
             height: currentIndex == 1 ? 28 : 24,
           ),
-          label: 'Leagues',
+          label: 'My Team',
         ),
         BottomNavigationBarItem(
           icon: SvgPicture.asset(
-            'lib/assets/svgs/teambuild.svg',
+            'lib/assets/svgs/referrals.svg',
             colorFilter: ColorFilter.mode(
               currentIndex == 2 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
@@ -85,29 +81,17 @@ class MainBottomNav extends StatelessWidget {
             width: currentIndex == 2 ? 28 : 24,
             height: currentIndex == 2 ? 28 : 24,
           ),
-          label: 'My Team',
-        ),
-        BottomNavigationBarItem(
-          icon: SvgPicture.asset(
-            'lib/assets/svgs/referrals.svg',
-            colorFilter: ColorFilter.mode(
-              currentIndex == 3 ? AppTheme.accentColor : Colors.black54,
-              BlendMode.srcIn,
-            ),
-            width: currentIndex == 3 ? 28 : 24,
-            height: currentIndex == 3 ? 28 : 24,
-          ),
           label: 'Referrals',
         ),
         BottomNavigationBarItem(
           icon: SvgPicture.asset(
             'lib/assets/svgs/profile.svg',
             colorFilter: ColorFilter.mode(
-              currentIndex == 4 ? AppTheme.accentColor : Colors.black54,
+              currentIndex == 3 ? AppTheme.accentColor : Colors.black54,
               BlendMode.srcIn,
             ),
-            width: currentIndex == 4 ? 28 : 24,
-            height: currentIndex == 4 ? 28 : 24,
+            width: currentIndex == 3 ? 28 : 24,
+            height: currentIndex == 3 ? 28 : 24,
           ),
           label: 'Profile',
         ),

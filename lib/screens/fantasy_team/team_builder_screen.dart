@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../models/formation_model.dart';
 import '../../models/premier_league_player_model.dart';
@@ -69,6 +70,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   Future<void> _loadData() async {
     try {
+      // Clear team controller when starting team building for a specific team
+      if (widget.selectedTeamId != null) {
+        _teamController.clearTeamForNewSelection();
+        debugPrint('✅ TeamBuilderScreen: Cleared team controller for new team selection');
+      }
+      
       final formations = await _service.getFormations();
       
       List<PremierLeaguePlayer> players;
@@ -216,6 +223,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                  Column(
                    children: [
                      _buildInstructionHeader(),
+                     _buildTeamIntegrityWarning(),
                      _buildSearchAndFilters(),
                      Expanded(child: _buildPlayersList()),
                    ],
@@ -224,7 +232,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               ],
             ),
       bottomNavigationBar: widget.leagueId == null 
-          ? MainBottomNav(currentIndex: widget.bottomNavIndex ?? 2) 
+          ? MainBottomNav(currentIndex: widget.bottomNavIndex ?? 1) 
           : null,
     );
   }
@@ -275,6 +283,45 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 fontSize: 13,
                 color: Colors.grey[700],
                 height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTeamIntegrityWarning() {
+    // Only show warning for team-specific drafting
+    if (widget.selectedTeamId == null) return const SizedBox.shrink();
+    
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.orange.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.orange.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_outlined,
+            color: Colors.orange[700],
+            size: 18,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'You can only select players from ${widget.selectedTeamName}. Players from other teams will be blocked.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.orange[700],
+                height: 1.3,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

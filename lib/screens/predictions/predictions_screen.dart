@@ -1,0 +1,79 @@
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../controllers/prediction_controller.dart';
+import '../../theme/theme.dart';
+import 'weekly_match_prediction_screen.dart';
+import 'season_winner_prediction_screen.dart';
+
+class PredictionsScreen extends StatefulWidget {
+  const PredictionsScreen({Key? key}) : super(key: key);
+
+  @override
+  State<PredictionsScreen> createState() => _PredictionsScreenState();
+}
+
+class _PredictionsScreenState extends State<PredictionsScreen> with SingleTickerProviderStateMixin {
+  final PredictionController _predictionController = Get.find<PredictionController>();
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+
+    // Defer initial loads to post-frame to avoid setState/markNeedsBuild during build.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await Future.wait([
+          _predictionController.getUpcomingMatchesForPrediction(),
+          _predictionController.getWeeklyMatchPredictionsByLeague(),
+          _predictionController.getSeasonWinnerPrediction(),
+          _predictionController.getPredictionStats(),
+        ]);
+      } catch (e) {
+        debugPrint("❌ PredictionsScreen init load error: $e");
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: const Text(
+          'Predictions',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 14),
+          tabs: const [
+            Tab(icon: Icon(Icons.sports_soccer), text: 'Weekly'),
+            Tab(icon: Icon(Icons.emoji_events), text: 'Season Winner'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          WeeklyMatchPredictionScreen(showAppBar: false),
+          SeasonWinnerPredictionScreen(showAppBar: false),
+        ],
+      ),
+    );
+  }
+}

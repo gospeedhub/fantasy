@@ -105,7 +105,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         print('PlayerDetailsScreen: _player is null, showing loading indicator');
         return const Scaffold(
           body: Center(
-            child: CircularProgressIndicator(),
+           child: CircularProgressIndicator(),
           ),
         );
       }
@@ -417,7 +417,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(20),
-          child: Center(child: CircularProgressIndicator()),
+          // child: Center(child: CircularProgressIndicator()),
         ),
       );
     }

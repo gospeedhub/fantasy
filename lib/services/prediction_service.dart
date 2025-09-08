@@ -1,28 +1,42 @@
+import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
 import '../models/prediction_model.dart';
+import '../models/premier_league_team_model.dart';
 
 /// Unified PredictionService that uses the unified ApiService
 /// This maintains backward compatibility while using the new unified architecture
 class PredictionService {
   static final ApiService _apiService = ApiService();
 
+  /// Get Premier League teams
+  Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
+    debugPrint('🔄 PredictionService: Calling ApiService.getPremierLeagueTeams()...');
+    final result = await _apiService.getPremierLeagueTeams();
+    debugPrint('✅ PredictionService: Received ${result.length} teams from ApiService');
+    return result;
+  }
+
   /// Create season winner prediction
   Future<SeasonWinnerPrediction> createSeasonWinnerPrediction({
-    required String leagueId,
     required String teamId,
-    String? reason,
+    required String teamName,
+    required String reason,
+    int? predictedGoals,
+    String? topScorer,
   }) async {
     final data = await _apiService.createSeasonWinnerPrediction(
-      leagueId: leagueId,
       teamId: teamId,
+      teamName: teamName,
       reason: reason,
+      predictedGoals: predictedGoals,
+      topScorer: topScorer,
     );
     return SeasonWinnerPrediction.fromJson(data);
   }
 
   /// Get season winner prediction
-  Future<SeasonWinnerPrediction?> getSeasonWinnerPrediction(String leagueId) async {
-    final data = await _apiService.getSeasonWinnerPrediction(leagueId);
+  Future<SeasonWinnerPrediction?> getSeasonWinnerPrediction() async {
+    final data = await _apiService.getSeasonWinnerPrediction();
     return SeasonWinnerPrediction.fromJson(data);
   }
 
@@ -34,16 +48,28 @@ class PredictionService {
 
   /// Create weekly match prediction
   Future<WeeklyMatchPrediction> createWeeklyMatchPrediction({
-    required String leagueId,
     required String matchId,
-    required String predictedWinner,
-    String? reason,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required String predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    required String reason,
+    required DateTime matchKickoff,
   }) async {
     final data = await _apiService.createWeeklyMatchPrediction(
-      leagueId: leagueId,
       matchId: matchId,
-      predictedWinner: predictedWinner,
+      homeTeamId: homeTeamId,
+      homeTeamName: homeTeamName,
+      awayTeamId: awayTeamId,
+      awayTeamName: awayTeamName,
+      predictedResult: predictedResult,
+      predictedHomeScore: predictedHomeScore,
+      predictedAwayScore: predictedAwayScore,
       reason: reason,
+      matchKickoff: matchKickoff,
     );
     return WeeklyMatchPrediction.fromJson(data);
   }
@@ -55,25 +81,38 @@ class PredictionService {
   }
 
   /// Get league weekly match predictions
-  Future<List<WeeklyMatchPrediction>> getLeagueWeeklyMatchPredictions(String leagueId) async {
-    final data = await _apiService.getLeagueWeeklyMatchPredictions(leagueId);
-    return data.map((item) => WeeklyMatchPrediction.fromJson(item)).toList();
+  Future<List<WeeklyMatchPrediction>> getLeagueWeeklyMatchPredictions() async {
+    try {
+      final data = await _apiService.getLeagueWeeklyMatchPredictions();
+      return data.map((item) {
+        try {
+          return WeeklyMatchPrediction.fromJson(item);
+        } catch (e) {
+          print('❌ Error parsing WeeklyMatchPrediction: $e');
+          print('❌ Problematic data: $item');
+          rethrow;
+        }
+      }).toList();
+    } catch (e) {
+      print('❌ Error in getLeagueWeeklyMatchPredictions: $e');
+      rethrow;
+    }
   }
 
   /// Get upcoming matches for predictions
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions(String leagueId) async {
-    return await _apiService.getUpcomingMatchesForPredictions(leagueId);
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions() async {
+    return await _apiService.getUpcomingMatchesForPredictions();
   }
 
   /// Get prediction statistics
-  Future<PredictionStats?> getPredictionStats(String leagueId) async {
-    final data = await _apiService.getPredictionStats(leagueId);
+  Future<PredictionStats?> getPredictionStats() async {
+    final data = await _apiService.getPredictionStats();
     return PredictionStats.fromJson(data);
   }
 
   /// Get prediction leaderboard
-  Future<List<PredictionStats>> getPredictionLeaderboard(String leagueId) async {
-    final data = await _apiService.getPredictionLeaderboard(leagueId);
+  Future<List<PredictionStats>> getPredictionLeaderboard() async {
+    final data = await _apiService.getPredictionLeaderboard();
     return data.map((item) => PredictionStats.fromJson(item)).toList();
   }
 
@@ -83,12 +122,51 @@ class PredictionService {
   }
 
   /// Get upcoming matches for prediction (alias for getUpcomingMatchesForPredictions)
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction(String leagueId) async {
-    return await getUpcomingMatchesForPredictions(leagueId);
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction() async {
+    return await getUpcomingMatchesForPredictions();
+  }
+
+  /// Get fixtures with prediction status
+  Future<List<Map<String, dynamic>>> getFixturesWithPredictionStatus(String leagueId, {String? gameweek}) async {
+    // For now, return empty list - will be implemented when backend is ready
+    return [];
+  }
+
+  /// Get live match updates
+  Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
+    try {
+      debugPrint('🔄 PredictionService: Getting live match updates');
+      
+      final liveMatches = await _apiService.getLiveMatchUpdates();
+      
+      debugPrint('✅ PredictionService: Retrieved ${liveMatches.length} live matches');
+      return liveMatches;
+    } catch (e) {
+      debugPrint('❌ PredictionService: Error getting live matches: $e');
+      return [];
+    }
+  }
+
+  /// Get current gameweek
+  Future<int> getCurrentGameweek() async {
+    // For now, return 1 - will be implemented when backend is ready
+    return 1;
+  }
+
+  /// Get next gameweek
+  Future<int> getNextGameweek() async {
+    // For now, return 2 - will be implemented when backend is ready
+    return 2;
+  }
+
+  /// Get fixtures by gameweek
+  Future<List<Map<String, dynamic>>> getFixturesByGameweek(int gameweek) async {
+    // For now, return empty list - will be implemented when backend is ready
+    return [];
   }
 
   /// Get league prediction leaderboard (alias for getPredictionLeaderboard)
-  Future<List<PredictionStats>> getLeaguePredictionLeaderboard(String leagueId) async {
-    return await getPredictionLeaderboard(leagueId);
+  Future<List<PredictionStats>> getLeaguePredictionLeaderboard() async {
+    return await getPredictionLeaderboard();
   }
 }

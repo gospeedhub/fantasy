@@ -266,7 +266,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     _buildStatsTab(),
                   ],
                 ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 2),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 

@@ -401,7 +401,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
           );
         }),
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 2),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 }

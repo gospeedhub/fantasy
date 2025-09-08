@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../theme/theme.dart';
@@ -7,7 +7,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/points_controller.dart';
 import '../../controllers/referral_controller.dart';
-import 'package:flutter/services.dart';
+import '../../controllers/fixtures_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
@@ -21,113 +21,117 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _hasTeam = false;
-  bool _isLoadingTeam = true;
+  late TeamController _teamController;
 
   @override
   void initState() {
     super.initState();
-    _checkIfUserHasTeam();
-  }
+    
+    // Get team controller
+    _teamController = Get.find<TeamController>();
+    
+    // Initialize team state on first load
+    _initializeTeamState();
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Refresh team status when returning to this screen
+    // Initialize fixtures controller immediately
+    if (!Get.isRegistered<FixturesController>()) {
+      Get.put(FixturesController(), permanent: true);
+    }
+
+    // Ensure controllers are initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkIfUserHasTeam();
+      _safeFind<ReferralController>()?.loadReferralStats();
     });
   }
 
-  Future<void> _checkIfUserHasTeam() async {
+  // Helper to avoid try/catch noise
+  T? _safeFind<T>() {
     try {
-      final teamController = Get.find<TeamController>();
-      final hasTeam = await teamController.loadGeneralFantasyTeam();
-      setState(() {
-        _hasTeam = hasTeam;
-        _isLoadingTeam = false;
-      });
-    } catch (e) {
-      print('❌ HomeScreen: Error checking team status: $e');
-      setState(() {
-        _hasTeam = false;
-        _isLoadingTeam = false;
-      });
+      return Get.find<T>();
+    } catch (_) {
+      return null;
     }
   }
 
-  // Method to refresh team status (can be called when returning from other screens)
-  Future<void> refreshTeamStatus() async {
-    await _checkIfUserHasTeam();
+  // Helper to safely get or create FixturesController
+  FixturesController _getFixturesController() {
+    try {
+      return Get.find<FixturesController>();
+    } catch (e) {
+      return Get.put(FixturesController(), permanent: true);
+    }
+  }
+
+  Future<void> _initializeTeamState() async {
+    try {
+      // Load team state once on initialization
+      await _teamController.loadGeneralFantasyTeam();
+      debugPrint('✅ HomeScreen: Team state initialized');
+    } catch (e) {
+      debugPrint('❌ HomeScreen: Error initializing team state: $e');
+    }
+  }
+
+  Future<void> _refreshAll() async {
+    final auth = Get.find<AuthService>();
+    await auth.refreshCurrentUser();
+    await _safeFind<ReferralController>()?.refreshAllData();
+    // Don't refresh team state here - it's managed by the controller
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = AppTheme.accentColor;
-    final AuthService authService = Get.find<AuthService>();
+    final authService = Get.find<AuthService>();
 
-    // Get PointsController (already initialized in main.dart)
+    // Ensure PointsController exists (fallback)
+    PointsController? pointsCtrl = _safeFind<PointsController>();
+    pointsCtrl ??= Get.put(PointsController(), permanent: true);
 
-    PointsController? points;
-    try {
-      points = Get.find<PointsController>();
-    } catch (e) {
-      print('PointsController not found, attempting to initialize: $e');
-      // Try to put the controller if it's not found
-      try {
-        points = Get.put(PointsController(), permanent: true);
-        print('PointsController initialized successfully');
-      } catch (e2) {
-        print('Failed to initialize PointsController: $e2');
-        // Create a temporary instance for this screen
-        
-      }
-    }
-    
-
-    // Get ReferralController for invite code and points
-    ReferralController? referralController;
-    try {
-      referralController = Get.find<ReferralController>();
-      // Ensure referral data is loaded
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (referralController != null) {
-          referralController.loadReferralStats();
-        }
-      });
-    } catch (e) {
-      print('ReferralController not available: $e');
-    }
+    // Referral controller
+    final referralController = _safeFind<ReferralController>();
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
         elevation: 0,
-        title: Obx(() {
-          final user = authService.currentUser;
-          return Row(
+        titleSpacing: 0,
+        title: Row(
             children: [
-              CircleAvatar(
+            Obx(() {
+          final user = authService.currentUser;
+              return CircleAvatar(
+                radius: 18,
                 backgroundColor: accent.withOpacity(0.2),
-                backgroundImage: user?.photoURL != null
-                    ? NetworkImage(user!.photoURL!)
-                    : null,
-                child: user?.photoURL == null
-                    ? const Icon(Icons.person, color: Colors.black87)
-                    : null,
-              ),
+                backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
+                child: user?.photoURL == null ? const Icon(Icons.person, color: Colors.white) : null,
+              );
+            }),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Hi, ${user?.displayName ?? 'Manager'}!',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
+              child: Obx(() {
+                final user = authService.currentUser;
+                final name = user?.displayName?.trim().isNotEmpty == true ? user!.displayName! : 'Manager';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome, $name',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Fantasy League',
+                      style: TextStyle(fontSize: 12, color: Colors.white70),
               ),
             ],
           );
         }),
+            ),
+          ],
+        ),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
@@ -138,8 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Get.toNamed('/profile');
               }
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
+            itemBuilder: (context) => const [
+              PopupMenuItem(
                 value: 'profile',
                 child: Row(
                   children: [
@@ -149,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'logout',
                 child: Row(
                   children: [
@@ -164,559 +168,999 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await authService.refreshCurrentUser();
-          // Also refresh referral data
-          if (referralController != null) {
-            await referralController.refreshAllData();
-          }
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+        onRefresh: _refreshAll,
+        child: Obx(() {
+          final hasTeam = _teamController.hasTeam.value;
+          
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
           children: [
-            // Invite Code Section
-            if (referralController != null) ...[
-              Text(
-                'Share your invite code with friends',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 12),
-              // Invite Code Card
+              // ============== TOP: Compact Points + Invite + Dynamic Welcome ==============
+              _buildCompactTopSection(context, referralController, pointsCtrl!, hasTeam),
+              const SizedBox(height: 20),
 
-              Builder(
-                builder: (context) {
-                  if (referralController == null) {
-                    return Container(
+              // ============== Your Team ==============
+              _buildYourTeamCard(context, hasTeam),
+
+              const SizedBox(height: 20),
+
+              // ============== Premier League ==============
+              _buildLeagueRow(context),
+
+              const SizedBox(height: 20),
+
+              // ============== Upcoming Fixtures (placeholder demo) ==============
+              _buildFixtures(context),
+
+              const SizedBox(height: 20),
+
+            // ============== Quick Actions (responsive wrap) ==============
+            _buildQuickActions(context),
+          ],
+        );
+        }),
+      ),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // COMPACT TOP SECTION
+  // -------------------------------------------------------------
+  Widget _buildCompactTopSection(
+    BuildContext context,
+    ReferralController? referralController,
+    PointsController pointsCtrl,
+    bool hasTeam,
+  ) {
+
+    return Column(
+      children: [
+        // Compact Points + Invite Row
+        Container(
+          padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppTheme.surfaceSoft,
+            gradient: LinearGradient(
+              colors: [AppTheme.primaryColor, AppTheme.primaryColor.withOpacity(0.85)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: accent.withOpacity(0.3)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Points Section
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      padding: const EdgeInsets.all(20),
-                      child: const Center(
-                        child: Text('Referral system not available'),
-                      ),
-                    );
-                  }
+                      child: const Icon(Icons.sports_soccer, color: Colors.white, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Your Points',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                        const SizedBox(height: 2),
+                        _buildPointsValue(referralController, pointsCtrl),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Invite Button
+              if (referralController != null)
+                Obx(() {
+                  final stats = referralController.stats.value;
+                  final inviteCode = (stats?.inviteCode ?? '').trim().isNotEmpty ? stats!.inviteCode : null;
                   
+                  return ElevatedButton.icon(
+                    onPressed: inviteCode == null ? null : () => _showInviteOptions(context, inviteCode),
+                    icon: const Icon(Icons.share, size: 16),
+                    label: const Text('Invite', style: TextStyle(fontSize: 12)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppTheme.primaryColor,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+        
+        const SizedBox(height: 16),
+        
+        // Dynamic Welcome Section
+        _buildDynamicWelcomeSection(context, hasTeam),
+      ],
+    );
+  }
+
+  Widget _buildPointsValue(ReferralController? referralController, PointsController pointsCtrl) {
+    if (referralController != null) {
                                      return Obx(() {
-                     final stats = referralController!.stats.value;
-                     final inviteCode = stats?.inviteCode ?? 'Loading...';
+        final stats = referralController.stats.value;
+        if (stats == null) {
+          return const Text('Loading...', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold));
+        }
+        return Text(
+          referralController.formattedTotalPoints,
+          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+        );
+      });
+    }
+                                     return Obx(() {
+      final total = pointsCtrl.totalPoints.value;
+      return Text(
+        '$total',
+        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+      );
+    });
+  }
+
+  Widget _buildDynamicWelcomeSection(BuildContext context, bool hasTeam) {
                      
                      return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
      decoration: BoxDecoration(
-                    color: AppTheme.surfaceSoft,
+        color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: accent.withOpacity(0.3)),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withOpacity(0.1),
+            color: Colors.black.withOpacity(0.05),
                         blurRadius: 8,
-                        offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: accent.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
+                  color: hasTeam ? Colors.green.withOpacity(0.1) : Colors.blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              Icons.card_giftcard,
-                              color: accent,
+                  hasTeam ? Icons.sports_soccer : Icons.rocket_launch,
+                  color: hasTeam ? Colors.green : Colors.blue,
                               size: 24,
                             ),
                           ),
-                          const SizedBox(width: 12),
+              const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Your Invite Code',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold),
+                      hasTeam ? 'Ready to Compete!' : 'Welcome to Fantasy League!',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                                 ),
+                    const SizedBox(height: 8),
                                 Text(
-                                  'Share this code with friends to earn points',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: AppTheme.textSecondary),
+                      hasTeam 
+                        ? 'Your team is ready. Check fixtures, make predictions, and climb the leaderboard!'
+                        : 'Draft your dream team, make predictions, and compete with friends in the ultimate fantasy football experience.',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
                                 ),
                               ],
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: accent.withOpacity(0.3)),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                inviteCode,
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: accent,
-                                      letterSpacing: 2,
-                                    ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(text: inviteCode),
-                                );
-                                Get.snackbar(
-                                  'Copied!',
-                                  'Invite code copied to clipboard',
-                                  duration: const Duration(seconds: 2),
-                                );
-                              },
-                              icon: Icon(Icons.copy, color: accent),
-                              tooltip: 'Copy invite code',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            if (inviteCode != 'Loading...') {
-                              try {
-                                // Use the smart invite service for intelligent sharing
-                                final smartInviteService =
-                                    Get.find<SmartInviteService>();
-                                final authService = Get.find<AuthService>();
-                                final currentUser = authService.currentUser;
-
-                                if (currentUser != null) {
-                                  await smartInviteService.shareSmartInviteLink(
-                                    referrerId: currentUser.uid,
-                                    inviteCode: inviteCode,
-                                    customMessage: 'Join me on Fantasy League!',
-                                  );
-                                } else {
-                                  // User not available, show error
-                                  Get.snackbar(
-                                    'Error',
-                                    'User not available for sharing',
-                                  );
-                                  print(
-                                    'Error: User not available for sharing invite code',
-                                  );
-                                }
-                              } catch (e) {
-                                print('Error using smart invite service: $e');
-                                Get.snackbar(
-                                  'Error',
-                                  'Failed to share invite code: $e',
-                                );
-                              }
-                            }
-                          },
-                          icon: const Icon(Icons.share, size: 20),
-                          label: const Text('Share Invite Code'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: accent,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-                   });
-                 },
-               ),
-              const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildQuickStat(
+                  icon: Icons.emoji_events,
+                  label: 'Season',
+                  value: '2025/26',
+                  color: Colors.amber,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildQuickStat(
+                  icon: Icons.people,
+                  label: 'Teams',
+                  value: '20',
+                  color: Colors.purple,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildQuickStat(
+                  icon: Icons.sports_soccer,
+                  label: 'Matches',
+                  value: '380',
+                  color: Colors.green,
+                ),
+              ),
             ],
-
-            // Points Card - Updated to use referral system points
-            GestureDetector(
-              onTap: () {
-                if (referralController != null) {
-                  Get.toNamed('/referral/stats');
-                }
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [accent, accent.withOpacity(0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(color: accent.withOpacity(0.2), blurRadius: 12),
-                  ],
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Row(
-                  children: [
-                    Icon(Icons.sports_soccer, size: 48, color: Colors.black),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-
-                          Text('Your Points', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.black)),
-                                                     Builder(
-                             builder: (context) {
-                               if (referralController != null) {
-                                 return Obx(() {
-                                   final stats = referralController!.stats.value;
-                                   if (stats == null) {
-                                     return Text(
-                                       'Loading...',
-                                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                         color: Colors.black, 
-                                         fontWeight: FontWeight.bold
-                                       ),
-                                     );
-                                   }
-                                   // Use referral system points
-                                   return Text(
-                                     referralController.formattedTotalPoints,
-                                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                       color: Colors.black, 
-                                       fontWeight: FontWeight.bold
-                                     ),
-                                   );
-                                 });
-                               } else {
-                                 // Fallback to points controller
-                                 return Obx(() {
-                                   return Text(
-                                     points?.totalPoints.value.toString() ?? '0',
-                                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                       color: Colors.black, 
-                                       fontWeight: FontWeight.bold
-                                     ),
-                                   );
-                                 });
-                               }
-                             },
-                           ),
-                          const SizedBox(height: 4),
-                          Builder(
-                            builder: (context) {
-                              if (referralController != null) {
-                                return Obx(() {
-                                  final stats = referralController!.stats.value;
-                                  if (stats != null) {
-                                    // Show points breakdown
-                                    final teamDraftingPoints = stats.hasReceivedTeamDraftingPoints == true ? 50 : 0;
-                                    final referralPoints = stats.totalPoints - teamDraftingPoints;
-                                    
-                                    return Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        if (teamDraftingPoints > 0)
-                                          Text(
-                                            'Team Drafting: +$teamDraftingPoints',
-                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: Colors.black54,
-                                            ),
-                                          ),
-                                        if (referralPoints > 0)
-                                          Text(
-                                            'Referrals: +$referralPoints',
-                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: Colors.black54,
-                                            ),
-                                          ),
-                                        if (teamDraftingPoints == 0 && referralPoints == 0)
-                                          Text(
-                                            'Tap to view details',
-                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: Colors.black54,
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  }
-                                  return Text(
-                                    'Loading...',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Colors.black54,
-                                    ),
-                                  );
-                                });
-                              }
-                              return Text(
-                                'Tap to view details',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Colors.black54,
-                                ),
-                              );
-                            },
-
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios, color: Colors.white),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            // Fixtures Carousel
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Upcoming Fixtures',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                TextButton(onPressed: () {}, child: const Text('See All')),
-              ],
-            ),
-            SizedBox(
-              height: 120,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: 3,
-                separatorBuilder: (_, __) => const SizedBox(width: 16),
-                itemBuilder: (ctx, i) => Container(
-                  width: 200,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceSoft,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: accent.withOpacity(0.2)),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Team A vs Team B',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.calendar_today, size: 18, color: accent),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Tomorrow, 3:00 PM',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.location_on, size: 18, color: accent),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Stadium A',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            // Premier League Section
-            Text(
-              'Premier League',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.emoji_events,
-                    title: 'Teams',
-                    subtitle: 'View all teams',
-                    onTap: () => Get.to(() => const PremierLeagueTeamsScreen()),
-                    color: Colors.purple,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.table_chart,
-                    title: 'League Table',
-                    subtitle: 'View standings',
-                    onTap: () => Get.snackbar(
-                      'Coming Soon',
-                      'League table  coming soon!',
-                      snackPosition: SnackPosition.BOTTOM,
-                      backgroundColor: Colors.blue,
-                      colorText: Colors.white,
-                    ),
-                    color: Colors.blue,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Quick Actions
-            Text(
-              'Quick Actions',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.analytics,
-                    title: 'Player stats',
-                    subtitle: 'View player stats and scores',
-                    onTap: () => Get.toNamed('/scoring/players'),
-                    color: Colors.indigo,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.sports_soccer,
-                    title: 'Predictions',
-                    subtitle: 'Make match predictions',
-                    onTap: () {
-                      Get.snackbar('info', 'predictions comming soon');
-                    },
-                    color: Colors.teal,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _isLoadingTeam
-                      ? _buildLoadingCard(context)
-                      : _buildQuickActionCard(
-                          context,
-                          icon: _hasTeam ? Icons.settings : Icons.edit,
-                          title: _hasTeam ? 'Manage Your Team' : 'Draft Team',
-                          subtitle: _hasTeam 
-                              ? 'View and manage your fantasy team'
-                              : 'Choose EPL team and draft players',
-                          onTap: () {
-                            if (_hasTeam) {
-                              Get.toNamed('/team-management');
-                            } else {
-                              Get.to(() => const EPLTeamSelectionScreen());
-                            }
-                          },
-                          color: _hasTeam ? Colors.green : Colors.purple,
-                        ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    context,
-                    icon: Icons.emoji_events,
-                    title: 'Season Winner',
-                    subtitle: 'Predict season winner',
-                    onTap: () {
-                      Get.snackbar('Info', 'Season prediction comming soon');
-                    },
-                    color: Colors.amber,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
-    );
-  }
-
-  Widget _buildLoadingCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        children: [
-          const CircularProgressIndicator(strokeWidth: 2),
-          const SizedBox(height: 8),
-          Text(
-            'Loading...',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[600],
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildQuickActionCard(
-    BuildContext context, {
+  Widget _buildQuickStat({
     required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
+    required String label,
+    required String value,
     required Color color,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+          ),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInviteOptions(BuildContext context, String inviteCode) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
+            const SizedBox(height: 20),
             Text(
-              subtitle,
-              style: Theme.of(
+              'Share Invite Code',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey[300]!),
+                        ),
+                              child: Text(
+                                inviteCode,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 2,
+                                    ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                              onPressed: () {
+                      Navigator.pop(context);
+                      Clipboard.setData(ClipboardData(text: inviteCode));
+                      Get.snackbar('Copied', 'Invite code copied to clipboard',
+                          snackPosition: SnackPosition.BOTTOM);
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                      Navigator.pop(context);
+                      try {
+                        final smartInvite = Get.find<SmartInviteService>();
+                        final auth = Get.find<AuthService>();
+                        final user = auth.currentUser;
+                        if (user != null) {
+                          await smartInvite.shareSmartInviteLink(
+                            referrerId: user.uid,
+                                    inviteCode: inviteCode,
+                                    customMessage: 'Join me on Fantasy League!',
+                                  );
+                                } else {
+                          Get.snackbar('Error', 'User not available for sharing');
+                                }
+                              } catch (e) {
+                        Get.snackbar('Error', 'Failed to share invite code: $e');
+                      }
+                    },
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                          style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accentColor,
+                            foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                          ),
+                        ),
+                    ],
+                      ),
+                    ],
+                  ),
+      ),
+    );
+  }
+
+
+  // -------------------------------------------------------------
+  // YOUR TEAM
+  // -------------------------------------------------------------
+  Widget _buildYourTeamCard(BuildContext context, bool hasTeam) {
+    final color = hasTeam ? Colors.green : Colors.purple;
+    final title = hasTeam ? 'Manage Your Team' : 'Draft Team';
+    final subtitle =
+        hasTeam ? 'View and manage your fantasy team' : 'Choose an EPL team and draft your players';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+        color: color.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+                child: Row(
+                  children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+            child: Icon(hasTeam ? Icons.settings : Icons.edit, color: color),
+          ),
+          const SizedBox(width: 14),
+                    Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+              const SizedBox(height: 4),
+              Text(subtitle),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton(
+                  onPressed: () {
+                    if (hasTeam) {
+                      Get.toNamed('/team-management');
+                    } else {
+                      Get.to(() => const EPLTeamSelectionScreen());
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text(hasTeam ? 'Open' : 'Start'),
+                ),
+        ],
+                                       ),
+                                     );
+                                   }
+
+  // -------------------------------------------------------------
+  // LEAGUE SHORTCUTS
+  // -------------------------------------------------------------
+  Widget _buildLeagueRow(BuildContext context) {
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+        Text('Premier League', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _quickCard(
                 context,
-              ).textTheme.bodySmall?.copyWith(color: color.withOpacity(0.7)),
+                icon: Icons.emoji_events,
+                title: 'Teams',
+                subtitle: 'View all teams',
+                color: Colors.purple,
+                onTap: () => Get.to(() => const PremierLeagueTeamsScreen()),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _quickCard(
+                context,
+                icon: Icons.table_chart,
+                title: 'League Table',
+                subtitle: 'View standings',
+                color: Colors.blue,
+                onTap: () {
+                  Get.snackbar(
+                    'Coming Soon',
+                    'League table coming soon!',
+                    snackPosition: SnackPosition.BOTTOM,
+                    backgroundColor: Colors.blue,
+                    colorText: Colors.white,
+                  );
+                },
+              ),
+            ),
+          ],
+                                          ),
+                                      ],
+                                    );
+                                  }
+
+  // -------------------------------------------------------------
+  // UPCOMING FIXTURES
+  // -------------------------------------------------------------
+  Widget _buildFixtures(BuildContext context) {
+    final fixturesController = _getFixturesController();
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text('Upcoming Fixtures', style: Theme.of(context).textTheme.titleLarge),
+            const Spacer(),
+            Obx(() {
+              final fixturesController = _getFixturesController();
+              final totalFixtures = fixturesController.upcomingFixtures.length;
+              final displayText = totalFixtures > 3 ? 'Show All ($totalFixtures)' : 'Show All';
+              
+              return TextButton(
+                onPressed: () => _showAllFixtures(context),
+                child: Text(displayText),
+              );
+            }),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Obx(() {
+          if (fixturesController.isLoading.value) {
+            return SizedBox(
+              height: 160,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: 3,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (ctx, i) => Container(
+                  width: 240,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+              ),
+            );
+          }
+          
+          if (fixturesController.errorMessage.value.isNotEmpty) {
+            return Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.red.withOpacity(0.3)),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.red),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Failed to load fixtures',
+                      style: TextStyle(color: Colors.red[700]),
+                    ),
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => fixturesController.refreshFixtures(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          final fixtures = fixturesController.upcomingFixtures;
+          
+          if (fixtures.isEmpty) {
+            return Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                    Icon(Icons.sports_soccer, color: Colors.grey),
+                    SizedBox(height: 8),
+                    Text('No upcoming fixtures'),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          // Show only top 3 fixtures on home screen
+          final topFixtures = fixtures.take(3).toList();
+          
+          return SizedBox(
+            height: 160, // Increased height to accommodate larger cards
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+              itemCount: topFixtures.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (ctx, i) => _buildFixtureCard(context, topFixtures[i]),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildFixtureCard(BuildContext context, Map<String, dynamic> fixture) {
+    final accent = AppTheme.accentColor;
+    final fixturesController = _getFixturesController();
+    
+    final homeTeamName = fixture['homeTeamName'] ?? 'Home Team';
+    final awayTeamName = fixture['awayTeamName'] ?? 'Away Team';
+    final kickoffTime = fixturesController.formatKickoffTime(fixture['kickoff']);
+    final gameweek = fixture['gameweek'] ?? 'TBD';
+    final venue = fixture['venue'] ?? 'TBD';
+    final isLocked = fixturesController.isPredictionLocked(fixture);
+    
+    return Container(
+      width: 240, // Increased width for better content display
+      constraints: const BoxConstraints(minHeight: 180), // Ensure minimum height
+                  decoration: BoxDecoration(
+        color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isLocked ? Colors.red.withOpacity(0.3) : accent.withOpacity(0.2),
+          width: isLocked ? 2 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: () => _showFixtureDetails(context, fixture),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+                    children: [
+              // Header with teams and lock status
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$homeTeamName vs $awayTeamName',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14, // Slightly smaller font
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (isLocked)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'LOCKED',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              
+              // Kickoff time
+                      Row(
+                        children: [
+                  Icon(Icons.calendar_today, size: 14, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      kickoffTime,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 12,
+                      ),
+                    ),
+                          ),
+                        ],
+                      ),
+              const SizedBox(height: 6),
+              
+              // Gameweek
+                      Row(
+                        children: [
+                  Icon(Icons.sports_soccer, size: 14, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Gameweek $gameweek',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              
+              // Venue
+              Row(
+                children: [
+                  Icon(Icons.location_on, size: 14, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      venue,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                      ),
+                    ],
+                  ),
+            ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  void _showFixtureDetails(BuildContext context, Map<String, dynamic> fixture) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Column(
+                  children: [
+                    Text(
+                      fixture['homeTeamName'] ?? 'Home Team',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.sports_soccer, size: 30),
+                ),
+              ],
+            ),
+                const Text('VS', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                Column(
+                  children: [
+            Text(
+                      fixture['awayTeamName'] ?? 'Away Team',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.sports_soccer, size: 30),
+                ),
+              ],
+            ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Get.toNamed('/predictions');
+                    },
+                    icon: const Icon(Icons.sports_soccer),
+                    label: const Text('Make Prediction'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+                ),
+              ],
+            ),
+      ),
+    );
+  }
+
+  void _showAllFixtures(BuildContext context) {
+    final fixturesController = _getFixturesController();
+    
+    // Load all fixtures when showing the modal
+    fixturesController.loadAllUpcomingFixtures();
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Text(
+                  'All Upcoming Fixtures',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => fixturesController.loadAllUpcomingFixtures(),
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+                Expanded(
+              child: Obx(() {
+                if (fixturesController.isLoading.value) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                
+                if (fixturesController.errorMessage.value.isNotEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Failed to load fixtures',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.red[700],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          fixturesController.errorMessage.value,
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => fixturesController.loadAllUpcomingFixtures(),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                ),
+              ],
+            ),
+                  );
+                }
+                
+                final fixtures = fixturesController.upcomingFixtures;
+                
+                if (fixtures.isEmpty) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.sports_soccer, color: Colors.grey, size: 48),
+                        SizedBox(height: 16),
+                        Text('No upcoming fixtures available'),
+                      ],
+                    ),
+                  );
+                }
+                
+                return ListView.builder(
+                  itemCount: fixtures.length,
+                  itemBuilder: (context, index) {
+                    final fixture = fixtures[index];
+    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+                        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          // Team names
+                          Expanded(
+                            flex: 3,
+      child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+                                  '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
+                                  style: TextStyle(
+              color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Kickoff time
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  fixturesController.formatKickoffTime(fixture['kickoff']),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  fixture['venue'] ?? 'TBD',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                  textAlign: TextAlign.end,
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Action button
+                          const SizedBox(width: 12),
+                          IconButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _showFixtureDetails(context, fixture);
+                            },
+                            icon: const Icon(Icons.info_outline),
+                            tooltip: 'View Details',
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              }),
             ),
           ],
         ),
@@ -724,11 +1168,154 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // -------------------------------------------------------------
+  // QUICK ACTIONS
+  // -------------------------------------------------------------
+  Widget _buildQuickActions(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+        Text('Quick Actions', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final spacing = 12.0;
+            final columns = constraints.maxWidth > 680 ? 3 : 2;
+            final itemWidth = (constraints.maxWidth - (spacing * (columns - 1))) / columns;
 
+            final cards = <Widget>[
+              _actionCard(
+                height: 180,
+                width: itemWidth,
+                    icon: Icons.analytics,
+                title: 'Player Stats',
+                    subtitle: 'View player stats and scores',
+                color: Colors.indigo,
+                    onTap: () => Get.toNamed('/scoring/players'),
+              ),
+              _actionCard(
+                height: 180,
+                width: itemWidth,
+                    icon: Icons.sports_soccer,
+                    title: 'Predictions',
+                    subtitle: 'weekly and season winner predictions',
+                    color: Colors.teal,
+                onTap: () => Get.toNamed('/predictions'),
+              ),
+              _actionCard(
+                height:180,
+                width: itemWidth,
+                    icon: Icons.emoji_events,
+                    title: 'prediction dashboard',
+                    subtitle: 'view your predictions',
+                    color: Colors.amber,
+                onTap: () => Get.toNamed('/prediction-dashboard'),
+              ),
+              _actionCard(
+                height:180,
+                width: itemWidth,
+                icon: Icons.live_tv,
+                title: 'Live Matches',
+                subtitle: 'Track live updates',
+                color: Colors.red,
+                onTap: () => Get.toNamed('/live-matches'),
+              ),
+            ];
 
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: cards,
+            );
+          },
+        ),
+      ],
+    );
+  }
 
-  
+  // -------------------------------------------------------------
+  // Reusable Cards
+  // -------------------------------------------------------------
+  Widget _quickCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 8),
+            Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(subtitle),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _actionCard({
+    required double height,
+    required double width,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return SizedBox(
+      height: height,
+      width: width,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 180),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(color: Colors.grey.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, 2)),
+            ],
+            border: Border.all(color: color.withOpacity(0.18)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(height: 10),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(subtitle, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // Logout
+  // -------------------------------------------------------------
   void _showLogoutDialog(BuildContext context, AuthService authService) {
     showDialog(
       context: context,
@@ -743,13 +1330,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              // Show immediate feedback
-              Get.snackbar(
-                'Logging out...',
-                'you are signed out',
-                duration: const Duration(seconds: 1),
-                snackPosition: SnackPosition.TOP,
-              );
+              Get.snackbar('Logging out...', 'You are signed out',
+                  duration: const Duration(seconds: 1), snackPosition: SnackPosition.TOP);
               authService.signOut();
             },
             child: const Text('Logout'),

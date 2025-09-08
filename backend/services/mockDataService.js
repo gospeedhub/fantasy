@@ -4,8 +4,8 @@ const admin = require('firebase-admin');
 
 class MockDataService {
   constructor() {
-    this.dataPath = path.join(__dirname, '../../epl_mock_api/data');
-    this.imagesPath = path.join(__dirname, '../../epl_mock_api/images');
+    this.dataPath = path.join(__dirname, '../epl_mock_api/data');
+    this.imagesPath = path.join(__dirname, '../epl_mock_api/images');
     this.cache = new Map();
     this.cacheExpiry = 5 * 60 * 1000; // 5 minutes
     this.db = admin.firestore();

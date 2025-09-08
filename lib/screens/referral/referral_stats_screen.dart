@@ -284,7 +284,7 @@ class ReferralStatsScreen extends StatelessWidget {
         icon: const Icon(Icons.card_giftcard),
         label: const Text('Invite Friends'),
       ),
-      bottomNavigationBar: MainBottomNav(currentIndex: 3),
+      bottomNavigationBar: MainBottomNav(currentIndex: 2),
     );
   }
   

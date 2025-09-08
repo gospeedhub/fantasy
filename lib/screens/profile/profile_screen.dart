@@ -138,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ],
                     ],
-                    ]
+                    
                   ),
                 
                   const SizedBox(height: 20),
@@ -151,7 +151,7 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 4),
+      bottomNavigationBar: const MainBottomNav(currentIndex: 3),
     );
   }
 

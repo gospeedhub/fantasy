@@ -96,7 +96,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @returns {Object} Active ruleset configuration
    */
-  async getActiveRuleset(season = '2024/25') {
+  async getActiveRuleset(season = '2025/26') {
     const cacheKey = `ruleset_${season}`;
     const cached = this.rulesetCache.get(cacheKey);
     
@@ -151,7 +151,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @returns {Object} Computed points with breakdown
    */
-  async computePlayerMatchPoints(playerId, matchId, position, season = '2024/25') {
+  async computePlayerMatchPoints(playerId, matchId, position, season = '2025/26') {
     try {
       // Get player stats
       const statsDoc = await this.db
@@ -214,9 +214,9 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @returns {Object} Computation results
    */
-  async computeMatchPoints(matchId, season = '2024/25') {
+  async computeMatchPoints(matchId, season = '2025/26') {
     try {
-      console.log(`🔄 Computing points for match: ${matchId}`);
+      console.log(`[SCORING] Computing points for match: ${matchId}`);
       const startTime = Date.now();
 
       // Get all player stats for this match
@@ -318,7 +318,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @returns {Object} Player stats with fantasy points
    */
-  async getPlayerStatistics(playerId, season = '2024/25') {
+  async getPlayerStatistics(playerId, season = '2025/26') {
     try {
       // Use enhanced mock data service
       const playerWithStats = await this.mockDataService.getPlayerWithStats(playerId);
@@ -395,7 +395,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @returns {Object} All players with fantasy points
    */
-  async getAllPlayersWithPoints(filters = {}, season = '2024/25') {
+  async getAllPlayersWithPoints(filters = {}, season = '2025/26') {
     try {
       // Get all players with stats from mock data service
       const playersWithStats = await this.mockDataService.getAllPlayersWithStats(filters);
@@ -432,9 +432,9 @@ class ScoringEngineService {
         );
 
         // Convert photoUrl to full URL for proper image loading
-        console.log(`🖼️ ScoringEngine: Converting photoUrl for ${player.name}: ${player.photoUrl}`);
+        console.log(`[SCORING] Converting photoUrl for ${player.name}: ${player.photoUrl}`);
         const fullPhotoUrl = this.convertToFullPhotoUrl(player.photoUrl);
-        console.log(`🖼️ ScoringEngine: Converted to: ${fullPhotoUrl}`);
+        console.log(`[SCORING] Converted to: ${fullPhotoUrl}`);
         
         return {
           ...player,
@@ -479,7 +479,7 @@ class ScoringEngineService {
    */
   clearCache() {
     this.rulesetCache.clear();
-    console.log('🗑️ Scoring ruleset cache cleared');
+    console.log('[SCORING] Scoring ruleset cache cleared');
   }
 }
 

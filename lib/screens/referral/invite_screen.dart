@@ -499,7 +499,7 @@ class InviteScreen extends StatelessWidget {
         icon: const Icon(Icons.analytics),
         label: const Text('View Stats'),
       ),
-      bottomNavigationBar: MainBottomNav(currentIndex: 3),
+      bottomNavigationBar: MainBottomNav(currentIndex: 2),
     );
   }
 

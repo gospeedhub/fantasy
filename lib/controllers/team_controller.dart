@@ -10,6 +10,7 @@ import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 class TeamController extends GetxController {
   static const String _storageKey = 'fantasy_team_selected_players_v3';
@@ -30,6 +31,7 @@ class TeamController extends GetxController {
   final RxString teamName = 'My Team'.obs;
   final RxBool isViewMode = false.obs; // True when user can only view, not edit
   final Rx<UserTeam?> currentSavedTeam = Rx<UserTeam?>(null);
+  final RxBool hasTeam = false.obs; // Observable for team existence state
   
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
@@ -115,12 +117,76 @@ class TeamController extends GetxController {
     _restoreFormationFromStorage();
     _restoreCoachFromStorage();
     _restoreTeamNameFromStorage();
+    
+    // Initialize team state
+    _initializeTeamState();
+    
     // Persist on every change
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
     ever<List<PremierLeaguePlayer>>(substitutes, (_) => _persistToStorage());
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
     ever<Coach?>(selectedCoach, (_) => _persistCoachToStorage());
     ever<String>(teamName, (_) => _persistTeamNameToStorage());
+  }
+
+  // Initialize team state on startup
+  Future<void> _initializeTeamState() async {
+    try {
+      await loadGeneralFantasyTeam();
+      debugPrint('✅ TeamController: Team state initialized');
+    } catch (e) {
+      debugPrint('❌ TeamController: Error initializing team state: $e');
+    }
+  }
+
+  // Validate team integrity - ensure all players are from the same team
+  bool validateTeamIntegrity(String? expectedTeamId) {
+    if (expectedTeamId == null) {
+      // For general team building, allow mixed teams
+      return true;
+    }
+    
+    // Check if all selected players are from the same team
+    for (final player in selected) {
+      if (player.teamId != expectedTeamId) {
+        debugPrint('❌ TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+        return false;
+      }
+    }
+    
+    // Check substitutes as well
+    for (final player in substitutes) {
+      if (player.teamId != expectedTeamId) {
+        debugPrint('❌ TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+        return false;
+      }
+    }
+    
+    debugPrint('✅ TeamController: Team integrity validated - all players from team $expectedTeamId');
+    return true;
+  }
+
+  // Get the team ID of the current team (returns null if mixed teams)
+  String? getCurrentTeamId() {
+    if (selected.isEmpty) return null;
+    
+    final firstTeamId = selected.first.teamId;
+    
+    // Check if all players are from the same team
+    for (final player in selected) {
+      if (player.teamId != firstTeamId) {
+        return null; // Mixed teams
+      }
+    }
+    
+    // Check substitutes as well
+    for (final player in substitutes) {
+      if (player.teamId != firstTeamId) {
+        return null; // Mixed teams
+      }
+    }
+    
+    return firstTeamId;
   }
 
   bool isInTeam(String playerId) => selected.any((p) => p.id == playerId);
@@ -140,6 +206,20 @@ class TeamController extends GetxController {
     }
 
     if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
+    
+    // Check team integrity - prevent adding players from different teams
+    final currentTeamId = getCurrentTeamId();
+    if (currentTeamId != null && player.teamId != currentTeamId) {
+      Get.snackbar(
+        'Different Team Player',
+        'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      debugPrint('❌ TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId');
+      return;
+    }
     
     // Check if we already have 11 players in starting XI
     if (selected.length >= ScoringSystem.maxTeamSize) {
@@ -436,6 +516,13 @@ class TeamController extends GetxController {
     _clearTeamDataInternal();
   }
 
+  // Clear team data for fresh team building (when switching teams)
+  void clearTeamForNewSelection() {
+    debugPrint('🔄 TeamController: Clearing team data for new team selection');
+    _clearTeamDataInternal();
+    hasTeam.value = false; // Reset team state
+  }
+
   // Internal method to clear team data
   void _clearTeamDataInternal() {
     selected.clear();
@@ -694,6 +781,20 @@ class TeamController extends GetxController {
         return false;
       }
 
+      // Validate team integrity - check if all players are from the same team
+      final currentTeamId = getCurrentTeamId();
+      if (currentTeamId == null && selected.isNotEmpty) {
+        Get.snackbar(
+          'Mixed Team Detected',
+          'Your team contains players from multiple clubs. Please select players from only one team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4),
+        );
+        print('❌ TeamController: Cannot save - mixed team detected');
+        return false;
+      }
+
       final userId = _getCurrentUserId();
       print('🔍 TeamController: Creating team data with userId: $userId');
       
@@ -727,6 +828,7 @@ class TeamController extends GetxController {
         final savedTeam = UserTeam.fromJson(savedTeamData);
         currentSavedTeam.value = savedTeam;
         isViewMode.value = true; // Set to view mode after saving
+        hasTeam.value = true; // Update team state
         // Don't show snackbar here - let the calling screen handle it
         return true;
       } else {
@@ -778,11 +880,13 @@ class TeamController extends GetxController {
         // Set current saved team
         currentSavedTeam.value = existingTeam;
         isViewMode.value = existingTeam.isComplete;
+        hasTeam.value = true; // Update team state
         
         return true;
       } else {
         currentSavedTeam.value = null;
         isViewMode.value = false;
+        hasTeam.value = false; // Update team state
         return false;
       }
     } catch (e) {
@@ -809,6 +913,7 @@ class TeamController extends GetxController {
       // Always clear the team data after deletion attempt
       currentSavedTeam.value = null;
       isViewMode.value = false;
+      hasTeam.value = false; // Update team state
       forceClearAllTeamData(); // Force clear regardless of view mode
       
       print('✅ TeamController: General fantasy team deleted successfully');

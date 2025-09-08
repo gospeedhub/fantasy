@@ -4,10 +4,13 @@ class SeasonWinnerPrediction {
   constructor(data = {}) {
     this.id = data.id || '';
     this.userId = data.userId || '';
-    this.leagueId = data.leagueId || '';
     this.predictedTeamId = data.predictedTeamId || '';
     this.predictedTeamName = data.predictedTeamName || '';
     this.reason = data.reason || '';
+    this.predictedGoals = data.predictedGoals || null;
+    this.topScorer = data.topScorer || null;
+    this.actualGoals = data.actualGoals || null;
+    this.actualTopScorer = data.actualTopScorer || null;
     this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
     this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
     this.isCorrect = data.isCorrect || false;
@@ -18,10 +21,13 @@ class SeasonWinnerPrediction {
   toFirestore() {
     return {
       userId: this.userId,
-      leagueId: this.leagueId,
       predictedTeamId: this.predictedTeamId,
       predictedTeamName: this.predictedTeamName,
       reason: this.reason,
+      predictedGoals: this.predictedGoals,
+      topScorer: this.topScorer,
+      actualGoals: this.actualGoals,
+      actualTopScorer: this.actualTopScorer,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
       isCorrect: this.isCorrect,
@@ -35,10 +41,13 @@ class SeasonWinnerPrediction {
     return new SeasonWinnerPrediction({
       id: doc.id,
       userId: data.userId,
-      leagueId: data.leagueId,
       predictedTeamId: data.predictedTeamId,
       predictedTeamName: data.predictedTeamName,
       reason: data.reason,
+      predictedGoals: data.predictedGoals,
+      topScorer: data.topScorer,
+      actualGoals: data.actualGoals,
+      actualTopScorer: data.actualTopScorer,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       isCorrect: data.isCorrect,
@@ -51,11 +60,22 @@ class SeasonWinnerPrediction {
     const errors = [];
     
     if (!this.userId) errors.push('User ID is required');
-    if (!this.leagueId) errors.push('League ID is required');
     if (!this.predictedTeamId) errors.push('Predicted team ID is required');
     if (!this.predictedTeamName) errors.push('Predicted team name is required');
     if (!this.reason || this.reason.trim().length === 0) errors.push('Reason is required');
     if (this.reason && this.reason.length > 500) errors.push('Reason must be 500 characters or less');
+    
+    // Validate goals prediction if provided
+    if (this.predictedGoals !== null && this.predictedGoals !== undefined) {
+      if (typeof this.predictedGoals !== 'number' || this.predictedGoals < 0) {
+        errors.push('Predicted goals must be a non-negative number');
+      }
+    }
+    
+    // Validate top scorer if provided
+    if (this.topScorer && this.topScorer.trim().length > 100) {
+      errors.push('Top scorer name must be 100 characters or less');
+    }
     
     return errors;
   }
@@ -65,7 +85,6 @@ class WeeklyMatchPrediction {
   constructor(data = {}) {
     this.id = data.id || '';
     this.userId = data.userId || '';
-    this.leagueId = data.leagueId || '';
     this.matchId = data.matchId || '';
     this.homeTeamId = data.homeTeamId || '';
     this.homeTeamName = data.homeTeamName || '';
@@ -89,7 +108,6 @@ class WeeklyMatchPrediction {
   toFirestore() {
     return {
       userId: this.userId,
-      leagueId: this.leagueId,
       matchId: this.matchId,
       homeTeamId: this.homeTeamId,
       homeTeamName: this.homeTeamName,
@@ -116,7 +134,6 @@ class WeeklyMatchPrediction {
     return new WeeklyMatchPrediction({
       id: doc.id,
       userId: data.userId,
-      leagueId: data.leagueId,
       matchId: data.matchId,
       homeTeamId: data.homeTeamId,
       homeTeamName: data.homeTeamName,
@@ -142,7 +159,6 @@ class WeeklyMatchPrediction {
     const errors = [];
     
     if (!this.userId) errors.push('User ID is required');
-    if (!this.leagueId) errors.push('League ID is required');
     if (!this.matchId) errors.push('Match ID is required');
     if (!this.homeTeamId) errors.push('Home team ID is required');
     if (!this.homeTeamName) errors.push('Home team name is required');
@@ -169,7 +185,11 @@ class WeeklyMatchPrediction {
 
   // Check if prediction can be made (before match starts)
   canPredict() {
-    return new Date() < this.matchKickoff.toDate();
+    if (!this.matchKickoff) return false;
+    
+    // Handle both Firestore timestamp and regular Date objects
+    const kickoffDate = this.matchKickoff.toDate ? this.matchKickoff.toDate() : new Date(this.matchKickoff);
+    return new Date() < kickoffDate;
   }
 
   // Check if match is finished

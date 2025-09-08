@@ -10,7 +10,7 @@ const scoringService = new ScoringEngineService();
 // GET /api/scoring/config - Get active scoring ruleset
 router.get('/config', async (req, res) => {
   try {
-    const season = req.query.season || '2024/25';
+    const season = req.query.season || '2025/26';
     const ruleset = await scoringService.getActiveRuleset(season);
     
     res.json({
@@ -91,7 +91,7 @@ router.put('/config', async (req, res) => {
 router.get('/players/:playerId/statistics', async (req, res) => {
   try {
     const { playerId } = req.params;
-    const season = req.query.season || '2024/25';
+    const season = req.query.season || '2025/26';
     
     const result = await scoringService.getPlayerStatistics(playerId, season);
     
@@ -125,7 +125,7 @@ router.get('/players', async (req, res) => {
     if (position) filters.position = position;
     if (q) filters.q = q;
     
-    const result = await scoringService.getAllPlayersWithPoints(filters, season || '2024/25');
+    const result = await scoringService.getAllPlayersWithPoints(filters, season || '2025/26');
     
     if (!result.success) {
       return res.status(500).json({
@@ -258,7 +258,7 @@ router.post('/recompute', async (req, res) => {
       });
     }
 
-    const result = await scoringService.computeMatchPoints(matchId, season || '2024/25');
+    const result = await scoringService.computeMatchPoints(matchId, season || '2025/26');
     
     if (!result.success) {
       return res.status(404).json({
@@ -302,7 +302,7 @@ router.get('/points', async (req, res) => {
       
       for (const playerId of playerIdArray) {
         try {
-          const result = await scoringService.getPlayerStatistics(playerId, season || '2024/25');
+          const result = await scoringService.getPlayerStatistics(playerId, season || '2025/26');
           if (result.success) {
             results.push(result.data);
           }
@@ -375,7 +375,7 @@ router.get('/leaderboard', async (req, res) => {
       data: {
         scope,
         key,
-        season: season || '2024/25',
+        season: season || '2025/26',
         leaderboard: serializeFirestoreData(leaderboard)
       }
     });

@@ -1,12 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class SeasonWinnerPrediction {
   final String id;
   final String userId;
-  final String leagueId;
   final String predictedTeamId;
   final String predictedTeamName;
   final String reason;
+  final int? predictedGoals;
+  final String? topScorer;
+  final int? actualGoals;
+  final String? actualTopScorer;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final bool isCorrect;
@@ -15,10 +16,13 @@ class SeasonWinnerPrediction {
   const SeasonWinnerPrediction({
     required this.id,
     required this.userId,
-    required this.leagueId,
     required this.predictedTeamId,
     required this.predictedTeamName,
     required this.reason,
+    this.predictedGoals,
+    this.topScorer,
+    this.actualGoals,
+    this.actualTopScorer,
     required this.createdAt,
     this.updatedAt,
     this.isCorrect = false,
@@ -27,18 +31,27 @@ class SeasonWinnerPrediction {
 
   factory SeasonWinnerPrediction.fromJson(Map<String, dynamic> json) {
     return SeasonWinnerPrediction(
-      id: json['id'] as String,
-      userId: json['userId'] as String,
-      leagueId: json['leagueId'] as String,
-      predictedTeamId: json['predictedTeamId'] as String,
-      predictedTeamName: json['predictedTeamName'] as String,
+      id: json['id'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
+      predictedTeamId: json['predictedTeamId'] as String? ?? '',
+      predictedTeamName: json['predictedTeamName'] as String? ?? '',
       reason: json['reason'] as String? ?? '',
-      createdAt: json['createdAt'] is Timestamp 
-          ? (json['createdAt'] as Timestamp).toDate()
-          : DateTime.parse(json['createdAt'] as String),
+      predictedGoals: json['predictedGoals'] as int?,
+      topScorer: json['topScorer'] as String?,
+      actualGoals: json['actualGoals'] as int?,
+      actualTopScorer: json['actualTopScorer'] as String?,
+      createdAt: json['createdAt'] != null
+          ? (json['createdAt'] is Map<String, dynamic>
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (json['createdAt']['_seconds'] as int) * 1000 + 
+                  ((json['createdAt']['_nanoseconds'] as int) / 1000000).round())
+              : DateTime.parse(json['createdAt'] as String))
+          : DateTime.now(),
       updatedAt: json['updatedAt'] != null 
-          ? (json['updatedAt'] is Timestamp 
-              ? (json['updatedAt'] as Timestamp).toDate()
+          ? (json['updatedAt'] is Map<String, dynamic>
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (json['updatedAt']['_seconds'] as int) * 1000 + 
+                  ((json['updatedAt']['_nanoseconds'] as int) / 1000000).round())
               : DateTime.parse(json['updatedAt'] as String))
           : null,
       isCorrect: json['isCorrect'] as bool? ?? false,
@@ -50,10 +63,13 @@ class SeasonWinnerPrediction {
     return {
       'id': id,
       'userId': userId,
-      'leagueId': leagueId,
       'predictedTeamId': predictedTeamId,
       'predictedTeamName': predictedTeamName,
       'reason': reason,
+      'predictedGoals': predictedGoals,
+      'topScorer': topScorer,
+      'actualGoals': actualGoals,
+      'actualTopScorer': actualTopScorer,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'isCorrect': isCorrect,
@@ -64,10 +80,13 @@ class SeasonWinnerPrediction {
   SeasonWinnerPrediction copyWith({
     String? id,
     String? userId,
-    String? leagueId,
     String? predictedTeamId,
     String? predictedTeamName,
     String? reason,
+    int? predictedGoals,
+    String? topScorer,
+    int? actualGoals,
+    String? actualTopScorer,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isCorrect,
@@ -76,10 +95,13 @@ class SeasonWinnerPrediction {
     return SeasonWinnerPrediction(
       id: id ?? this.id,
       userId: userId ?? this.userId,
-      leagueId: leagueId ?? this.leagueId,
       predictedTeamId: predictedTeamId ?? this.predictedTeamId,
       predictedTeamName: predictedTeamName ?? this.predictedTeamName,
       reason: reason ?? this.reason,
+      predictedGoals: predictedGoals ?? this.predictedGoals,
+      topScorer: topScorer ?? this.topScorer,
+      actualGoals: actualGoals ?? this.actualGoals,
+      actualTopScorer: actualTopScorer ?? this.actualTopScorer,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isCorrect: isCorrect ?? this.isCorrect,
@@ -91,7 +113,6 @@ class SeasonWinnerPrediction {
 class WeeklyMatchPrediction {
   final String id;
   final String userId;
-  final String leagueId;
   final String matchId;
   final String homeTeamId;
   final String homeTeamName;
@@ -113,7 +134,6 @@ class WeeklyMatchPrediction {
   const WeeklyMatchPrediction({
     required this.id,
     required this.userId,
-    required this.leagueId,
     required this.matchId,
     required this.homeTeamId,
     required this.homeTeamName,
@@ -135,27 +155,36 @@ class WeeklyMatchPrediction {
 
   factory WeeklyMatchPrediction.fromJson(Map<String, dynamic> json) {
     return WeeklyMatchPrediction(
-      id: json['id'] as String,
-      userId: json['userId'] as String,
-      leagueId: json['leagueId'] as String,
-      matchId: json['matchId'] as String,
-      homeTeamId: json['homeTeamId'] as String,
-      homeTeamName: json['homeTeamName'] as String,
-      awayTeamId: json['awayTeamId'] as String,
-      awayTeamName: json['awayTeamName'] as String,
-      predictedResult: json['predictedResult'] as String,
+      id: json['id'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
+      matchId: json['matchId'] as String? ?? '',
+      homeTeamId: json['homeTeamId'] as String? ?? '',
+      homeTeamName: json['homeTeamName'] as String? ?? '',
+      awayTeamId: json['awayTeamId'] as String? ?? '',
+      awayTeamName: json['awayTeamName'] as String? ?? '',
+      predictedResult: json['predictedResult'] as String? ?? '',
       predictedHomeScore: json['predictedHomeScore'] as int?,
       predictedAwayScore: json['predictedAwayScore'] as int?,
       reason: json['reason'] as String? ?? '',
-      matchKickoff: json['matchKickoff'] is Timestamp 
-          ? (json['matchKickoff'] as Timestamp).toDate()
-          : DateTime.parse(json['matchKickoff'] as String),
-      createdAt: json['createdAt'] is Timestamp 
-          ? (json['createdAt'] as Timestamp).toDate()
-          : DateTime.parse(json['createdAt'] as String),
+      matchKickoff: json['matchKickoff'] != null
+          ? (json['matchKickoff'] is Map<String, dynamic>
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (json['matchKickoff']['_seconds'] as int) * 1000 + 
+                  ((json['matchKickoff']['_nanoseconds'] as int) / 1000000).round())
+              : DateTime.parse(json['matchKickoff'] as String))
+          : DateTime.now(),
+      createdAt: json['createdAt'] != null
+          ? (json['createdAt'] is Map<String, dynamic>
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (json['createdAt']['_seconds'] as int) * 1000 + 
+                  ((json['createdAt']['_nanoseconds'] as int) / 1000000).round())
+              : DateTime.parse(json['createdAt'] as String))
+          : DateTime.now(),
       updatedAt: json['updatedAt'] != null 
-          ? (json['updatedAt'] is Timestamp 
-              ? (json['updatedAt'] as Timestamp).toDate()
+          ? (json['updatedAt'] is Map<String, dynamic>
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (json['updatedAt']['_seconds'] as int) * 1000 + 
+                  ((json['updatedAt']['_nanoseconds'] as int) / 1000000).round())
               : DateTime.parse(json['updatedAt'] as String))
           : null,
       isCorrect: json['isCorrect'] as bool? ?? false,
@@ -170,7 +199,6 @@ class WeeklyMatchPrediction {
     return {
       'id': id,
       'userId': userId,
-      'leagueId': leagueId,
       'matchId': matchId,
       'homeTeamId': homeTeamId,
       'homeTeamName': homeTeamName,
@@ -194,7 +222,6 @@ class WeeklyMatchPrediction {
   WeeklyMatchPrediction copyWith({
     String? id,
     String? userId,
-    String? leagueId,
     String? matchId,
     String? homeTeamId,
     String? homeTeamName,
@@ -216,7 +243,6 @@ class WeeklyMatchPrediction {
     return WeeklyMatchPrediction(
       id: id ?? this.id,
       userId: userId ?? this.userId,
-      leagueId: leagueId ?? this.leagueId,
       matchId: matchId ?? this.matchId,
       homeTeamId: homeTeamId ?? this.homeTeamId,
       homeTeamName: homeTeamName ?? this.homeTeamName,

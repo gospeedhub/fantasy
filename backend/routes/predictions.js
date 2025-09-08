@@ -1,146 +1,251 @@
 const express = require('express');
 const router = express.Router();
 const PredictionService = require('../services/PredictionService');
-const { serializeFirestoreData } = require('../utils/serialization');
+const FixtureProcessingService = require('../services/FixtureProcessingService');
 
-const predictionService = new PredictionService();
+// Get fixtures with prediction status
+router.get('/fixtures/:leagueId', async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const { gameweek } = req.query;
+    const userId = req.user?.uid || req.headers['user-id'];
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User ID is required'
+      });
+    }
+    
+    const predictionService = new PredictionService();
+    const fixtures = await predictionService.getFixturesWithPredictionStatus(userId, leagueId, gameweek);
+    
+    res.json({
+      success: true,
+      data: fixtures,
+      message: 'Fixtures retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting fixtures:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
 
-// Season Winner Prediction Routes
+// Get live match updates
+router.get('/live-matches', async (req, res) => {
+  try {
+    const predictionService = new PredictionService();
+    const liveMatches = await predictionService.getLiveMatchUpdates();
+    
+    res.json({
+      success: true,
+      data: liveMatches,
+      message: 'Live matches retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting live matches:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get upcoming matches for prediction
+router.get('/upcoming-matches', async (req, res) => {
+  try {
+    const { limit } = req.query;
+    
+    const predictionService = new PredictionService();
+    const upcomingMatches = await predictionService.getUpcomingMatchesForPrediction(
+      limit ? parseInt(limit) : 10
+    );
+    
+    res.json({
+      success: true,
+      data: upcomingMatches,
+      message: 'Upcoming matches retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting upcoming matches:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get upcoming fixtures for home screen display
+router.get('/upcoming-fixtures', async (req, res) => {
+  try {
+    const { limit, gameweek } = req.query;
+    
+    const predictionService = new PredictionService();
+    const fixtureService = predictionService.fixtureService;
+    
+    // Get upcoming fixtures sorted by kickoff time
+    const fixtures = await fixtureService.getProcessedFixtures({ 
+      upcoming: true,
+      gameweek: gameweek ? parseInt(gameweek) : null
+    });
+    
+    // Sort by kickoff time (earliest first)
+    fixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
+    
+    // Apply limit if specified
+    const limitedFixtures = limit ? fixtures.slice(0, parseInt(limit)) : fixtures;
+    
+    // Format for frontend display
+    const formattedFixtures = limitedFixtures.map(fixture => ({
+      id: fixture.id,
+      matchId: fixture.matchId,
+      homeTeamId: fixture.homeTeamId,
+      homeTeamName: fixture.homeTeamName,
+      homeTeamLogo: fixture.homeTeam?.logo || null,
+      awayTeamId: fixture.awayTeamId,
+      awayTeamName: fixture.awayTeamName,
+      awayTeamLogo: fixture.awayTeam?.logo || null,
+      kickoff: fixture.kickoff,
+      gameweek: fixture.week,
+      status: fixture.status,
+      canPredict: fixture.canPredict,
+      lockTime: fixture.lockTime,
+      venue: fixture.venue || 'TBD',
+      competition: 'Premier League'
+    }));
+    
+    res.json({
+      success: true,
+      data: formattedFixtures,
+      total: fixtures.length,
+      message: 'Upcoming fixtures retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting upcoming fixtures:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get fixtures by gameweek
+router.get('/fixtures/gameweek/:gameweek', async (req, res) => {
+  try {
+    const { gameweek } = req.params;
+    
+    const predictionService = new PredictionService();
+    const fixtures = await predictionService.getFixturesByGameweek(parseInt(gameweek));
+    
+    res.json({
+      success: true,
+      data: fixtures,
+      message: `Fixtures for gameweek ${gameweek} retrieved successfully`
+    });
+  } catch (error) {
+    console.error('Error getting fixtures by gameweek:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get current gameweek
+router.get('/gameweek/current', async (req, res) => {
+  try {
+    const predictionService = new PredictionService();
+    const currentGameweek = predictionService.getCurrentGameweek();
+    const nextGameweek = predictionService.getNextGameweek();
+    
+    res.json({
+      success: true,
+      data: {
+        current: currentGameweek,
+        next: nextGameweek
+      },
+      message: 'Current gameweek retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting current gameweek:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
 
 // Create season winner prediction
 router.post('/season-winner', async (req, res) => {
   try {
-    console.log('🔮 Create season winner prediction request received:', {
-      body: req.body,
-      user: req.user
-    });
+    const { 
+      predictedTeamId, 
+      predictedTeamName, 
+      reason,
+      predictedGoals,
+      topScorer
+    } = req.body;
+    const userId = req.user?.uid || req.headers['user-id'];
     
-    const { leagueId, predictedTeamId, predictedTeamName, reason } = req.body;
-    const userId = req.user.uid;
-    
-    // Validate required fields
-    if (!leagueId) {
-      return res.status(400).json({
+    if (!userId) {
+      return res.status(401).json({
         success: false,
-        error: 'League ID is required'
-      });
-    }
-
-    if (!predictedTeamId || !predictedTeamName) {
-      return res.status(400).json({
-        success: false,
-        error: 'Predicted team ID and name are required'
-      });
-    }
-
-    if (!reason || reason.trim().length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Reason is required'
-      });
-    }
-
-    if (reason.length > 500) {
-      return res.status(400).json({
-        success: false,
-        error: 'Reason must be 500 characters or less'
+        error: 'User ID is required'
       });
     }
     
-    const predictionData = {
-      leagueId,
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.createSeasonWinnerPrediction({
       predictedTeamId,
       predictedTeamName,
-      reason: reason.trim()
-    };
-    
-    const prediction = await predictionService.createSeasonWinnerPrediction(predictionData, userId);
-    
-    console.log('✅ Season winner prediction created successfully');
-    
-    const serializedPrediction = serializeFirestoreData(prediction);
+      reason,
+      predictedGoals,
+      topScorer
+    }, userId);
     
     res.json({
       success: true,
-      data: serializedPrediction,
+      data: prediction,
       message: 'Season winner prediction created successfully'
     });
   } catch (error) {
-    console.error('❌ Error creating season winner prediction:', error);
+    console.error('Error creating season winner prediction:', error);
     res.status(400).json({
       success: false,
-      error: error.message || 'Failed to create season winner prediction'
+      error: error.message
     });
   }
 });
-
-// Get user's season winner prediction for a league
-router.get('/season-winner/:leagueId', async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-    const userId = req.user.uid;
-    
-    const prediction = await predictionService.getSeasonWinnerPredictionByUser(userId, leagueId);
-    
-    if (!prediction) {
-      return res.json({
-        success: true,
-        data: null,
-        message: 'No season winner prediction found'
-      });
-    }
-    
-    const serializedPrediction = serializeFirestoreData(prediction);
-    
-    res.json({
-      success: true,
-      data: serializedPrediction,
-      message: 'Season winner prediction retrieved successfully'
-    });
-  } catch (error) {
-    console.error('❌ Error getting season winner prediction:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message || 'Failed to get season winner prediction'
-    });
-  }
-});
-
-// Get all season winner predictions for a league
-router.get('/season-winner/league/:leagueId', async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-    
-    const predictions = await predictionService.getSeasonWinnerPredictionsByLeague(leagueId);
-    
-    const serializedPredictions = predictions.map(prediction => serializeFirestoreData(prediction));
-    
-    res.json({
-      success: true,
-      data: serializedPredictions,
-      message: 'Season winner predictions retrieved successfully'
-    });
-  } catch (error) {
-    console.error('❌ Error getting season winner predictions:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message || 'Failed to get season winner predictions'
-    });
-  }
-});
-
-// Weekly Match Prediction Routes
 
 // Create weekly match prediction
 router.post('/weekly-match', async (req, res) => {
   try {
-    console.log('🔮 Create weekly match prediction request received:', {
-      body: req.body,
-      user: req.user
-    });
+    const { 
+      matchId, 
+      homeTeamId, 
+      homeTeamName, 
+      awayTeamId, 
+      awayTeamName,
+      predictedResult,
+      predictedHomeScore,
+      predictedAwayScore,
+      reason,
+      matchKickoff
+    } = req.body;
+    const userId = req.user?.uid || req.headers['user-id'];
     
-    const {
-      leagueId,
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User ID is required'
+      });
+    }
+    
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.createWeeklyMatchPrediction({
       matchId,
       homeTeamId,
       homeTeamName,
@@ -150,248 +255,175 @@ router.post('/weekly-match', async (req, res) => {
       predictedHomeScore,
       predictedAwayScore,
       reason,
-      matchKickoff
-    } = req.body;
-    
-    const userId = req.user.uid;
-    
-    // Validate required fields
-    if (!leagueId || !matchId) {
-      return res.status(400).json({
-        success: false,
-        error: 'League ID and Match ID are required'
-      });
-    }
-
-    if (!homeTeamId || !homeTeamName || !awayTeamId || !awayTeamName) {
-      return res.status(400).json({
-        success: false,
-        error: 'Home and away team information is required'
-      });
-    }
-
-    if (!predictedResult || !['HOME_WIN', 'AWAY_WIN', 'DRAW'].includes(predictedResult)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Valid predicted result is required (HOME_WIN, AWAY_WIN, or DRAW)'
-      });
-    }
-
-    if (!reason || reason.trim().length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Reason is required'
-      });
-    }
-
-    if (reason.length > 500) {
-      return res.status(400).json({
-        success: false,
-        error: 'Reason must be 500 characters or less'
-      });
-    }
-
-    if (!matchKickoff) {
-      return res.status(400).json({
-        success: false,
-        error: 'Match kickoff time is required'
-      });
-    }
-    
-    const predictionData = {
-      leagueId,
-      matchId,
-      homeTeamId,
-      homeTeamName,
-      awayTeamId,
-      awayTeamName,
-      predictedResult,
-      predictedHomeScore: predictedHomeScore || null,
-      predictedAwayScore: predictedAwayScore || null,
-      reason: reason.trim(),
       matchKickoff: new Date(matchKickoff)
-    };
-    
-    const prediction = await predictionService.createWeeklyMatchPrediction(predictionData, userId);
-    
-    console.log('✅ Weekly match prediction created successfully');
-    
-    const serializedPrediction = serializeFirestoreData(prediction);
+    }, userId);
     
     res.json({
       success: true,
-      data: serializedPrediction,
+      data: prediction,
       message: 'Weekly match prediction created successfully'
     });
   } catch (error) {
-    console.error('❌ Error creating weekly match prediction:', error);
+    console.error('Error creating weekly match prediction:', error);
     res.status(400).json({
       success: false,
-      error: error.message || 'Failed to create weekly match prediction'
+      error: error.message
     });
   }
 });
 
-// Get user's weekly match prediction for a specific match
-router.get('/weekly-match/:matchId', async (req, res) => {
+// Get user's prediction stats
+router.get('/stats/:userId', async (req, res) => {
   try {
-    const { matchId } = req.params;
-    const userId = req.user.uid;
+    const { userId } = req.params;
     
-    const prediction = await predictionService.getWeeklyMatchPredictionByUser(userId, matchId);
+    const predictionService = new PredictionService();
+    const stats = await predictionService.getPredictionStats(userId);
     
-    if (!prediction) {
-      return res.json({
-        success: true,
-        data: null,
-        message: 'No weekly match prediction found'
-      });
-    }
-    
-    const serializedPrediction = serializeFirestoreData(prediction);
+    // Convert to the format expected by frontend
+    const formattedStats = {
+      userId: userId,
+      leagueId: '', // Empty since we removed leagueId
+      totalSeasonPredictions: stats.seasonPrediction,
+      correctSeasonPredictions: 0, // Would need to calculate from actual results
+      totalWeeklyPredictions: stats.weeklyPredictions,
+      correctWeeklyPredictions: 0, // Would need to calculate from actual results
+      totalPointsEarned: 0, // Would need to calculate from actual results
+      accuracyPercentage: 0.0, // Would need to calculate
+      updatedAt: new Date()
+    };
     
     res.json({
       success: true,
-      data: serializedPrediction,
-      message: 'Weekly match prediction retrieved successfully'
-    });
-  } catch (error) {
-    console.error('❌ Error getting weekly match prediction:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message || 'Failed to get weekly match prediction'
-    });
-  }
-});
-
-// Get all weekly match predictions for a league
-router.get('/weekly-match/league/:leagueId', async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-    const { gameweek } = req.query;
-    
-    const predictions = await predictionService.getWeeklyMatchPredictionsByLeague(
-      leagueId,
-      gameweek ? parseInt(gameweek) : null
-    );
-    
-    const serializedPredictions = predictions.map(prediction => serializeFirestoreData(prediction));
-    
-    res.json({
-      success: true,
-      data: serializedPredictions,
-      message: 'Weekly match predictions retrieved successfully'
-    });
-  } catch (error) {
-    console.error('❌ Error getting weekly match predictions:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message || 'Failed to get weekly match predictions'
-    });
-  }
-});
-
-// Get upcoming matches for prediction
-router.get('/upcoming-matches/:leagueId', async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-    const { limit = 10 } = req.query;
-    
-    const matches = await predictionService.getUpcomingMatchesForPrediction(
-      leagueId,
-      parseInt(limit)
-    );
-    
-    const serializedMatches = matches.map(match => ({
-      ...match,
-      kickoff: match.kickoff.toDate ? match.kickoff.toDate() : match.kickoff
-    }));
-    
-    res.json({
-      success: true,
-      data: serializedMatches,
-      message: 'Upcoming matches retrieved successfully'
-    });
-  } catch (error) {
-    console.error('❌ Error getting upcoming matches:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message || 'Failed to get upcoming matches'
-    });
-  }
-});
-
-// Prediction Stats Routes
-
-// Get user's prediction stats for a league
-router.get('/stats/:leagueId', async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-    const userId = req.user.uid;
-    
-    const stats = await predictionService.getPredictionStats(userId, leagueId);
-    
-    const serializedStats = serializeFirestoreData(stats);
-    
-    res.json({
-      success: true,
-      data: serializedStats,
+      data: formattedStats,
       message: 'Prediction stats retrieved successfully'
     });
   } catch (error) {
-    console.error('❌ Error getting prediction stats:', error);
-    res.status(400).json({
+    console.error('Error getting prediction stats:', error);
+    res.status(500).json({
       success: false,
-      error: error.message || 'Failed to get prediction stats'
+      error: error.message
     });
   }
 });
 
-// Get league prediction leaderboard
-router.get('/leaderboard/:leagueId', async (req, res) => {
+// Get prediction leaderboard
+router.get('/leaderboard', async (req, res) => {
   try {
-    const { leagueId } = req.params;
-    
-    const leaderboard = await predictionService.getLeaguePredictionLeaderboard(leagueId);
-    
-    const serializedLeaderboard = leaderboard.map(stats => serializeFirestoreData(stats));
+    const predictionService = new PredictionService();
+    const leaderboard = await predictionService.getPredictionLeaderboard();
     
     res.json({
       success: true,
-      data: serializedLeaderboard,
+      data: leaderboard,
       message: 'Prediction leaderboard retrieved successfully'
     });
   } catch (error) {
-    console.error('❌ Error getting prediction leaderboard:', error);
-    res.status(400).json({
+    console.error('Error getting prediction leaderboard:', error);
+    res.status(500).json({
       success: false,
-      error: error.message || 'Failed to get prediction leaderboard'
+      error: error.message
     });
   }
 });
 
-// Admin Routes (for processing results)
+// Get user's season winner prediction
+router.get('/season-winner/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.getSeasonWinnerPredictionByUser(userId);
+    
+    res.json({
+      success: true,
+      data: prediction,
+      message: 'Season winner prediction retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting season winner prediction:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
 
-// Process match result (admin only)
-router.post('/admin/process-match-result', async (req, res) => {
+// Get user's weekly match predictions
+router.get('/weekly-matches/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { gameweek } = req.query;
+    
+    const predictionService = new PredictionService();
+    const predictions = await predictionService.getWeeklyMatchPredictionsByUser(userId, gameweek);
+    
+    res.json({
+      success: true,
+      data: predictions,
+      message: 'Weekly match predictions retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting weekly match predictions:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Update season winner prediction
+router.put('/season-winner/:predictionId', async (req, res) => {
+  try {
+    const { predictionId } = req.params;
+    const updates = req.body;
+    
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.updateSeasonWinnerPrediction(predictionId, updates);
+    
+    res.json({
+      success: true,
+      data: prediction,
+      message: 'Season winner prediction updated successfully'
+    });
+  } catch (error) {
+    console.error('Error updating season winner prediction:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Update weekly match prediction
+router.put('/weekly-match/:predictionId', async (req, res) => {
+  try {
+    const { predictionId } = req.params;
+    const updates = req.body;
+    
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.updateWeeklyMatchPrediction(predictionId, updates);
+    
+    res.json({
+      success: true,
+      data: prediction,
+      message: 'Weekly match prediction updated successfully'
+    });
+  } catch (error) {
+    console.error('Error updating weekly match prediction:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Process match results (admin only)
+router.post('/process-match-result', async (req, res) => {
   try {
     const { matchId, actualResult, actualHomeScore, actualAwayScore } = req.body;
     
-    // Validate required fields
-    if (!matchId || !actualResult) {
-      return res.status(400).json({
-        success: false,
-        error: 'Match ID and actual result are required'
-      });
-    }
-
-    if (!['HOME_WIN', 'AWAY_WIN', 'DRAW'].includes(actualResult)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Valid actual result is required (HOME_WIN, AWAY_WIN, or DRAW)'
-      });
-    }
-    
+    const predictionService = new PredictionService();
     await predictionService.processMatchResult(matchId, actualResult, actualHomeScore, actualAwayScore);
     
     res.json({
@@ -399,27 +431,20 @@ router.post('/admin/process-match-result', async (req, res) => {
       message: 'Match result processed successfully'
     });
   } catch (error) {
-    console.error('❌ Error processing match result:', error);
-    res.status(400).json({
+    console.error('Error processing match result:', error);
+    res.status(500).json({
       success: false,
-      error: error.message || 'Failed to process match result'
+      error: error.message
     });
   }
 });
 
 // Process season end (admin only)
-router.post('/admin/process-season-end', async (req, res) => {
+router.post('/process-season-end', async (req, res) => {
   try {
     const { leagueId, actualWinnerTeamId } = req.body;
     
-    // Validate required fields
-    if (!leagueId || !actualWinnerTeamId) {
-      return res.status(400).json({
-        success: false,
-        error: 'League ID and actual winner team ID are required'
-      });
-    }
-    
+    const predictionService = new PredictionService();
     await predictionService.processSeasonEnd(leagueId, actualWinnerTeamId);
     
     res.json({
@@ -427,10 +452,10 @@ router.post('/admin/process-season-end', async (req, res) => {
       message: 'Season end processed successfully'
     });
   } catch (error) {
-    console.error('❌ Error processing season end:', error);
-    res.status(400).json({
+    console.error('Error processing season end:', error);
+    res.status(500).json({
       success: false,
-      error: error.message || 'Failed to process season end'
+      error: error.message
     });
   }
 });

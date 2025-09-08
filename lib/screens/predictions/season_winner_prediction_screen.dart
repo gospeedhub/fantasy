@@ -1,20 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/prediction_controller.dart';
-import '../../models/prediction_model.dart';
-import '../../models/premier_league_team_model.dart';
-import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
+import '../../widgets/skeleton_widgets.dart';
 
 class SeasonWinnerPredictionScreen extends StatefulWidget {
-  final String leagueId;
-  final String leagueName;
+  final bool showAppBar;
 
-  const SeasonWinnerPredictionScreen({
-    Key? key,
-    required this.leagueId,
-    required this.leagueName,
-  }) : super(key: key);
+  const SeasonWinnerPredictionScreen({Key? key, this.showAppBar = true}) : super(key: key);
 
   @override
   State<SeasonWinnerPredictionScreen> createState() => _SeasonWinnerPredictionScreenState();
@@ -22,66 +15,78 @@ class SeasonWinnerPredictionScreen extends StatefulWidget {
 
 class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScreen> {
   final PredictionController _predictionController = Get.find<PredictionController>();
-  final PremierLeagueService _premierLeagueService = PremierLeagueService();
-  
+
+  // Form controllers
   final TextEditingController _reasonController = TextEditingController();
+  final TextEditingController _goalsController = TextEditingController();
+  final TextEditingController _topScorerController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  
-  List<PremierLeagueTeam> _teams = [];
-  PremierLeagueTeam? _selectedTeam;
-  bool _isLoadingTeams = false;
+
+  // Form state
+  bool _isEditing = false;
+  String? _selectedTeamId;
+  String? _selectedTeamName;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    // Load user's existing prediction
-    await _predictionController.getSeasonWinnerPrediction(widget.leagueId);
-    
-    // Load teams
-    await _loadTeams();
-    
-    // Set existing prediction if available
-    final existingPrediction = _predictionController.currentSeasonPrediction.value;
-    if (existingPrediction != null) {
-      _selectedTeam = _teams.firstWhereOrNull(
-        (team) => team.id == existingPrediction.predictedTeamId
-      );
-      _reasonController.text = existingPrediction.reason;
-    }
-  }
-
-  Future<void> _loadTeams() async {
-    setState(() {
-      _isLoadingTeams = true;
+    // Defer loading to the end of first frame to avoid build-time Obx updates.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await Future.wait([
+          _predictionController.getSeasonWinnerPrediction(),
+          _predictionController.getPremierLeagueTeams(),
+        ]);
+      } catch (e) {
+        debugPrint('❌ SeasonWinner: load error: $e');
+      }
     });
+  }
 
-    try {
-      final teams = await _premierLeagueService.getAllTeams();
-      setState(() {
-        _teams = teams;
-        _isLoadingTeams = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoadingTeams = false;
-      });
-      Get.snackbar(
-        'Error',
-        'Failed to load teams: $e',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    _goalsController.dispose();
+    _topScorerController.dispose();
+    super.dispose();
+  }
+
+  void _startEditing() {
+    final prediction = _predictionController.currentSeasonPrediction.value;
+    if (prediction != null) {
+      _selectedTeamId = prediction.predictedTeamId;
+      _selectedTeamName = prediction.predictedTeamName;
+      _reasonController.text = prediction.reason;
+      _goalsController.text = prediction.predictedGoals?.toString() ?? '';
+      _topScorerController.text = prediction.topScorer ?? '';
     }
+    setState(() {
+      _isEditing = true;
+    });
+  }
+
+  Future<void> _retryLoadingTeams() async {
+    try {
+      await _predictionController.getPremierLeagueTeams();
+    } catch (e) {
+      debugPrint('❌ Error retrying team load: $e');
+    }
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _isEditing = false;
+    });
+    _reasonController.clear();
+    _goalsController.clear();
+    _topScorerController.clear();
+    _selectedTeamId = null;
+    _selectedTeamName = null;
   }
 
   Future<void> _submitPrediction() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedTeam == null) {
+    if (_selectedTeamId == null) {
       Get.snackbar(
         'Error',
         'Please select a team',
@@ -93,21 +98,26 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
     }
 
     final success = await _predictionController.createSeasonWinnerPrediction(
-      leagueId: widget.leagueId,
-      predictedTeamId: _selectedTeam!.id,
-      predictedTeamName: _selectedTeam!.name,
+      predictedTeamId: _selectedTeamId!,
+      predictedTeamName: _selectedTeamName!,
+      predictedGoals: _goalsController.text.isNotEmpty ? int.tryParse(_goalsController.text) : null,
+      topScorer: _topScorerController.text.isNotEmpty ? _topScorerController.text.trim() : null,
       reason: _reasonController.text.trim(),
     );
 
     if (success) {
       Get.snackbar(
         'Success',
-        'Season winner prediction submitted successfully!',
+        'Season prediction submitted successfully!',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
-      Get.back();
+      setState(() {
+        _isEditing = false;
+      });
+      // Refresh the data
+      await _predictionController.getSeasonWinnerPrediction();
     } else {
       Get.snackbar(
         'Error',
@@ -121,296 +131,441 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Season Winner Prediction'),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: Obx(() {
-        if (_predictionController.isLoading.value || _isLoadingTeams) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        }
+    return Obx(() {
+      if (_predictionController.isLoading.value) {
+        return const TeamListSkeleton();
+      }
 
-        final existingPrediction = _predictionController.currentSeasonPrediction.value;
-        
-        return SingleChildScrollView(
+      final prediction = _predictionController.currentSeasonPrediction.value;
+
+      return Scaffold(
+        backgroundColor: Colors.grey.shade50,
+        appBar: widget.showAppBar
+            ? AppBar(
+                title: const Text(
+                  'Season Winner',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
+                elevation: 0,
+              )
+            : null,
+        body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // Header card
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.primaryColor, AppTheme.primaryColor.withOpacity(0.8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      widget.leagueName,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.emoji_events, color: Colors.blue),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'Your Season Winner Prediction',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      existingPrediction != null 
-                          ? 'Update your season winner prediction'
-                          : 'Predict the season winner',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Colors.white70,
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      onPressed: _isEditing
+                          ? null
+                          : () {
+                              _startEditing();
+                            },
+                      icon: const Icon(Icons.edit, size: 16),
+                      label: Text(
+                        _isEditing ? 'Editing...' : (prediction == null ? 'Make Prediction' : 'Edit Prediction'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        backgroundColor: _isEditing ? Colors.grey : Colors.blue,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       ),
                     ),
                   ],
                 ),
               ),
-              
-              const SizedBox(height: 24),
-              
-              // Existing Prediction Display
-              if (existingPrediction != null) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.withOpacity(0.3)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Current Prediction',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
+
+              const SizedBox(height: 16),
+
+              // Body
+              Expanded(
+                child: _isEditing
+                    ? _buildEditingForm()
+                    : prediction == null
+                        ? Center(
+                            child: Text(
+                              'No season prediction yet.\nTap "Make Prediction" to add one.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                          )
+                        : Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.blue,
-                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.blue.withOpacity(0.04),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.blue.withOpacity(0.2)),
                             ),
-                            child: const Icon(
-                              Icons.sports_soccer,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  existingPrediction.predictedTeamName,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.sports_soccer, color: Colors.blue),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        prediction.predictedTeamName,
+                                        maxLines: 2,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                                const SizedBox(height: 8),
                                 Text(
-                                  existingPrediction.reason,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey,
-                                  ),
+                                  prediction.reason.isEmpty ? 'No reason provided.' : prediction.reason,
+                                  style: const TextStyle(color: Colors.black87),
                                 ),
+                                const SizedBox(height: 8),
+                                if (prediction.predictedGoals != null)
+                                  Text(
+                                    'Predicted Goals: ${prediction.predictedGoals}',
+                                    style: const TextStyle(color: Colors.grey),
+                                  ),
+                                if (prediction.topScorer != null)
+                                  Text(
+                                    'Top Scorer: ${prediction.topScorer}',
+                                    style: const TextStyle(color: Colors.grey),
+                                  ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-              
-              // Prediction Form
-              Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Select Team',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    
-                    // Team Selection
-                    Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: DropdownButtonFormField<PremierLeagueTeam>(
-                        value: _selectedTeam,
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          hintText: 'Choose a team',
-                        ),
-                        items: _teams.map((team) {
-                          return DropdownMenuItem<PremierLeagueTeam>(
-                            value: team,
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: team.crestUrl != null
-                                      ? ClipRRect(
-                                          borderRadius: BorderRadius.circular(4),
-                                          child: Image.network(
-                                            team.crestUrl!,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) {
-                                              return const Icon(Icons.sports_soccer, size: 16);
-                                            },
-                                          ),
-                                        )
-                                      : const Icon(Icons.sports_soccer, size: 16),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    team.name,
-                                    style: const TextStyle(fontSize: 16),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (PremierLeagueTeam? value) {
-                          setState(() {
-                            _selectedTeam = value;
-                          });
-                        },
-                        validator: (value) {
-                          if (value == null) {
-                            return 'Please select a team';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    const Text(
-                      'Reason for Prediction',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    
-                    TextFormField(
-                      controller: _reasonController,
-                      maxLines: 4,
-                      maxLength: 500,
-                      decoration: InputDecoration(
-                        hintText: 'Explain why you think this team will win the season...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: AppTheme.primaryColor),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please provide a reason for your prediction';
-                        }
-                        if (value.trim().length < 10) {
-                          return 'Reason must be at least 10 characters long';
-                        }
-                        return null;
-                      },
-                    ),
-                    
-                    const SizedBox(height: 32),
-                    
-                    // Submit Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: Obx(() {
-                        return ElevatedButton(
-                          onPressed: _predictionController.isCreatingPrediction.value
-                              ? null
-                              : _submitPrediction,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryColor,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: _predictionController.isCreatingPrediction.value
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                  ),
-                                )
-                              : Text(
-                                  existingPrediction != null ? 'Update Prediction' : 'Submit Prediction',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
-        );
-      }),
-    );
+        ),
+      );
+    });
   }
 
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
+  // =========================
+  // Editing Form
+  // =========================
+  Widget _buildEditingForm() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Season Winner Prediction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 20),
+
+                  // Team Selection
+                  const Text('Select Champion Team', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+
+                  Obx(() {
+                    final teams = _predictionController.teams;
+                    final isLoading = _predictionController.isLoading.value;
+
+                    if (isLoading) {
+                      return Container(
+                        height: 60,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              SizedBox(width: 12),
+                              Text('Loading teams...'),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (teams.isEmpty) {
+                      return Container(
+                        height: 100,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.red.shade300),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text('No teams available', style: TextStyle(color: Colors.red)),
+                              const SizedBox(height: 8),
+                              ElevatedButton(
+                                onPressed: _retryLoadingTeams,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                ),
+                                child: const Text('Retry', style: TextStyle(fontSize: 12)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    // Filter out teams without an ID to prevent null cast issues
+                    final validTeams = teams.where((t) => t['id'] != null).toList();
+
+                    return DropdownButtonFormField<String>(
+                      isExpanded: true, // field can use full width safely
+                      value: _selectedTeamId,
+                      decoration: InputDecoration(
+                        labelText: 'Choose Team',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+
+                      // MENU ITEMS: compact widgets (NO Expanded/Flexible)
+                      items: validTeams.map((team) {
+                        final id = team['id'].toString();
+                        final name = team['name']?.toString() ?? 'Unknown Team';
+                        final logo = team['logoUrl']?.toString();
+
+                        return DropdownMenuItem<String>(
+                          value: id,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min, // important: compact for unbounded width pass
+                            children: [
+                              if (logo != null && logo.isNotEmpty)
+                                Image.network(
+                                  logo,
+                                  width: 24,
+                                  height: 24,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.sports_soccer, size: 20),
+                                ),
+                              if (logo != null && logo.isNotEmpty) const SizedBox(width: 8),
+                              // plain Text is fine here; no Expanded/Flexible
+                              Text(name),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+
+                      // SELECTED DISPLAY: can be richer (field width is bounded)
+                      selectedItemBuilder: (context) {
+                        return validTeams.map((team) {
+                          final name = team['name']?.toString() ?? 'Unknown Team';
+                          final logo = team['logoUrl']?.toString();
+                          return Row(
+                            children: [
+                              if (logo != null && logo.isNotEmpty)
+                                Image.network(
+                                  logo,
+                                  width: 22,
+                                  height: 22,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.sports_soccer, size: 20),
+                                ),
+                              if (logo != null && logo.isNotEmpty) const SizedBox(width: 8),
+                              Expanded( // safe here (bounded by field width)
+                                child: Text(
+                                  name,
+                                  maxLines: 2,
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList();
+                      },
+
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedTeamId = value;
+                          final found = validTeams.firstWhereOrNull(
+                            (team) => team['id']?.toString() == value,
+                          );
+                          _selectedTeamName = found?['name']?.toString();
+                        });
+                      },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) return 'Please select a team';
+                        return null;
+                      },
+                    );
+                  }),
+
+                  const SizedBox(height: 20),
+
+                  // Predicted Goals
+                  const Text('Predicted Goals (Optional)',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _goalsController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'How many goals will they score?',
+                      hintText: 'e.g., 85',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    validator: (value) {
+                      if (value != null && value.isNotEmpty) {
+                        final goals = int.tryParse(value);
+                        if (goals == null || goals < 0) {
+                          return 'Please enter a valid number';
+                        }
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Top Scorer
+                  const Text('Top Scorer (Optional)',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _topScorerController,
+                    decoration: InputDecoration(
+                      labelText: 'Who will be their top scorer?',
+                      hintText: 'e.g., Harry Kane',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Reason
+                  const Text('Reason for Prediction',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _reasonController,
+                    maxLines: 4,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      labelText: 'Why do you think they will win?',
+                      hintText: 'Explain your prediction...',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    validator: (value) {
+                      final v = value?.trim() ?? '';
+                      if (v.isEmpty) return 'Please provide a reason';
+                      if (v.length < 10) return 'Reason must be at least 10 characters';
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Action Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _cancelEditing,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            side: BorderSide(color: Colors.grey.shade400),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          child: const Text('Cancel', style: TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Obx(() {
+                          final creating = _predictionController.isCreatingPrediction.value;
+                          return ElevatedButton(
+                            onPressed: creating ? null : _submitPrediction,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryColor,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: creating
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    ),
+                                  )
+                                : const Text('Submit Prediction',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import '../utils/network_config.dart';
 import '../models/premier_league_team_model.dart';
 import '../models/premier_league_player_model.dart';
@@ -26,11 +27,21 @@ class ApiService {
   static const String _referralBaseUrl = '/api/referral';
   static const String _pointsBaseUrl = '/api/points';
 
+  /// Get current user ID
+  Future<String> _getCurrentUserId() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('User not authenticated');
+    }
+    return user.uid;
+  }
+
   /// Get authentication headers for authenticated requests
   Future<Map<String, String>> get _authHeaders async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
+        print('❌ ApiService: User not authenticated');
         throw Exception('User not authenticated');
       }
 
@@ -44,7 +55,7 @@ class ApiService {
       print('🔍 ApiService: User email: ${user.email}');
       return headers;
     } catch (e) {
-      print('Error getting auth headers: $e');
+      print('❌ ApiService: Error getting auth headers: $e');
       rethrow;
     }
   }
@@ -57,12 +68,19 @@ class ApiService {
         final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
         
         print('🌐 ApiService: GET $url');
+        print('🔐 ApiService: Headers: ${headers.keys.join(', ')}');
+        
         final response = await http.get(url, headers: headers).timeout(
           const Duration(seconds: 30),
           onTimeout: () {
             throw Exception('Request timeout after 30 seconds');
           },
         );
+        
+        print('📥 ApiService: Response status: ${response.statusCode}');
+        if (response.statusCode != 200) {
+          print('❌ ApiService: Error response: ${response.body}');
+        }
         
         return _handleResponse(response);
       },
@@ -387,12 +405,23 @@ class ApiService {
 
   /// Get all Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
+    debugPrint('🔄 ApiService: Calling GET $_premierLeagueBaseUrl/teams');
     final data = await _get('$_premierLeagueBaseUrl/teams', requiresAuth: false);
+    debugPrint('✅ ApiService: Received response: ${data.toString()}');
+    
     if (data['success'] == true && data['data'] != null) {
-      return (data['data'] as List)
-          .map((team) => PremierLeagueTeam.fromJson(team))
-          .toList();
+      final teamsList = data['data'] as List;
+      debugPrint('✅ ApiService: Found ${teamsList.length} teams in response');
+      
+      final teams = teamsList.map((team) {
+        debugPrint('🔄 ApiService: Processing team: ${team.toString()}');
+        return PremierLeagueTeam.fromJson(team);
+      }).toList();
+      
+      debugPrint('✅ ApiService: Successfully created ${teams.length} PremierLeagueTeam objects');
+      return teams;
     }
+    debugPrint('❌ ApiService: Invalid response format - success: ${data['success']}, data: ${data['data']}');
     throw Exception('Invalid response format');
   }
 
@@ -403,6 +432,47 @@ class ApiService {
       return PremierLeagueTeam.fromJson(data['data']);
     }
     throw Exception('Invalid response format');
+  }
+
+  /// Get live match updates
+  Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
+    debugPrint('🔄 ApiService: Calling GET $_predictionBaseUrl/live-matches');
+    
+    final data = await _get('$_predictionBaseUrl/live-matches', requiresAuth: true);
+    
+    debugPrint('✅ ApiService: Received live matches response: ${data.toString()}');
+    
+    if (data['success'] == true && data['data'] != null) {
+      final liveMatchesList = data['data'] as List;
+      debugPrint('✅ ApiService: Found ${liveMatchesList.length} live matches');
+      return List<Map<String, dynamic>>.from(liveMatchesList);
+    }
+    
+    debugPrint('❌ ApiService: Invalid live matches response format');
+    return [];
+  }
+
+  /// Get upcoming fixtures for home screen display
+  Future<List<Map<String, dynamic>>> getUpcomingFixtures({int? limit, int? gameweek}) async {
+    debugPrint('🔄 ApiService: Calling GET $_predictionBaseUrl/upcoming-fixtures');
+    
+    final queryParams = <String, String>{};
+    if (limit != null) queryParams['limit'] = limit.toString();
+    if (gameweek != null) queryParams['gameweek'] = gameweek.toString();
+    
+    final data = await _get('$_predictionBaseUrl/upcoming-fixtures', 
+        queryParams: queryParams, requiresAuth: true);
+    
+    debugPrint('✅ ApiService: Received upcoming fixtures response: ${data.toString()}');
+    
+    if (data['success'] == true && data['data'] != null) {
+      final fixturesList = data['data'] as List;
+      debugPrint('✅ ApiService: Found ${fixturesList.length} upcoming fixtures');
+      return List<Map<String, dynamic>>.from(fixturesList);
+    }
+    
+    debugPrint('❌ ApiService: Invalid upcoming fixtures response format');
+    throw Exception('Failed to fetch upcoming fixtures');
   }
 
   /// Get team players
@@ -886,14 +956,18 @@ class ApiService {
 
   /// Create season winner prediction
   Future<Map<String, dynamic>> createSeasonWinnerPrediction({
-    required String leagueId,
     required String teamId,
+    required String teamName,
     String? reason,
+    int? predictedGoals,
+    String? topScorer,
   }) async {
     final data = await _post('$_predictionBaseUrl/season-winner', body: {
-      'leagueId': leagueId,
-      'teamId': teamId,
+      'predictedTeamId': teamId,
+      'predictedTeamName': teamName,
       if (reason != null) 'reason': reason,
+      if (predictedGoals != null) 'predictedGoals': predictedGoals,
+      if (topScorer != null) 'topScorer': topScorer,
     });
     if (data['success'] == true) {
       return data['data'];
@@ -902,8 +976,8 @@ class ApiService {
   }
 
   /// Get season winner prediction
-  Future<Map<String, dynamic>> getSeasonWinnerPrediction(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/season-winner/$leagueId');
+  Future<Map<String, dynamic>> getSeasonWinnerPrediction() async {
+    final data = await _get('$_predictionBaseUrl/season-winner/${await _getCurrentUserId()}');
     if (data['success'] == true) {
       return data['data'];
     }
@@ -921,16 +995,28 @@ class ApiService {
 
   /// Create weekly match prediction
   Future<Map<String, dynamic>> createWeeklyMatchPrediction({
-    required String leagueId,
     required String matchId,
-    required String predictedWinner,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required String predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
     String? reason,
+    required DateTime matchKickoff,
   }) async {
     final data = await _post('$_predictionBaseUrl/weekly-match', body: {
-      'leagueId': leagueId,
       'matchId': matchId,
-      'predictedWinner': predictedWinner,
+      'homeTeamId': homeTeamId,
+      'homeTeamName': homeTeamName,
+      'awayTeamId': awayTeamId,
+      'awayTeamName': awayTeamName,
+      'predictedResult': predictedResult,
+      if (predictedHomeScore != null) 'predictedHomeScore': predictedHomeScore,
+      if (predictedAwayScore != null) 'predictedAwayScore': predictedAwayScore,
       if (reason != null) 'reason': reason,
+      'matchKickoff': matchKickoff.toIso8601String(),
     });
     if (data['success'] == true) {
       return data['data'];
@@ -948,8 +1034,8 @@ class ApiService {
   }
 
   /// Get league weekly match predictions
-  Future<List<Map<String, dynamic>>> getLeagueWeeklyMatchPredictions(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/weekly-match/league/$leagueId');
+  Future<List<Map<String, dynamic>>> getLeagueWeeklyMatchPredictions() async {
+    final data = await _get('$_predictionBaseUrl/weekly-matches/${await _getCurrentUserId()}');
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -957,8 +1043,8 @@ class ApiService {
   }
 
   /// Get upcoming matches for predictions
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/upcoming-matches/$leagueId');
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions() async {
+    final data = await _get('$_predictionBaseUrl/upcoming-matches');
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -966,8 +1052,8 @@ class ApiService {
   }
 
   /// Get prediction statistics
-  Future<Map<String, dynamic>> getPredictionStats(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/stats/$leagueId');
+  Future<Map<String, dynamic>> getPredictionStats() async {
+    final data = await _get('$_predictionBaseUrl/stats/${await _getCurrentUserId()}');
     if (data['success'] == true) {
       return data['data'];
     }
@@ -975,8 +1061,8 @@ class ApiService {
   }
 
   /// Get prediction leaderboard
-  Future<List<Map<String, dynamic>>> getPredictionLeaderboard(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/leaderboard/$leagueId');
+  Future<List<Map<String, dynamic>>> getPredictionLeaderboard() async {
+    final data = await _get('$_predictionBaseUrl/leaderboard');
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }

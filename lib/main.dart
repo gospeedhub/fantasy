@@ -1,3 +1,4 @@
+// import 'package:fantasy_league/controllers/fixtures_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -81,7 +82,8 @@ void main() async {
 
     Get.put(AppLaunchService(), permanent: true);
     print('✅ AppLaunchService initialized');
-
+    // Get.put(FixturesController(), permanent: true);
+    // print('✅ FixturesController initialized');
     // Ensure ProfilePictureService is registered and available
     final profilePictureService = ProfilePictureService();
     Get.put(profilePictureService, permanent: true);

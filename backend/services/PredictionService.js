@@ -1,15 +1,17 @@
 const admin = require('firebase-admin');
 const { SeasonWinnerPrediction, WeeklyMatchPrediction, PredictionStats } = require('../models/Prediction');
+const FixtureProcessingService = require('./FixtureProcessingService');
 
 class PredictionService {
   constructor() {
     this.db = admin.firestore();
+    this.fixtureService = new FixtureProcessingService();
   }
 
   // Season Winner Prediction Methods
   async createSeasonWinnerPrediction(predictionData, userId) {
     try {
-      console.log('🔮 Creating season winner prediction:', { predictionData, userId });
+      console.log('[PREDICTION] Creating season winner prediction:', { predictionData, userId });
       
       const prediction = new SeasonWinnerPrediction({
         ...predictionData,
@@ -103,7 +105,7 @@ class PredictionService {
   // Weekly Match Prediction Methods
   async createWeeklyMatchPrediction(predictionData, userId) {
     try {
-      console.log('🔮 Creating weekly match prediction:', { predictionData, userId });
+      console.log('[PREDICTION] Creating weekly match prediction:', { predictionData, userId });
       
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
@@ -185,50 +187,138 @@ class PredictionService {
     }
   }
 
-  async getUpcomingMatchesForPrediction(leagueId, limit = 10) {
+  async getUpcomingMatchesForPrediction(limit = 10) {
     try {
-      // Import MockDataService to get fixtures data
-      const MockDataService = require('./MockDataService');
-      const mockDataService = new MockDataService();
-      
-      // Get fixtures from mock data
-      const fixtures = await mockDataService.getFixtures();
-      
-      // Convert fixtures to match format and filter upcoming matches
-      const now = new Date();
-      const upcomingMatches = fixtures
-        .filter(fixture => {
-          const kickoffDate = new Date(fixture.kickoff);
-          return kickoffDate > now;
-        })
-        .map(async (fixture) => {
-          // Get team details for home and away teams
-          const homeTeam = await mockDataService.getTeam(fixture.homeTeamId);
-          const awayTeam = await mockDataService.getTeam(fixture.awayTeamId);
-          
-          return {
-            matchId: `match_${fixture.id}`,
-            homeTeamId: fixture.homeTeamId.toString(),
-            homeTeamName: homeTeam?.name || 'Unknown Team',
-            awayTeamId: fixture.awayTeamId.toString(),
-            awayTeamName: awayTeam?.name || 'Unknown Team',
-            kickoff: fixture.kickoff,
-            week: fixture.week,
-            status: 'scheduled'
-          };
-        });
-      
-      // Wait for all team lookups to complete
-      const resolvedMatches = await Promise.all(upcomingMatches);
-      
-      // Sort by kickoff time and limit results
-      return resolvedMatches
-        .sort((a, b) => new Date(a.kickoff).compareTo(new Date(b.kickoff)))
-        .slice(0, limit);
+      return await this.fixtureService.getUpcomingMatchesForPrediction(limit);
     } catch (error) {
       console.error('❌ Error getting upcoming matches:', error);
       throw error;
     }
+  }
+
+  // Get user's season winner prediction
+  async getSeasonWinnerPredictionByUser(userId) {
+    try {
+      const snapshot = await this.db
+        .collection('seasonWinnerPredictions')
+        .where('userId', '==', userId)
+        .limit(1)
+        .get();
+      
+      if (snapshot.empty) {
+        return null;
+      }
+      
+      const doc = snapshot.docs[0];
+      return { id: doc.id, ...doc.data() };
+    } catch (error) {
+      console.error('❌ Error getting season winner prediction:', error);
+      throw error;
+    }
+  }
+
+  // Get user's weekly match predictions
+  async getWeeklyMatchPredictionsByUser(userId, gameweek = null) {
+    try {
+      let query = this.db
+        .collection('weeklyMatchPredictions')
+        .where('userId', '==', userId);
+
+      if (gameweek !== null) {
+        query = query.orderBy('matchKickoff', 'desc');
+      } else {
+        query = query.orderBy('createdAt', 'desc');
+      }
+
+      const snapshot = await query.get();
+      return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+      console.error('❌ Error getting weekly match predictions:', error);
+      throw error;
+    }
+  }
+
+  // Get prediction stats for user
+  async getPredictionStats(userId) {
+    try {
+      const [seasonPrediction, weeklyPredictions] = await Promise.all([
+        this.getSeasonWinnerPredictionByUser(userId),
+        this.getWeeklyMatchPredictionsByUser(userId)
+      ]);
+          
+          return {
+        seasonPrediction: seasonPrediction ? 1 : 0,
+        weeklyPredictions: weeklyPredictions.length,
+        totalPredictions: (seasonPrediction ? 1 : 0) + weeklyPredictions.length
+      };
+    } catch (error) {
+      console.error('❌ Error getting prediction stats:', error);
+      throw error;
+    }
+  }
+
+  // Get prediction leaderboard
+  async getPredictionLeaderboard() {
+    try {
+      const snapshot = await this.db
+        .collection('seasonWinnerPredictions')
+        .get();
+      
+      return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+      console.error('❌ Error getting prediction leaderboard:', error);
+      throw error;
+    }
+  }
+
+  // Get fixtures with prediction status for a user
+  async getFixturesWithPredictionStatus(userId, leagueId, gameweek = null) {
+    try {
+      console.log('🔮 Getting fixtures with prediction status...', { userId, leagueId, gameweek });
+      
+      const fixtures = await this.fixtureService.getFixturesWithPredictionStatus(userId, leagueId, gameweek);
+      
+      console.log(`✅ Retrieved ${fixtures.length} fixtures with prediction status`);
+      return fixtures;
+    } catch (error) {
+      console.error('❌ Error getting fixtures with prediction status:', error);
+      throw error;
+    }
+  }
+
+  // Get live match updates
+  async getLiveMatchUpdates() {
+    try {
+      console.log('🔮 Getting live match updates...');
+      
+      const liveMatches = await this.fixtureService.getLiveMatchUpdates();
+      
+      console.log(`✅ Retrieved ${liveMatches.length} live matches`);
+      return liveMatches;
+    } catch (error) {
+      console.error('❌ Error getting live match updates:', error);
+      throw error;
+    }
+  }
+
+  // Get fixtures by gameweek
+  async getFixturesByGameweek(gameweek) {
+    try {
+      return await this.fixtureService.getFixturesByGameweek(gameweek);
+    } catch (error) {
+      console.error('❌ Error getting fixtures by gameweek:', error);
+      throw error;
+    }
+  }
+
+  // Get current gameweek
+  getCurrentGameweek() {
+    return this.fixtureService.getCurrentGameweek();
+  }
+
+  // Get next gameweek
+  getNextGameweek() {
+    return this.fixtureService.getNextGameweek();
   }
 
   async updateWeeklyMatchPrediction(predictionId, updates) {

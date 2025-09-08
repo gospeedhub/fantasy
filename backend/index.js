@@ -27,15 +27,15 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully with service account');
+    console.log('Firebase Admin initialized successfully with service account');
     db = admin.firestore();
   } else {
-    console.warn('⚠️  serviceAccountKey.json not found. Firebase Admin initialization skipped.');
-    console.warn('⚠️  Server will run in limited mode without Firebase features.');
+    console.warn('  serviceAccountKey.json not found. Firebase Admin initialization skipped.');
+    console.warn('  Server will run in limited mode without Firebase features.');
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
-  console.warn('⚠️  Server will run in limited mode without Firebase features.');
+  console.error(' Firebase Admin initialization failed:', error);
+  console.warn('  Server will run in limited mode without Firebase features.');
 }
 
 // Security middleware
@@ -53,7 +53,7 @@ app.use((req, res, next) => {
   const origin = req.get('Origin') || 'Unknown';
   
   // Log API request
-  console.log(`\n🚀 [${timestamp}] API Request:`);
+  console.log(`\n [${timestamp}] API Request:`);
   console.log(`   Method: ${method}`);
   console.log(`   URL: ${url}`);
   console.log(`   IP: ${ip}`);
@@ -81,7 +81,7 @@ app.use((req, res, next) => {
     const responseTime = new Date().toISOString();
     const statusCode = res.statusCode;
     
-    console.log(`📤 [${responseTime}] API Response:`);
+    console.log(` [${responseTime}] API Response:`);
     console.log(`   Status: ${statusCode}`);
     console.log(`   URL: ${url}`);
     
@@ -119,15 +119,15 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Serve static files (team badges and player photos)
-const imagesPath = path.join(__dirname, '../epl_mock_api/images');
-console.log(`📁 [STATIC] Images path: ${imagesPath}`);
+const imagesPath = path.join(__dirname, 'epl_mock_api/images');
+console.log(` [STATIC] Images path: ${imagesPath}`);
 
 // Check if images directory exists
 if (fs.existsSync(imagesPath)) {
-  console.log(`✅ [STATIC] Images directory exists`);
-  console.log(`📁 [STATIC] Available files:`, fs.readdirSync(imagesPath));
+  console.log(`[STATIC] Images directory exists`);
+  console.log(` [STATIC] Available files:`, fs.readdirSync(imagesPath));
 } else {
-  console.log(`❌ [STATIC] Images directory does not exist: ${imagesPath}`);
+  console.log(` [STATIC] Images directory does not exist: ${imagesPath}`);
 }
 
 app.use('/static', express.static(imagesPath));
@@ -143,13 +143,13 @@ app.use('/api/mock/static', express.static(imagesPath, {
 app.get('/test-static/:filename(*)', (req, res) => {
   const filename = req.params.filename;
   const filePath = path.join(imagesPath, filename);
-  console.log(`🔍 [STATIC] Testing file: ${filePath}`);
+  console.log(` [STATIC] Testing file: ${filePath}`);
   
   if (fs.existsSync(filePath)) {
-    console.log(`✅ [STATIC] File exists: ${filePath}`);
+    console.log(`[STATIC] File exists: ${filePath}`);
     res.sendFile(filePath);
   } else {
-    console.log(`❌ [STATIC] File not found: ${filePath}`);
+    console.log(` [STATIC] File not found: ${filePath}`);
     res.status(404).json({ error: 'File not found', path: filePath });
   }
 });
@@ -158,13 +158,13 @@ app.get('/test-static/:filename(*)', (req, res) => {
 app.get('/api/mock/images/:type/:filename', (req, res) => {
   const { type, filename } = req.params;
   const filePath = path.join(imagesPath, type, filename);
-  console.log(`🖼️ [IMAGES] Serving image: ${filePath}`);
+  console.log(`[IMAGES] Serving image: ${filePath}`);
   
   if (fs.existsSync(filePath)) {
-    console.log(`✅ [IMAGES] Image found: ${filePath}`);
+    console.log(`[IMAGES] Image found: ${filePath}`);
     res.sendFile(filePath);
   } else {
-    console.log(`❌ [IMAGES] Image not found: ${filePath}`);
+    console.log(` [IMAGES] Image not found: ${filePath}`);
     res.status(404).json({ error: 'Image not found', path: filePath });
   }
 });
@@ -173,13 +173,13 @@ app.get('/api/mock/images/:type/:filename', (req, res) => {
 app.get('/static/*', (req, res) => {
   const requestedPath = req.params[0];
   const filePath = path.join(imagesPath, requestedPath);
-  console.log(`🔍 [STATIC] Fallback request: ${filePath}`);
+  console.log(` [STATIC] Fallback request: ${filePath}`);
   
   if (fs.existsSync(filePath)) {
-    console.log(`✅ [STATIC] File found via fallback: ${filePath}`);
+    console.log(`[STATIC] File found via fallback: ${filePath}`);
     res.sendFile(filePath);
   } else {
-    console.log(`❌ [STATIC] File not found via fallback: ${filePath}`);
+    console.log(` [STATIC] File not found via fallback: ${filePath}`);
     res.status(404).json({ error: 'File not found', path: filePath });
   }
 });
@@ -201,7 +201,7 @@ const validationLimiter = rateLimit({
 
 // Health check endpoint (no authentication required)
 app.get('/health', (req, res) => {
-  console.log('💚 [HEALTH] Health check requested');
+  console.log(' [HEALTH] Health check requested');
   res.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
@@ -250,16 +250,16 @@ const generateUniqueInviteCode = async () => {
   let isUnique = false;
   let attempts = 0;
   
-  console.log(`🔧 generateUniqueInviteCode: Starting to generate unique code`);
+  console.log(`[INVITE CODE] generateUniqueInviteCode: Starting to generate unique code`);
   
   while (!isUnique && attempts < 10) {
     code = generateInviteCode();
-    console.log(`🔧 generateUniqueInviteCode: Generated code: ${code} (attempt ${attempts + 1})`);
+    console.log(`[INVITE CODE] generateUniqueInviteCode: Generated code: ${code} (attempt ${attempts + 1})`);
     
     const existingCode = await db.collection('inviteCodes').doc(code).get();
     isUnique = !existingCode.exists;
     
-    console.log(`🔧 generateUniqueInviteCode: Code ${code} is unique: ${isUnique}`);
+    console.log(`[INVITE CODE] generateUniqueInviteCode: Code ${code} is unique: ${isUnique}`);
     attempts++;
   }
   
@@ -267,7 +267,7 @@ const generateUniqueInviteCode = async () => {
     throw new Error('Failed to generate unique invite code');
   }
   
-  console.log(`✅ generateUniqueInviteCode: Successfully generated unique code: ${code}`);
+  console.log(`generateUniqueInviteCode: Successfully generated unique code: ${code}`);
   return code;
 };
 
@@ -275,7 +275,7 @@ const generateUniqueInviteCode = async () => {
 
 // Basic route
 app.get('/', (req, res) => {
-  res.json({ message: 'Fantasy League backend with Referral System is running 🚀' });
+  res.json({ message: 'Fantasy League backend with Referral System is running ' });
 });
 
 // REFERRAL SYSTEM ENDPOINTS
@@ -330,7 +330,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         // Ensure we have the required fields for referral system
         if (!userData.inviteCode) {
           userData.inviteCode = await generateUniqueInviteCode();
-          userData.inviteLink = `https://yourapp.com/invite/${userData.inviteCode}`;
+          userData.inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${userData.inviteCode}`;
         }
         if (userData.totalPoints === undefined) userData.totalPoints = 0;
         if (userData.totalReferrals === undefined) userData.totalReferrals = 0;
@@ -384,35 +384,35 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
 
     // Generate unique invite code for new user
     let inviteCode, inviteLink;
-    console.log(`🔍 DEBUG: referralCode from request: ${referralCode}`);
-    console.log(`🔍 DEBUG: userExists: ${userExists}`);
+    console.log(` DEBUG: referralCode from request: ${referralCode}`);
+    console.log(` DEBUG: userExists: ${userExists}`);
     
     if (userExists) {
       // Check if user already has an invite code
       const existingUserData = userDoc.data();
-      console.log(`🔍 DEBUG: existingUserData.inviteCode: ${existingUserData.inviteCode}`);
+      console.log(` DEBUG: existingUserData.inviteCode: ${existingUserData.inviteCode}`);
       
       if (existingUserData.inviteCode) {
         // User already has an invite code, use it
         inviteCode = existingUserData.inviteCode;
         inviteLink = existingUserData.inviteLink;
-        console.log(`✅ Using existing invite code: ${inviteCode} for user ${userId}`);
+        console.log(`Using existing invite code: ${inviteCode} for user ${userId}`);
       } else {
         // User doesn't have an invite code, generate a new one
         inviteCode = await generateUniqueInviteCode();
-        inviteLink = `https://yourapp.com/invite/${inviteCode}`;
-        console.log(`✅ Generated new invite code: ${inviteCode} for existing user ${userId}`);
+        inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${inviteCode}`;
+        console.log(`Generated new invite code: ${inviteCode} for existing user ${userId}`);
       }
     } else {
       // Generate new invite code for new user
       inviteCode = await generateUniqueInviteCode();
-      inviteLink = `https://yourapp.com/invite/${inviteCode}`;
-      console.log(`✅ Generated new invite code: ${inviteCode} for new user ${userId}`);
+      inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${inviteCode}`;
+      console.log(`Generated new invite code: ${inviteCode} for new user ${userId}`);
     }
     
-    console.log(`🔍 DEBUG: Final inviteCode assigned: ${inviteCode}`);
-    console.log(`🔍 DEBUG: referralCode used for signup: ${referralCode}`);
-    console.log(`🔍 DEBUG: Are they the same? ${inviteCode === referralCode}`);
+    console.log(` DEBUG: Final inviteCode assigned: ${inviteCode}`);
+    console.log(` DEBUG: referralCode used for signup: ${referralCode}`);
+    console.log(` DEBUG: Are they the same? ${inviteCode === referralCode}`);
 
     // Check if user has already received team drafting points
     const hasReceivedTeamDraftingPoints = userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false;
@@ -560,7 +560,7 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
     }
 
     const userId = req.user.uid;
-    console.log(`🗑️  Delete account request for user: ${userId}`);
+    console.log(`[DELETE] Delete account request for user: ${userId}`);
 
     // Import UserAccountService
     const UserAccountService = require('./services/UserAccountService');
@@ -569,7 +569,7 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
     // Delete all user data
     const result = await userAccountService.deleteUserAccount(userId);
 
-    console.log(`✅ Account deletion completed for user: ${userId}`);
+    console.log(`Account deletion completed for user: ${userId}`);
     res.status(200).json({
       success: true,
       message: 'Account and all associated data deleted successfully',
@@ -1089,12 +1089,12 @@ const premierLeagueService = new PremierLeagueService();
 // Get all Premier League teams
 app.get('/api/premier-league/teams', async (req, res) => {
   try {
-    console.log('🏆 [PREMIER LEAGUE] Fetching all teams...');
+    console.log('[PREMIER LEAGUE] Fetching all teams...');
     const teams = await premierLeagueService.getAllTeams();
-    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched ${teams.length} teams`);
+    console.log(`[PREMIER LEAGUE] Successfully fetched ${teams.length} teams`);
     res.json({ success: true, data: teams });
   } catch (error) {
-    console.error('❌ [PREMIER LEAGUE] Error fetching teams:', error);
+    console.error(' [PREMIER LEAGUE] Error fetching teams:', error);
     res.status(500).json({ error: 'Failed to fetch teams' });
   }
 });
@@ -1103,12 +1103,12 @@ app.get('/api/premier-league/teams', async (req, res) => {
 app.get('/api/premier-league/teams/:teamId', async (req, res) => {
   try {
     const { teamId } = req.params;
-    console.log(`🏆 [PREMIER LEAGUE] Fetching team with ID: ${teamId}`);
+    console.log(`[PREMIER LEAGUE] Fetching team with ID: ${teamId}`);
     const team = await premierLeagueService.getTeamById(teamId);
-    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched team: ${team?.name || 'Unknown'}`);
+    console.log(`[PREMIER LEAGUE] Successfully fetched team: ${team?.name || 'Unknown'}`);
     res.json({ success: true, data: team });
   } catch (error) {
-    console.error(`❌ [PREMIER LEAGUE] Error fetching team ${teamId}:`, error);
+    console.error(` [PREMIER LEAGUE] Error fetching team ${teamId}:`, error);
     res.status(404).json({ error: 'Team not found' });
   }
 });
@@ -1117,12 +1117,12 @@ app.get('/api/premier-league/teams/:teamId', async (req, res) => {
 app.get('/api/premier-league/teams/:teamId/players', async (req, res) => {
   try {
     const { teamId } = req.params;
-    console.log(`🏆 [PREMIER LEAGUE] Fetching players for team ID: ${teamId}`);
+    console.log(`[PREMIER LEAGUE] Fetching players for team ID: ${teamId}`);
     const players = await premierLeagueService.getTeamPlayers(teamId);
-    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
+    console.log(`[PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
     res.json({ success: true, data: players });
   } catch (error) {
-    console.error(`❌ [PREMIER LEAGUE] Error fetching players for team ${teamId}:`, error);
+    console.error(` [PREMIER LEAGUE] Error fetching players for team ${teamId}:`, error);
     res.status(500).json({ error: 'Failed to fetch team players' });
   }
 });
@@ -1131,12 +1131,12 @@ app.get('/api/premier-league/teams/:teamId/players', async (req, res) => {
 app.get('/api/premier-league/teams/:teamId/stats', async (req, res) => {
   try {
     const { teamId } = req.params;
-    console.log(`🏆 [PREMIER LEAGUE] Fetching stats for team ID: ${teamId}`);
+    console.log(`[PREMIER LEAGUE] Fetching stats for team ID: ${teamId}`);
     const stats = await premierLeagueService.getTeamStats(teamId);
-    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched stats for team ${teamId}`);
+    console.log(`[PREMIER LEAGUE] Successfully fetched stats for team ${teamId}`);
     res.json({ success: true, data: stats });
   } catch (error) {
-    console.error(`❌ [PREMIER LEAGUE] Error fetching stats for team ${teamId}:`, error);
+    console.error(` [PREMIER LEAGUE] Error fetching stats for team ${teamId}:`, error);
     res.status(500).json({ error: 'Failed to fetch team stats' });
   }
 });
@@ -1190,12 +1190,12 @@ app.get('/api/premier-league/players/:playerId/stats', async (req, res) => {
 app.get('/api/premier-league/players/:playerId', async (req, res) => {
   try {
     const { playerId } = req.params;
-    console.log(`🏆 [PREMIER LEAGUE] Fetching player details for ID: ${playerId}`);
+    console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}`);
     const playerDetails = await premierLeagueService.getPlayerDetails(playerId);
-    console.log(`🏆 [PREMIER LEAGUE] Successfully fetched player details for ${playerId}`);
+    console.log(`[PREMIER LEAGUE] Successfully fetched player details for ${playerId}`);
     res.json({ success: true, data: playerDetails });
   } catch (error) {
-    console.error(`❌ [PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
+    console.error(` [PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
     res.status(404).json({ error: 'Player not found' });
   }
 });
@@ -1231,7 +1231,7 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
 
     // Generate new code
     const newInviteCode = await generateUniqueInviteCode();
-    const newInviteLink = `https://yourapp.com/invite/${newInviteCode}`;
+    const newInviteLink = `https://fantasy-league-b583f.web.app/invite.html/${newInviteCode}`;
 
     const batch = db.batch();
 
@@ -1289,7 +1289,7 @@ app.get('/api/mock/health', async (req, res) => {
 app.get('/api/mock/players', async (req, res) => {
   try {
     const { teamId, position, q } = req.query;
-    console.log(`🎮 [MOCK DATA] Fetching players with filters:`, { teamId, position, q });
+    console.log(`[MOCK DATA] Fetching players with filters:`, { teamId, position, q });
     
     const filters = {};
     if (teamId) filters.teamId = teamId;
@@ -1297,10 +1297,10 @@ app.get('/api/mock/players', async (req, res) => {
     if (q) filters.q = q;
     
     const players = await mockDataService.getPlayers(filters);
-    console.log(`🎮 [MOCK DATA] Successfully fetched ${players.length} players`);
+    console.log(`[MOCK DATA] Successfully fetched ${players.length} players`);
     res.json(players);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching players:', error);
+    console.error(' [MOCK DATA] Error fetching players:', error);
     res.status(500).json({ error: 'Failed to fetch players' });
   }
 });
@@ -1332,12 +1332,12 @@ app.get('/api/mock/players/:id/statistics', async (req, res) => {
 // Teams endpoints
 app.get('/api/mock/teams', async (req, res) => {
   try {
-    console.log('🎮 [MOCK DATA] Fetching all teams...');
+    console.log('[MOCK DATA] Fetching all teams...');
     const teams = await mockDataService.getTeams();
-    console.log(`🎮 [MOCK DATA] Successfully fetched ${teams.length} teams`);
+    console.log(`[MOCK DATA] Successfully fetched ${teams.length} teams`);
     res.json(teams);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching teams:', error);
+    console.error(' [MOCK DATA] Error fetching teams:', error);
     res.status(500).json({ error: 'Failed to fetch teams' });
   }
 });
@@ -1345,16 +1345,16 @@ app.get('/api/mock/teams', async (req, res) => {
 app.get('/api/mock/teams/:id', async (req, res) => {
   try {
     const teamId = req.params.id;
-    console.log(`🎮 [MOCK DATA] Fetching team with ID: ${teamId}`);
+    console.log(`[MOCK DATA] Fetching team with ID: ${teamId}`);
     const team = await mockDataService.getTeam(teamId);
     if (!team) {
-      console.log(`❌ [MOCK DATA] Team not found with ID: ${teamId}`);
+      console.log(` [MOCK DATA] Team not found with ID: ${teamId}`);
       return res.status(404).json({ error: 'Team not found' });
     }
-    console.log(`🎮 [MOCK DATA] Successfully fetched team: ${team.name || 'Unknown'}`);
+    console.log(`[MOCK DATA] Successfully fetched team: ${team.name || 'Unknown'}`);
     res.json(team);
   } catch (error) {
-    console.error(`❌ [MOCK DATA] Error fetching team ${req.params.id}:`, error);
+    console.error(` [MOCK DATA] Error fetching team ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch team' });
   }
 });
@@ -1380,12 +1380,12 @@ app.put('/api/mock/teams', async (req, res) => {
 // Formations endpoints
 app.get('/api/mock/formations', async (req, res) => {
   try {
-    console.log('🎮 [MOCK DATA] Fetching all formations...');
+    console.log('[MOCK DATA] Fetching all formations...');
     const formations = await mockDataService.getFormations();
-    console.log(`🎮 [MOCK DATA] Successfully fetched ${formations.length} formations`);
+    console.log(`[MOCK DATA] Successfully fetched ${formations.length} formations`);
     res.json(formations);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching formations:', error);
+    console.error(' [MOCK DATA] Error fetching formations:', error);
     res.status(500).json({ error: 'Failed to fetch formations' });
   }
 });
@@ -1393,12 +1393,12 @@ app.get('/api/mock/formations', async (req, res) => {
 // Coaches endpoints
 app.get('/api/mock/coaches', async (req, res) => {
   try {
-    console.log('🎮 [MOCK DATA] Fetching all coaches...');
+    console.log('[MOCK DATA] Fetching all coaches...');
     const coaches = await mockDataService.getCoaches();
-    console.log(`🎮 [MOCK DATA] Successfully fetched ${coaches.length} coaches`);
+    console.log(`[MOCK DATA] Successfully fetched ${coaches.length} coaches`);
     res.json(coaches);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching coaches:', error);
+    console.error(' [MOCK DATA] Error fetching coaches:', error);
     res.status(500).json({ error: 'Failed to fetch coaches' });
   }
 });
@@ -1505,17 +1505,17 @@ app.get('/api/mock/users/:id/teams', async (req, res) => {
 // Fantasy team endpoints
 app.post('/api/leagues/fantasy-team', async (req, res) => {
   try {
-    console.log('🚀 Fantasy team save request received');
-    console.log('📋 Request body:', JSON.stringify(req.body, null, 2));
-    console.log('🔐 Headers:', JSON.stringify(req.headers, null, 2));
+    console.log('[FANTASY TEAM] Fantasy team save request received');
+    console.log('[FANTASY TEAM] Request body:', JSON.stringify(req.body, null, 2));
+    console.log('[FANTASY TEAM] Headers:', JSON.stringify(req.headers, null, 2));
     
     const teamData = req.body;
     
     // Enhanced user ID validation - check multiple sources
-    console.log('🔍 Backend: teamData.userId:', teamData.userId);
-    console.log('🔍 Backend: req.headers["user-id"]:', req.headers['user-id']);
-    console.log('🔍 Backend: req.headers["userid"]:', req.headers['userid']);
-    console.log('🔍 Backend: All headers:', JSON.stringify(req.headers, null, 2));
+    console.log(' Backend: teamData.userId:', teamData.userId);
+    console.log(' Backend: req.headers["user-id"]:', req.headers['user-id']);
+    console.log(' Backend: req.headers["userid"]:', req.headers['userid']);
+    console.log(' Backend: All headers:', JSON.stringify(req.headers, null, 2));
     
     let userId = teamData.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
     
@@ -1525,7 +1525,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
     }
     userId = userId.trim();
     
-    console.log('👤 Backend: Final user ID:', userId);
+    console.log('[FANTASY TEAM] Backend: Final user ID:', userId);
     
     // Validate request body structure
     if (!teamData || typeof teamData !== 'object') {
@@ -1560,12 +1560,12 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
     // Ensure userId is in the teamData for UserTeamService
     teamData.userId = userId;
     
-    console.log('✅ Basic validation passed, calling UserTeamService...');
+    console.log('Basic validation passed, calling UserTeamService...');
     
     // Save the fantasy team using UserTeamService (with comprehensive validation)
     const savedTeam = await userTeamService.saveGeneralFantasyTeam(userId, teamData);
     
-    console.log('✅ Fantasy team saved successfully for user:', userId);
+    console.log('Fantasy team saved successfully for user:', userId);
     console.log('📊 Saved team data:', JSON.stringify(savedTeam, null, 2));
     
     // Serialize Firestore data for API response
@@ -1578,8 +1578,8 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
       userId: userId
     });
   } catch (error) {
-    console.error('❌ Error saving fantasy team:', error);
-    console.error('❌ Error stack:', error.stack);
+    console.error(' Error saving fantasy team:', error);
+    console.error(' Error stack:', error.stack);
     
     // Return more specific error messages
     if (error.message.includes('validation failed')) {
@@ -1638,8 +1638,8 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
       found: !!fantasyTeam
     });
   } catch (error) {
-    console.error('❌ Error fetching fantasy team:', error);
-    console.error('❌ Error stack:', error.stack);
+    console.error(' Error fetching fantasy team:', error);
+    console.error(' Error stack:', error.stack);
     
     res.status(500).json({
       success: false,
@@ -1664,7 +1664,7 @@ app.delete('/api/leagues/fantasy-team', async (req, res) => {
       message: 'Fantasy team deleted successfully'
     });
   } catch (error) {
-    console.error('❌ Error deleting fantasy team:', error);
+    console.error(' Error deleting fantasy team:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to delete fantasy team'
@@ -1788,12 +1788,12 @@ app.listen(PORT, '0.0.0.0', () => {
   appConfig.logConfiguration();
   
   console.log(`📡 Port: ${PORT}`);
-  console.log(`🔥 Firebase: ${db ? '✅ Connected' : '❌ Disconnected'}`);
-  console.log(`🎮 Mock Data Service: ✅ Available`);
-  console.log(`🏆 Premier League Service: ✅ Available`);
+  console.log(`🔥 Firebase: ${db ? 'Connected' : ' Disconnected'}`);
+  console.log(`🎮 Mock Data Service: Available`);
+  console.log(`🏆 Premier League Service: Available`);
   console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
   console.log(`📱 API Base URL: http://0.0.0.0:${PORT}/api`);
-  console.log(`📊 API Logging: ✅ Enabled (all requests will be logged)`);
+  console.log(`📊 API Logging: Enabled (all requests will be logged)`);
   console.log(`${'='.repeat(60)}\n`);
   console.log('\n Available Endpoints:');
   console.log('  GET  /');

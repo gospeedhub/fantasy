@@ -95,7 +95,7 @@ class League {
       maxParticipants: json['maxParticipants'] as int? ?? 20,
       currentParticipants: json['currentParticipants'] as int? ?? 0,
       status: json['status'] as String? ?? 'drafting',
-      season: json['season'] as String? ?? '2024/25',
+      season: json['season'] as String? ?? '2025/26',
       createdAt: json['createdAt'] != null 
           ? _parseDateTime(json['createdAt'])
           : DateTime.now(),

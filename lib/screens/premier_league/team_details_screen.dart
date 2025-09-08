@@ -427,7 +427,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(20),
-          child: Center(child: CircularProgressIndicator()),
+          // child: Center(child: CircularProgressIndicator()),
         ),
       );
     }
