@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../controllers/scoring_controller.dart';
-import '../../services/auth_service.dart';
 import '../../theme/theme.dart';
 
 class FantasyLeagueRankingsTab extends StatefulWidget {
@@ -14,20 +11,39 @@ class FantasyLeagueRankingsTab extends StatefulWidget {
 }
 
 class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
-  final ScoringController _scoringController = Get.find<ScoringController>();
-  final AuthService _authService = Get.find<AuthService>();
   final ScrollController _scrollController = ScrollController();
   List<Map<String, dynamic>> _leaderboard = [];
   List<Map<String, dynamic>> _filteredLeaderboard = [];
+  List<Map<String, dynamic>> _top20Leaderboard = [];
   bool _isLoading = true;
   String _errorMessage = '';
   TextEditingController _searchController = TextEditingController();
   int _highlightedIndex = -1;
 
   // Current user info
-  String _currentUserName = 'Manager';
-
+  String _currentUserName = 'User';
   int _currentUserScore = 990;
+  Map<String, dynamic>? _currentUserDetails;
+  bool _showUserDetails = false;
+
+  // View type and week selection
+  String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
+  int _selectedWeek = 1;
+  List<int> _availableWeeks = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+  ]; // Available weeks
+
+  // Separate loading state for table content only
+  bool _isLoadingTableContent = false;
 
   @override
   void initState() {
@@ -45,40 +61,26 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   }
 
   void _getCurrentUserInfo() {
-    final user = _authService.currentUser;
-    if (user != null) {
-      setState(() {
-        _currentUserName = user.displayName?.trim().isNotEmpty == true
-            ? user.displayName!
-            : 'Manager';
-      });
-    }
+    // Use hardcoded mock user data (no API calls)
+    setState(() {
+      _currentUserName = 'User';
+      _currentUserScore = 990;
+    });
+    debugPrint('Current user name: $_currentUserName');
   }
 
   Future<void> _loadLeaderboard() async {
     try {
       setState(() {
-        _isLoading = true;
+        _isLoadingTableContent = true;
         _errorMessage = '';
       });
 
-      // Get fantasy league leaderboard
-      final result = await _scoringController.getLeaderboard(
-        scope: 'seasonal',
-        key: 'fantasy_league_global',
-        season: '2025/26',
-      );
+      // Simulate loading delay for better UX
+      await Future.delayed(Duration(milliseconds: 800));
 
-      if (result != null && result['leaderboard'] != null) {
-        setState(() {
-          _leaderboard = List<Map<String, dynamic>>.from(result['leaderboard']);
-          _filteredLeaderboard = List.from(_leaderboard);
-          _isLoading = false;
-        });
-      } else {
-        // Fallback to mock data if API fails
-        _loadMockLeaderboard();
-      }
+      // Use mock data directly (no API calls)
+      _loadMockLeaderboard();
     } catch (e) {
       debugPrint('Error loading fantasy league leaderboard: $e');
       _loadMockLeaderboard();
@@ -86,8 +88,39 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   }
 
   void _loadMockLeaderboard() {
-    // Mock data for demonstration - 30 users for better testing
-    final mockData = [
+    // Check if current week has data
+    if (_selectedViewType == 'weekly' && !_hasWeekData(_selectedWeek)) {
+      setState(() {
+        _leaderboard = [];
+        _top20Leaderboard = [];
+        _filteredLeaderboard = [];
+        _isLoadingTableContent = false;
+        _isLoading = false; // Clear initial loading state
+      });
+      return;
+    }
+
+    // Generate mock data based on view type and week
+    List<Map<String, dynamic>> mockData;
+
+    if (_selectedViewType == 'weekly') {
+      mockData = _generateWeeklyMockData(_selectedWeek);
+    } else {
+      mockData = _generateSeasonalMockData();
+    }
+
+    setState(() {
+      _leaderboard = mockData;
+      _top20Leaderboard = _leaderboard.take(20).toList();
+      _filteredLeaderboard = List.from(_top20Leaderboard);
+      _isLoadingTableContent = false;
+      _isLoading = false; // Clear initial loading state
+    });
+  }
+
+  List<Map<String, dynamic>> _generateSeasonalMockData() {
+    // Mock data for seasonal view - 30 users for better testing
+    return [
       {
         "rank": 1,
         "name": "FantasyMaster",
@@ -139,93 +172,93 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       },
       {
         "rank": 8,
-        "name": _currentUserName, // Current user at rank 8
-        "team": "Fantasy Team",
-        "rating": _currentUserScore,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 9,
         "name": "ProManager",
         "team": "Fulham",
         "rating": 950,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 10,
+        "rank": 9,
         "name": "ElitePlayer",
         "team": "Huddersfield Town",
         "rating": 920,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 11,
+        "rank": 10,
         "name": "Alex Johnson",
         "team": "Manchester United",
         "rating": 900,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 12,
+        "rank": 11,
         "name": "Sarah Williams",
         "team": "Chelsea",
         "rating": 880,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 13,
+        "rank": 12,
         "name": "Michael Brown",
         "team": "Tottenham",
         "rating": 860,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 14,
+        "rank": 13,
         "name": "Emma Davis",
         "team": "Manchester City",
         "rating": 840,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 15,
+        "rank": 14,
         "name": "James Wilson",
         "team": "Leicester City",
         "rating": 820,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 16,
+        "rank": 15,
         "name": "Lisa Anderson",
         "team": "West Ham",
         "rating": 800,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 17,
+        "rank": 16,
         "name": "David Taylor",
         "team": "Newcastle",
         "rating": 780,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 18,
+        "rank": 17,
         "name": "Jennifer Martinez",
         "team": "Brighton",
         "rating": 760,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 19,
+        "rank": 18,
         "name": "Robert Garcia",
         "team": "Crystal Palace",
         "rating": 740,
         "image": "https://via.placeholder.com/40",
       },
       {
-        "rank": 20,
+        "rank": 19,
         "name": "Maria Rodriguez",
         "team": "Everton",
         "rating": 720,
+        "image": "https://via.placeholder.com/40",
+      },
+      {
+        "rank": 20,
+        "name": "Christopher Lee",
+        "team": "Wolves",
+        "rating": 700,
         "image": "https://via.placeholder.com/40",
       },
       {
@@ -258,9 +291,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       },
       {
         "rank": 25,
-        "name": "Matthew Lewis",
-        "team": "Luton Town",
-        "rating": 620,
+        "name": _currentUserName, // Current user at rank 25 (not in top 20)
+        "team": "Fantasy Team",
+        "rating": _currentUserScore,
         "image": "https://via.placeholder.com/40",
       },
       {
@@ -299,26 +332,174 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         "image": "https://via.placeholder.com/40",
       },
     ];
+  }
 
-    setState(() {
-      _leaderboard = mockData;
-      _filteredLeaderboard = List.from(_leaderboard);
-      _isLoading = false;
-    });
+  List<Map<String, dynamic>> _generateWeeklyMockData(int week) {
+    // Generate different mock data for each week
+    final baseNames = [
+      "FantasyMaster",
+      "GoalGetter",
+      "TeamBuilder",
+      "SoccerFan",
+      "LeagueLegend",
+      "Champion",
+      "TopScorer",
+      "ProManager",
+      "ElitePlayer",
+      "Alex Johnson",
+      "Sarah Williams",
+      "Michael Brown",
+      "Emma Davis",
+      "James Wilson",
+      "Lisa Anderson",
+      "David Taylor",
+      "Jennifer Martinez",
+      "Robert Garcia",
+      "Maria Rodriguez",
+      "Christopher Lee",
+      "Amanda White",
+      "Daniel Clark",
+      "Jessica Hall",
+      "Matthew Lewis",
+      "Ashley Walker",
+      "Joshua Allen",
+      "Stephanie Young",
+      "Andrew King",
+      "Nicole Wright",
+      "Manager",
+    ];
+
+    final baseTeams = [
+      "Liverpool",
+      "Arsenal",
+      "Aston Villa",
+      "Barnsley",
+      "Birmingham City",
+      "Blackpool",
+      "Bournemouth",
+      "Fulham",
+      "Huddersfield Town",
+      "Manchester United",
+      "Chelsea",
+      "Tottenham",
+      "Manchester City",
+      "Leicester City",
+      "West Ham",
+      "Newcastle",
+      "Brighton",
+      "Crystal Palace",
+      "Everton",
+      "Wolves",
+      "Burnley",
+      "Sheffield United",
+      "Nottingham Forest",
+      "Luton Town",
+      "Ipswich Town",
+      "Southampton",
+      "Leeds United",
+      "Cardiff City",
+      "Swansea City",
+      "Fantasy Team",
+    ];
+
+    // Create different rankings for each week
+    List<Map<String, dynamic>> weeklyData = [];
+
+    for (int i = 0; i < 30; i++) {
+      // Shuffle rankings based on week to create different weekly results
+      int rank = i + 1;
+      int nameIndex = (i + week * 3) % baseNames.length;
+      int teamIndex = (i + week * 2) % baseTeams.length;
+
+      // Adjust ratings based on week (some variation)
+      int baseRating = 1250 - (i * 25);
+      int weekVariation = (week - 1) * 10; // Small variation per week
+      int rating = (baseRating + weekVariation).clamp(400, 1300);
+
+      weeklyData.add({
+        "rank": rank,
+        "name": baseNames[nameIndex],
+        "team": baseTeams[teamIndex],
+        "rating": rating,
+        "image": "https://via.placeholder.com/40",
+      });
+    }
+
+    return weeklyData;
   }
 
   void _filterLeaderboard() {
     final query = _searchController.text.toLowerCase();
     setState(() {
       if (query.isEmpty) {
-        _filteredLeaderboard = List.from(_leaderboard);
+        _filteredLeaderboard = List.from(_top20Leaderboard);
+        _showUserDetails = false;
+        _currentUserDetails = null;
       } else {
-        _filteredLeaderboard = _leaderboard.where((player) {
+        // First check if the search matches someone in top 20
+        _filteredLeaderboard = _top20Leaderboard.where((player) {
           return player["name"].toLowerCase().contains(query) ||
               player["team"].toLowerCase().contains(query) ||
               player["rank"].toString().contains(query) ||
               player["rating"].toString().contains(query);
         }).toList();
+
+        // If no matches in top 20, search in full leaderboard
+        if (_filteredLeaderboard.isEmpty) {
+          _searchInFullLeaderboard(query);
+        } else {
+          _showUserDetails = false;
+          _currentUserDetails = null;
+        }
+      }
+    });
+  }
+
+  void _searchInFullLeaderboard(String query) async {
+    setState(() {
+      _isLoadingTableContent = true;
+      _showUserDetails = false;
+    });
+
+    // Simulate loading delay
+    await Future.delayed(Duration(milliseconds: 1500));
+
+    // Search in full leaderboard
+    final matches = _leaderboard.where((player) {
+      return player["name"].toLowerCase().contains(query) ||
+          player["team"].toLowerCase().contains(query) ||
+          player["rank"].toString().contains(query) ||
+          player["rating"].toString().contains(query);
+    }).toList();
+
+    setState(() {
+      _isLoadingTableContent = false;
+      if (matches.isNotEmpty) {
+        _currentUserDetails = matches.first;
+        _showUserDetails = true;
+        // Add the searched user to the top of the leaderboard
+        _filteredLeaderboard = [matches.first, ..._top20Leaderboard];
+      } else {
+        // If searching for current user and no matches found, show current user data
+        if (query.toLowerCase() == _currentUserName.toLowerCase()) {
+          int userRank = _getUserRankForCurrentContext();
+          int userRating = _getUserRatingForCurrentContext();
+
+          _currentUserDetails = {
+            "rank": userRank,
+            "name": _currentUserName,
+            "team": "Fantasy Team",
+            "rating": userRating,
+            "image": "https://via.placeholder.com/40",
+          };
+          _showUserDetails = true;
+          // Add the current user to the top of the leaderboard
+          _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
+        } else {
+          _showUserDetails = false;
+          _currentUserDetails = null;
+          _filteredLeaderboard = List.from(_top20Leaderboard);
+        }
       }
     });
   }
@@ -345,49 +526,121 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     return Colors.red;
   }
 
-  void _scrollToMyPosition() {
-    // Find the user's position in the filtered leaderboard
-    int userIndex = _filteredLeaderboard.indexWhere(
+  void _scrollToMyPosition() async {
+    debugPrint('Scrolling to position for user: $_currentUserName');
+
+    // Check if current week has data (for weekly view)
+    if (_selectedViewType == 'weekly' && !_hasWeekData(_selectedWeek)) {
+      // Show "No details for this week" message
+      setState(() {
+        _isLoadingTableContent = true;
+        _showUserDetails = false;
+      });
+
+      // Simulate loading delay
+      await Future.delayed(Duration(milliseconds: 1500));
+
+      setState(() {
+        _isLoadingTableContent = false;
+        _currentUserDetails = {
+          "rank": 0,
+          "name": _currentUserName,
+          "team": "Fantasy Team",
+          "rating": 0,
+          "image": "https://via.placeholder.com/40",
+          "noData": true, // Flag to indicate no data available
+        };
+        _showUserDetails = true;
+        _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
+      });
+      return;
+    }
+
+    // First check if user is in top 20
+    int userIndex = _top20Leaderboard.indexWhere(
       (player) => player["name"] == _currentUserName,
     );
 
-    if (userIndex != -1 && _scrollController.hasClients) {
-      // Set highlighted index for blinking effect
+    debugPrint('User index in top 20: $userIndex');
+
+    if (userIndex != -1) {
+      // User is in top 20, scroll to their position
+      if (_scrollController.hasClients) {
+        setState(() {
+          _highlightedIndex = userIndex;
+        });
+
+        // Calculate the position to scroll to (center the user in the screen)
+        double itemHeight = 60.0; // Approximate height of each list item
+        double screenHeight = MediaQuery.of(context).size.height;
+        double availableHeight =
+            screenHeight - 200; // Account for app bar and other UI
+        double centerOffset = availableHeight / 2;
+
+        // Calculate scroll position to center the user's row
+        double userPosition = userIndex * itemHeight;
+        double scrollPosition = userPosition - centerOffset;
+
+        // Ensure we don't scroll above the top
+        scrollPosition = scrollPosition.clamp(
+          0.0,
+          _scrollController.position.maxScrollExtent,
+        );
+
+        // Scroll to center the user's position
+        _scrollController.animateTo(
+          scrollPosition,
+          duration: Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
+
+        // Remove highlight after 3 seconds
+        Future.delayed(Duration(seconds: 3), () {
+          if (mounted) {
+            setState(() {
+              _highlightedIndex = -1;
+            });
+          }
+        });
+      }
+    } else {
+      // User is not in top 20, show loading and then their details
+      debugPrint('User not in top 20, showing loading...');
       setState(() {
-        _highlightedIndex = userIndex;
+        _isLoadingTableContent = true;
+        _showUserDetails = false;
       });
 
-      // Calculate the position to scroll to (center the user in the screen)
-      double itemHeight = 60.0; // Approximate height of each list item
-      double screenHeight = MediaQuery.of(context).size.height;
-      double availableHeight =
-          screenHeight - 200; // Account for app bar and other UI
-      double centerOffset = availableHeight / 2;
+      // Simulate loading delay
+      await Future.delayed(Duration(milliseconds: 1500));
 
-      // Calculate scroll position to center the user's row
-      double userPosition = userIndex * itemHeight;
-      double scrollPosition = userPosition - centerOffset;
+      // Find user in full leaderboard or create default data
+      Map<String, dynamic> userData;
+      try {
+        userData = _leaderboard.firstWhere(
+          (player) => player["name"] == _currentUserName,
+        );
+      } catch (e) {
+        // If user not found in leaderboard, create default data based on view type and week
+        int userRank = _getUserRankForCurrentContext();
+        int userRating = _getUserRatingForCurrentContext();
 
-      // Ensure we don't scroll above the top
-      scrollPosition = scrollPosition.clamp(
-        0.0,
-        _scrollController.position.maxScrollExtent,
-      );
+        userData = {
+          "rank": userRank,
+          "name": _currentUserName,
+          "team": "Fantasy Team",
+          "rating": userRating,
+          "image": "https://via.placeholder.com/40",
+        };
+      }
 
-      // Scroll to center the user's position
-      _scrollController.animateTo(
-        scrollPosition,
-        duration: Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-
-      // Remove highlight after 3 seconds
-      Future.delayed(Duration(seconds: 3), () {
-        if (mounted) {
-          setState(() {
-            _highlightedIndex = -1;
-          });
-        }
+      debugPrint('User data found: $userData');
+      setState(() {
+        _isLoadingTableContent = false;
+        _currentUserDetails = userData;
+        _showUserDetails = true;
+        // Add the current user to the top of the leaderboard
+        _filteredLeaderboard = [userData, ..._top20Leaderboard];
       });
     }
   }
@@ -437,6 +690,89 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       ),
       child: Column(
         children: [
+          // View Type Dropdown
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Text(
+                  "View:",
+                  style: GoogleFonts.poppins(
+                    color: AppTheme.primaryColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppTheme.primaryColor.withOpacity(0.3),
+                      ),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedViewType,
+                        isExpanded: true,
+                        style: GoogleFonts.poppins(
+                          color: Colors.black87,
+                          fontSize: 14,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'seasonal',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today,
+                                  color: AppTheme.primaryColor,
+                                  size: 16,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Seasonal'),
+                              ],
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'weekly',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.date_range,
+                                  color: AppTheme.primaryColor,
+                                  size: 16,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Weekly'),
+                              ],
+                            ),
+                          ),
+                        ],
+                        onChanged: (String? newValue) {
+                          if (newValue != null) {
+                            setState(() {
+                              _selectedViewType = newValue;
+                              _selectedWeek =
+                                  1; // Reset to week 1 when switching
+                              _showUserDetails = false;
+                              _currentUserDetails = null;
+                              _searchController.clear();
+                            });
+                            _loadLeaderboard();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Search Bar with Me Button
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -448,7 +784,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: Colors.white,
-                      hintText: "Search managers...",
+                      hintText: "Search users...",
                       hintStyle: TextStyle(color: Colors.grey[500]),
                       prefixIcon: Icon(
                         Icons.search,
@@ -519,6 +855,113 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             ),
           ),
 
+          // Week Pagination (only show for weekly view) - MOVED ABOVE TABLE
+          if (_selectedViewType == 'weekly')
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppTheme.primaryColor.withOpacity(0.4),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Previous button
+                  InkWell(
+                    onTap: _selectedWeek > 1
+                        ? () {
+                            setState(() {
+                              _selectedWeek = _selectedWeek - 1;
+                              _showUserDetails = false;
+                              _currentUserDetails = null;
+                              _searchController.clear();
+                            });
+                            _loadLeaderboard();
+                          }
+                        : null,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: _selectedWeek > 1
+                            ? Colors.white
+                            : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: _selectedWeek > 1
+                              ? Colors.grey[300]!
+                              : Colors.grey[200]!,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.chevron_left,
+                        color: _selectedWeek > 1
+                            ? Colors.grey[600]
+                            : Colors.grey[400],
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+
+                  // Week numbers
+                  ..._buildWeekPaginationButtons(),
+
+                  SizedBox(width: 8),
+
+                  // Next button
+                  InkWell(
+                    onTap: _selectedWeek < _availableWeeks.length
+                        ? () {
+                            setState(() {
+                              _selectedWeek = _selectedWeek + 1;
+                              _showUserDetails = false;
+                              _currentUserDetails = null;
+                              _searchController.clear();
+                            });
+                            _loadLeaderboard();
+                          }
+                        : null,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: _selectedWeek < _availableWeeks.length
+                            ? Colors.white
+                            : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: _selectedWeek < _availableWeeks.length
+                              ? Colors.grey[300]!
+                              : Colors.grey[200]!,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.chevron_right,
+                        color: _selectedWeek < _availableWeeks.length
+                            ? Colors.grey[600]
+                            : Colors.grey[400],
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Table Container with Rounded Corners
           Expanded(
             child: Container(
@@ -555,38 +998,111 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                           topRight: Radius.circular(16),
                         ),
                       ),
-                      child: Row(
+                      child: Column(
                         children: [
-                          _buildHeaderCell("Rank", 40),
-                          SizedBox(width: 8),
-                          _buildHeaderCell("Pic", 50),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              "Manager Info",
-                              style: GoogleFonts.poppins(
-                                color: AppTheme.primaryColor,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
+                          // View type indicator
+                          Text(
+                            _selectedViewType == 'weekly'
+                                ? "Week $_selectedWeek Rankings"
+                                : "Seasonal Rankings",
+                            style: GoogleFonts.poppins(
+                              color: AppTheme.primaryColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          _buildHeaderCell("Points", 50),
+                          SizedBox(height: 8),
+                          // Header row
+                          Row(
+                            children: [
+                              _buildHeaderCell("Rank", 40),
+                              SizedBox(width: 8),
+                              _buildHeaderCell("Pic", 50),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  "User Info",
+                                  style: GoogleFonts.poppins(
+                                    color: AppTheme.primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              _buildHeaderCell("Points", 50),
+                            ],
+                          ),
                         ],
                       ),
                     ),
 
                     // Scrollable Player List
                     Expanded(
-                      child: _filteredLeaderboard.isEmpty
+                      child: _isLoadingTableContent
                           ? Center(
-                              child: Text(
-                                "No managers found",
-                                style: TextStyle(
-                                  color: Colors.grey[400],
-                                  fontSize: 16,
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    CircularProgressIndicator(
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                    SizedBox(height: 16),
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Text(
+                                        _selectedViewType == 'weekly'
+                                            ? "Loading Week $_selectedWeek data..."
+                                            : "Loading seasonal data...",
+                                        style: GoogleFonts.poppins(
+                                          color: Colors.grey[600],
+                                          fontSize: 14,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                              ),
+                            )
+                          : _filteredLeaderboard.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _selectedViewType == 'weekly'
+                                        ? Icons.calendar_today
+                                        : Icons.people,
+                                    color: Colors.grey[400],
+                                    size: 48,
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    _selectedViewType == 'weekly'
+                                        ? "No ranking on Week $_selectedWeek"
+                                        : "No Users found",
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.grey[400],
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  if (_selectedViewType == 'weekly')
+                                    Padding(
+                                      padding: EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        "This week's rankings are not available yet",
+                                        style: GoogleFonts.poppins(
+                                          color: Colors.grey[500],
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             )
                           : ListView.builder(
@@ -596,11 +1112,17 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                 final player = _filteredLeaderboard[index];
                                 final isHighlighted =
                                     index == _highlightedIndex;
+                                final isSearchedUser =
+                                    _showUserDetails &&
+                                    _currentUserDetails != null &&
+                                    player["name"] ==
+                                        _currentUserDetails!["name"];
+                                final isNoDataUser = player["noData"] == true;
 
                                 return Stack(
                                   children: [
                                     Container(
-                                      color: isHighlighted
+                                      color: isHighlighted || isSearchedUser
                                           ? Colors.green.withOpacity(0.2)
                                           : index % 2 == 0
                                           ? Colors.white
@@ -617,12 +1139,16 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                           SizedBox(
                                             width: 40,
                                             child: Text(
-                                              player["rank"].toString().padLeft(
-                                                2,
-                                                '0',
-                                              ),
+                                              isNoDataUser
+                                                  ? "--"
+                                                  : player["rank"]
+                                                        .toString()
+                                                        .padLeft(2, '0'),
                                               style: GoogleFonts.poppins(
-                                                color: isHighlighted
+                                                color: isNoDataUser
+                                                    ? Colors.grey[500]
+                                                    : isHighlighted ||
+                                                          isSearchedUser
                                                     ? Colors.green[800]
                                                     : AppTheme.primaryColor,
                                                 fontWeight: FontWeight.w600,
@@ -637,10 +1163,14 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                             width: 50,
                                             child: CircleAvatar(
                                               radius: 18,
-                                              backgroundColor: Colors.grey[300],
+                                              backgroundColor: isSearchedUser
+                                                  ? Colors.green[100]
+                                                  : Colors.grey[300],
                                               child: Icon(
                                                 Icons.person,
-                                                color: Colors.grey[600],
+                                                color: isSearchedUser
+                                                    ? Colors.green[700]
+                                                    : Colors.grey[600],
                                                 size: 20,
                                               ),
                                             ),
@@ -654,9 +1184,14 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  player["name"],
+                                                  isNoDataUser
+                                                      ? "No details for this week"
+                                                      : player["name"],
                                                   style: GoogleFonts.poppins(
-                                                    color: isHighlighted
+                                                    color: isNoDataUser
+                                                        ? Colors.grey[600]
+                                                        : isHighlighted ||
+                                                              isSearchedUser
                                                         ? Colors.green[800]
                                                         : Colors.black87,
                                                     fontWeight: FontWeight.w500,
@@ -668,9 +1203,14 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                                 ),
                                                 SizedBox(height: 2),
                                                 Text(
-                                                  player["team"],
+                                                  isNoDataUser
+                                                      ? "Week $_selectedWeek has no ranking data"
+                                                      : player["team"],
                                                   style: GoogleFonts.poppins(
-                                                    color: isHighlighted
+                                                    color: isNoDataUser
+                                                        ? Colors.grey[500]
+                                                        : isHighlighted ||
+                                                              isSearchedUser
                                                         ? Colors.green[700]
                                                         : Colors.grey[600],
                                                     fontSize: 11,
@@ -691,16 +1231,23 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                               width: 36,
                                               height: 36,
                                               decoration: BoxDecoration(
-                                                color: _getRatingColor(
-                                                  player["rating"],
-                                                ),
+                                                color: isNoDataUser
+                                                    ? Colors.grey[300]
+                                                    : _getRatingColor(
+                                                        player["rating"],
+                                                      ),
                                                 shape: BoxShape.circle,
                                               ),
                                               child: Center(
                                                 child: Text(
-                                                  player["rating"].toString(),
+                                                  isNoDataUser
+                                                      ? "--"
+                                                      : player["rating"]
+                                                            .toString(),
                                                   style: GoogleFonts.poppins(
-                                                    color: Colors.white,
+                                                    color: isNoDataUser
+                                                        ? Colors.grey[600]
+                                                        : Colors.white,
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 12,
                                                   ),
@@ -711,6 +1258,38 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                         ],
                                       ),
                                     ),
+                                    // Close button for searched user
+                                    if (isSearchedUser)
+                                      Positioned(
+                                        top: 4,
+                                        right: 4,
+                                        child: InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              _showUserDetails = false;
+                                              _currentUserDetails = null;
+                                              _searchController.clear();
+                                              _filteredLeaderboard = List.from(
+                                                _top20Leaderboard,
+                                              ); // Reset to top 20
+                                            });
+                                          },
+                                          child: Container(
+                                            padding: EdgeInsets.all(4),
+                                            decoration: BoxDecoration(
+                                              color: Colors.green.withOpacity(
+                                                0.8,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              Icons.close,
+                                              color: Colors.white,
+                                              size: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 );
                               },
@@ -722,6 +1301,216 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // Helper method to check if week has data
+  bool _hasWeekData(int week) {
+    // For demo purposes, weeks 1-6 have data, weeks 7+ show "no data available"
+    return week <= 6;
+  }
+
+  // Get user's rank based on current context (seasonal or weekly)
+  int _getUserRankForCurrentContext() {
+    if (_selectedViewType == 'seasonal') {
+      // Seasonal ranking - user is at rank 25
+      return 25;
+    } else {
+      // Weekly ranking - different rank for each week
+      switch (_selectedWeek) {
+        case 1:
+          return 15; // Week 1: rank 15
+        case 2:
+          return 22; // Week 2: rank 22
+        case 3:
+          return 18; // Week 3: rank 18
+        case 4:
+          return 28; // Week 4: rank 28
+        case 5:
+          return 12; // Week 5: rank 12
+        case 6:
+          return 35; // Week 6: rank 35
+        default:
+          return 25; // Default rank
+      }
+    }
+  }
+
+  // Get user's rating based on current context (seasonal or weekly)
+  int _getUserRatingForCurrentContext() {
+    if (_selectedViewType == 'seasonal') {
+      // Seasonal rating - base rating
+      return _currentUserScore;
+    } else {
+      // Weekly rating - different rating for each week
+      switch (_selectedWeek) {
+        case 1:
+          return 1050; // Week 1: 1050 points
+        case 2:
+          return 980; // Week 2: 980 points
+        case 3:
+          return 1120; // Week 3: 1120 points
+        case 4:
+          return 950; // Week 4: 950 points
+        case 5:
+          return 1180; // Week 5: 1180 points
+        case 6:
+          return 920; // Week 6: 920 points
+        default:
+          return _currentUserScore; // Default rating
+      }
+    }
+  }
+
+  // Build compact week pagination buttons
+  List<Widget> _buildWeekPaginationButtons() {
+    List<Widget> buttons = [];
+
+    // Show first few weeks
+    for (int week = 1; week <= 3; week++) {
+      buttons.add(_buildWeekButton(week));
+    }
+
+    // If selected week is between 4 and last-1, show it
+    if (_selectedWeek > 3 && _selectedWeek < _availableWeeks.length) {
+      // Add ellipsis before selected week
+      buttons.add(
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Center(
+            child: Text(
+              "...",
+              style: GoogleFonts.poppins(
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Show selected week
+      buttons.add(_buildWeekButton(_selectedWeek));
+
+      // Add ellipsis after selected week if not the last week
+      if (_selectedWeek < _availableWeeks.length - 1) {
+        buttons.add(
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: Center(
+              child: Text(
+                "...",
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    } else if (_availableWeeks.length > 3) {
+      // Add ellipsis if there are more weeks and selected week is not in middle
+      buttons.add(
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Center(
+            child: Text(
+              "...",
+              style: GoogleFonts.poppins(
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Show last week
+    if (_availableWeeks.length > 3) {
+      buttons.add(_buildWeekButton(_availableWeeks.length));
+    }
+
+    return buttons;
+  }
+
+  Widget _buildWeekButton(int week) {
+    final isSelected = week == _selectedWeek;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 2),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedWeek = week;
+            _showUserDetails = false;
+            _currentUserDetails = null;
+            _searchController.clear();
+          });
+          _loadLeaderboard();
+        },
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primaryColor : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isSelected
+                  ? AppTheme.primaryColor
+                  : AppTheme.primaryColor.withOpacity(0.3),
+              width: 1.5,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+          ),
+          child: Center(
+            child: Text(
+              week.toString(),
+              style: GoogleFonts.poppins(
+                color: isSelected ? Colors.white : Colors.black87,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -36,7 +36,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       if (Get.isRegistered<LeagueTableController>()) {
         final controller = Get.find<LeagueTableController>();
         controller.refreshLeagueTable();
-        
+
         // Show a brief snackbar to indicate refresh
         Get.snackbar(
           'Refreshing',
@@ -50,7 +50,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     } else {
       // Refresh Fantasy League rankings
       setState(() {});
-      
+
       // Show a brief snackbar to indicate refresh
       Get.snackbar(
         'Refreshing',
@@ -75,7 +75,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
           const FantasyLeagueRankingsTab(),
         ],
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
     );
   }
 
@@ -114,7 +113,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
           ),
           Tab(
             icon: Icon(Icons.emoji_events, size: 20),
-            text: 'Fantasy League',
+            text: 'Fantasy Rankings',
           ),
         ],
       ),
