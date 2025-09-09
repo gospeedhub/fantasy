@@ -618,17 +618,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: _quickCard(
                 context,
                 icon: Icons.table_chart,
-                title: 'League Table',
-                subtitle: 'View standings',
+                title: 'Leaderboards',
+                subtitle: 'View Leaderboards',
                 color: Colors.blue,
                 onTap: () {
-                  Get.snackbar(
-                    'Coming Soon',
-                    'League table coming soon!',
-                    snackPosition: SnackPosition.BOTTOM,
-                    backgroundColor: Colors.blue,
-                    colorText: Colors.white,
-                  );
+                  Get.toNamed('/leaderboards');
                 },
               ),
             ),

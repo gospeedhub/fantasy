@@ -12,6 +12,8 @@ import '../screens/fantasy_team/team_preview_screen.dart';
 import '../screens/premier_league/premier_league_teams_screen.dart';
 import '../screens/premier_league/team_details_screen.dart';
 import '../screens/premier_league/player_details_screen.dart';
+import '../screens/premier_league/league_table_screen.dart';
+import '../screens/leaderboards/leaderboards_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/auth_wrapper.dart';
 
@@ -60,6 +62,8 @@ class AppRoutes {
   static const teamStatistics = '/team-statistics';
   static const eplTeamSelection = '/league/team-selection';
   static const teamManagement = '/team-management';
+  static const leagueTable = '/league-table';
+  static const leaderboards = '/leaderboards';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -108,5 +112,7 @@ class AppRoutes {
     GetPage(name: weeklyMatchPrediction, page: () => const WeeklyMatchPredictionScreen()),
     
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
+    GetPage(name: leagueTable, page: () => const LeagueTableScreen()),
+    GetPage(name: leaderboards, page: () => const LeaderboardsScreen()),
   ];
 }

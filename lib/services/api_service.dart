@@ -318,6 +318,11 @@ class ApiService {
     return List<Map<String, dynamic>>.from(data);
   }
 
+  /// Get league table (enhanced standings with team info)
+  Future<Map<String, dynamic>> getMockLeagueTable() async {
+    return await _get('$_mockBaseUrl/league-table', requiresAuth: false);
+  }
+
   /// Get points data
   Future<Map<String, dynamic>> getMockPoints({String? playerId}) async {
     final queryParams = playerId != null ? {'playerId': playerId} : null;

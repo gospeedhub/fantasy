@@ -1,0 +1,2662 @@
+[
+ {
+  "id": 1,
+  "week": 1,
+  "homeTeamId": 1,
+  "awayTeamId": 20,
+  "kickoff": "2025-09-07T04:00:00+03:00"
+},
+  {
+    "id": 2,
+    "week": 1,
+    "homeTeamId": 2,
+    "awayTeamId": 19,
+    "kickoff": "2025-08-16T15:00:00"
+  },
+  {
+    "id": 3,
+    "week": 1,
+    "homeTeamId": 3,
+    "awayTeamId": 18,
+    "kickoff": "2025-08-17T06:00:00"
+  },
+  {
+    "id": 4,
+    "week": 1,
+    "homeTeamId": 4,
+    "awayTeamId": 17,
+    "kickoff": "2025-08-17T08:00:00"
+  },
+  {
+    "id": 5,
+    "week": 1,
+    "homeTeamId": 5,
+    "awayTeamId": 16,
+    "kickoff": "2025-08-18T03:00:00"
+  },
+  {
+    "id": 6,
+    "week": 1,
+    "homeTeamId": 6,
+    "awayTeamId": 15,
+    "kickoff": "2025-08-16T17:00:00"
+  },
+  {
+    "id": 7,
+    "week": 1,
+    "homeTeamId": 7,
+    "awayTeamId": 14,
+    "kickoff": "2025-08-17T14:00:00"
+  },
+  {
+    "id": 8,
+    "week": 1,
+    "homeTeamId": 8,
+    "awayTeamId": 13,
+    "kickoff": "2025-08-17T21:00:00"
+  },
+  {
+    "id": 9,
+    "week": 1,
+    "homeTeamId": 9,
+    "awayTeamId": 12,
+    "kickoff": "2025-08-17T00:00:00"
+  },
+  {
+    "id": 10,
+    "week": 1,
+    "homeTeamId": 10,
+    "awayTeamId": 11,
+    "kickoff": "2025-08-18T00:00:00"
+  },
+  {
+    "id": 11,
+    "week": 2,
+    "homeTeamId": 19,
+    "awayTeamId": 1,
+    "kickoff": "2025-08-25T00:00:00"
+  },
+  {
+    "id": 12,
+    "week": 2,
+    "homeTeamId": 18,
+    "awayTeamId": 20,
+    "kickoff": "2025-08-25T06:00:00"
+  },
+  {
+    "id": 13,
+    "week": 2,
+    "homeTeamId": 17,
+    "awayTeamId": 2,
+    "kickoff": "2025-08-24T21:00:00"
+  },
+  {
+    "id": 14,
+    "week": 2,
+    "homeTeamId": 16,
+    "awayTeamId": 3,
+    "kickoff": "2025-08-23T19:00:00"
+  },
+  {
+    "id": 15,
+    "week": 2,
+    "homeTeamId": 15,
+    "awayTeamId": 4,
+    "kickoff": "2025-08-25T01:00:00"
+  },
+  {
+    "id": 16,
+    "week": 2,
+    "homeTeamId": 14,
+    "awayTeamId": 5,
+    "kickoff": "2025-08-25T06:00:00"
+  },
+  {
+    "id": 17,
+    "week": 2,
+    "homeTeamId": 13,
+    "awayTeamId": 6,
+    "kickoff": "2025-08-25T01:00:00"
+  },
+  {
+    "id": 18,
+    "week": 2,
+    "homeTeamId": 12,
+    "awayTeamId": 7,
+    "kickoff": "2025-08-24T20:00:00"
+  },
+  {
+    "id": 19,
+    "week": 2,
+    "homeTeamId": 11,
+    "awayTeamId": 8,
+    "kickoff": "2025-08-25T03:00:00"
+  },
+  {
+    "id": 20,
+    "week": 2,
+    "homeTeamId": 10,
+    "awayTeamId": 9,
+    "kickoff": "2025-08-24T17:00:00"
+  },
+  {
+    "id": 21,
+    "week": 3,
+    "homeTeamId": 1,
+    "awayTeamId": 18,
+    "kickoff": "2025-08-31T09:00:00"
+  },
+  {
+    "id": 22,
+    "week": 3,
+    "homeTeamId": 19,
+    "awayTeamId": 17,
+    "kickoff": "2025-09-01T05:00:00"
+  },
+  {
+    "id": 23,
+    "week": 3,
+    "homeTeamId": 20,
+    "awayTeamId": 16,
+    "kickoff": "2025-09-01T03:00:00"
+  },
+  {
+    "id": 24,
+    "week": 3,
+    "homeTeamId": 2,
+    "awayTeamId": 15,
+    "kickoff": "2025-09-01T07:00:00"
+  },
+  {
+    "id": 25,
+    "week": 3,
+    "homeTeamId": 3,
+    "awayTeamId": 14,
+    "kickoff": "2025-08-31T01:00:00"
+  },
+  {
+    "id": 26,
+    "week": 3,
+    "homeTeamId": 4,
+    "awayTeamId": 13,
+    "kickoff": "2025-08-31T09:00:00"
+  },
+  {
+    "id": 27,
+    "week": 3,
+    "homeTeamId": 5,
+    "awayTeamId": 12,
+    "kickoff": "2025-08-30T16:00:00"
+  },
+  {
+    "id": 28,
+    "week": 3,
+    "homeTeamId": 6,
+    "awayTeamId": 11,
+    "kickoff": "2025-08-30T20:00:00"
+  },
+  {
+    "id": 29,
+    "week": 3,
+    "homeTeamId": 7,
+    "awayTeamId": 10,
+    "kickoff": "2025-08-30T19:00:00"
+  },
+  {
+    "id": 30,
+    "week": 3,
+    "homeTeamId": 8,
+    "awayTeamId": 9,
+    "kickoff": "2025-08-30T23:00:00"
+  },
+  {
+    "id": 31,
+    "week": 4,
+    "homeTeamId": 17,
+    "awayTeamId": 1,
+    "kickoff": "2025-09-07T08:00:00"
+  },
+  {
+    "id": 32,
+    "week": 4,
+    "homeTeamId": 16,
+    "awayTeamId": 18,
+    "kickoff": "2025-09-06T22:00:00"
+  },
+  {
+    "id": 33,
+    "week": 4,
+    "homeTeamId": 15,
+    "awayTeamId": 19,
+    "kickoff": "2025-09-08T04:00:00"
+  },
+  {
+    "id": 34,
+    "week": 4,
+    "homeTeamId": 14,
+    "awayTeamId": 20,
+    "kickoff": "2025-09-07T19:00:00"
+  },
+  {
+    "id": 35,
+    "week": 4,
+    "homeTeamId": 13,
+    "awayTeamId": 2,
+    "kickoff": "2025-09-07T07:00:00"
+  },
+  {
+    "id": 36,
+    "week": 4,
+    "homeTeamId": 12,
+    "awayTeamId": 3,
+    "kickoff": "2025-09-07T22:00:00"
+  },
+  {
+    "id": 37,
+    "week": 4,
+    "homeTeamId": 11,
+    "awayTeamId": 4,
+    "kickoff": "2025-09-06T17:00:00"
+  },
+  {
+    "id": 38,
+    "week": 4,
+    "homeTeamId": 10,
+    "awayTeamId": 5,
+    "kickoff": "2025-09-07T00:00:00"
+  },
+  {
+    "id": 39,
+    "week": 4,
+    "homeTeamId": 9,
+    "awayTeamId": 6,
+    "kickoff": "2025-09-07T06:00:00"
+  },
+  {
+    "id": 40,
+    "week": 4,
+    "homeTeamId": 8,
+    "awayTeamId": 7,
+    "kickoff": "2025-09-07T06:00:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 1,
+    "awayTeamId": 16,
+    "id": 41,
+    "kickoff": "2025-09-13T20:00:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 17,
+    "awayTeamId": 15,
+    "id": 42,
+    "kickoff": "2025-09-15T16:30:00+03:00"
+  },
+  {
+    "week": 4,
+    "homeTeamId": 18,
+    "awayTeamId": 14,
+    "id": 43,
+    "kickoff": "2025-09-07T06:30:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 19,
+    "awayTeamId": 13,
+    "id": 44,
+    "kickoff": "2025-09-15T21:30:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 20,
+    "awayTeamId": 12,
+    "id": 45,
+    "kickoff": "2025-09-16T22:00:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 2,
+    "awayTeamId": 11,
+    "id": 46,
+    "kickoff": "2025-09-14T14:30:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 3,
+    "awayTeamId": 10,
+    "id": 47,
+    "kickoff": "2025-09-14T17:00:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 4,
+    "awayTeamId": 9,
+    "id": 48,
+    "kickoff": "2025-09-14T19:30:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 5,
+    "awayTeamId": 8,
+    "id": 49,
+    "kickoff": "2025-09-14T22:00:00+03:00"
+  },
+  {
+    "week": 5,
+    "homeTeamId": 6,
+    "awayTeamId": 7,
+    "id": 50,
+    "kickoff": "2025-09-15T14:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 15,
+    "awayTeamId": 1,
+    "id": 51,
+    "kickoff": "2025-09-23T22:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 14,
+    "awayTeamId": 16,
+    "id": 52,
+    "kickoff": "2025-09-22T21:30:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 13,
+    "awayTeamId": 17,
+    "id": 53,
+    "kickoff": "2025-09-22T19:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 12,
+    "awayTeamId": 18,
+    "id": 54,
+    "kickoff": "2025-09-22T16:30:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 11,
+    "awayTeamId": 19,
+    "id": 55,
+    "kickoff": "2025-09-22T14:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 10,
+    "awayTeamId": 20,
+    "id": 56,
+    "kickoff": "2025-09-21T22:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 9,
+    "awayTeamId": 2,
+    "id": 57,
+    "kickoff": "2025-09-21T19:30:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 8,
+    "awayTeamId": 3,
+    "id": 58,
+    "kickoff": "2025-09-21T17:00:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 7,
+    "awayTeamId": 4,
+    "id": 59,
+    "kickoff": "2025-09-21T14:30:00+03:00"
+  },
+  {
+    "week": 6,
+    "homeTeamId": 6,
+    "awayTeamId": 5,
+    "id": 60,
+    "kickoff": "2025-09-20T20:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 1,
+    "awayTeamId": 14,
+    "id": 61,
+    "kickoff": "2025-09-27T20:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 15,
+    "awayTeamId": 13,
+    "id": 62,
+    "kickoff": "2025-09-28T22:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 16,
+    "awayTeamId": 12,
+    "id": 63,
+    "kickoff": "2025-09-29T14:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 17,
+    "awayTeamId": 11,
+    "id": 64,
+    "kickoff": "2025-09-29T16:30:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 18,
+    "awayTeamId": 10,
+    "id": 65,
+    "kickoff": "2025-09-29T19:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 19,
+    "awayTeamId": 9,
+    "id": 66,
+    "kickoff": "2025-09-29T21:30:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 20,
+    "awayTeamId": 8,
+    "id": 67,
+    "kickoff": "2025-09-30T22:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 2,
+    "awayTeamId": 7,
+    "id": 68,
+    "kickoff": "2025-09-28T14:30:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 3,
+    "awayTeamId": 6,
+    "id": 69,
+    "kickoff": "2025-09-28T17:00:00+03:00"
+  },
+  {
+    "week": 7,
+    "homeTeamId": 4,
+    "awayTeamId": 5,
+    "id": 70,
+    "kickoff": "2025-09-28T19:30:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 13,
+    "awayTeamId": 1,
+    "id": 71,
+    "kickoff": "2025-10-07T22:00:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 12,
+    "awayTeamId": 14,
+    "id": 72,
+    "kickoff": "2025-10-06T21:30:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 11,
+    "awayTeamId": 15,
+    "id": 73,
+    "kickoff": "2025-10-06T19:00:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 10,
+    "awayTeamId": 16,
+    "id": 74,
+    "kickoff": "2025-10-06T16:30:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 9,
+    "awayTeamId": 17,
+    "id": 75,
+    "kickoff": "2025-10-06T14:00:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 8,
+    "awayTeamId": 18,
+    "id": 76,
+    "kickoff": "2025-10-05T22:00:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 7,
+    "awayTeamId": 19,
+    "id": 77,
+    "kickoff": "2025-10-05T19:30:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 6,
+    "awayTeamId": 20,
+    "id": 78,
+    "kickoff": "2025-10-05T17:00:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 5,
+    "awayTeamId": 2,
+    "id": 79,
+    "kickoff": "2025-10-05T14:30:00+03:00"
+  },
+  {
+    "week": 8,
+    "homeTeamId": 4,
+    "awayTeamId": 3,
+    "id": 80,
+    "kickoff": "2025-10-04T20:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 1,
+    "awayTeamId": 12,
+    "id": 81,
+    "kickoff": "2025-10-11T20:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 13,
+    "awayTeamId": 11,
+    "id": 82,
+    "kickoff": "2025-10-12T17:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 14,
+    "awayTeamId": 10,
+    "id": 83,
+    "kickoff": "2025-10-12T19:30:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 15,
+    "awayTeamId": 9,
+    "id": 84,
+    "kickoff": "2025-10-12T22:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 16,
+    "awayTeamId": 8,
+    "id": 85,
+    "kickoff": "2025-10-13T14:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 17,
+    "awayTeamId": 7,
+    "id": 86,
+    "kickoff": "2025-10-13T16:30:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 18,
+    "awayTeamId": 6,
+    "id": 87,
+    "kickoff": "2025-10-13T19:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 19,
+    "awayTeamId": 5,
+    "id": 88,
+    "kickoff": "2025-10-13T21:30:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 20,
+    "awayTeamId": 4,
+    "id": 89,
+    "kickoff": "2025-10-14T22:00:00+03:00"
+  },
+  {
+    "week": 9,
+    "homeTeamId": 2,
+    "awayTeamId": 3,
+    "id": 90,
+    "kickoff": "2025-10-12T14:30:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 11,
+    "awayTeamId": 1,
+    "id": 91,
+    "kickoff": "2025-10-21T22:00:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 10,
+    "awayTeamId": 12,
+    "id": 92,
+    "kickoff": "2025-10-20T21:30:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 9,
+    "awayTeamId": 13,
+    "id": 93,
+    "kickoff": "2025-10-20T19:00:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 8,
+    "awayTeamId": 14,
+    "id": 94,
+    "kickoff": "2025-10-20T16:30:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 7,
+    "awayTeamId": 15,
+    "id": 95,
+    "kickoff": "2025-10-20T14:00:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 6,
+    "awayTeamId": 16,
+    "id": 96,
+    "kickoff": "2025-10-19T22:00:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 5,
+    "awayTeamId": 17,
+    "id": 97,
+    "kickoff": "2025-10-19T19:30:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 4,
+    "awayTeamId": 18,
+    "id": 98,
+    "kickoff": "2025-10-19T17:00:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 3,
+    "awayTeamId": 19,
+    "id": 99,
+    "kickoff": "2025-10-19T14:30:00+03:00"
+  },
+  {
+    "week": 10,
+    "homeTeamId": 2,
+    "awayTeamId": 20,
+    "id": 100,
+    "kickoff": "2025-10-18T20:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 1,
+    "awayTeamId": 10,
+    "id": 101,
+    "kickoff": "2025-10-25T20:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 11,
+    "awayTeamId": 9,
+    "id": 102,
+    "kickoff": "2025-10-26T14:30:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 12,
+    "awayTeamId": 8,
+    "id": 103,
+    "kickoff": "2025-10-26T17:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 13,
+    "awayTeamId": 7,
+    "id": 104,
+    "kickoff": "2025-10-26T19:30:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 14,
+    "awayTeamId": 6,
+    "id": 105,
+    "kickoff": "2025-10-26T22:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 15,
+    "awayTeamId": 5,
+    "id": 106,
+    "kickoff": "2025-10-27T14:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 16,
+    "awayTeamId": 4,
+    "id": 107,
+    "kickoff": "2025-10-27T16:30:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 17,
+    "awayTeamId": 3,
+    "id": 108,
+    "kickoff": "2025-10-27T19:00:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 18,
+    "awayTeamId": 2,
+    "id": 109,
+    "kickoff": "2025-10-27T21:30:00+03:00"
+  },
+  {
+    "week": 11,
+    "homeTeamId": 19,
+    "awayTeamId": 20,
+    "id": 110,
+    "kickoff": "2025-10-28T22:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 9,
+    "awayTeamId": 1,
+    "id": 111,
+    "kickoff": "2025-11-03T19:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 8,
+    "awayTeamId": 10,
+    "id": 112,
+    "kickoff": "2025-11-03T16:30:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 7,
+    "awayTeamId": 11,
+    "id": 113,
+    "kickoff": "2025-11-03T14:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 6,
+    "awayTeamId": 12,
+    "id": 114,
+    "kickoff": "2025-11-02T22:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 5,
+    "awayTeamId": 13,
+    "id": 115,
+    "kickoff": "2025-11-02T19:30:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 4,
+    "awayTeamId": 14,
+    "id": 116,
+    "kickoff": "2025-11-02T17:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 3,
+    "awayTeamId": 15,
+    "id": 117,
+    "kickoff": "2025-11-02T14:30:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 2,
+    "awayTeamId": 16,
+    "id": 118,
+    "kickoff": "2025-11-01T20:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 20,
+    "awayTeamId": 17,
+    "id": 119,
+    "kickoff": "2025-11-04T22:00:00+03:00"
+  },
+  {
+    "week": 12,
+    "homeTeamId": 19,
+    "awayTeamId": 18,
+    "id": 120,
+    "kickoff": "2025-11-03T21:30:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 1,
+    "awayTeamId": 8,
+    "id": 121,
+    "kickoff": "2025-11-08T20:00:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 9,
+    "awayTeamId": 7,
+    "id": 122,
+    "kickoff": "2025-11-09T14:30:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 10,
+    "awayTeamId": 6,
+    "id": 123,
+    "kickoff": "2025-11-09T17:00:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 11,
+    "awayTeamId": 5,
+    "id": 124,
+    "kickoff": "2025-11-09T19:30:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 12,
+    "awayTeamId": 4,
+    "id": 125,
+    "kickoff": "2025-11-09T22:00:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 13,
+    "awayTeamId": 3,
+    "id": 126,
+    "kickoff": "2025-11-10T14:00:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 14,
+    "awayTeamId": 2,
+    "id": 127,
+    "kickoff": "2025-11-10T16:30:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 15,
+    "awayTeamId": 20,
+    "id": 128,
+    "kickoff": "2025-11-10T19:00:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 16,
+    "awayTeamId": 19,
+    "id": 129,
+    "kickoff": "2025-11-10T21:30:00+03:00"
+  },
+  {
+    "week": 13,
+    "homeTeamId": 17,
+    "awayTeamId": 18,
+    "id": 130,
+    "kickoff": "2025-11-11T22:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 7,
+    "awayTeamId": 1,
+    "id": 131,
+    "kickoff": "2025-11-17T14:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 6,
+    "awayTeamId": 8,
+    "id": 132,
+    "kickoff": "2025-11-16T22:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 5,
+    "awayTeamId": 9,
+    "id": 133,
+    "kickoff": "2025-11-16T19:30:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 4,
+    "awayTeamId": 10,
+    "id": 134,
+    "kickoff": "2025-11-16T17:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 3,
+    "awayTeamId": 11,
+    "id": 135,
+    "kickoff": "2025-11-16T14:30:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 2,
+    "awayTeamId": 12,
+    "id": 136,
+    "kickoff": "2025-11-15T20:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 20,
+    "awayTeamId": 13,
+    "id": 137,
+    "kickoff": "2025-11-18T22:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 19,
+    "awayTeamId": 14,
+    "id": 138,
+    "kickoff": "2025-11-17T21:30:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 18,
+    "awayTeamId": 15,
+    "id": 139,
+    "kickoff": "2025-11-17T19:00:00+03:00"
+  },
+  {
+    "week": 14,
+    "homeTeamId": 17,
+    "awayTeamId": 16,
+    "id": 140,
+    "kickoff": "2025-11-17T16:30:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 1,
+    "awayTeamId": 6,
+    "id": 141,
+    "kickoff": "2025-11-22T20:00:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 7,
+    "awayTeamId": 5,
+    "id": 142,
+    "kickoff": "2025-11-23T14:30:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 8,
+    "awayTeamId": 4,
+    "id": 143,
+    "kickoff": "2025-11-23T17:00:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 9,
+    "awayTeamId": 3,
+    "id": 144,
+    "kickoff": "2025-11-23T19:30:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 10,
+    "awayTeamId": 2,
+    "id": 145,
+    "kickoff": "2025-11-23T22:00:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 11,
+    "awayTeamId": 20,
+    "id": 146,
+    "kickoff": "2025-11-24T14:00:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 12,
+    "awayTeamId": 19,
+    "id": 147,
+    "kickoff": "2025-11-24T16:30:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 13,
+    "awayTeamId": 18,
+    "id": 148,
+    "kickoff": "2025-11-24T19:00:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 14,
+    "awayTeamId": 17,
+    "id": 149,
+    "kickoff": "2025-11-24T21:30:00+03:00"
+  },
+  {
+    "week": 15,
+    "homeTeamId": 15,
+    "awayTeamId": 16,
+    "id": 150,
+    "kickoff": "2025-11-25T22:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 5,
+    "awayTeamId": 1,
+    "id": 151,
+    "kickoff": "2025-11-30T19:30:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 4,
+    "awayTeamId": 6,
+    "id": 152,
+    "kickoff": "2025-11-30T17:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 3,
+    "awayTeamId": 7,
+    "id": 153,
+    "kickoff": "2025-11-30T14:30:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 2,
+    "awayTeamId": 8,
+    "id": 154,
+    "kickoff": "2025-11-29T20:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 20,
+    "awayTeamId": 9,
+    "id": 155,
+    "kickoff": "2025-12-02T22:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 19,
+    "awayTeamId": 10,
+    "id": 156,
+    "kickoff": "2025-12-01T21:30:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 18,
+    "awayTeamId": 11,
+    "id": 157,
+    "kickoff": "2025-12-01T19:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 17,
+    "awayTeamId": 12,
+    "id": 158,
+    "kickoff": "2025-12-01T16:30:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 16,
+    "awayTeamId": 13,
+    "id": 159,
+    "kickoff": "2025-12-01T14:00:00+03:00"
+  },
+  {
+    "week": 16,
+    "homeTeamId": 15,
+    "awayTeamId": 14,
+    "id": 160,
+    "kickoff": "2025-11-30T22:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 1,
+    "awayTeamId": 4,
+    "id": 161,
+    "kickoff": "2025-12-06T20:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 5,
+    "awayTeamId": 3,
+    "id": 162,
+    "kickoff": "2025-12-07T14:30:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 6,
+    "awayTeamId": 2,
+    "id": 163,
+    "kickoff": "2025-12-07T17:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 7,
+    "awayTeamId": 20,
+    "id": 164,
+    "kickoff": "2025-12-07T19:30:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 8,
+    "awayTeamId": 19,
+    "id": 165,
+    "kickoff": "2025-12-07T22:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 9,
+    "awayTeamId": 18,
+    "id": 166,
+    "kickoff": "2025-12-08T14:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 10,
+    "awayTeamId": 17,
+    "id": 167,
+    "kickoff": "2025-12-08T16:30:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 11,
+    "awayTeamId": 16,
+    "id": 168,
+    "kickoff": "2025-12-08T19:00:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 12,
+    "awayTeamId": 15,
+    "id": 169,
+    "kickoff": "2025-12-08T21:30:00+03:00"
+  },
+  {
+    "week": 17,
+    "homeTeamId": 13,
+    "awayTeamId": 14,
+    "id": 170,
+    "kickoff": "2025-12-09T22:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 3,
+    "awayTeamId": 1,
+    "id": 171,
+    "kickoff": "2025-12-14T14:30:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 2,
+    "awayTeamId": 4,
+    "id": 172,
+    "kickoff": "2025-12-13T20:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 20,
+    "awayTeamId": 5,
+    "id": 173,
+    "kickoff": "2025-12-16T22:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 19,
+    "awayTeamId": 6,
+    "id": 174,
+    "kickoff": "2025-12-15T21:30:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 18,
+    "awayTeamId": 7,
+    "id": 175,
+    "kickoff": "2025-12-15T19:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 17,
+    "awayTeamId": 8,
+    "id": 176,
+    "kickoff": "2025-12-15T16:30:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 16,
+    "awayTeamId": 9,
+    "id": 177,
+    "kickoff": "2025-12-15T14:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 15,
+    "awayTeamId": 10,
+    "id": 178,
+    "kickoff": "2025-12-14T22:00:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 14,
+    "awayTeamId": 11,
+    "id": 179,
+    "kickoff": "2025-12-14T19:30:00+03:00"
+  },
+  {
+    "week": 18,
+    "homeTeamId": 13,
+    "awayTeamId": 12,
+    "id": 180,
+    "kickoff": "2025-12-14T17:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 1,
+    "awayTeamId": 2,
+    "id": 181,
+    "kickoff": "2025-12-20T20:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 3,
+    "awayTeamId": 20,
+    "id": 182,
+    "kickoff": "2025-12-21T14:30:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 4,
+    "awayTeamId": 19,
+    "id": 183,
+    "kickoff": "2025-12-21T17:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 5,
+    "awayTeamId": 18,
+    "id": 184,
+    "kickoff": "2025-12-21T19:30:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 6,
+    "awayTeamId": 17,
+    "id": 185,
+    "kickoff": "2025-12-21T22:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 7,
+    "awayTeamId": 16,
+    "id": 186,
+    "kickoff": "2025-12-22T14:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 8,
+    "awayTeamId": 15,
+    "id": 187,
+    "kickoff": "2025-12-22T16:30:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 9,
+    "awayTeamId": 14,
+    "id": 188,
+    "kickoff": "2025-12-22T19:00:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 10,
+    "awayTeamId": 13,
+    "id": 189,
+    "kickoff": "2025-12-22T21:30:00+03:00"
+  },
+  {
+    "week": 19,
+    "homeTeamId": 11,
+    "awayTeamId": 12,
+    "id": 190,
+    "kickoff": "2025-12-23T22:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 20,
+    "awayTeamId": 1,
+    "id": 191,
+    "kickoff": "2025-12-30T22:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 19,
+    "awayTeamId": 2,
+    "id": 192,
+    "kickoff": "2025-12-29T21:30:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 18,
+    "awayTeamId": 3,
+    "id": 193,
+    "kickoff": "2025-12-29T19:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 17,
+    "awayTeamId": 4,
+    "id": 194,
+    "kickoff": "2025-12-29T16:30:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 16,
+    "awayTeamId": 5,
+    "id": 195,
+    "kickoff": "2025-12-29T14:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 15,
+    "awayTeamId": 6,
+    "id": 196,
+    "kickoff": "2025-12-28T22:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 14,
+    "awayTeamId": 7,
+    "id": 197,
+    "kickoff": "2025-12-28T19:30:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 13,
+    "awayTeamId": 8,
+    "id": 198,
+    "kickoff": "2025-12-28T17:00:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 12,
+    "awayTeamId": 9,
+    "id": 199,
+    "kickoff": "2025-12-28T14:30:00+03:00"
+  },
+  {
+    "week": 20,
+    "homeTeamId": 11,
+    "awayTeamId": 10,
+    "id": 200,
+    "kickoff": "2025-12-27T20:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 1,
+    "awayTeamId": 19,
+    "id": 201,
+    "kickoff": "2026-01-03T20:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 20,
+    "awayTeamId": 18,
+    "id": 202,
+    "kickoff": "2026-01-06T22:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 2,
+    "awayTeamId": 17,
+    "id": 203,
+    "kickoff": "2026-01-04T14:30:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 3,
+    "awayTeamId": 16,
+    "id": 204,
+    "kickoff": "2026-01-04T17:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 4,
+    "awayTeamId": 15,
+    "id": 205,
+    "kickoff": "2026-01-04T19:30:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 5,
+    "awayTeamId": 14,
+    "id": 206,
+    "kickoff": "2026-01-04T22:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 6,
+    "awayTeamId": 13,
+    "id": 207,
+    "kickoff": "2026-01-05T14:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 7,
+    "awayTeamId": 12,
+    "id": 208,
+    "kickoff": "2026-01-05T16:30:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 8,
+    "awayTeamId": 11,
+    "id": 209,
+    "kickoff": "2026-01-05T19:00:00+03:00"
+  },
+  {
+    "week": 21,
+    "homeTeamId": 9,
+    "awayTeamId": 10,
+    "id": 210,
+    "kickoff": "2026-01-05T21:30:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 18,
+    "awayTeamId": 1,
+    "id": 211,
+    "kickoff": "2026-01-13T22:00:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 17,
+    "awayTeamId": 19,
+    "id": 212,
+    "kickoff": "2026-01-12T21:30:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 16,
+    "awayTeamId": 20,
+    "id": 213,
+    "kickoff": "2026-01-12T19:00:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 15,
+    "awayTeamId": 2,
+    "id": 214,
+    "kickoff": "2026-01-12T16:30:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 14,
+    "awayTeamId": 3,
+    "id": 215,
+    "kickoff": "2026-01-12T14:00:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 13,
+    "awayTeamId": 4,
+    "id": 216,
+    "kickoff": "2026-01-11T22:00:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 12,
+    "awayTeamId": 5,
+    "id": 217,
+    "kickoff": "2026-01-11T19:30:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 11,
+    "awayTeamId": 6,
+    "id": 218,
+    "kickoff": "2026-01-11T17:00:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 10,
+    "awayTeamId": 7,
+    "id": 219,
+    "kickoff": "2026-01-11T14:30:00+03:00"
+  },
+  {
+    "week": 22,
+    "homeTeamId": 9,
+    "awayTeamId": 8,
+    "id": 220,
+    "kickoff": "2026-01-10T20:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 1,
+    "awayTeamId": 17,
+    "id": 221,
+    "kickoff": "2026-01-17T20:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 18,
+    "awayTeamId": 16,
+    "id": 222,
+    "kickoff": "2026-01-19T19:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 19,
+    "awayTeamId": 15,
+    "id": 223,
+    "kickoff": "2026-01-19T21:30:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 20,
+    "awayTeamId": 14,
+    "id": 224,
+    "kickoff": "2026-01-20T22:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 2,
+    "awayTeamId": 13,
+    "id": 225,
+    "kickoff": "2026-01-18T14:30:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 3,
+    "awayTeamId": 12,
+    "id": 226,
+    "kickoff": "2026-01-18T17:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 4,
+    "awayTeamId": 11,
+    "id": 227,
+    "kickoff": "2026-01-18T19:30:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 5,
+    "awayTeamId": 10,
+    "id": 228,
+    "kickoff": "2026-01-18T22:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 6,
+    "awayTeamId": 9,
+    "id": 229,
+    "kickoff": "2026-01-19T14:00:00+03:00"
+  },
+  {
+    "week": 23,
+    "homeTeamId": 7,
+    "awayTeamId": 8,
+    "id": 230,
+    "kickoff": "2026-01-19T16:30:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 16,
+    "awayTeamId": 1,
+    "id": 231,
+    "kickoff": "2026-01-27T22:00:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 15,
+    "awayTeamId": 17,
+    "id": 232,
+    "kickoff": "2026-01-26T21:30:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 14,
+    "awayTeamId": 18,
+    "id": 233,
+    "kickoff": "2026-01-26T19:00:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 13,
+    "awayTeamId": 19,
+    "id": 234,
+    "kickoff": "2026-01-26T16:30:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 12,
+    "awayTeamId": 20,
+    "id": 235,
+    "kickoff": "2026-01-26T14:00:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 11,
+    "awayTeamId": 2,
+    "id": 236,
+    "kickoff": "2026-01-25T22:00:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 10,
+    "awayTeamId": 3,
+    "id": 237,
+    "kickoff": "2026-01-25T19:30:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 9,
+    "awayTeamId": 4,
+    "id": 238,
+    "kickoff": "2026-01-25T17:00:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 8,
+    "awayTeamId": 5,
+    "id": 239,
+    "kickoff": "2026-01-25T14:30:00+03:00"
+  },
+  {
+    "week": 24,
+    "homeTeamId": 7,
+    "awayTeamId": 6,
+    "id": 240,
+    "kickoff": "2026-01-24T20:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 1,
+    "awayTeamId": 15,
+    "id": 241,
+    "kickoff": "2026-01-31T20:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 16,
+    "awayTeamId": 14,
+    "id": 242,
+    "kickoff": "2026-02-02T14:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 17,
+    "awayTeamId": 13,
+    "id": 243,
+    "kickoff": "2026-02-02T16:30:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 18,
+    "awayTeamId": 12,
+    "id": 244,
+    "kickoff": "2026-02-02T19:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 19,
+    "awayTeamId": 11,
+    "id": 245,
+    "kickoff": "2026-02-02T21:30:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 20,
+    "awayTeamId": 10,
+    "id": 246,
+    "kickoff": "2026-02-03T22:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 2,
+    "awayTeamId": 9,
+    "id": 247,
+    "kickoff": "2026-02-01T14:30:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 3,
+    "awayTeamId": 8,
+    "id": 248,
+    "kickoff": "2026-02-01T17:00:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 4,
+    "awayTeamId": 7,
+    "id": 249,
+    "kickoff": "2026-02-01T19:30:00+03:00"
+  },
+  {
+    "week": 25,
+    "homeTeamId": 5,
+    "awayTeamId": 6,
+    "id": 250,
+    "kickoff": "2026-02-01T22:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 14,
+    "awayTeamId": 1,
+    "id": 251,
+    "kickoff": "2026-02-10T22:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 13,
+    "awayTeamId": 15,
+    "id": 252,
+    "kickoff": "2026-02-09T21:30:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 12,
+    "awayTeamId": 16,
+    "id": 253,
+    "kickoff": "2026-02-09T19:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 11,
+    "awayTeamId": 17,
+    "id": 254,
+    "kickoff": "2026-02-09T16:30:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 10,
+    "awayTeamId": 18,
+    "id": 255,
+    "kickoff": "2026-02-09T14:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 9,
+    "awayTeamId": 19,
+    "id": 256,
+    "kickoff": "2026-02-08T22:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 8,
+    "awayTeamId": 20,
+    "id": 257,
+    "kickoff": "2026-02-08T19:30:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 7,
+    "awayTeamId": 2,
+    "id": 258,
+    "kickoff": "2026-02-08T17:00:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 6,
+    "awayTeamId": 3,
+    "id": 259,
+    "kickoff": "2026-02-08T14:30:00+03:00"
+  },
+  {
+    "week": 26,
+    "homeTeamId": 5,
+    "awayTeamId": 4,
+    "id": 260,
+    "kickoff": "2026-02-07T20:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 1,
+    "awayTeamId": 13,
+    "id": 261,
+    "kickoff": "2026-02-14T20:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 14,
+    "awayTeamId": 12,
+    "id": 262,
+    "kickoff": "2026-02-15T19:30:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 15,
+    "awayTeamId": 11,
+    "id": 263,
+    "kickoff": "2026-02-15T22:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 16,
+    "awayTeamId": 10,
+    "id": 264,
+    "kickoff": "2026-02-16T14:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 17,
+    "awayTeamId": 9,
+    "id": 265,
+    "kickoff": "2026-02-16T16:30:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 18,
+    "awayTeamId": 8,
+    "id": 266,
+    "kickoff": "2026-02-16T19:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 19,
+    "awayTeamId": 7,
+    "id": 267,
+    "kickoff": "2026-02-16T21:30:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 20,
+    "awayTeamId": 6,
+    "id": 268,
+    "kickoff": "2026-02-17T22:00:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 2,
+    "awayTeamId": 5,
+    "id": 269,
+    "kickoff": "2026-02-15T14:30:00+03:00"
+  },
+  {
+    "week": 27,
+    "homeTeamId": 3,
+    "awayTeamId": 4,
+    "id": 270,
+    "kickoff": "2026-02-15T17:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 12,
+    "awayTeamId": 1,
+    "id": 271,
+    "kickoff": "2026-02-24T22:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 11,
+    "awayTeamId": 13,
+    "id": 272,
+    "kickoff": "2026-02-23T21:30:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 10,
+    "awayTeamId": 14,
+    "id": 273,
+    "kickoff": "2026-02-23T19:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 9,
+    "awayTeamId": 15,
+    "id": 274,
+    "kickoff": "2026-02-23T16:30:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 8,
+    "awayTeamId": 16,
+    "id": 275,
+    "kickoff": "2026-02-23T14:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 7,
+    "awayTeamId": 17,
+    "id": 276,
+    "kickoff": "2026-02-22T22:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 6,
+    "awayTeamId": 18,
+    "id": 277,
+    "kickoff": "2026-02-22T19:30:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 5,
+    "awayTeamId": 19,
+    "id": 278,
+    "kickoff": "2026-02-22T17:00:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 4,
+    "awayTeamId": 20,
+    "id": 279,
+    "kickoff": "2026-02-22T14:30:00+03:00"
+  },
+  {
+    "week": 28,
+    "homeTeamId": 3,
+    "awayTeamId": 2,
+    "id": 280,
+    "kickoff": "2026-02-21T20:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 1,
+    "awayTeamId": 11,
+    "id": 281,
+    "kickoff": "2026-02-28T20:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 12,
+    "awayTeamId": 10,
+    "id": 282,
+    "kickoff": "2026-03-01T14:30:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 13,
+    "awayTeamId": 9,
+    "id": 283,
+    "kickoff": "2026-03-01T17:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 14,
+    "awayTeamId": 8,
+    "id": 284,
+    "kickoff": "2026-03-01T19:30:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 15,
+    "awayTeamId": 7,
+    "id": 285,
+    "kickoff": "2026-03-01T22:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 16,
+    "awayTeamId": 6,
+    "id": 286,
+    "kickoff": "2026-03-02T14:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 17,
+    "awayTeamId": 5,
+    "id": 287,
+    "kickoff": "2026-03-02T16:30:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 18,
+    "awayTeamId": 4,
+    "id": 288,
+    "kickoff": "2026-03-02T19:00:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 19,
+    "awayTeamId": 3,
+    "id": 289,
+    "kickoff": "2026-03-02T21:30:00+03:00"
+  },
+  {
+    "week": 29,
+    "homeTeamId": 20,
+    "awayTeamId": 2,
+    "id": 290,
+    "kickoff": "2026-03-03T22:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 10,
+    "awayTeamId": 1,
+    "id": 291,
+    "kickoff": "2026-03-09T21:30:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 9,
+    "awayTeamId": 11,
+    "id": 292,
+    "kickoff": "2026-03-09T19:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 8,
+    "awayTeamId": 12,
+    "id": 293,
+    "kickoff": "2026-03-09T16:30:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 7,
+    "awayTeamId": 13,
+    "id": 294,
+    "kickoff": "2026-03-09T14:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 6,
+    "awayTeamId": 14,
+    "id": 295,
+    "kickoff": "2026-03-08T22:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 5,
+    "awayTeamId": 15,
+    "id": 296,
+    "kickoff": "2026-03-08T19:30:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 4,
+    "awayTeamId": 16,
+    "id": 297,
+    "kickoff": "2026-03-08T17:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 3,
+    "awayTeamId": 17,
+    "id": 298,
+    "kickoff": "2026-03-08T14:30:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 2,
+    "awayTeamId": 18,
+    "id": 299,
+    "kickoff": "2026-03-07T20:00:00+03:00"
+  },
+  {
+    "week": 30,
+    "homeTeamId": 20,
+    "awayTeamId": 19,
+    "id": 300,
+    "kickoff": "2026-03-10T22:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 1,
+    "awayTeamId": 9,
+    "id": 301,
+    "kickoff": "2026-03-14T20:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 10,
+    "awayTeamId": 8,
+    "id": 302,
+    "kickoff": "2026-03-15T14:30:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 11,
+    "awayTeamId": 7,
+    "id": 303,
+    "kickoff": "2026-03-15T17:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 12,
+    "awayTeamId": 6,
+    "id": 304,
+    "kickoff": "2026-03-15T19:30:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 13,
+    "awayTeamId": 5,
+    "id": 305,
+    "kickoff": "2026-03-15T22:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 14,
+    "awayTeamId": 4,
+    "id": 306,
+    "kickoff": "2026-03-16T14:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 15,
+    "awayTeamId": 3,
+    "id": 307,
+    "kickoff": "2026-03-16T16:30:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 16,
+    "awayTeamId": 2,
+    "id": 308,
+    "kickoff": "2026-03-16T19:00:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 17,
+    "awayTeamId": 20,
+    "id": 309,
+    "kickoff": "2026-03-16T21:30:00+03:00"
+  },
+  {
+    "week": 31,
+    "homeTeamId": 18,
+    "awayTeamId": 19,
+    "id": 310,
+    "kickoff": "2026-03-17T22:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 8,
+    "awayTeamId": 1,
+    "id": 311,
+    "kickoff": "2026-03-23T16:30:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 7,
+    "awayTeamId": 9,
+    "id": 312,
+    "kickoff": "2026-03-23T14:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 6,
+    "awayTeamId": 10,
+    "id": 313,
+    "kickoff": "2026-03-22T22:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 5,
+    "awayTeamId": 11,
+    "id": 314,
+    "kickoff": "2026-03-22T19:30:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 4,
+    "awayTeamId": 12,
+    "id": 315,
+    "kickoff": "2026-03-22T17:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 3,
+    "awayTeamId": 13,
+    "id": 316,
+    "kickoff": "2026-03-22T14:30:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 2,
+    "awayTeamId": 14,
+    "id": 317,
+    "kickoff": "2026-03-21T20:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 20,
+    "awayTeamId": 15,
+    "id": 318,
+    "kickoff": "2026-03-24T22:00:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 19,
+    "awayTeamId": 16,
+    "id": 319,
+    "kickoff": "2026-03-23T21:30:00+03:00"
+  },
+  {
+    "week": 32,
+    "homeTeamId": 18,
+    "awayTeamId": 17,
+    "id": 320,
+    "kickoff": "2026-03-23T19:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 1,
+    "awayTeamId": 7,
+    "id": 321,
+    "kickoff": "2026-03-28T20:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 8,
+    "awayTeamId": 6,
+    "id": 322,
+    "kickoff": "2026-03-29T14:30:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 9,
+    "awayTeamId": 5,
+    "id": 323,
+    "kickoff": "2026-03-29T17:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 10,
+    "awayTeamId": 4,
+    "id": 324,
+    "kickoff": "2026-03-29T19:30:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 11,
+    "awayTeamId": 3,
+    "id": 325,
+    "kickoff": "2026-03-29T22:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 12,
+    "awayTeamId": 2,
+    "id": 326,
+    "kickoff": "2026-03-30T14:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 13,
+    "awayTeamId": 20,
+    "id": 327,
+    "kickoff": "2026-03-30T16:30:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 14,
+    "awayTeamId": 19,
+    "id": 328,
+    "kickoff": "2026-03-30T19:00:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 15,
+    "awayTeamId": 18,
+    "id": 329,
+    "kickoff": "2026-03-30T21:30:00+03:00"
+  },
+  {
+    "week": 33,
+    "homeTeamId": 16,
+    "awayTeamId": 17,
+    "id": 330,
+    "kickoff": "2026-03-31T22:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 6,
+    "awayTeamId": 1,
+    "id": 331,
+    "kickoff": "2026-04-05T22:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 5,
+    "awayTeamId": 7,
+    "id": 332,
+    "kickoff": "2026-04-05T19:30:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 4,
+    "awayTeamId": 8,
+    "id": 333,
+    "kickoff": "2026-04-05T17:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 3,
+    "awayTeamId": 9,
+    "id": 334,
+    "kickoff": "2026-04-05T14:30:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 2,
+    "awayTeamId": 10,
+    "id": 335,
+    "kickoff": "2026-04-04T20:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 20,
+    "awayTeamId": 11,
+    "id": 336,
+    "kickoff": "2026-04-07T22:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 19,
+    "awayTeamId": 12,
+    "id": 337,
+    "kickoff": "2026-04-06T21:30:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 18,
+    "awayTeamId": 13,
+    "id": 338,
+    "kickoff": "2026-04-06T19:00:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 17,
+    "awayTeamId": 14,
+    "id": 339,
+    "kickoff": "2026-04-06T16:30:00+03:00"
+  },
+  {
+    "week": 34,
+    "homeTeamId": 16,
+    "awayTeamId": 15,
+    "id": 340,
+    "kickoff": "2026-04-06T14:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 1,
+    "awayTeamId": 5,
+    "id": 341,
+    "kickoff": "2026-04-11T20:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 6,
+    "awayTeamId": 4,
+    "id": 342,
+    "kickoff": "2026-04-12T14:30:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 7,
+    "awayTeamId": 3,
+    "id": 343,
+    "kickoff": "2026-04-12T17:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 8,
+    "awayTeamId": 2,
+    "id": 344,
+    "kickoff": "2026-04-12T19:30:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 9,
+    "awayTeamId": 20,
+    "id": 345,
+    "kickoff": "2026-04-12T22:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 10,
+    "awayTeamId": 19,
+    "id": 346,
+    "kickoff": "2026-04-13T14:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 11,
+    "awayTeamId": 18,
+    "id": 347,
+    "kickoff": "2026-04-13T16:30:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 12,
+    "awayTeamId": 17,
+    "id": 348,
+    "kickoff": "2026-04-13T19:00:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 13,
+    "awayTeamId": 16,
+    "id": 349,
+    "kickoff": "2026-04-13T21:30:00+03:00"
+  },
+  {
+    "week": 35,
+    "homeTeamId": 14,
+    "awayTeamId": 15,
+    "id": 350,
+    "kickoff": "2026-04-14T22:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 4,
+    "awayTeamId": 1,
+    "id": 351,
+    "kickoff": "2026-04-19T17:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 3,
+    "awayTeamId": 5,
+    "id": 352,
+    "kickoff": "2026-04-19T14:30:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 2,
+    "awayTeamId": 6,
+    "id": 353,
+    "kickoff": "2026-04-18T20:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 20,
+    "awayTeamId": 7,
+    "id": 354,
+    "kickoff": "2026-04-21T22:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 19,
+    "awayTeamId": 8,
+    "id": 355,
+    "kickoff": "2026-04-20T21:30:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 18,
+    "awayTeamId": 9,
+    "id": 356,
+    "kickoff": "2026-04-20T19:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 17,
+    "awayTeamId": 10,
+    "id": 357,
+    "kickoff": "2026-04-20T16:30:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 16,
+    "awayTeamId": 11,
+    "id": 358,
+    "kickoff": "2026-04-20T14:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 15,
+    "awayTeamId": 12,
+    "id": 359,
+    "kickoff": "2026-04-19T22:00:00+03:00"
+  },
+  {
+    "week": 36,
+    "homeTeamId": 14,
+    "awayTeamId": 13,
+    "id": 360,
+    "kickoff": "2026-04-19T19:30:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 1,
+    "awayTeamId": 3,
+    "id": 361,
+    "kickoff": "2026-04-25T20:00:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 4,
+    "awayTeamId": 2,
+    "id": 362,
+    "kickoff": "2026-04-26T14:30:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 5,
+    "awayTeamId": 20,
+    "id": 363,
+    "kickoff": "2026-04-26T17:00:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 6,
+    "awayTeamId": 19,
+    "id": 364,
+    "kickoff": "2026-04-26T19:30:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 7,
+    "awayTeamId": 18,
+    "id": 365,
+    "kickoff": "2026-04-26T22:00:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 8,
+    "awayTeamId": 17,
+    "id": 366,
+    "kickoff": "2026-04-27T14:00:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 9,
+    "awayTeamId": 16,
+    "id": 367,
+    "kickoff": "2026-04-27T16:30:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 10,
+    "awayTeamId": 15,
+    "id": 368,
+    "kickoff": "2026-04-27T19:00:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 11,
+    "awayTeamId": 14,
+    "id": 369,
+    "kickoff": "2026-04-27T21:30:00+03:00"
+  },
+  {
+    "week": 37,
+    "homeTeamId": 12,
+    "awayTeamId": 13,
+    "id": 370,
+    "kickoff": "2026-04-28T22:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 2,
+    "awayTeamId": 1,
+    "id": 371,
+    "kickoff": "2026-05-02T20:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 20,
+    "awayTeamId": 3,
+    "id": 372,
+    "kickoff": "2026-05-05T22:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 19,
+    "awayTeamId": 4,
+    "id": 373,
+    "kickoff": "2026-05-04T21:30:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 18,
+    "awayTeamId": 5,
+    "id": 374,
+    "kickoff": "2026-05-04T19:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 17,
+    "awayTeamId": 6,
+    "id": 375,
+    "kickoff": "2026-05-04T16:30:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 16,
+    "awayTeamId": 7,
+    "id": 376,
+    "kickoff": "2026-05-04T14:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 15,
+    "awayTeamId": 8,
+    "id": 377,
+    "kickoff": "2026-05-03T22:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 14,
+    "awayTeamId": 9,
+    "id": 378,
+    "kickoff": "2026-05-03T19:30:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 13,
+    "awayTeamId": 10,
+    "id": 379,
+    "kickoff": "2026-05-03T17:00:00+03:00"
+  },
+  {
+    "week": 38,
+    "homeTeamId": 12,
+    "awayTeamId": 11,
+    "id": 380,
+    "kickoff": "2026-05-03T14:30:00+03:00"
+  }
+]
