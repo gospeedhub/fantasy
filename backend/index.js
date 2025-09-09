@@ -1454,6 +1454,146 @@ app.get('/api/mock/standings', async (req, res) => {
   }
 });
 
+// League table endpoint (enhanced standings with team info)
+app.get('/api/mock/league-table', async (req, res) => {
+  try {
+    console.log('[MOCK DATA] Fetching league table...');
+    
+    // Get standings and teams data
+    const [standings, teams] = await Promise.all([
+      mockDataService.getStandings(),
+      mockDataService.getTeams()
+    ]);
+    
+    // Create a map of team data for quick lookup
+    const teamMap = new Map();
+    teams.forEach(team => {
+      teamMap.set(team.id, team);
+    });
+    
+    // Sort standings by points in descending order (highest points first)
+    const sortedStandings = standings.sort((a, b) => {
+      // Primary sort: Points (descending)
+      if (b.points !== a.points) {
+        return b.points - a.points;
+      }
+      
+      // Secondary sort: Goal difference (descending)
+      if (b.gd !== a.gd) {
+        return b.gd - a.gd;
+      }
+      
+      // Tertiary sort: Goals for (descending)
+      if (b.gf !== a.gf) {
+        return b.gf - a.gf;
+      }
+      
+      // Final sort: Team ID (ascending) for consistency
+      return a.teamId - b.teamId;
+    });
+    
+    // Combine sorted standings with team information
+    const leagueTable = sortedStandings.map((standing, index) => {
+      const team = teamMap.get(standing.teamId);
+      const position = index + 1;
+      
+      // Generate form string (last 5 matches)
+      const form = generateFormString(standing.points, standing.won, standing.drawn, standing.lost);
+      
+      // Construct proper badge URL like Premier League teams screen
+      let teamLogoUrl = '';
+      if (team?.badge) {
+        if (team.badge.startsWith('http')) {
+          teamLogoUrl = team.badge;
+        } else if (team.badge.startsWith('images/')) {
+          const parts = team.badge.split('/');
+          if (parts.length >= 3) {
+            const type = parts[1]; // 'badges'
+            const filename = parts[2]; // filename
+            teamLogoUrl = `/api/mock/images/${type}/${filename}`;
+          } else {
+            teamLogoUrl = `/static/${team.badge}`;
+          }
+        } else if (team.badge.startsWith('/static/')) {
+          teamLogoUrl = team.badge;
+        } else {
+          teamLogoUrl = `/static/${team.badge}`;
+        }
+      }
+      
+      return {
+        position: position,
+        teamId: standing.teamId,
+        teamName: team?.name || 'Unknown Team',
+        teamShortName: team?.shortName || 'UNK',
+        teamLogoUrl: teamLogoUrl,
+        played: standing.played,
+        won: standing.won,
+        drawn: standing.drawn,
+        lost: standing.lost,
+        goalsFor: standing.gf,
+        goalsAgainst: standing.ga,
+        goalDifference: standing.gd,
+        points: standing.points,
+        form: form,
+        badgeUrl: teamLogoUrl,
+        // Additional team info
+        city: team?.stadium?.city || '',
+        manager: team?.manager || '',
+        founded: team?.founded || 0,
+      };
+    });
+    
+    const response = {
+      entries: leagueTable,
+      lastUpdated: new Date().toISOString(),
+      season: '2025/26',
+      gameweek: 4,
+      totalTeams: leagueTable.length
+    };
+    
+    console.log(`[MOCK DATA] Successfully fetched league table with ${leagueTable.length} teams`);
+    console.log(`[MOCK DATA] Top 3 teams by points:`, leagueTable.slice(0, 3).map(t => `${t.position}. ${t.teamName} (${t.points} pts)`));
+    res.json(response);
+  } catch (error) {
+    console.error('[MOCK DATA] Error fetching league table:', error);
+    res.status(500).json({ error: 'Failed to fetch league table' });
+  }
+});
+
+// Helper function to generate form string
+function generateFormString(points, won, drawn, lost) {
+  const totalMatches = won + drawn + lost;
+  if (totalMatches === 0) return '';
+  
+  const form = [];
+  const recentWins = Math.min(won, 5);
+  const recentDraws = Math.min(drawn, 5 - recentWins);
+  const recentLosses = Math.min(lost, 5 - recentWins - recentDraws);
+  
+  // Add wins
+  for (let i = 0; i < recentWins; i++) {
+    form.push('W');
+  }
+  
+  // Add draws
+  for (let i = 0; i < recentDraws; i++) {
+    form.push('D');
+  }
+  
+  // Add losses
+  for (let i = 0; i < recentLosses; i++) {
+    form.push('L');
+  }
+  
+  // Pad with empty strings if needed
+  while (form.length < 5) {
+    form.push('');
+  }
+  
+  return form.slice(0, 5).join('');
+}
+
 // Points endpoints
 app.get('/api/mock/points', async (req, res) => {
   try {

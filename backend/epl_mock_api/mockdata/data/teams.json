@@ -1,0 +1,662 @@
+[
+  {
+    "id": 1,
+    "name": "Arsenal",
+    "shortName": "ARS",
+    "founded": 1878,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    },
+    "manager": "Mikel Arteta",
+    "colors": {
+      "primary": {
+        "r": 219,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/1_ARS.png",
+    "website": "https://example.com/ars",
+    "social": {
+      "twitter": "https://x.com/ars",
+      "instagram": "https://instagram.com/ars"
+    },
+    "crestUrl": "images/badges/1_ARS.png",
+    "logoUrl": "images/badges/1_ARS.png",
+    "city": "London"
+  },
+  {
+    "id": 2,
+    "name": "Aston Villa",
+    "shortName": "AVL",
+    "founded": 1891,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    },
+    "manager": "Unai Emery",
+    "colors": {
+      "primary": {
+        "r": 119,
+        "g": 23,
+        "b": 31
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/2_AVL.png",
+    "website": "https://example.com/avl",
+    "social": {
+      "twitter": "https://x.com/avl",
+      "instagram": "https://instagram.com/avl"
+    },
+    "crestUrl": "images/badges/2_AVL.png",
+    "logoUrl": "images/badges/2_AVL.png",
+    "city": "Birmingham"
+  },
+  {
+    "id": 3,
+    "name": "Bournemouth",
+    "shortName": "BOU",
+    "founded": 1890,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    },
+    "manager": "Andoni Iraola",
+    "colors": {
+      "primary": {
+        "r": 196,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/3_BOU.png",
+    "website": "https://example.com/bou",
+    "social": {
+      "twitter": "https://x.com/bou",
+      "instagram": "https://instagram.com/bou"
+    },
+    "crestUrl": "images/badges/3_BOU.png",
+    "logoUrl": "images/badges/3_BOU.png",
+    "city": "Bournemouth"
+  },
+  {
+    "id": 4,
+    "name": "Brentford",
+    "shortName": "BRE",
+    "founded": 1903,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    },
+    "manager": "Thomas Frank",
+    "colors": {
+      "primary": {
+        "r": 204,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/4_BRE.png",
+    "website": "https://example.com/bre",
+    "social": {
+      "twitter": "https://x.com/bre",
+      "instagram": "https://instagram.com/bre"
+    },
+    "crestUrl": "images/badges/4_BRE.png",
+    "logoUrl": "images/badges/4_BRE.png",
+    "city": "London"
+  },
+  {
+    "id": 5,
+    "name": "Brighton",
+    "shortName": "BHA",
+    "founded": 1869,
+    "stadium": {
+      "name": "American Express Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    },
+    "manager": "Fabian H\u00fcrzeler",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 102,
+        "b": 204
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/5_BHA.png",
+    "website": "https://example.com/bha",
+    "social": {
+      "twitter": "https://x.com/bha",
+      "instagram": "https://instagram.com/bha"
+    },
+    "crestUrl": "images/badges/5_BHA.png",
+    "logoUrl": "images/badges/5_BHA.png",
+    "city": "Brighton"
+  },
+  {
+    "id": 6,
+    "name": "Chelsea",
+    "shortName": "CHE",
+    "founded": 1896,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40343,
+      "city": "London"
+    },
+    "manager": "Enzo Maresca",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 57,
+        "b": 166
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/6_CHE.png",
+    "website": "https://example.com/che",
+    "social": {
+      "twitter": "https://x.com/che",
+      "instagram": "https://instagram.com/che"
+    },
+    "crestUrl": "images/badges/6_CHE.png",
+    "logoUrl": "images/badges/6_CHE.png",
+    "city": "London"
+  },
+  {
+    "id": 7,
+    "name": "Crystal Palace",
+    "shortName": "CRY",
+    "founded": 1893,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    },
+    "manager": "Oliver Glasner",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 40,
+        "b": 84
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/7_CRY.png",
+    "website": "https://example.com/cry",
+    "social": {
+      "twitter": "https://x.com/cry",
+      "instagram": "https://instagram.com/cry"
+    },
+    "crestUrl": "images/badges/7_CRY.png",
+    "logoUrl": "images/badges/7_CRY.png",
+    "city": "London"
+  },
+  {
+    "id": 8,
+    "name": "Everton",
+    "shortName": "EVE",
+    "founded": 1866,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    },
+    "manager": "Sean Dyche",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 56,
+        "b": 168
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/8_EVE.png",
+    "website": "https://example.com/eve",
+    "social": {
+      "twitter": "https://x.com/eve",
+      "instagram": "https://instagram.com/eve"
+    },
+    "crestUrl": "images/badges/8_EVE.png",
+    "logoUrl": "images/badges/8_EVE.png",
+    "city": "Liverpool"
+  },
+  {
+    "id": 9,
+    "name": "Fulham",
+    "shortName": "FUL",
+    "founded": 1903,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    },
+    "manager": "Marco Silva",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/9_FUL.png",
+    "website": "https://example.com/ful",
+    "social": {
+      "twitter": "https://x.com/ful",
+      "instagram": "https://instagram.com/ful"
+    },
+    "crestUrl": "images/badges/9_FUL.png",
+    "logoUrl": "images/badges/9_FUL.png",
+    "city": "London"
+  },
+  {
+    "id": 10,
+    "name": "Ipswich Town",
+    "shortName": "IPS",
+    "founded": 1874,
+    "stadium": {
+      "name": "Portman Road",
+      "capacity": 30333,
+      "city": "Ipswich"
+    },
+    "manager": "Kieran McKenna",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 56,
+        "b": 168
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/10_IPS.png",
+    "website": "https://example.com/ips",
+    "social": {
+      "twitter": "https://x.com/ips",
+      "instagram": "https://instagram.com/ips"
+    },
+    "crestUrl": "images/badges/10_IPS.png",
+    "logoUrl": "images/badges/10_IPS.png",
+    "city": "Ipswich"
+  },
+  {
+    "id": 11,
+    "name": "Leicester City",
+    "shortName": "LEI",
+    "founded": 1892,
+    "stadium": {
+      "name": "King Power Stadium",
+      "capacity": 32261,
+      "city": "Leicester"
+    },
+    "manager": "Steve Cooper",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 82,
+        "b": 178
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/11_LEI.png",
+    "website": "https://example.com/lei",
+    "social": {
+      "twitter": "https://x.com/lei",
+      "instagram": "https://instagram.com/lei"
+    },
+    "crestUrl": "images/badges/11_LEI.png",
+    "logoUrl": "images/badges/11_LEI.png",
+    "city": "Leicester"
+  },
+  {
+    "id": 12,
+    "name": "Liverpool",
+    "shortName": "LIV",
+    "founded": 1866,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 61276,
+      "city": "Liverpool"
+    },
+    "manager": "Arne Slot",
+    "colors": {
+      "primary": {
+        "r": 200,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/12_LIV.png",
+    "website": "https://example.com/liv",
+    "social": {
+      "twitter": "https://x.com/liv",
+      "instagram": "https://instagram.com/liv"
+    },
+    "crestUrl": "images/badges/12_LIV.png",
+    "logoUrl": "images/badges/12_LIV.png",
+    "city": "Liverpool"
+  },
+  {
+    "id": 13,
+    "name": "Manchester City",
+    "shortName": "MCI",
+    "founded": 1881,
+    "stadium": {
+      "name": "Etihad Stadium",
+      "capacity": 53400,
+      "city": "Manchester"
+    },
+    "manager": "Pep Guardiola",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 174,
+        "b": 239
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/13_MCI.png",
+    "website": "https://example.com/mci",
+    "social": {
+      "twitter": "https://x.com/mci",
+      "instagram": "https://instagram.com/mci"
+    },
+    "crestUrl": "images/badges/13_MCI.png",
+    "logoUrl": "images/badges/13_MCI.png",
+    "city": "Manchester"
+  },
+  {
+    "id": 14,
+    "name": "Manchester United",
+    "shortName": "MUN",
+    "founded": 1878,
+    "stadium": {
+      "name": "Old Trafford",
+      "capacity": 74310,
+      "city": "Manchester"
+    },
+    "manager": "Erik ten Hag",
+    "colors": {
+      "primary": {
+        "r": 218,
+        "g": 11,
+        "b": 11
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/14_MUN.png",
+    "website": "https://example.com/mun",
+    "social": {
+      "twitter": "https://x.com/mun",
+      "instagram": "https://instagram.com/mun"
+    },
+    "crestUrl": "images/badges/14_MUN.png",
+    "logoUrl": "images/badges/14_MUN.png",
+    "city": "Manchester"
+  },
+  {
+    "id": 15,
+    "name": "Newcastle United",
+    "shortName": "NEW",
+    "founded": 1860,
+    "stadium": {
+      "name": "St James' Park",
+      "capacity": 52305,
+      "city": "Newcastle upon Tyne"
+    },
+    "manager": "Eddie Howe",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/15_NEW.png",
+    "website": "https://example.com/new",
+    "social": {
+      "twitter": "https://x.com/new",
+      "instagram": "https://instagram.com/new"
+    },
+    "crestUrl": "images/badges/15_NEW.png",
+    "logoUrl": "images/badges/15_NEW.png",
+    "city": "Newcastle upon Tyne"
+  },
+  {
+    "id": 16,
+    "name": "Nottingham Forest",
+    "shortName": "NFO",
+    "founded": 1880,
+    "stadium": {
+      "name": "City Ground",
+      "capacity": 30445,
+      "city": "Nottingham"
+    },
+    "manager": "Nuno Esp\u00edrito Santo",
+    "colors": {
+      "primary": {
+        "r": 200,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/16_NFO.png",
+    "website": "https://example.com/nfo",
+    "social": {
+      "twitter": "https://x.com/nfo",
+      "instagram": "https://instagram.com/nfo"
+    },
+    "crestUrl": "images/badges/16_NFO.png",
+    "logoUrl": "images/badges/16_NFO.png",
+    "city": "Nottingham"
+  },
+  {
+    "id": 17,
+    "name": "Southampton",
+    "shortName": "SOU",
+    "founded": 1860,
+    "stadium": {
+      "name": "St Mary's Stadium",
+      "capacity": 32384,
+      "city": "Southampton"
+    },
+    "manager": "Russell Martin",
+    "colors": {
+      "primary": {
+        "r": 200,
+        "g": 0,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/17_SOU.png",
+    "website": "https://example.com/sou",
+    "social": {
+      "twitter": "https://x.com/sou",
+      "instagram": "https://instagram.com/sou"
+    },
+    "crestUrl": "images/badges/17_SOU.png",
+    "logoUrl": "images/badges/17_SOU.png",
+    "city": "Southampton"
+  },
+  {
+    "id": 18,
+    "name": "Tottenham Hotspur",
+    "shortName": "TOT",
+    "founded": 1865,
+    "stadium": {
+      "name": "Tottenham Hotspur Stadium",
+      "capacity": 62850,
+      "city": "London"
+    },
+    "manager": "Ange Postecoglou",
+    "colors": {
+      "primary": {
+        "r": 0,
+        "g": 71,
+        "b": 171
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/18_TOT.png",
+    "website": "https://example.com/tot",
+    "social": {
+      "twitter": "https://x.com/tot",
+      "instagram": "https://instagram.com/tot"
+    },
+    "crestUrl": "images/badges/18_TOT.png",
+    "logoUrl": "images/badges/18_TOT.png",
+    "city": "London"
+  },
+  {
+    "id": 19,
+    "name": "West Ham United",
+    "shortName": "WHU",
+    "founded": 1888,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 60000,
+      "city": "London"
+    },
+    "manager": "Julen Lopetegui",
+    "colors": {
+      "primary": {
+        "r": 102,
+        "g": 0,
+        "b": 51
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/19_WHU.png",
+    "website": "https://example.com/whu",
+    "social": {
+      "twitter": "https://x.com/whu",
+      "instagram": "https://instagram.com/whu"
+    },
+    "crestUrl": "images/badges/19_WHU.png",
+    "logoUrl": "images/badges/19_WHU.png",
+    "city": "London"
+  },
+  {
+    "id": 20,
+    "name": "Wolverhampton Wanderers",
+    "shortName": "WOL",
+    "founded": 1898,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 32050,
+      "city": "Wolverhampton"
+    },
+    "manager": "Gary O'Neil",
+    "colors": {
+      "primary": {
+        "r": 255,
+        "g": 153,
+        "b": 0
+      },
+      "secondary": {
+        "r": 30,
+        "g": 30,
+        "b": 30
+      }
+    },
+    "badge": "images/badges/20_WOL.png",
+    "website": "https://example.com/wol",
+    "social": {
+      "twitter": "https://x.com/wol",
+      "instagram": "https://instagram.com/wol"
+    },
+    "crestUrl": "images/badges/20_WOL.png",
+    "logoUrl": "images/badges/20_WOL.png",
+    "city": "Wolverhampton"
+  }
+]

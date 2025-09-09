@@ -2,13 +2,13 @@
   {
     "teamId": 11,
     "played": 4,
-    "won": 4,
+    "won": 3,
     "drawn": 0,
-    "lost": 0,
+    "lost": 1,
     "gf": 14,
     "ga": 5,
     "gd": 9,
-    "points": 12
+    "points": 9
   },
   {
     "teamId": 3,
@@ -91,12 +91,12 @@
     "teamId": 1,
     "played": 4,
     "won": 2,
-    "drawn": 0,
-    "lost": 2,
-    "gf": 8,
+    "drawn": 1,
+    "lost": 1,
+    "gf": 16,
     "ga": 6,
-    "gd": 2,
-    "points": 6
+    "gd": 10,
+    "points": 7
   },
   {
     "teamId": 5,
@@ -212,11 +212,11 @@
     "teamId": 18,
     "played": 4,
     "won": 0,
-    "drawn": 0,
-    "lost": 4,
+    "drawn": 4,
+    "lost": 0,
     "gf": 5,
     "ga": 11,
     "gd": -6,
-    "points": 0
+    "points": 4
   }
 ]

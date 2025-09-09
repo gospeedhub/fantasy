@@ -82,6 +82,7 @@ void main() async {
 
     Get.put(AppLaunchService(), permanent: true);
     print('✅ AppLaunchService initialized');
+
     // Get.put(FixturesController(), permanent: true);
     // print('✅ FixturesController initialized');
     // Ensure ProfilePictureService is registered and available
