@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../widgets/referral_widget.dart';
+import '../settings/settings_screen.dart';
 import 'dart:io';
 
 class ProfileScreen extends StatelessWidget {
@@ -33,6 +34,7 @@ class ProfileScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          // Logout Button
           Container(
             margin: const EdgeInsets.only(right: 16),
             decoration: BoxDecoration(
@@ -42,6 +44,19 @@ class ProfileScreen extends StatelessWidget {
             child: IconButton(
               icon: const Icon(Icons.logout, color: Colors.white),
               onPressed: () => _confirmLogout(context, authService),
+            ),
+          ),
+          // Settings Button
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(50),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.settings, color: Colors.white),
+              onPressed: () => _navigateToSettings(context),
+              tooltip: 'Settings',
             ),
           ),
         ],
@@ -138,9 +153,8 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ],
                     ],
-                    
                   ),
-                
+
                   const SizedBox(height: 20),
 
                   // Debug section (only in development)
@@ -902,6 +916,12 @@ class ProfileScreen extends StatelessWidget {
       print('Error removing profile picture: $e');
       Get.snackbar('Error', 'Failed to remove profile picture');
     }
+  }
+
+  void _navigateToSettings(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const SettingsScreen()));
   }
 }
 

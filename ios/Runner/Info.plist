@@ -52,6 +52,13 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to photo library to select profile pictures.</string>
 	
+	<!-- Notification Permissions -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	
 	<!-- Deep Linking - Custom URL Schemes -->
 	<key>CFBundleURLTypes</key>
 	<array>
