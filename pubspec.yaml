@@ -38,6 +38,7 @@ dependencies:
   get_storage: ^2.1.1
   google_fonts: ^6.3.0
   flutter_svg: ^2.2.0
+  carousel_slider: ^5.0.0
   firebase_core: ^3.15.2
   firebase_auth: ^5.3.1
   google_sign_in: ^6.2.1
@@ -53,6 +54,7 @@ dependencies:
   lottie: ^3.3.1
   flutter_launcher_icons: ^0.14.4
   flutter_animate: ^4.5.2
+  flutter_local_notifications: ^17.2.3
   
   
 
@@ -86,6 +88,9 @@ flutter:
     - lib/assets/applogo/icon.png
     - lib/assets/applogo/foreground.png
     - lib/assets/images/Onscreen/reward.jpg
+    - lib/assets/images/Onscreen/teams.jpg
+    - lib/assets/images/Onscreen/matches.jpg
+    - lib/assets/images/Onscreen/premmier.jpg
     - lib/assets/svgs/home.svg
     - lib/assets/svgs/leagues.svg
     - lib/assets/svgs/profile.svg
@@ -93,6 +98,7 @@ flutter:
     - lib/assets/svgs/teambuild.svg
     - lib/assets/svgs/google.svg
     - lib/assets/svgs/apple.svg
+    - lib/assets/svgs/premierlogo.svg
     - lib/assets/svgs/forgot_password.svg
     - lib/assets/svgs/create_new_password.svg
     - lib/assets/onboarding/compite_and_score.json

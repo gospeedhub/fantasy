@@ -15,12 +15,16 @@ import 'services/profile_picture_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/smart_invite_service.dart';
 import 'services/premier_league_service.dart';
+import 'services/notification_service.dart';
+import 'services/settings_service.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
 import 'controllers/points_controller.dart';
 import 'controllers/referral_controller.dart';
 import 'controllers/scoring_controller.dart';
 import 'controllers/prediction_controller.dart';
+import 'controllers/notification_controller.dart';
+import 'controllers/settings_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -101,15 +105,16 @@ void main() async {
     Get.put(PremierLeagueService(), permanent: true);
     print('✅ PremierLeagueService initialized');
 
-    
+    Get.put(NotificationService(), permanent: true);
+    print('✅ NotificationService initialized');
+
+    Get.put(SettingsService(), permanent: true);
+    print('✅ SettingsService initialized');
+
     // Initialize controllers (depend on services)
     Get.put(TeamController(), permanent: true);
     print('✅ TeamController initialized');
-    
-  
-    
 
-    
     Get.put(PointsController(), permanent: true);
     print('✅ PointsController initialized');
 
@@ -121,6 +126,12 @@ void main() async {
 
     Get.put(PredictionController(), permanent: true);
     print('✅ PredictionController initialized');
+
+    Get.put(NotificationController(), permanent: true);
+    print('✅ NotificationController initialized');
+
+    Get.put(SettingsController(), permanent: true);
+    print('✅ SettingsController initialized');
 
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);
