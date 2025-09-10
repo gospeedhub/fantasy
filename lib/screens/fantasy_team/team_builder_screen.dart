@@ -63,16 +63,57 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   @override
   void dispose() {
+    // Auto-save draft team when navigating away
+    _autoSaveDraftOnExit();
+    
     _animationController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  /// Auto-save draft team when user navigates away
+  Future<void> _autoSaveDraftOnExit() async {
+    try {
+      // Only auto-save if there are changes
+      if (_teamController.selected.isNotEmpty || 
+          _teamController.substitutes.isNotEmpty ||
+          _teamController.selectedFormation.value != null ||
+          _teamController.selectedCoach.value != null) {
+        
+        await _teamController.autoSaveDraftTeam();
+        
+        if (kDebugMode) {
+          print('✅ Team builder: Draft auto-saved on exit');
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Team builder: Error auto-saving draft on exit: $e');
+      }
+    }
+  }
+
   Future<void> _loadData() async {
     try {
-      // Clear team controller when starting team building for a specific team
+      // Initialize draft team first (without triggering reactive updates)
+      await _teamController.initializeDraftTeam();
+      
+      // Check if we have a draft team to restore
+      bool hasDraftToRestore = _teamController.hasDraftTeam.value;
+      
+      // Check if user is selecting a different team and handle team change
+      bool teamChanged = false;
       if (widget.selectedTeamId != null) {
+        teamChanged = await _teamController.handleTeamChange(widget.selectedTeamId!);
+        if (teamChanged) {
+          hasDraftToRestore = false; // No draft to restore since we cleared it
+        }
+      }
+      
+      // Clear team controller when starting team building for a specific team (only if no draft)
+      if (widget.selectedTeamId != null && !hasDraftToRestore) {
         _teamController.clearTeamForNewSelection();
+        _teamController.setSelectedTeam(widget.selectedTeamId!);
         debugPrint('✅ TeamBuilderScreen: Cleared team controller for new team selection');
       }
       
@@ -84,10 +125,16 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       // Load team-specific players and coach if team is selected
       if (widget.selectedTeamId != null) {
         players = await _service.getTeamPlayers(widget.selectedTeamId!);
-        // Get team-specific coach (mock implementation - in real app, get coach from team data)
+        // Get team-specific coach
         coaches = await _service.getCoaches();
-        // Filter to only show coaches from the selected team (mock: take first coach)
-        coaches = coaches.take(1).toList();
+        // Filter to only show coaches from the selected team
+        coaches = coaches.where((coach) => coach.teamId == widget.selectedTeamId).toList();
+        
+        // If no coach found for the team, fallback to all coaches
+        if (coaches.isEmpty) {
+          coaches = await _service.getCoaches();
+          debugPrint('⚠️ No coach found for team ${widget.selectedTeamId}, showing all coaches');
+        }
       } else {
         players = await _service.getAllPlayers();
         coaches = await _service.getCoaches();
@@ -95,12 +142,22 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       
       setState(() {
         _formations = formations;
-        _selectedFormation = formations.isNotEmpty ? formations.first : null;
         _coaches = coaches;
-        _selectedCoach = coaches.isNotEmpty ? coaches.first : null;
         _availablePlayers = players;
         _isLoading = false;
       });
+      
+      // Restore draft state or set new team
+      if (hasDraftToRestore) {
+        // Restore from draft
+        _selectedFormation = _teamController.selectedFormation.value;
+        _selectedCoach = _teamController.selectedCoach.value;
+        
+        debugPrint('✅ TeamBuilderScreen: Restored draft team state');
+      } else {
+        // Set new team defaults
+        _selectedFormation = formations.isNotEmpty ? formations.first : null;
+        _selectedCoach = coaches.isNotEmpty ? coaches.first : null;
       
       // Set team name, formation and coach in team controller
       if (widget.selectedTeamName != null) {
@@ -111,6 +168,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }
       if (_selectedCoach != null) {
         _teamController.selectCoach(_selectedCoach!);
+        }
+        
+        // Set selected team if provided
+        if (widget.selectedTeamId != null) {
+          _teamController.setSelectedTeam(widget.selectedTeamId!);
+        }
       }
       
       _animationController.forward();
@@ -136,6 +199,160 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       
       return matchesSearch && matchesPosition;
     }).toList();
+  }
+
+  Future<String?> _showTeamNamingDialog() {
+    final TextEditingController _teamNameController = TextEditingController();
+    final TeamController team = Get.find<TeamController>();
+    _teamNameController.text = team.teamName.value;
+
+    return showDialog<String>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        title: const Text('Team Name'),
+        content: TextField(
+          controller: _teamNameController,
+          decoration: const InputDecoration(
+            hintText: 'Enter your team name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = _teamNameController.text.trim();
+              if (newName.isNotEmpty) {
+                Navigator.of(context).pop(newName);
+              } else {
+                Get.snackbar(
+                  'Invalid Name',
+                  'Team name cannot be empty.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget>? _buildSaveTeamButton() {
+    return [
+      Obx(() {
+        final teamController = Get.find<TeamController>();
+        
+        // Only show save button if team formation is complete
+        if (!teamController.isFormationComplete) {
+          return const SizedBox.shrink();
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 10,
+                offset: const Offset(0, -5),
+              ),
+            ],
+          ),
+          child: ElevatedButton.icon(
+            onPressed: () async {
+              // Check if team formation is complete before proceeding
+              if (!teamController.isFormationComplete) {
+                Get.snackbar(
+                  'Incomplete Team',
+                  'Please complete your team formation (11 players required) before saving.',
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                  duration: const Duration(milliseconds: 1500),
+                );
+                return;
+              }
+
+              // Show team naming dialog if team name is default
+              if (teamController.teamName.value == 'My Team') {
+                final newTeamName = await _showTeamNamingDialog();
+                if (newTeamName == null) {
+                  return; // User cancelled
+                }
+                teamController.setTeamName(newTeamName);
+              }
+
+              try {
+                // Show loading indicator
+                Get.dialog(
+                  const Center(child: CircularProgressIndicator()),
+                  barrierDismissible: false,
+                );
+
+                // Save the general fantasy team
+                final success = await teamController.saveGeneralFantasyTeam();
+                
+                // Close loading dialog
+                Get.back();
+                
+                if (success) {
+                  // Show success message
+                  Get.snackbar(
+                    'Success',
+                    'Team "${teamController.teamName.value}" saved successfully!',
+                    backgroundColor: Colors.green,
+                    colorText: Colors.white,
+                    duration: const Duration(milliseconds: 1500),
+                  );
+                  
+                  // Wait a moment for the snackbar to show, then navigate to team management
+                  await Future.delayed(const Duration(milliseconds: 300));
+                  Get.offNamed('/team-management'); // Navigate to team management screen
+                } else {
+                  // Show error message
+                  Get.snackbar(
+                    'Error',
+                    'Failed to save team. Please try again.',
+                    backgroundColor: Colors.red,
+                    colorText: Colors.white,
+                    duration: const Duration(milliseconds: 1500),
+                  );
+                }
+              } catch (e) {
+                // Close loading dialog
+                Get.back();
+                
+                Get.snackbar(
+                  'Error', 
+                  'Failed to save team: $e',
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                  duration: const Duration(milliseconds: 1500),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.accentColor,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            icon: const Icon(Icons.save),
+            label: const Text('Save Team'),
+          ),
+        );
+      }),
+    ];
   }
 
   @override
@@ -231,6 +448,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 _buildCompactStatusBar(),
               ],
             ),
+      persistentFooterButtons: _buildSaveTeamButton(),
       bottomNavigationBar: widget.leagueId == null 
           ? MainBottomNav(currentIndex: widget.bottomNavIndex ?? 1) 
           : null,
@@ -1513,7 +1731,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 ),
                               ),
                               Text(
-                                '${_teamController.substitutes.length}/6',
+                                '${_teamController.substitutes.length}/3',
                                 style: TextStyle(
                                   color: Colors.purple,
                                   fontSize: 24,
@@ -1534,7 +1752,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 ),
                               ),
                               Text(
-                                '${_teamController.totalTeamSize}/17',
+                                '${_teamController.totalTeamSize}/14',
                                 style: TextStyle(
                                   color: Colors.purple,
                                   fontSize: 24,

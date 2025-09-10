@@ -4,6 +4,7 @@ import '../../models/premier_league_team_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
+import '../../controllers/team_controller.dart';
 import '../fantasy_team/team_builder_screen.dart';
 
 class EPLTeamSelectionScreen extends StatefulWidget {
@@ -36,6 +37,23 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _loadTeams();
+    _clearPreviousTeamState();
+  }
+
+  /// Clear any previous team state when returning to team selection
+  Future<void> _clearPreviousTeamState() async {
+    try {
+      final teamController = Get.find<TeamController>();
+      // Only clear if user has a draft team (meaning they were building a team)
+      if (teamController.hasDraftTeam.value) {
+        debugPrint('🔄 EPLTeamSelection: User returned to team selection, clearing previous team state');
+        await teamController.clearDraftTeam();
+        teamController.clearTeamForNewSelection();
+        debugPrint('✅ EPLTeamSelection: Previous team state cleared');
+      }
+    } catch (e) {
+      debugPrint('❌ EPLTeamSelection: Error clearing previous team state: $e');
+    }
   }
 
   @override

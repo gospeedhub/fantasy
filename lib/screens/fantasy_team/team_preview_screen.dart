@@ -849,7 +849,7 @@ class _SubstitutesSection extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${team.substitutes.length}/6',
+                    '${team.substitutes.length}/3',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -1656,7 +1656,7 @@ class _TeamStats extends StatelessWidget {
               Expanded(
                 child: _StatCard(
                   title: 'Team Size',
-                  value: '${team.totalTeamSize}/17',
+                  value: '${team.totalTeamSize}/14',
                   icon: Icons.people,
                   color: Colors.blue,
                 ),

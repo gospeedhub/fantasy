@@ -667,6 +667,33 @@ class ApiService {
     return data['data'];
   }
 
+  /// Save draft team
+  Future<Map<String, dynamic>> saveDraftTeam(Map<String, dynamic> draftData) async {
+    final data = await _post('/api/draft-team', body: draftData);
+    if (data['success'] != true) {
+      throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+    }
+    return data['data'];
+  }
+
+  /// Get draft team
+  Future<Map<String, dynamic>?> getDraftTeam() async {
+    final data = await _get('/api/draft-team');
+    if (data['success'] != true) {
+      throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+    }
+    // Return null if no draft team found, otherwise return the data
+    return data['found'] == true ? data['data'] : null;
+  }
+
+  /// Delete draft team
+  Future<void> deleteDraftTeam() async {
+    final data = await _delete('/api/draft-team');
+    if (data['success'] != true) {
+      throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
+    }
+  }
+
   /// Delete general fantasy team
   Future<void> deleteGeneralFantasyTeam() async {
     await _delete('$_leagueBaseUrl/fantasy-team');

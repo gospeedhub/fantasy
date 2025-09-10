@@ -6,6 +6,7 @@ import '../models/team_buildbudget_model.dart';
 import '../models/formation_model.dart';
 import '../models/coach_model.dart';
 import '../models/user_team_model.dart';
+import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -32,6 +33,10 @@ class TeamController extends GetxController {
   final RxBool isViewMode = false.obs; // True when user can only view, not edit
   final Rx<UserTeam?> currentSavedTeam = Rx<UserTeam?>(null);
   final RxBool hasTeam = false.obs; // Observable for team existence state
+  final Rx<DraftTeam?> currentDraftTeam = Rx<DraftTeam?>(null);
+  final RxBool hasDraftTeam = false.obs; // Observable for draft team existence
+  final Rx<Map<String, dynamic>?> draftTeamInfo = Rx<Map<String, dynamic>?>(null); // Reactive draft team info
+  final Rx<String?> selectedTeamId = Rx<String?>(null); // Track which team is being drafted from
   
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
@@ -279,6 +284,11 @@ class TeamController extends GetxController {
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
+    
+    // Update reactive draft team info if we have a draft team
+    if (hasDraftTeam.value) {
+      _updateDraftTeamInfo();
+    }
   }
 
   void removePlayer(String playerId) {
@@ -304,6 +314,11 @@ class TeamController extends GetxController {
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
+    
+    // Update reactive draft team info if we have a draft team
+    if (hasDraftTeam.value) {
+      _updateDraftTeamInfo();
+    }
   }
 
   void addSubstitute(PremierLeaguePlayer player) {
@@ -351,6 +366,11 @@ class TeamController extends GetxController {
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
+    
+    // Update reactive draft team info if we have a draft team
+    if (hasDraftTeam.value) {
+      _updateDraftTeamInfo();
+    }
   }
 
   void removeSubstitute(String playerId) {
@@ -376,6 +396,11 @@ class TeamController extends GetxController {
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
+    
+    // Update reactive draft team info if we have a draft team
+    if (hasDraftTeam.value) {
+      _updateDraftTeamInfo();
+    }
   }
 
   /// Swap a player between starting XI and substitutes
@@ -829,6 +854,10 @@ class TeamController extends GetxController {
         currentSavedTeam.value = savedTeam;
         isViewMode.value = true; // Set to view mode after saving
         hasTeam.value = true; // Update team state
+        
+        // Clear draft team since we now have a saved team
+        await _clearDraftTeamState();
+        
         // Don't show snackbar here - let the calling screen handle it
         return true;
       } else {
@@ -915,6 +944,9 @@ class TeamController extends GetxController {
       isViewMode.value = false;
       hasTeam.value = false; // Update team state
       forceClearAllTeamData(); // Force clear regardless of view mode
+      
+      // Reset to draft state - clear any existing draft and allow new drafting
+      await _resetToDraftState();
       
       print('✅ TeamController: General fantasy team deleted successfully');
       return true;
@@ -1079,6 +1111,404 @@ class TeamController extends GetxController {
       print('❌ TeamController: Error getting user ID: $e');
       print('❌ TeamController: Error stack trace: ${StackTrace.current}');
       return 'current_user_id'; // Fallback for development/testing
+    }
+  }
+
+  // ==================== DRAFT TEAM FUNCTIONALITY ====================
+
+  /// Initialize draft team from saved data
+  Future<void> initializeDraftTeam() async {
+    try {
+      // First try to load from Firebase
+      final draftTeam = await _loadDraftTeamFromFirebase();
+      if (draftTeam != null) {
+        // Defer reactive updates to avoid build phase conflicts
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          currentDraftTeam.value = draftTeam;
+          hasDraftTeam.value = true;
+          selectedTeamId.value = draftTeam.teamId;
+        });
+        
+        // Restore team state from draft
+        await _restoreFromDraftTeam(draftTeam);
+        
+        // Update reactive draft team info
+        await _updateDraftTeamInfo();
+        
+        print('✅ Draft team initialized from Firebase: ${draftTeam.teamName}');
+      } else {
+        // Fallback to local storage
+        final localDraftTeam = await DraftTeamService.loadDraftTeam();
+        if (localDraftTeam != null) {
+          // Defer reactive updates to avoid build phase conflicts
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            currentDraftTeam.value = localDraftTeam;
+            hasDraftTeam.value = true;
+            selectedTeamId.value = localDraftTeam.teamId;
+          });
+          
+          // Restore team state from draft
+          await _restoreFromDraftTeam(localDraftTeam);
+          
+          // Update reactive draft team info
+          await _updateDraftTeamInfo();
+          
+          print('✅ Draft team initialized from local storage: ${localDraftTeam.teamName}');
+        } else {
+          // Defer reactive updates to avoid build phase conflicts
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            hasDraftTeam.value = false;
+          });
+          print('ℹ️ No draft team found');
+        }
+      }
+    } catch (e) {
+      print('❌ Error initializing draft team: $e');
+      // Defer reactive updates to avoid build phase conflicts
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        hasDraftTeam.value = false;
+      });
+    }
+  }
+
+  /// Auto-save current team state as draft
+  Future<void> autoSaveDraftTeam() async {
+    try {
+      final draftTeam = DraftTeam(
+        teamId: selectedTeamId.value,
+        teamName: teamName.value,
+        selectedPlayerIds: selected.map((p) => p.id).toList(),
+        substitutePlayerIds: substitutes.map((p) => p.id).toList(),
+        formation: selectedFormation.value,
+        coach: selectedCoach.value,
+        totalTeamValue: usedBudget,
+        remainingBudget: remainingBudget,
+        lastSavedAt: DateTime.now(),
+        isComplete: _isTeamComplete(),
+      );
+
+      // Save to Firebase first
+      await _saveDraftTeamToFirebase(draftTeam);
+      
+      // Also save to local storage as backup
+      await DraftTeamService.saveDraftTeam(draftTeam);
+      
+      currentDraftTeam.value = draftTeam;
+      hasDraftTeam.value = true;
+      
+      // Update reactive draft team info immediately
+      await _updateDraftTeamInfo();
+      
+      print('✅ Draft team auto-saved to Firebase: ${draftTeam.teamName}');
+    } catch (e) {
+      print('❌ Error auto-saving draft team: $e');
+    }
+  }
+
+  /// Set the team being drafted from
+  void setSelectedTeam(String teamId) {
+    selectedTeamId.value = teamId;
+    print('✅ Selected team for drafting: $teamId');
+  }
+
+  /// Check if user is switching to a different team and clear state if needed
+  Future<bool> handleTeamChange(String newTeamId) async {
+    final currentTeamId = selectedTeamId.value;
+    
+    // If no current team or same team, no change needed
+    if (currentTeamId == null || currentTeamId == newTeamId) {
+      return false;
+    }
+    
+    // User is switching teams - clear all previous state
+    print('🔄 TeamController: User switching from team $currentTeamId to $newTeamId');
+    
+    try {
+      // Clear draft team from Firebase and local storage
+      await clearDraftTeam();
+      
+      // Clear all team data
+      clearTeamForNewSelection();
+      
+      // Set new team
+      setSelectedTeam(newTeamId);
+      
+      print('✅ TeamController: Successfully cleared previous team state and set new team');
+      return true;
+    } catch (e) {
+      print('❌ TeamController: Error handling team change: $e');
+      return false;
+    }
+  }
+
+  /// Restore team state from draft team
+  Future<void> _restoreFromDraftTeam(DraftTeam draftTeam) async {
+    try {
+      // Defer reactive updates to avoid build phase conflicts
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Restore basic info
+        teamName.value = draftTeam.teamName;
+        selectedTeamId.value = draftTeam.teamId;
+        
+        // Restore formation
+        if (draftTeam.formation != null) {
+          selectedFormation.value = draftTeam.formation;
+        }
+        
+        // Restore coach
+        if (draftTeam.coach != null) {
+          selectedCoach.value = draftTeam.coach;
+        }
+      });
+      
+      // Restore players (this doesn't trigger reactive updates)
+      await _restorePlayersFromDraft(draftTeam);
+      
+      print('✅ Team state restored from draft');
+    } catch (e) {
+      print('❌ Error restoring from draft team: $e');
+    }
+  }
+
+  /// Restore players from draft team
+  Future<void> _restorePlayersFromDraft(DraftTeam draftTeam) async {
+    try {
+      final service = Get.find<PremierLeagueService>();
+      
+      // Defer reactive updates to avoid build phase conflicts
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Clear current selections
+        selected.clear();
+        substitutes.clear();
+      });
+      
+      // Load selected players
+      for (final playerId in draftTeam.selectedPlayerIds) {
+        try {
+          final player = await service.getPlayerDetails(playerId);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            selected.add(player);
+          });
+        } catch (e) {
+          print('❌ Error loading player $playerId: $e');
+        }
+      }
+      
+      // Load substitute players
+      for (final playerId in draftTeam.substitutePlayerIds) {
+        try {
+          final player = await service.getPlayerDetails(playerId);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            substitutes.add(player);
+          });
+        } catch (e) {
+          print('❌ Error loading substitute $playerId: $e');
+        }
+      }
+      
+      print('✅ Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes');
+    } catch (e) {
+      print('❌ Error restoring players from draft: $e');
+    }
+  }
+
+  /// Check if current team is complete
+  bool _isTeamComplete() {
+    return selected.length == 11 && 
+           selectedFormation.value != null && 
+           selectedCoach.value != null &&
+           remainingBudget >= 0;
+  }
+
+  /// Complete draft team and save as final team
+  Future<bool> completeDraftTeam() async {
+    try {
+      if (!_isTeamComplete()) {
+        Get.snackbar(
+          'Team Incomplete',
+          'Please complete your team before finishing the draft.',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      // Save as final team
+      final success = await saveGeneralFantasyTeam();
+      
+      if (success) {
+        // Clear draft team
+        await DraftTeamService.clearDraftTeam();
+        currentDraftTeam.value = null;
+        hasDraftTeam.value = false;
+        selectedTeamId.value = null;
+        
+        Get.snackbar(
+          'Team Complete',
+          'Your fantasy team has been saved successfully!',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        
+        return true;
+      } else {
+        Get.snackbar(
+          'Error',
+          'Failed to save team. Please try again.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      print('❌ Error completing draft team: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to complete team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  /// Clear draft team
+  Future<void> clearDraftTeam() async {
+    try {
+      // Clear from Firebase
+      await _deleteDraftTeamFromFirebase();
+      
+      // Clear from local storage
+      await DraftTeamService.clearDraftTeam();
+      
+      currentDraftTeam.value = null;
+      hasDraftTeam.value = false;
+      selectedTeamId.value = null;
+      draftTeamInfo.value = null; // Clear reactive draft team info
+      
+      // Clear current team state
+      clearAllTeamData();
+      
+      print('✅ Draft team cleared from Firebase and local storage');
+    } catch (e) {
+      print('❌ Error clearing draft team: $e');
+    }
+  }
+
+  /// Get draft team status info
+  Future<Map<String, dynamic>?> getDraftTeamInfo() async {
+    return await DraftTeamService.getDraftTeamInfo();
+  }
+
+  /// Update reactive draft team info
+  Future<void> _updateDraftTeamInfo() async {
+    try {
+      final info = await DraftTeamService.getDraftTeamInfo();
+      draftTeamInfo.value = info;
+    } catch (e) {
+      print('❌ Error updating draft team info: $e');
+      draftTeamInfo.value = null;
+    }
+  }
+
+  /// Check if user has incomplete draft
+  bool get hasIncompleteDraft {
+    return hasDraftTeam.value && 
+           currentDraftTeam.value != null && 
+           !currentDraftTeam.value!.isComplete;
+  }
+
+  /// Get draft completion percentage
+  double get draftCompletionPercentage {
+    if (currentDraftTeam.value == null) return 0.0;
+    return currentDraftTeam.value!.completionPercentage;
+  }
+
+  /// Get draft status message
+  String get draftStatusMessage {
+    if (currentDraftTeam.value == null) return 'No Draft';
+    return currentDraftTeam.value!.statusMessage;
+  }
+
+  // ==================== FIREBASE API METHODS ====================
+
+  /// Load draft team from Firebase
+  Future<DraftTeam?> _loadDraftTeamFromFirebase() async {
+    try {
+      final response = await _apiService.getDraftTeam();
+      if (response == null) {
+        return null; // No draft team found
+      }
+      return DraftTeam.fromJson(response);
+    } catch (e) {
+      print('❌ Error loading draft team from Firebase: $e');
+      return null;
+    }
+  }
+
+  /// Save draft team to Firebase
+  Future<void> _saveDraftTeamToFirebase(DraftTeam draftTeam) async {
+    try {
+      await _apiService.saveDraftTeam(draftTeam.toJson());
+    } catch (e) {
+      print('❌ Error saving draft team to Firebase: $e');
+      throw e;
+    }
+  }
+
+  /// Delete draft team from Firebase
+  Future<void> _deleteDraftTeamFromFirebase() async {
+    try {
+      await _apiService.deleteDraftTeam();
+    } catch (e) {
+      print('❌ Error deleting draft team from Firebase: $e');
+      throw e;
+    }
+  }
+
+  // ==================== STATE MANAGEMENT HELPERS ====================
+
+  /// Clear draft team state when team is saved
+  Future<void> _clearDraftTeamState() async {
+    try {
+      // Clear from Firebase
+      await _deleteDraftTeamFromFirebase();
+      
+      // Clear from local storage
+      await DraftTeamService.clearDraftTeam();
+      
+      // Clear reactive state
+      currentDraftTeam.value = null;
+      hasDraftTeam.value = false;
+      selectedTeamId.value = null;
+      
+      print('✅ Draft team state cleared after team save');
+    } catch (e) {
+      print('❌ Error clearing draft team state: $e');
+    }
+  }
+
+  /// Reset to draft state when team is deleted
+  Future<void> _resetToDraftState() async {
+    try {
+      // Clear any existing draft
+      await _clearDraftTeamState();
+      
+      // Reset team building state
+      selected.clear();
+      substitutes.clear();
+      selectedFormation.value = null;
+      selectedCoach.value = null;
+      teamName.value = 'My Team';
+      selectedTeamId.value = null;
+      
+      // Ensure we're in draft mode
+      hasDraftTeam.value = false;
+      currentDraftTeam.value = null;
+      
+      print('✅ Reset to draft state after team deletion');
+    } catch (e) {
+      print('❌ Error resetting to draft state: $e');
     }
   }
 }
