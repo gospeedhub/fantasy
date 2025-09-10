@@ -15,6 +15,7 @@ import '../../controllers/fixtures_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
+import '../fantasy_team/team_builder_screen.dart';
 import '../../controllers/team_controller.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -100,7 +101,11 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       // Load team state once on initialization
       await _teamController.loadGeneralFantasyTeam();
-      debugPrint('✅ HomeScreen: Team state initialized');
+      
+      // Initialize draft team state
+      await _teamController.initializeDraftTeam();
+      
+      debugPrint('✅ HomeScreen: Team and draft state initialized');
     } catch (e) {
       debugPrint('❌ HomeScreen: Error initializing team state: $e');
     }
@@ -110,7 +115,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = Get.find<AuthService>();
     await auth.refreshCurrentUser();
     await _safeFind<ReferralController>()?.refreshAllData();
-    // Don't refresh team state here - it's managed by the controller
+    
+    // Refresh both team and draft states
+    await _teamController.loadGeneralFantasyTeam();
+    await _teamController.initializeDraftTeam();
   }
 
   @override
@@ -927,69 +935,102 @@ class _HomeScreenState extends State<HomeScreen> {
   // YOUR TEAM
   // -------------------------------------------------------------
   Widget _buildYourTeamCard(BuildContext context, bool hasTeam) {
-    final color = hasTeam ? Colors.green : Colors.purple;
-    final title = hasTeam ? 'Manage Your Team' : 'Draft Team';
-    final subtitle = hasTeam
-        ? 'View and manage your fantasy team'
-        : 'Choose an EPL team and draft your players';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.25)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
+    return Obx(() {
+      // Check for draft team status reactively
+      final hasDraft = _teamController.hasDraftTeam.value;
+      final draftInfo = _teamController.draftTeamInfo.value;
+      
+      Color color;
+      String title;
+      String subtitle;
+      IconData icon;
+      String buttonText;
+      VoidCallback onPressed;
+
+      if (hasTeam) {
+        // User has a complete team
+        color = Colors.green;
+        title = 'Manage Your Team';
+        subtitle = 'View and manage your fantasy team';
+        icon = Icons.settings;
+        buttonText = 'Open';
+        onPressed = () => Get.toNamed('/team-management');
+      } else if (hasDraft && draftInfo != null) {
+        // User has an incomplete draft
+        color = Colors.orange;
+        title = 'Continue Draft';
+        subtitle = 'Complete your team draft (${draftInfo['playerCount']}/11 players)';
+        icon = Icons.edit;
+        buttonText = 'Continue';
+        onPressed = () => _continueDraftTeam(draftInfo);
+      } else {
+        // No team or draft
+        color = Colors.purple;
+        title = 'Draft Team';
+        subtitle = 'Choose an EPL team and draft your players';
+        icon = Icons.edit;
+        buttonText = 'Start';
+        onPressed = () => Get.to(() => const EPLTeamSelectionScreen());
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.25)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: color),
             ),
-            child: Icon(hasTeam ? Icons.settings : Icons.edit, color: color),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
                 const SizedBox(height: 4),
                 Text(subtitle),
-              ],
+              ]),
             ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: () {
-              if (hasTeam) {
-                Get.toNamed('/team-management');
-              } else {
-                Get.to(() => const EPLTeamSelectionScreen());
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: color,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+            const SizedBox(width: 10),
+            ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
+              child: Text(buttonText),
             ),
-            child: Text(hasTeam ? 'Open' : 'Start'),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
+  }
+
+  /// Continue draft team by navigating to team builder with the selected team
+  void _continueDraftTeam(Map<String, dynamic> draftInfo) {
+    final teamId = draftInfo['teamId'] as String?;
+    final teamName = draftInfo['teamName'] as String?;
+    
+    if (teamId != null && teamName != null) {
+      // Navigate to team builder with the specific team
+      Get.to(() => TeamBuilderScreen(
+        selectedTeamId: teamId,
+        selectedTeamName: teamName,
+        bottomNavIndex: 0, // Home index
+      ));
+    } else {
+      // Fallback to team selection screen
+      Get.to(() => const EPLTeamSelectionScreen());
+    }
+=======
+    
   }
 
   // -------------------------------------------------------------

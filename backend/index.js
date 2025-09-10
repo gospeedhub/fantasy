@@ -1812,6 +1812,123 @@ app.delete('/api/leagues/fantasy-team', async (req, res) => {
   }
 });
 
+// Draft team endpoints
+app.post('/api/draft-team', async (req, res) => {
+  try {
+    console.log('[DRAFT TEAM] Draft team save request received');
+    console.log('[DRAFT TEAM] Request body:', JSON.stringify(req.body, null, 2));
+    
+    const draftData = req.body;
+    
+    // Enhanced user ID validation
+    let userId = draftData.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
+    
+    // Sanitize user ID
+    if (typeof userId !== 'string' || userId.trim() === '') {
+      userId = 'current_user_id';
+    }
+    
+    console.log('[DRAFT TEAM] Using user ID:', userId);
+    
+    // Ensure userId is in the draftData
+    draftData.userId = userId;
+    
+    // Save the draft team using UserTeamService
+    const savedDraft = await userTeamService.saveDraftTeam(userId, draftData);
+    
+    console.log('[DRAFT TEAM] Draft team saved successfully for user:', userId);
+    
+    // Serialize Firestore data for API response
+    const serializedDraft = serializeFirestoreData(savedDraft);
+    
+    res.json({
+      success: true,
+      data: serializedDraft,
+      message: `Draft team saved successfully for user: ${userId}`,
+      userId: userId
+    });
+  } catch (error) {
+    console.error('[DRAFT TEAM] Error saving draft team:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to save draft team: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+app.get('/api/draft-team', async (req, res) => {
+  try {
+    console.log('[DRAFT TEAM] Draft team fetch request received');
+    
+    // Enhanced user ID validation
+    let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
+    
+    // Sanitize user ID
+    if (typeof userId !== 'string' || userId.trim() === '') {
+      userId = 'current_user_id';
+    }
+    
+    console.log('[DRAFT TEAM] Fetching draft team for user:', userId);
+    
+    // Get the draft team using UserTeamService
+    const draftTeam = await userTeamService.getDraftTeam(userId);
+    
+    console.log('[DRAFT TEAM] Draft team fetch result:', draftTeam ? 'Found' : 'Not found');
+    
+    // Serialize Firestore data for API response
+    const serializedDraft = draftTeam ? serializeFirestoreData(draftTeam) : null;
+    
+    res.json({
+      success: true,
+      data: serializedDraft,
+      message: draftTeam ? `Draft team found for user: ${userId}` : `No draft team found for user: ${userId}`,
+      userId: userId,
+      found: !!draftTeam
+    });
+  } catch (error) {
+    console.error('[DRAFT TEAM] Error fetching draft team:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch draft team: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+app.delete('/api/draft-team', async (req, res) => {
+  try {
+    console.log('[DRAFT TEAM] Draft team delete request received');
+    
+    // Enhanced user ID validation
+    let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
+    
+    // Sanitize user ID
+    if (typeof userId !== 'string' || userId.trim() === '') {
+      userId = 'current_user_id';
+    }
+    
+    console.log('[DRAFT TEAM] Deleting draft team for user:', userId);
+    
+    // Delete the draft team using UserTeamService
+    await userTeamService.deleteDraftTeam(userId);
+    
+    res.json({
+      success: true,
+      message: 'Draft team deleted successfully'
+    });
+  } catch (error) {
+    console.error('[DRAFT TEAM] Error deleting draft team:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete draft team'
+    });
+  }
+});
+
 // Transfers endpoints
 app.get('/api/mock/transfers', async (req, res) => {
   try {
