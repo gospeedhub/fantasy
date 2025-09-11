@@ -101,10 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       // Load team state once on initialization
       await _teamController.loadGeneralFantasyTeam();
-      
+
       // Initialize draft team state
       await _teamController.initializeDraftTeam();
-      
+
       debugPrint('✅ HomeScreen: Team and draft state initialized');
     } catch (e) {
       debugPrint('❌ HomeScreen: Error initializing team state: $e');
@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = Get.find<AuthService>();
     await auth.refreshCurrentUser();
     await _safeFind<ReferralController>()?.refreshAllData();
-    
+
     // Refresh both team and draft states
     await _teamController.loadGeneralFantasyTeam();
     await _teamController.initializeDraftTeam();
@@ -935,12 +935,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // YOUR TEAM
   // -------------------------------------------------------------
   Widget _buildYourTeamCard(BuildContext context, bool hasTeam) {
-
     return Obx(() {
       // Check for draft team status reactively
       final hasDraft = _teamController.hasDraftTeam.value;
       final draftInfo = _teamController.draftTeamInfo.value;
-      
+
       Color color;
       String title;
       String subtitle;
@@ -960,7 +959,8 @@ class _HomeScreenState extends State<HomeScreen> {
         // User has an incomplete draft
         color = Colors.orange;
         title = 'Continue Draft';
-        subtitle = 'Complete your team draft (${draftInfo['playerCount']}/11 players)';
+        subtitle =
+            'Complete your team draft (${draftInfo['playerCount']}/11 players)';
         icon = Icons.edit;
         buttonText = 'Continue';
         onPressed = () => _continueDraftTeam(draftInfo);
@@ -985,16 +985,29 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
               child: Icon(icon, color: color),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
-                const SizedBox(height: 4),
-                Text(subtitle),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(subtitle),
+                ],
+              ),
             ),
             const SizedBox(width: 10),
             ElevatedButton(
@@ -1002,8 +1015,13 @@ class _HomeScreenState extends State<HomeScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: Text(buttonText),
             ),
@@ -1017,20 +1035,20 @@ class _HomeScreenState extends State<HomeScreen> {
   void _continueDraftTeam(Map<String, dynamic> draftInfo) {
     final teamId = draftInfo['teamId'] as String?;
     final teamName = draftInfo['teamName'] as String?;
-    
+
     if (teamId != null && teamName != null) {
       // Navigate to team builder with the specific team
-      Get.to(() => TeamBuilderScreen(
-        selectedTeamId: teamId,
-        selectedTeamName: teamName,
-        bottomNavIndex: 0, // Home index
-      ));
+      Get.to(
+        () => TeamBuilderScreen(
+          selectedTeamId: teamId,
+          selectedTeamName: teamName,
+          bottomNavIndex: 0, // Home index
+        ),
+      );
     } else {
       // Fallback to team selection screen
       Get.to(() => const EPLTeamSelectionScreen());
     }
-=======
-    
   }
 
   // -------------------------------------------------------------
