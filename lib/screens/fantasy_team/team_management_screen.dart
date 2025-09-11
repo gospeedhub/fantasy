@@ -7,6 +7,8 @@ import '../../services/premier_league_service.dart';
 import '../../services/scoring_service.dart';
 import '../../models/premier_league_player_model.dart';
 import 'team_preview_screen.dart';
+import 'team_builder_screen.dart';
+import '../league/epl_team_selection_screen.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   const TeamManagementScreen({super.key});
@@ -50,6 +52,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
       // First, try to load the saved team from Firebase
       final teamLoaded = await _teamController.loadGeneralFantasyTeam();
+      
+      // Initialize draft team state
+      await _teamController.initializeDraftTeam();
       
       if (teamLoaded) {
         // Team loaded successfully from Firebase
@@ -468,7 +473,23 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Team Score Card
+          // Draft Status Card (if applicable)
+          Obx(() {
+            if (_teamController.hasDraftTeam.value && !_teamController.hasTeam.value) {
+              return Column(
+                children: [
+                  _buildDraftStatusCard(),
+                  const SizedBox(height: 16),
+                ],
+              );
+            }
+            return const SizedBox.shrink();
+          }),
+          // Team Score Card (only show if there's a saved team)
+          Obx(() {
+            if (_teamController.hasTeam.value) {
+              return Column(
+                children: [
           _buildTeamScoreCard(),
           const SizedBox(height: 16),
           // Formation Card
@@ -476,9 +497,410 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 16),
           // Quick Actions
           _buildQuickActionsCard(),
+                ],
+              );
+            }
+            return const SizedBox.shrink();
+          }),
+          // No Team State (when there's no team and no draft)
+          Obx(() {
+            if (!_teamController.hasTeam.value && !_teamController.hasDraftTeam.value) {
+              return _buildNoTeamOverviewState();
+            }
+            return const SizedBox.shrink();
+          }),
         ],
       ),
     );
+  }
+
+  Widget _buildDraftStatusCard() {
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _teamController.getDraftTeamInfo(),
+      builder: (context, snapshot) {
+        final draftInfo = snapshot.data;
+        if (draftInfo == null) return const SizedBox.shrink();
+        
+        final playerCount = draftInfo['playerCount'] as int? ?? 0;
+        final hasFormation = draftInfo['hasFormation'] as bool? ?? false;
+        final hasCoach = draftInfo['hasCoach'] as bool? ?? false;
+        final teamName = draftInfo['teamName'] as String? ?? 'Unknown Team';
+        
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.blue.shade600,
+                Colors.blue.shade700,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.blue.withOpacity(0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header with team name and status
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.sports_soccer,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Draft in Progress',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            teamName,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Colors.white70,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Delete button
+                    // IconButton(
+                    //   onPressed: () => _showDeleteDraftDialog(),
+                    //   icon: const Icon(
+                    //     Icons.delete_outline,
+                    //     color: Colors.white70,
+                    //     size: 20,
+                    //   ),
+                    //   tooltip: 'Delete Draft',
+                    //   style: IconButton.styleFrom(
+                    //     backgroundColor: Colors.red.withOpacity(0.2),
+                    //     shape: RoundedRectangleBorder(
+                    //       borderRadius: BorderRadius.circular(8),
+                    //     ),
+                    //   ),
+                    // ),
+                  ],
+                ),
+                
+                const SizedBox(height: 20),
+                
+                // Status grid
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildDraftStatusItem(
+                          'Players',
+                          '$playerCount/11',
+                          playerCount == 11,
+                          Icons.people,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: Colors.white.withOpacity(0.3),
+                      ),
+                      Expanded(
+                        child: _buildDraftStatusItem(
+                          'Formation',
+                          hasFormation ? 'Set' : 'Pending',
+                          hasFormation,
+                          Icons.sports_soccer,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: Colors.white.withOpacity(0.3),
+                      ),
+                      Expanded(
+                        child: _buildDraftStatusItem(
+                          'Coach',
+                          hasCoach ? 'Selected' : 'Pending',
+                          hasCoach,
+                          Icons.person,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                const SizedBox(height: 20),
+                
+                // Action buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _continueDraft(),
+                        icon: const Icon(Icons.edit, size: 18),
+                        label: const Text('Continue Draft'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.blue.shade700,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showDeleteDraftDialog(),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Delete'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(color: Colors.white.withOpacity(0.5)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDraftStatusItem(String label, String value, bool isComplete, IconData icon) {
+    return Column(
+      children: [
+        Icon(
+          icon,
+          color: isComplete ? Colors.white : Colors.white70,
+          size: 20,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Colors.white70,
+            fontSize: 12,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: isComplete ? Colors.white : Colors.white70,
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNoTeamOverviewState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.sports_soccer_outlined,
+            size: 80,
+            color: Colors.grey[400],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No Team Created',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: Colors.grey[600],
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Start building your fantasy team to begin competing',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: Colors.grey[500],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: () {
+              Get.to(() => const EPLTeamSelectionScreen());
+            },
+            icon: const Icon(Icons.add),
+            label: const Text('Start Drafting'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.accentColor,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _continueDraft() async {
+    final draftInfo = await _teamController.getDraftTeamInfo();
+    if (draftInfo != null) {
+      final teamId = draftInfo['teamId'] as String?;
+      final teamName = draftInfo['teamName'] as String?;
+      
+      if (teamId != null && teamName != null) {
+        Get.to(() => TeamBuilderScreen(
+          selectedTeamId: teamId,
+          selectedTeamName: teamName,
+          bottomNavIndex: 1, // Team management index
+        ));
+      }
+    }
+  }
+
+  void _showDeleteDraftDialog() {
+    Get.dialog(
+      AlertDialog(
+        title: Row(
+          children: [
+            Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.orange,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            const Text('Delete Draft Team'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Are you sure you want to delete your draft team?',
+              style: TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'This action cannot be undone. You will lose all your selected players, formation, and coach.',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Get.back(); // Close dialog first
+              await _deleteDraftTeam();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteDraftTeam() async {
+    try {
+      // Show loading indicator
+      Get.dialog(
+        const Center(child: CircularProgressIndicator()),
+        barrierDismissible: false,
+      );
+
+      // Delete the draft team
+      await _teamController.clearDraftTeam();
+
+      // Close loading dialog
+      Get.back();
+
+      // Show success message
+      Get.snackbar(
+        'Draft Deleted',
+        'Your draft team has been deleted successfully.',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
+
+      // Reload team data to refresh the screen state
+      await _loadTeamData();
+    } catch (e) {
+      // Close loading dialog
+      Get.back();
+
+      // Show error message
+      Get.snackbar(
+        'Error',
+        'Failed to delete draft team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+    }
   }
 
   Widget _buildTeamScoreCard() {
@@ -747,6 +1169,37 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildPlayersTab() {
+    return Obx(() {
+      // Only show players if there's a saved team
+      if (!_teamController.hasTeam.value) {
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.people,
+                size: 64,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No Team Players',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Complete your team draft to view players',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey[500],
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
     final allPlayers = [..._selectedPlayers, ..._substitutes];
     
     return ListView.builder(
@@ -766,6 +1219,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         }
       },
     );
+    });
   }
 
   Widget _buildSectionHeader(String title, int count) {
@@ -919,6 +1373,37 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildStatsTab() {
+    return Obx(() {
+      // Only show stats if there's a saved team
+      if (!_teamController.hasTeam.value) {
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.sports_soccer,
+                size: 64,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No Team Stats Available',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Complete your team draft to view statistics',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey[500],
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -938,10 +1423,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         ],
       ),
     );
+    });
   }
 
   Widget _buildTeamOverviewStats() {
-    return Card(
+    return SizedBox(
+      height: 200,
+      child: Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -957,17 +1445,21 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   size: 24,
                 ),
                 const SizedBox(width: 12),
-                Text(
+                  Expanded(
+                    child: Text(
                   'Team Statistics',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppTheme.primaryColor,
+                          ),
+                      overflow: TextOverflow.ellipsis,
                       ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Row(
+              const SizedBox(height: 12),
+              Expanded(
+                child: Row(
               children: [
                 Expanded(
                   child: _buildOverviewCard(
@@ -996,8 +1488,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                 ),
               ],
+                ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -1043,7 +1537,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     final topPerformers =
         _teamStats['topPerformers'] as List<PremierLeaguePlayer>? ?? [];
 
-    return Card(
+    return SizedBox(
+      height: 280,
+      child: Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -1059,32 +1555,41 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   size: 24,
                 ),
                 const SizedBox(width: 12),
-                Text(
+                  Expanded(
+                    child: Text(
                   'Top Performers',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppTheme.primaryColor,
+                          ),
+                      overflow: TextOverflow.ellipsis,
                       ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            if (topPerformers.isNotEmpty) ...[
-              ...topPerformers.asMap().entries.map((entry) {
-                final index = entry.key;
-                final player = entry.value;
+              Expanded(
+                child: topPerformers.isNotEmpty
+                    ? ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: topPerformers.length,
+                        itemBuilder: (context, index) {
+                          final player = topPerformers[index];
                 return _buildTopPerformerTile(index + 1, player);
-              }),
-            ] else ...[
-              Text(
+                        },
+                      )
+                    : Center(
+                        child: Text(
                 'No players with points yet',
                 style: TextStyle(
                   color: Colors.grey[600],
                   fontSize: 16,
+                          ),
+                        ),
                 ),
               ),
-            ],
           ],
+          ),
         ),
       ),
     );
@@ -1165,7 +1670,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   Widget _buildPositionDistributionCard() {
     final positionCount = _teamStats['positionCount'] as Map<String, int>? ?? {};
     
-    return Container(
+    return SizedBox(
+      height: 220,
+      child: Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -1187,9 +1694,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
+              overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 16),
-          ...positionCount.entries.map((entry) {
+            Expanded(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: positionCount.length,
+                itemBuilder: (context, index) {
+                  final entry = positionCount.entries.elementAt(index);
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
@@ -1199,6 +1712,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     child: Text(
                       entry.key,
                       style: Theme.of(context).textTheme.bodyMedium,
+                            overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Expanded(
@@ -1219,14 +1733,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 ],
               ),
             );
-          }).toList(),
+                },
+              ),
+            ),
         ],
+        ),
       ),
     );
   }
 
   Widget _buildTeamPerformanceCard() {
-    return Container(
+    return SizedBox(
+      height: 180,
+      child: Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -1248,9 +1767,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
+              overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 16),
-          Row(
+            Expanded(
+              child: Row(
             children: [
               Expanded(
                 child: _buildPerformanceMetric(
@@ -1267,8 +1788,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 ),
               ),
             ],
+              ),
           ),
         ],
+        ),
       ),
     );
   }

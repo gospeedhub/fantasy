@@ -398,6 +398,123 @@ class UserTeamService {
     return playerId.trim();
   }
 
+  // ==================== DRAFT TEAM METHODS ====================
+
+  // Save draft team
+  async saveDraftTeam(userId, draftData) {
+    try {
+      console.log('🚀 Saving draft team for user:', userId);
+      console.log('📋 Draft data received:', JSON.stringify(draftData, null, 2));
+      
+      // Basic validation
+      if (!userId || typeof userId !== 'string') {
+        throw new Error('Invalid user ID');
+      }
+
+      // Prepare draft team data
+      const draftTeam = {
+        userId: userId,
+        teamId: this.sanitizeString(draftData.teamId) || null,
+        teamName: this.sanitizeString(draftData.teamName) || 'My Team',
+        selectedPlayerIds: this.validateStringArray(draftData.selectedPlayerIds || []),
+        substitutePlayerIds: this.validateStringArray(draftData.substitutePlayerIds || []),
+        formation: draftData.formation ? this.validateFormation(draftData.formation) : null,
+        coach: draftData.coach ? this.validateCoach(draftData.coach) : null,
+        totalTeamValue: this.validateNumber(draftData.totalTeamValue, 0, 200),
+        remainingBudget: this.validateNumber(draftData.remainingBudget, 0, 50),
+        lastSavedAt: admin.firestore.FieldValue.serverTimestamp(),
+        isComplete: this.validateBoolean(draftData.isComplete),
+        captainId: this.validatePlayerId(draftData.captainId),
+        viceCaptainId: this.validatePlayerId(draftData.viceCaptainId),
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
+
+      // Save to Firestore
+      const draftRef = this.db.collection('draft_teams').doc(userId);
+      await draftRef.set(draftTeam, { merge: true });
+
+      console.log('✅ Draft team saved successfully for user:', userId);
+      return draftTeam;
+    } catch (error) {
+      console.error('❌ Error saving draft team:', error);
+      throw error;
+    }
+  }
+
+  // Get draft team
+  async getDraftTeam(userId) {
+    try {
+      console.log('🔍 Fetching draft team for user:', userId);
+      
+      if (!userId || typeof userId !== 'string') {
+        throw new Error('Invalid user ID');
+      }
+
+      const draftRef = this.db.collection('draft_teams').doc(userId);
+      const draftDoc = await draftRef.get();
+
+      if (!draftDoc.exists) {
+        console.log('ℹ️ No draft team found for user:', userId);
+        return null;
+      }
+
+      const draftData = draftDoc.data();
+      console.log('✅ Draft team found for user:', userId);
+      return draftData;
+    } catch (error) {
+      console.error('❌ Error fetching draft team:', error);
+      throw error;
+    }
+  }
+
+  // Delete draft team
+  async deleteDraftTeam(userId) {
+    try {
+      console.log('🗑️ Deleting draft team for user:', userId);
+      
+      if (!userId || typeof userId !== 'string') {
+        throw new Error('Invalid user ID');
+      }
+
+      const draftRef = this.db.collection('draft_teams').doc(userId);
+      await draftRef.delete();
+
+      console.log('✅ Draft team deleted successfully for user:', userId);
+      return true;
+    } catch (error) {
+      console.error('❌ Error deleting draft team:', error);
+      throw error;
+    }
+  }
+
+  // Validate coach data
+  validateCoach(coachData) {
+    if (!coachData || typeof coachData !== 'object') return null;
+    
+    return {
+      id: this.sanitizeString(coachData.id) || '',
+      name: this.sanitizeString(coachData.name) || '',
+      teamId: this.sanitizeString(coachData.teamId) || '',
+      teamName: this.sanitizeString(coachData.teamName) || '',
+      teamShortName: this.sanitizeString(coachData.teamShortName) || '',
+      nationality: this.sanitizeString(coachData.nationality) || '',
+      age: this.validateNumber(coachData.age, 18, 80),
+      photoUrl: this.sanitizeString(coachData.photoUrl) || '',
+      experienceYears: this.validateNumber(coachData.experienceYears, 0, 50),
+      rating: this.validateNumber(coachData.rating, 1.0, 5.0),
+      formation: this.sanitizeString(coachData.formation) || '',
+      style: this.sanitizeString(coachData.style) || '',
+      points: this.validateNumber(coachData.points, 0, 50)
+    };
+  }
+
+  // Validate string array
+  validateStringArray(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(item => typeof item === 'string' && item.trim() !== '');
+  }
+
   // Validate number with range
   validateNumber(value, min = 0, max = Infinity) {
     if (typeof value !== 'number' || isNaN(value)) return min;

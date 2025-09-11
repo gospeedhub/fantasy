@@ -5,7 +5,7 @@ class ScoringSystem {
   // Budget allocation
   static const int leagueBudget = 50; // Budget for team drafting
   static const int maxTeamSize = 11; // Maximum players in starting lineup
-  static const int maxSubstitutes = 6; // Maximum substitute players
+  static const int maxSubstitutes = 3; // Maximum substitute players
   static const int totalMaxTeamSize = maxTeamSize + maxSubstitutes; // Total team size including substitutes
   
   // Position-based point costs for league system
