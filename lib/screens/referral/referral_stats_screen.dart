@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../models/points_transaction_model.dart';
 import '../../theme/theme.dart';
@@ -19,27 +20,42 @@ class ReferralStatsScreen extends StatelessWidget {
       print('ReferralController not available: $e');
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Referral Statistics'),
+          centerTitle: true,
+          title: Text(
+            'Referral Statistics',
+            style: GoogleFonts.poppins(
+              fontSize: 23,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
           backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        body: const Center(
-          child: Text('Referral system not available'),
-        ),
+        body: const Center(child: Text('Referral system not available')),
       );
     }
-    
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Referral Statistics'),
+        centerTitle: true,
+        title: Text(
+          'Referral Statistics',
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: () => referralController.refreshAllData(),
+            tooltip: 'Refresh',
           ),
         ],
       ),
@@ -51,7 +67,7 @@ class ReferralStatsScreen extends StatelessWidget {
           child: Obx(() {
             final stats = referralController.stats.value;
             final isLoading = referralController.isLoading.value;
-            
+
             if (isLoading && stats == null) {
               return const Center(
                 child: Padding(
@@ -60,7 +76,7 @@ class ReferralStatsScreen extends StatelessWidget {
                 ),
               );
             }
-            
+
             if (stats == null) {
               return Center(
                 child: Column(
@@ -83,7 +99,7 @@ class ReferralStatsScreen extends StatelessWidget {
                 ),
               );
             }
-            
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -111,9 +127,9 @@ class ReferralStatsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
                 Row(
                   children: [
                     Expanded(
@@ -137,13 +153,15 @@ class ReferralStatsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Network Breakdown
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -151,12 +169,11 @@ class ReferralStatsScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Network Breakdown',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 16),
-                        
+
                         _buildNetworkLevel(
                           level: 1,
                           count: stats.network.level1,
@@ -181,13 +198,15 @@ class ReferralStatsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Recent Transactions
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -198,31 +217,40 @@ class ReferralStatsScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Recent Transactions',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             TextButton(
-                              onPressed: () => _showAllTransactions(context, referralController),
+                              onPressed: () => _showAllTransactions(
+                                context,
+                                referralController,
+                              ),
                               child: const Text('View All'),
                             ),
                           ],
                         ),
                         const SizedBox(height: 16),
-                        
+
                         if (stats.recentTransactions.isEmpty)
                           Center(
                             child: Padding(
                               padding: const EdgeInsets.all(20),
                               child: Column(
                                 children: [
-                                  Icon(Icons.history, size: 48, color: Colors.grey),
+                                  Icon(
+                                    Icons.history,
+                                    size: 48,
+                                    color: Colors.grey,
+                                  ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'No transactions yet',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: AppTheme.textSecondary,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: AppTheme.textSecondary,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -232,21 +260,26 @@ class ReferralStatsScreen extends StatelessWidget {
                           Column(
                             children: stats.recentTransactions
                                 .take(5)
-                                .map((transaction) => _buildTransactionItem(transaction))
+                                .map(
+                                  (transaction) =>
+                                      _buildTransactionItem(transaction),
+                                )
                                 .toList(),
                           ),
                       ],
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Recent Referrals
                 if (stats.recentReferrals.isNotEmpty) ...[
                   Card(
                     elevation: 2,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -254,12 +287,11 @@ class ReferralStatsScreen extends StatelessWidget {
                         children: [
                           Text(
                             'Recent Referrals',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 16),
-                          
+
                           Column(
                             children: stats.recentReferrals
                                 .take(5)
@@ -287,7 +319,7 @@ class ReferralStatsScreen extends StatelessWidget {
       bottomNavigationBar: MainBottomNav(currentIndex: 2),
     );
   }
-  
+
   Widget _buildOverviewCard({
     required IconData icon,
     required String title,
@@ -321,9 +353,9 @@ class ReferralStatsScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               title,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.textSecondary,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppTheme.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -331,7 +363,7 @@ class ReferralStatsScreen extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildNetworkLevel({
     required int level,
     required int count,
@@ -388,11 +420,11 @@ class ReferralStatsScreen extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildTransactionItem(PointsTransactionModel transaction) {
     Color color = Colors.green;
     IconData icon = Icons.add;
-    
+
     switch (transaction.type) {
       case 'level1_bonus':
         color = Colors.green;
@@ -407,7 +439,7 @@ class ReferralStatsScreen extends StatelessWidget {
         icon = Icons.groups;
         break;
     }
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -441,16 +473,13 @@ class ReferralStatsScreen extends StatelessWidget {
           ),
           Text(
             '+${transaction.points}',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),
     );
   }
-  
+
   Widget _buildReferralItem(ReferralModel referral) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -494,11 +523,14 @@ class ReferralStatsScreen extends StatelessWidget {
       ),
     );
   }
-  
-  void _showAllTransactions(BuildContext context, ReferralController controller) {
+
+  void _showAllTransactions(
+    BuildContext context,
+    ReferralController controller,
+  ) {
     // Load more transactions
     controller.loadPointsTransactions();
-    
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -531,16 +563,18 @@ class ReferralStatsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Obx(() => ListView.separated(
-                controller: scrollController,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: controller.transactions.length,
-                separatorBuilder: (context, index) => const Divider(),
-                itemBuilder: (context, index) {
-                  final transaction = controller.transactions[index];
-                  return _buildTransactionItem(transaction);
-                },
-              )),
+              child: Obx(
+                () => ListView.separated(
+                  controller: scrollController,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: controller.transactions.length,
+                  separatorBuilder: (context, index) => const Divider(),
+                  itemBuilder: (context, index) {
+                    final transaction = controller.transactions[index];
+                    return _buildTransactionItem(transaction);
+                  },
+                ),
+              ),
             ),
           ],
         ),

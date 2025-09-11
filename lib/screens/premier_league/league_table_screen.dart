@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/league_table_controller.dart';
 import '../../models/league_table_model.dart';
 import '../../theme/theme.dart';
@@ -24,21 +25,21 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   void initState() {
     super.initState();
     _controller = Get.put(LeagueTableController());
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animationController, curve: Curves.easeOut));
-    
+
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+        );
+
     _animationController.forward();
   }
 
@@ -57,16 +58,16 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
         if (_controller.isLoading.value) {
           return _buildLoadingState();
         }
-        
+
         if (_controller.errorMessage.value.isNotEmpty) {
           return _buildErrorState();
         }
-        
+
         final leagueTable = _controller.leagueTable.value;
         if (leagueTable == null || leagueTable.entries.isEmpty) {
           return _buildEmptyState();
         }
-        
+
         return FadeTransition(
           opacity: _fadeAnimation,
           child: SlideTransition(
@@ -81,12 +82,12 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      title: const Text(
+      title: Text(
         'EPL League Table',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
+        style: GoogleFonts.poppins(
+          fontSize: 23,
+          fontWeight: FontWeight.w600,
           color: Colors.white,
-          fontSize: 20,
         ),
       ),
       backgroundColor: AppTheme.primaryColor,
@@ -174,7 +175,10 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryColor.withOpacity(0.8)],
+          colors: [
+            AppTheme.primaryColor,
+            AppTheme.primaryColor.withOpacity(0.8),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -204,18 +208,12 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
                 const SizedBox(height: 4),
                 Text(
                   'Gameweek ${leagueTable.gameweek}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Updated ${_formatLastUpdated(leagueTable.lastUpdated)}',
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
                 ),
               ],
             ),
@@ -242,10 +240,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: const Text(
         'Standings',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -284,10 +279,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 4),
           Text(
@@ -379,9 +371,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
         ),
-        border: Border(
-          bottom: BorderSide(color: Colors.grey[200]!),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -421,15 +411,12 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   Widget _buildTableRow(LeagueTableEntry entry, int index) {
     final isEven = index % 2 == 0;
     final positionColor = _controller.getPositionColor(entry.position);
-    
+
     return Container(
       decoration: BoxDecoration(
         color: isEven ? Colors.white : Colors.grey[50],
         border: Border(
-          bottom: BorderSide(
-            color: Colors.grey[100]!,
-            width: 0.5,
-          ),
+          bottom: BorderSide(color: Colors.grey[100]!, width: 0.5),
         ),
       ),
       child: Padding(
@@ -458,7 +445,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
               ),
             ),
             const SizedBox(width: 8),
-            
+
             // Team
             SizedBox(
               width: 200,
@@ -494,7 +481,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  
+
                   // Team name
                   Expanded(
                     child: Text(
@@ -510,7 +497,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
               ),
             ),
             const SizedBox(width: 8),
-            
+
             // Stats
             SizedBox(width: 30, child: _buildStatText('${entry.played}')),
             SizedBox(width: 30, child: _buildStatText('${entry.won}')),
@@ -518,14 +505,19 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
             SizedBox(width: 30, child: _buildStatText('${entry.lost}')),
             SizedBox(width: 35, child: _buildStatText('${entry.goalsFor}')),
             SizedBox(width: 35, child: _buildStatText('${entry.goalsAgainst}')),
-            SizedBox(width: 40, child: _buildStatText('${entry.goalDifference >= 0 ? '+' : ''}${entry.goalDifference}')),
-            SizedBox(width: 40, child: _buildStatText('${entry.points}', isPoints: true)),
-            
-            // Form
             SizedBox(
-              width: 80,
-              child: _buildFormDisplay(entry.form),
+              width: 40,
+              child: _buildStatText(
+                '${entry.goalDifference >= 0 ? '+' : ''}${entry.goalDifference}',
+              ),
             ),
+            SizedBox(
+              width: 40,
+              child: _buildStatText('${entry.points}', isPoints: true),
+            ),
+
+            // Form
+            SizedBox(width: 80, child: _buildFormDisplay(entry.form)),
           ],
         ),
       ),
@@ -552,7 +544,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
         textAlign: TextAlign.center,
       );
     }
-    
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: form.split('').map((char) {
@@ -581,7 +573,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   String _formatLastUpdated(DateTime lastUpdated) {
     final now = DateTime.now();
     final difference = now.difference(lastUpdated);
-    
+
     if (difference.inMinutes < 1) {
       return 'just now';
     } else if (difference.inMinutes < 60) {

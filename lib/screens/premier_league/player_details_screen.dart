@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
@@ -16,7 +17,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   final PremierLeagueService _service = PremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
-  
+
   PremierLeaguePlayer? _player;
   bool _isLoading = true;
 
@@ -39,14 +40,14 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       final args = Get.arguments;
       print('PlayerDetailsScreen received arguments: $args');
       print('Arguments type: ${args.runtimeType}');
-      
+
       if (args == null) {
         print('PlayerDetailsScreen: Arguments are null');
         Get.snackbar('Error', 'No player data provided');
         Get.back();
         return;
       }
-      
+
       if (args is PremierLeaguePlayer) {
         print('Player data received: ${args.name} (ID: ${args.id})');
         print('Player stats: ${args.stats}');
@@ -100,16 +101,14 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       print('PlayerDetailsScreen: build method called');
       print('PlayerDetailsScreen: _player is null: ${_player == null}');
       print('PlayerDetailsScreen: _isLoading: $_isLoading');
-      
+
       if (_player == null) {
-        print('PlayerDetailsScreen: _player is null, showing loading indicator');
-        return const Scaffold(
-          body: Center(
-           child: CircularProgressIndicator(),
-          ),
+        print(
+          'PlayerDetailsScreen: _player is null, showing loading indicator',
         );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-      
+
       return Scaffold(
         backgroundColor: AppTheme.surfaceSoft,
         body: CustomScrollView(
@@ -139,21 +138,25 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     } catch (e, stackTrace) {
       print('Error in PlayerDetailsScreen build method: $e');
       print('Stack trace: $stackTrace');
-      
+
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Player Details'),
+          title: Text(
+            'Player Details',
+            style: GoogleFonts.poppins(
+              fontSize: 23,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
           backgroundColor: AppTheme.primaryColor,
+          centerTitle: true,
         ),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 64,
-                color: Colors.red[400],
-              ),
+              Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
               const SizedBox(height: 16),
               Text(
                 'Error loading player details',
@@ -166,10 +169,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               const SizedBox(height: 8),
               Text(
                 'Please try again later',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -187,7 +187,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     try {
       print('PlayerDetailsScreen: _buildSliverAppBar called');
       print('PlayerDetailsScreen: _player?.name: ${_player?.name}');
-      
+
       return SliverAppBar(
         expandedHeight: 250,
         pinned: true,
@@ -195,84 +195,82 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         flexibleSpace: FlexibleSpaceBar(
           title: Text(
             _player?.name ?? 'Player Details',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            shadows: [
-              Shadow(
-                offset: Offset(0, 1),
-                blurRadius: 3,
-                color: Colors.black54,
-              ),
-            ],
-          ),
-        ),
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppTheme.primaryColor,
-                AppTheme.primaryColor.withValues(alpha: 0.8),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              shadows: [
+                Shadow(
+                  offset: Offset(0, 1),
+                  blurRadius: 3,
+                  color: Colors.black54,
+                ),
               ],
             ),
           ),
-          child: Stack(
-            children: [
-              // Background Pattern
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _PlayerPatternPainter(),
-                ),
+          background: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.primaryColor,
+                  AppTheme.primaryColor.withValues(alpha: 0.8),
+                ],
               ),
-              // Player Photo
-              Center(
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(60),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(60),
-                    child: _player?.fullPhotoUrl.isNotEmpty == true
-                        ? Image.network(
-                            _player!.fullPhotoUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Icon(
-                                Icons.person,
-                                size: 60,
-                                color: AppTheme.primaryColor,
-                              );
-                            },
-                          )
-                        : Icon(
-                            Icons.person,
-                            size: 60,
-                            color: AppTheme.primaryColor,
-                          ),
+            ),
+            child: Stack(
+              children: [
+                // Background Pattern
+                Positioned.fill(
+                  child: CustomPaint(painter: _PlayerPatternPainter()),
+                ),
+                // Player Photo
+                Center(
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(60),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(60),
+                      child: _player?.fullPhotoUrl.isNotEmpty == true
+                          ? Image.network(
+                              _player!.fullPhotoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.person,
+                                  size: 60,
+                                  color: AppTheme.primaryColor,
+                                );
+                              },
+                            )
+                          : Icon(
+                              Icons.person,
+                              size: 60,
+                              color: AppTheme.primaryColor,
+                            ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
     } catch (e, stackTrace) {
       print('Error in _buildSliverAppBar: $e');
       print('Stack trace: $stackTrace');
-      
+
       return SliverAppBar(
         expandedHeight: 250,
         pinned: true,
@@ -286,45 +284,46 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     try {
       print('PlayerDetailsScreen: _buildPlayerInfo called');
       return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Player Information',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Player Information',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            _buildInfoRow('Name', _player?.name ?? ''),
-            _buildInfoRow('Position', _player?.positionDisplay ?? ''),
-            _buildInfoRow('Team', _player?.teamName ?? ''),
-            _buildInfoRow('Nationality', _player?.nationality ?? ''),
-            _buildInfoRow('Age', '${_player?.age ?? 0} years'),
-            _buildInfoRow('Form', _player?.formDisplay ?? ''),
-            _buildInfoRow('Points Value', '${_player?.points ?? 0} points'),
-            _buildInfoRow('Market Value', '\$${(_player?.price ?? 0).toStringAsFixed(1)}M'),
-          ],
+              const SizedBox(height: 16),
+              _buildInfoRow('Name', _player?.name ?? ''),
+              _buildInfoRow('Position', _player?.positionDisplay ?? ''),
+              _buildInfoRow('Team', _player?.teamName ?? ''),
+              _buildInfoRow('Nationality', _player?.nationality ?? ''),
+              _buildInfoRow('Age', '${_player?.age ?? 0} years'),
+              _buildInfoRow('Form', _player?.formDisplay ?? ''),
+              _buildInfoRow('Points Value', '${_player?.points ?? 0} points'),
+              _buildInfoRow(
+                'Market Value',
+                '\$${(_player?.price ?? 0).toStringAsFixed(1)}M',
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
     } catch (e, stackTrace) {
       print('Error in _buildPlayerInfo: $e');
       print('Stack trace: $stackTrace');
-      
+
       return Card(
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: const Padding(
           padding: EdgeInsets.all(20),
-          child: Center(
-            child: Text('Error loading player information'),
-          ),
+          child: Center(child: Text('Error loading player information')),
         ),
       );
     }
@@ -349,9 +348,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -370,7 +367,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     }
 
     final stats = _player?.stats ?? {};
-    
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -389,21 +386,61 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Appearances', '${stats['appearances'] ?? 0}', Icons.sports_soccer)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Appearances',
+                    '${stats['appearances'] ?? 0}',
+                    Icons.sports_soccer,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Goals', '${stats['goals'] ?? 0}', Icons.sports_soccer, color: Colors.blue)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Goals',
+                    '${stats['goals'] ?? 0}',
+                    Icons.sports_soccer,
+                    color: Colors.blue,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Assists', '${stats['assists'] ?? 0}', Icons.assistant, color: Colors.green)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Assists',
+                    '${stats['assists'] ?? 0}',
+                    Icons.assistant,
+                    color: Colors.green,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Minutes', '${stats['minutesPlayed'] ?? 0}', Icons.timer)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Minutes',
+                    '${stats['minutesPlayed'] ?? 0}',
+                    Icons.timer,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Clean Sheets', '${stats['cleanSheets'] ?? 0}', Icons.shield, color: Colors.orange)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Clean Sheets',
+                    '${stats['cleanSheets'] ?? 0}',
+                    Icons.shield,
+                    color: Colors.orange,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Saves', '${stats['saves'] ?? 0}', Icons.save, color: Colors.purple)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Saves',
+                    '${stats['saves'] ?? 0}',
+                    Icons.save,
+                    color: Colors.purple,
+                  ),
+                ),
               ],
             ),
           ],
@@ -423,7 +460,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     }
 
     final stats = _player?.stats ?? {};
-    
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -440,15 +477,30 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               ),
             ),
             const SizedBox(height: 16),
-            _buildDetailedStatRow('Shots on Target', '${stats['shotsOnTarget'] ?? 0}'),
+            _buildDetailedStatRow(
+              'Shots on Target',
+              '${stats['shotsOnTarget'] ?? 0}',
+            ),
             _buildDetailedStatRow('Key Passes', '${stats['keyPasses'] ?? 0}'),
             _buildDetailedStatRow('Tackles', '${stats['tackles'] ?? 0}'),
             _buildDetailedStatRow('Blocks', '${stats['blocks'] ?? 0}'),
-            _buildDetailedStatRow('Interceptions', '${stats['interceptions'] ?? 0}'),
+            _buildDetailedStatRow(
+              'Interceptions',
+              '${stats['interceptions'] ?? 0}',
+            ),
             _buildDetailedStatRow('Clearances', '${stats['clearances'] ?? 0}'),
-            _buildDetailedStatRow('Penalty Saves', '${stats['penaltySaves'] ?? 0}'),
-            _buildDetailedStatRow('Goals Against', '${stats['goalsAgainst'] ?? 0}'),
-            _buildDetailedStatRow('Yellow Cards', '${stats['yellowCards'] ?? 0}'),
+            _buildDetailedStatRow(
+              'Penalty Saves',
+              '${stats['penaltySaves'] ?? 0}',
+            ),
+            _buildDetailedStatRow(
+              'Goals Against',
+              '${stats['goalsAgainst'] ?? 0}',
+            ),
+            _buildDetailedStatRow(
+              'Yellow Cards',
+              '${stats['yellowCards'] ?? 0}',
+            ),
             _buildDetailedStatRow('Red Cards', '${stats['redCards'] ?? 0}'),
           ],
         ),
@@ -475,10 +527,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             flex: 1,
             child: Text(
               value,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               textAlign: TextAlign.end,
             ),
           ),
@@ -487,7 +536,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, {Color? color}) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon, {
+    Color? color,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -510,10 +564,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],

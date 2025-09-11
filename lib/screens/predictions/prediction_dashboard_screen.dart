@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
@@ -9,11 +10,13 @@ class PredictionDashboardScreen extends StatefulWidget {
   const PredictionDashboardScreen({Key? key}) : super(key: key);
 
   @override
-  State<PredictionDashboardScreen> createState() => _PredictionDashboardScreenState();
+  State<PredictionDashboardScreen> createState() =>
+      _PredictionDashboardScreenState();
 }
 
 class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
-  final PredictionController _predictionController = Get.find<PredictionController>();
+  final PredictionController _predictionController =
+      Get.find<PredictionController>();
 
   @override
   void initState() {
@@ -40,14 +43,15 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Prediction Dashboard',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -98,7 +102,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryColor.withOpacity(0.8)],
+          colors: [
+            AppTheme.primaryColor,
+            AppTheme.primaryColor.withOpacity(0.8),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -159,12 +166,21 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // ---------------------------
   Widget _buildStatsOverviewGrid() {
     final stats = _predictionController.predictionStats.value;
-    final totalPreds = (stats?.totalSeasonPredictions ?? 0) + (stats?.totalWeeklyPredictions ?? 0);
-    final accuracy = stats?.accuracyPercentage != null ? '${stats!.accuracyPercentage.toStringAsFixed(1)}%' : '0%';
+    final totalPreds =
+        (stats?.totalSeasonPredictions ?? 0) +
+        (stats?.totalWeeklyPredictions ?? 0);
+    final accuracy = stats?.accuracyPercentage != null
+        ? '${stats!.accuracyPercentage.toStringAsFixed(1)}%'
+        : '0%';
     final points = (stats?.totalPointsEarned ?? 0).toString();
 
     final items = <_StatItem>[
-      _StatItem('Total Predictions', '$totalPreds', Icons.sports_soccer, Colors.blue),
+      _StatItem(
+        'Total Predictions',
+        '$totalPreds',
+        Icons.sports_soccer,
+        Colors.blue,
+      ),
       _StatItem('Accuracy', accuracy, Icons.track_changes, Colors.green),
       _StatItem('Points Earned', points, Icons.stars, Colors.amber),
       _StatItem('Rank', 'N/A', Icons.emoji_events, Colors.orange),
@@ -238,7 +254,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
             item.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontSize: 12,
+              color: Colors.grey,
+              fontWeight: FontWeight.w500,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -250,7 +270,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // Season Winner Prediction
   // ---------------------------
   Widget _buildSeasonPredictionSection() {
-    final seasonPrediction = _predictionController.currentSeasonPrediction.value;
+    final seasonPrediction =
+        _predictionController.currentSeasonPrediction.value;
 
     return Container(
       width: double.infinity,
@@ -278,7 +299,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   color: Colors.blue.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.emoji_events, color: Colors.blue, size: 20),
+                child: const Icon(
+                  Icons.emoji_events,
+                  color: Colors.blue,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -299,14 +324,22 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                     TextButton.icon(
                       onPressed: () => _navigateToPredictions(1),
                       icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Make Prediction', overflow: TextOverflow.ellipsis),
+                      label: const Text(
+                        'Make Prediction',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       style: TextButton.styleFrom(
                         backgroundColor: Colors.blue,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         minimumSize: const Size(0, 36),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ],
@@ -329,7 +362,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   // Team row (overflow-safe)
                   Row(
                     children: [
-                      const Icon(Icons.sports_soccer, color: Colors.blue, size: 20),
+                      const Icon(
+                        Icons.sports_soccer,
+                        color: Colors.blue,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -360,7 +397,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                       'Predicted Goals: ${seasonPrediction.predictedGoals}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                   if (seasonPrediction.topScorer != null) ...[
@@ -369,7 +410,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                       'Top Scorer: ${seasonPrediction.topScorer}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ],
@@ -391,7 +436,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   Text(
                     'No season winner prediction made yet',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -407,7 +456,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // ---------------------------
   Widget _buildWeeklyPredictionsSection() {
     final weeklyPredictions = _predictionController.weeklyPredictions;
-    final unpredictedMatches = _predictionController.getUnpredictedUpcomingMatches();
+    final unpredictedMatches = _predictionController
+        .getUnpredictedUpcomingMatches();
 
     return Container(
       width: double.infinity,
@@ -435,7 +485,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   color: Colors.orange.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.sports_soccer, color: Colors.orange, size: 20),
+                child: const Icon(
+                  Icons.sports_soccer,
+                  color: Colors.orange,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -443,12 +497,19 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   'Weekly Match Predictions',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.orange.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -457,7 +518,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   '${unpredictedMatches.length} available',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Colors.orange, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.orange,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -482,7 +547,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                         prediction.homeTeamName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -490,7 +558,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                     ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 56),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.orange.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(12),
@@ -518,7 +589,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -534,7 +608,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                     'View all ${weeklyPredictions.length} predictions',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -555,7 +632,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   Text(
                     'No match predictions yet',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -580,7 +661,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           children: [
             const Text(
               'Quick Actions',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -652,7 +737,9 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 140), // enough room for full text
+        constraints: const BoxConstraints(
+          minHeight: 140,
+        ), // enough room for full text
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -681,7 +768,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
             ),
             const SizedBox(height: 4),
             Text(

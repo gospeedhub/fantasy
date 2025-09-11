@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/league_table_controller.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
@@ -83,7 +82,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       title: Text(
         'Leaderboards',
         style: GoogleFonts.poppins(
-          fontSize: 24,
+          fontSize: 23,
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
@@ -92,6 +91,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      iconTheme: const IconThemeData(color: Colors.white),
       bottom: TabBar(
         controller: _tabController,
         indicatorColor: Colors.white,
@@ -120,7 +120,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       actions: [
         IconButton(
           onPressed: _refreshCurrentTab,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh, color: Colors.white),
           tooltip: 'Refresh',
         ),
       ],

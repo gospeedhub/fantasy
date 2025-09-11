@@ -25,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
           'Profile',
           style: GoogleFonts.poppins(
             color: Colors.white,
-            fontSize: 24,
+            fontSize: 23,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -35,29 +35,10 @@ class ProfileScreen extends StatelessWidget {
         elevation: 0,
         actions: [
           // Logout Button
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.logout, color: Colors.white),
-              onPressed: () => _confirmLogout(context, authService),
-            ),
-          ),
-          // Settings Button
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.settings, color: Colors.white),
-              onPressed: () => _navigateToSettings(context),
-              tooltip: 'Settings',
-            ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: () => _confirmLogout(context, authService),
+            tooltip: 'Logout',
           ),
         ],
       ),
@@ -135,6 +116,19 @@ class ProfileScreen extends StatelessWidget {
                           title: 'profile_change_password'.tr,
                           color: Colors.orange,
                           onTap: () => _changePassword(context),
+                        ),
+                        const Divider(
+                          height: 1,
+                          color: Color.fromARGB(255, 192, 191, 191),
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                        _buildModernTile(
+                          context,
+                          icon: Icons.settings_outlined,
+                          title: 'Settings',
+                          color: Colors.purple,
+                          onTap: () => _navigateToSettings(context),
                         ),
                         const Divider(
                           height: 1,

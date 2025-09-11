@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
@@ -17,10 +18,10 @@ class EPLTeamSelectionScreen extends StatefulWidget {
 class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
     with TickerProviderStateMixin {
   final PremierLeagueService _service = Get.find<PremierLeagueService>();
-  
+
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
-  
+
   List<PremierLeagueTeam> _teams = [];
   bool _isLoading = true;
   String _searchQuery = '';
@@ -46,7 +47,9 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       final teamController = Get.find<TeamController>();
       // Only clear if user has a draft team (meaning they were building a team)
       if (teamController.hasDraftTeam.value) {
-        debugPrint('🔄 EPLTeamSelection: User returned to team selection, clearing previous team state');
+        debugPrint(
+          '🔄 EPLTeamSelection: User returned to team selection, clearing previous team state',
+        );
         await teamController.clearDraftTeam();
         teamController.clearTeamForNewSelection();
         debugPrint('✅ EPLTeamSelection: Previous team state cleared');
@@ -86,8 +89,12 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
 
   List<PremierLeagueTeam> get _filteredTeams {
     if (_searchQuery.isEmpty) return _teams;
-    return _teams.where((team) =>
-        team.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+    return _teams
+        .where(
+          (team) =>
+              team.name.toLowerCase().contains(_searchQuery.toLowerCase()),
+        )
+        .toList();
   }
 
   void _selectTeam(PremierLeagueTeam team) {
@@ -120,10 +127,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
               Get.back();
@@ -141,11 +145,13 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   }
 
   void _navigateToTeamDraft(PremierLeagueTeam team) {
-    Get.to(() => TeamBuilderScreen(
-      selectedTeamId: team.id,
-      selectedTeamName: team.name,
-      bottomNavIndex: 0, // Keep home index when coming from home screen
-    ));
+    Get.to(
+      () => TeamBuilderScreen(
+        selectedTeamId: team.id,
+        selectedTeamName: team.name,
+        bottomNavIndex: 0, // Keep home index when coming from home screen
+      ),
+    );
   }
 
   @override
@@ -153,10 +159,11 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Choose Your EPL Team',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),
@@ -197,12 +204,13 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                     opacity: _fadeAnimation,
                     child: GridView.builder(
                       padding: const EdgeInsets.all(16),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.8,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                      ),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.8,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                          ),
                       itemCount: _filteredTeams.length,
                       itemBuilder: (context, index) {
                         final team = _filteredTeams[index];
@@ -274,9 +282,9 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 team.name,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

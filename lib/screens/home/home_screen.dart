@@ -139,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        titleSpacing: 0,
+        // titleSpacing: 0,
         title: Row(
           children: [
             Obx(() {
@@ -166,17 +166,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Welcome, $name',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                      'Welcome!',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
                         color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Fantasy League',
-                      style: TextStyle(fontSize: 12, color: Colors.white70),
+                    Text(
+                      '$name',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 );
@@ -186,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
               if (value == 'logout') {
                 _showLogoutDialog(context, authService);
@@ -275,10 +279,11 @@ class _HomeScreenState extends State<HomeScreen> {
           carouselController: _carouselController,
           options: CarouselOptions(
             height: 160, // Card height
+
             autoPlay: false, // We'll handle auto-play manually
             enlargeCenterPage: true, // Make center card bigger
             viewportFraction:
-                0.92, // Show part of side cards with better spacing
+                0.99, // Show part of side cards with better spacing
             enableInfiniteScroll: true,
             padEnds: true, // Add padding at ends to prevent overflow
             onPageChanged: (index, reason) {
