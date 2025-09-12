@@ -435,11 +435,15 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       photoURL: req.user.picture || null,
       inviteCode,
       inviteLink,
-      totalPoints: userExists ? (userDoc.data().totalPoints || 0) + pointsToAward : pointsToAward,
+      // Separate referral points from drafting points
+      totalPoints: userExists ? (userDoc.data().totalPoints || 0) + (pointsToAward - (teamDraftingPointsAwarded ? 50 : 0)) : (pointsToAward - (teamDraftingPointsAwarded ? 50 : 0)),
       totalReferrals: userExists ? (userDoc.data().totalReferrals || 0) : 0,
       referredBy: userExists ? (userDoc.data().referredBy || referredBy) : referredBy,
       referralLevel: userExists ? (userDoc.data().referralLevel || referralLevel) : referralLevel,
       hasReceivedTeamDraftingPoints: userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || teamDraftingPointsAwarded) : teamDraftingPointsAwarded,
+      // NEW: Separate drafting points fields
+      draftingPoints: userExists ? (userDoc.data().draftingPoints || (teamDraftingPointsAwarded ? 50 : 0)) : (teamDraftingPointsAwarded ? 50 : 0),
+      usedDraftingPoints: userExists ? (userDoc.data().usedDraftingPoints || 0) : 0,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
@@ -1081,6 +1085,26 @@ app.use('/api/scoring', scoringRoutes);
 // Prediction API endpoints
 const predictionRoutes = require('./routes/predictions');
 app.use('/api/predictions', authenticateUser, predictionRoutes);
+
+// Weekly Performance API endpoints
+const weeklyRoutes = require('./routes/weekly');
+app.use('/api/weekly', weeklyRoutes);
+
+// Team Scores API endpoints
+const teamScoresRoutes = require('./routes/teamScores');
+app.use('/api/team-scores', teamScoresRoutes);
+
+// Initialize Automation Service
+const AutomationService = require('./services/AutomationService');
+const automationService = new AutomationService();
+
+// Start automation services (only in production or when explicitly enabled)
+if (process.env.NODE_ENV === 'production' || process.env.ENABLE_AUTOMATION === 'true') {
+  automationService.start();
+  console.log('🤖 Automation services started');
+} else {
+  console.log('🤖 Automation services disabled (set ENABLE_AUTOMATION=true to enable)');
+}
 
 // Premier League API endpoints
 const PremierLeagueService = require('./services/PremierLeagueService');
@@ -2023,15 +2047,263 @@ app.delete('/api/mock/cache', (req, res) => {
   }
 });
 
-// Error handling middleware
-app.use((error, req, res, next) => {
-  console.error('Unhandled error:', error);
-  res.status(500).json({ error: 'Internal server error' });
+// =============================================================================
+// DRAFTING POINTS ENDPOINTS
+// =============================================================================
+
+// Import DraftingPointsService
+const DraftingPointsService = require('./services/DraftingPointsService');
+
+// Get user's drafting points status
+app.get('/api/drafting-points/status/:userId', authenticateUser, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const requestingUserId = req.user.uid;
+
+    // Validate user can only access their own data
+    if (userId !== requestingUserId) {
+      return res.status(403).json({ error: 'Unauthorized access' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    
+    // First validate and fix any issues with drafting points
+    await draftingService.validateAndFixDraftingPoints(userId);
+    
+    // Then get the status
+    const result = await draftingService.getDraftingPointsStatus(userId);
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting drafting points status:', error);
+    res.status(500).json({
+      error: 'Failed to get drafting points status',
+      details: error.message
+    });
+  }
+});
+
+// Use drafting points for team building
+app.post('/api/drafting-points/use', authenticateUser, async (req, res) => {
+  try {
+    const { points, playerId, reason } = req.body;
+    const userId = req.user.uid;
+
+    // Validate input
+    if (!points || typeof points !== 'number' || points <= 0) {
+      return res.status(400).json({ error: 'Invalid points value' });
+    }
+
+    if (!playerId || typeof playerId !== 'string') {
+      return res.status(400).json({ error: 'Invalid player ID' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.useDraftingPoints(
+      userId, 
+      points, 
+      playerId, 
+      reason || 'Team Building'
+    );
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error using drafting points:', error);
+    
+    if (error.message.includes('Insufficient drafting points')) {
+      res.status(400).json({ 
+        error: 'Insufficient drafting points',
+        details: error.message 
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Failed to use drafting points',
+        details: error.message 
+      });
+    }
+  }
+});
+
+// Refund drafting points when removing players
+app.post('/api/drafting-points/refund', authenticateUser, async (req, res) => {
+  try {
+    const { points, playerId, reason } = req.body;
+    const userId = req.user.uid;
+
+    // Validate input
+    if (!points || typeof points !== 'number' || points <= 0) {
+      return res.status(400).json({ error: 'Invalid points value' });
+    }
+
+    if (!playerId || typeof playerId !== 'string') {
+      return res.status(400).json({ error: 'Invalid player ID' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.refundDraftingPoints(
+      userId, 
+      points, 
+      playerId, 
+      reason || 'Player Removal'
+    );
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error refunding drafting points:', error);
+    res.status(500).json({ 
+      error: 'Failed to refund drafting points',
+      details: error.message 
+    });
+  }
+});
+
+// Get drafting points transaction history
+app.get('/api/drafting-points/transactions/:userId', authenticateUser, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const requestingUserId = req.user.uid;
+
+    // Validate user can only access their own data
+    if (userId !== requestingUserId) {
+      return res.status(403).json({ error: 'Unauthorized access' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.getDraftingTransactionHistory(userId);
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error getting drafting points transactions:', error);
+    res.status(500).json({ 
+      error: 'Failed to get drafting points transactions',
+      details: error.message 
+    });
+  }
+});
+
+// Award drafting points (for testing/admin purposes)
+app.post('/api/drafting-points/award', authenticateUser, async (req, res) => {
+  try {
+    const { userId, points, reason } = req.body;
+    const requestingUserId = req.user.uid;
+
+    // For now, allow users to award points to themselves (for testing)
+    // In production, you might want to restrict this to admin users
+    if (userId !== requestingUserId) {
+      return res.status(403).json({ error: 'Can only award points to yourself' });
+    }
+
+    // Validate input
+    if (!points || typeof points !== 'number' || points <= 0) {
+      return res.status(400).json({ error: 'Invalid points value' });
+    }
+
+    if (!userId || typeof userId !== 'string') {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.awardDraftingPoints(
+      userId,
+      points,
+      reason || 'Bonus Points'
+    );
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error awarding drafting points:', error);
+    res.status(500).json({
+      error: 'Failed to award drafting points',
+      details: error.message
+    });
+  }
+});
+
+// Refund all drafting points for multiple players (bulk refund)
+app.post('/api/drafting-points/refund-all', authenticateUser, async (req, res) => {
+  try {
+    const { userId, players } = req.body;
+    const requestingUserId = req.user.uid;
+
+    // Validate user can only refund their own data
+    if (userId !== requestingUserId) {
+      return res.status(403).json({ error: 'Unauthorized access' });
+    }
+
+    // Validate input
+    if (!userId || typeof userId !== 'string') {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+
+    if (!players || !Array.isArray(players) || players.length === 0) {
+      return res.status(400).json({ error: 'Invalid players array' });
+    }
+
+    // Validate each player object
+    for (const player of players) {
+      if (!player.playerId || !player.cost || typeof player.cost !== 'number') {
+        return res.status(400).json({ error: 'Invalid player data structure' });
+      }
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.refundAllDraftingPoints(userId, players);
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error in bulk refund:', error);
+    
+    if (error.message.includes('Cannot refund more points than used')) {
+      res.status(400).json({
+        error: 'Insufficient points to refund',
+        details: error.message
+      });
+    } else {
+      res.status(500).json({
+        error: 'Failed to process bulk refund',
+        details: error.message
+      });
+    }
+  }
+});
+
+// Validate and fix drafting points
+app.post('/api/drafting-points/validate', authenticateUser, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    const requestingUserId = req.user.uid;
+
+    // Validate user can only validate their own data
+    if (userId !== requestingUserId) {
+      return res.status(403).json({ error: 'Unauthorized access' });
+    }
+
+    if (!userId || typeof userId !== 'string') {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+
+    const draftingService = new DraftingPointsService();
+    const result = await draftingService.validateAndFixDraftingPoints(userId);
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error validating drafting points:', error);
+    res.status(500).json({
+      error: 'Failed to validate drafting points',
+      details: error.message
+    });
+  }
 });
 
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
+});
+
+// Error handling middleware
+app.use((error, req, res, next) => {
+  console.error('Unhandled error:', error);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 // Start server
@@ -2124,5 +2396,10 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  GET  /api/mock/users/:id/teams');
   console.log('  GET  /api/mock/cache/status');
   console.log('  DELETE /api/mock/cache');
+  console.log('\n Drafting Points Endpoints:');
+  console.log('  GET  /api/drafting-points/status/:userId');
+  console.log('  POST /api/drafting-points/use');
+  console.log('  POST /api/drafting-points/refund');
+  console.log('  GET  /api/drafting-points/transactions/:userId');
 });
 

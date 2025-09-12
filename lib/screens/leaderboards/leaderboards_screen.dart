@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/league_table_controller.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';

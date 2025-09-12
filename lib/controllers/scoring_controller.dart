@@ -4,7 +4,8 @@ import '../services/scoring_service.dart';
 import '../models/scoring_model.dart';
 
 class ScoringController extends GetxController {
-  final ScoringService _scoringService = ScoringService();
+  // Get ScoringService lazily to avoid initialization order issues
+  ScoringService get _scoringService => ScoringService();
 
   // Observable variables
   final Rx<Map<String, dynamic>> scoringConfig = Rx<Map<String, dynamic>>({});

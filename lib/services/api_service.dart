@@ -8,6 +8,19 @@ import '../models/premier_league_player_model.dart';
 import '../models/league_model.dart';
 import '../models/user_team_model.dart';
 
+/// API Response wrapper class
+class ApiResponse {
+  final bool success;
+  final dynamic data;
+  final String message;
+
+  ApiResponse({
+    required this.success,
+    required this.data,
+    required this.message,
+  });
+}
+
 /// Unified API Service for all backend communication
 /// This service consolidates all API calls into a single, consistent interface
 class ApiService {
@@ -219,6 +232,46 @@ class ApiService {
         errorMessage = response.body.isNotEmpty ? response.body : errorMessage;
       }
       throw Exception(errorMessage);
+    }
+  }
+
+  // ============================================================================
+  // PUBLIC WRAPPER METHODS FOR GENERAL API CALLS
+  // ============================================================================
+
+  /// Public GET method wrapper
+  Future<ApiResponse> get(String endpoint, {Map<String, String>? queryParams, bool requiresAuth = true}) async {
+    try {
+      final response = await _get(endpoint, queryParams: queryParams, requiresAuth: requiresAuth);
+      return ApiResponse(
+        success: true,
+        data: response,
+        message: 'Success',
+      );
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        data: null,
+        message: e.toString(),
+      );
+    }
+  }
+
+  /// Public POST method wrapper
+  Future<ApiResponse> post(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
+    try {
+      final response = await _post(endpoint, body: body, requiresAuth: requiresAuth);
+      return ApiResponse(
+        success: true,
+        data: response,
+        message: 'Success',
+      );
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        data: null,
+        message: e.toString(),
+      );
     }
   }
 

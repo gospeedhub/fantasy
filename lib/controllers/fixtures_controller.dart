@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
 
 class FixturesController extends GetxController {
-  final ApiService _apiService = Get.find<ApiService>();
+  // Get ApiService lazily to avoid initialization order issues
+  ApiService get _apiService => Get.find<ApiService>();
   
   // Observable state
   final RxList<Map<String, dynamic>> upcomingFixtures = <Map<String, dynamic>>[].obs;

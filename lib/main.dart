@@ -23,8 +23,10 @@ import 'controllers/points_controller.dart';
 import 'controllers/referral_controller.dart';
 import 'controllers/scoring_controller.dart';
 import 'controllers/prediction_controller.dart';
+import 'controllers/weekly_performance_controller.dart';
 import 'controllers/notification_controller.dart';
 import 'controllers/settings_controller.dart';
+import 'controllers/drafting_points_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -111,27 +113,69 @@ void main() async {
     Get.put(SettingsService(), permanent: true);
     print('✅ SettingsService initialized');
 
-    // Initialize controllers (depend on services)
-    Get.put(TeamController(), permanent: true);
-    print('✅ TeamController initialized');
+    // Initialize controllers (depend on services) - with individual error handling
+    try {
+      Get.put(TeamController(), permanent: true);
+      print('✅ TeamController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize TeamController: $e');
+    }
 
-    Get.put(PointsController(), permanent: true);
-    print('✅ PointsController initialized');
+    try {
+      Get.put(PointsController(), permanent: true);
+      print('✅ PointsController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize PointsController: $e');
+    }
 
-    Get.put(ReferralController(), permanent: true);
-    print('✅ ReferralController initialized');
+    try {
+      Get.put(ReferralController(), permanent: true);
+      print('✅ ReferralController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize ReferralController: $e');
+    }
 
-    Get.put(ScoringController(), permanent: true);
-    print('✅ ScoringController initialized');
+    try {
+      Get.put(ScoringController(), permanent: true);
+      print('✅ ScoringController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize ScoringController: $e');
+    }
 
-    Get.put(PredictionController(), permanent: true);
-    print('✅ PredictionController initialized');
+    try {
+      Get.put(PredictionController(), permanent: true);
+      print('✅ PredictionController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize PredictionController: $e');
+    }
 
-    Get.put(NotificationController(), permanent: true);
-    print('✅ NotificationController initialized');
+    try {
+      Get.put(WeeklyPerformanceController(), permanent: true);
+      print('✅ WeeklyPerformanceController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize WeeklyPerformanceController: $e');
+    }
 
-    Get.put(SettingsController(), permanent: true);
-    print('✅ SettingsController initialized');
+    try {
+      Get.put(NotificationController(), permanent: true);
+      print('✅ NotificationController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize NotificationController: $e');
+    }
+
+    try {
+      Get.put(SettingsController(), permanent: true);
+      print('✅ SettingsController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize SettingsController: $e');
+    }
+
+    try {
+      Get.put(DraftingPointsController(), permanent: true);
+      print('✅ DraftingPointsController initialized');
+    } catch (e) {
+      print('❌ Failed to initialize DraftingPointsController: $e');
+    }
 
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);

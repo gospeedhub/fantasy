@@ -5,7 +5,8 @@ import '../models/league_table_model.dart';
 import '../services/api_service.dart';
 
 class LeagueTableController extends GetxController {
-  final ApiService _apiService = Get.find<ApiService>();
+  // Get ApiService lazily to avoid initialization order issues
+  ApiService get _apiService => Get.find<ApiService>();
   
   // Observable state
   final Rx<LeagueTable?> leagueTable = Rx<LeagueTable?>(null);

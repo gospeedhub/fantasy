@@ -12,6 +12,7 @@ import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/points_controller.dart';
 import '../../controllers/referral_controller.dart';
 import '../../controllers/fixtures_controller.dart';
+import '../../controllers/drafting_points_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
@@ -55,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Ensure controllers are initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _safeFind<ReferralController>()?.loadReferralStats();
+      _safeFind<DraftingPointsController>()?.loadDraftingPointsStatus();
     });
   }
 
@@ -782,38 +784,74 @@ class _HomeScreenState extends State<HomeScreen> {
     ReferralController? referralController,
     PointsController pointsCtrl,
   ) {
-    if (referralController != null) {
-      return Obx(() {
-        final stats = referralController.stats.value;
-        if (stats == null) {
-          return const Text(
-            'Loading...',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          );
-        }
-        return Text(
-          referralController.formattedTotalPoints,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        );
-      });
-    }
     return Obx(() {
-      final total = pointsCtrl.totalPoints.value;
-      return Text(
-        '$total',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
+      final draftingController = _safeFind<DraftingPointsController>();
+      
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Referral Points (existing)
+          if (referralController != null) ...[
+            Builder(
+              builder: (context) {
+                final stats = referralController.stats.value;
+                if (stats == null) {
+                  return const Text(
+                    'Loading...',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  );
+                }
+                return Text(
+                  referralController.formattedTotalPoints,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              },
+            ),
+          ] else ...[
+            Builder(
+              builder: (context) {
+                final total = pointsCtrl.totalPoints.value;
+                return Text(
+                  '$total',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 4),
+          // NEW: Drafting Points
+          if (draftingController != null) ...[
+            Text(
+              '${draftingController.availableDraftingPoints.value} drafting',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ] else ...[
+            const Text(
+              'Loading drafting points...',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
       );
     });
   }
@@ -957,13 +995,24 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed = () => Get.toNamed('/team-management');
       } else if (hasDraft && draftInfo != null) {
         // User has an incomplete draft
-        color = Colors.orange;
-        title = 'Continue Draft';
-        subtitle =
-            'Complete your team draft (${draftInfo['playerCount']}/11 players)';
-        icon = Icons.edit;
-        buttonText = 'Continue';
-        onPressed = () => _continueDraftTeam(draftInfo);
+        final playerCount = draftInfo['playerCount'] ?? 0;
+        if (playerCount > 0) {
+          // User has some players selected
+          color = Colors.orange;
+          title = 'Continue Draft';
+          subtitle = 'Complete your team draft ($playerCount/11 players)';
+          icon = Icons.edit;
+          buttonText = 'Continue';
+          onPressed = () => _continueDraftTeam(draftInfo);
+        } else {
+          // User has a draft but no players selected - treat as new draft
+          color = Colors.purple;
+          title = 'Start Drafting';
+          subtitle = 'Choose an EPL team and draft your players';
+          icon = Icons.edit;
+          buttonText = 'Start';
+          onPressed = () => Get.to(() => const EPLTeamSelectionScreen());
+        }
       } else {
         // No team or draft
         color = Colors.purple;

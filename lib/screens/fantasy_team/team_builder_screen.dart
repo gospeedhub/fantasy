@@ -8,6 +8,7 @@ import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
+import '../../controllers/drafting_points_controller.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
@@ -31,7 +32,7 @@ class TeamBuilderScreen extends StatefulWidget {
 class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     with TickerProviderStateMixin {
   final PremierLeagueService _service = Get.find<PremierLeagueService>();
-  final TeamController _teamController = Get.find<TeamController>();
+  late TeamController _teamController;
   
   
   late AnimationController _animationController;
@@ -51,6 +52,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   @override
   void initState() {
     super.initState();
+    
+    // Initialize controllers safely
+    _teamController = Get.find<TeamController>();
+    
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -59,6 +64,15 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _loadData();
+  }
+
+  // Helper to safely get controllers
+  T? _safeFind<T>() {
+    try {
+      return Get.find<T>();
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -203,8 +217,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   Future<String?> _showTeamNamingDialog() {
     final TextEditingController _teamNameController = TextEditingController();
-    final TeamController team = Get.find<TeamController>();
-    _teamNameController.text = team.teamName.value;
+    _teamNameController.text = _teamController.teamName.value;
 
     return showDialog<String>(
       context: Get.context!,
@@ -247,10 +260,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   List<Widget>? _buildSaveTeamButton() {
     return [
       Obx(() {
-        final teamController = Get.find<TeamController>();
-        
         // Only show save button if team formation is complete
-        if (!teamController.isFormationComplete) {
+        if (!_teamController.isFormationComplete) {
           return const SizedBox.shrink();
         }
 
@@ -270,7 +281,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           child: ElevatedButton.icon(
             onPressed: () async {
               // Check if team formation is complete before proceeding
-              if (!teamController.isFormationComplete) {
+              if (!_teamController.isFormationComplete) {
                 Get.snackbar(
                   'Incomplete Team',
                   'Please complete your team formation (11 players required) before saving.',
@@ -282,12 +293,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               }
 
               // Show team naming dialog if team name is default
-              if (teamController.teamName.value == 'My Team') {
+              if (_teamController.teamName.value == 'My Team') {
                 final newTeamName = await _showTeamNamingDialog();
                 if (newTeamName == null) {
                   return; // User cancelled
                 }
-                teamController.setTeamName(newTeamName);
+                _teamController.setTeamName(newTeamName);
               }
 
               try {
@@ -298,7 +309,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 );
 
                 // Save the general fantasy team
-                final success = await teamController.saveGeneralFantasyTeam();
+                final success = await _teamController.saveGeneralFantasyTeam();
                 
                 // Close loading dialog
                 Get.back();
@@ -307,7 +318,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   // Show success message
                   Get.snackbar(
                     'Success',
-                    'Team "${teamController.teamName.value}" saved successfully!',
+                    'Team "${_teamController.teamName.value}" saved successfully!',
                     backgroundColor: Colors.green,
                     colorText: Colors.white,
                     duration: const Duration(milliseconds: 1500),
@@ -1507,8 +1518,25 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               
               const SizedBox(height: 16),
               
-              // Budget Section
-              Container(
+              // NEW: Drafting Points Section
+              Obx(() {
+                final draftingController = _safeFind<DraftingPointsController>();
+                
+                if (draftingController == null) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Loading drafting points...',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  );
+                }
+                
+                return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -1526,7 +1554,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         Icon(Icons.account_balance_wallet, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
                         const Text(
-                          'Budget Status',
+                            'Drafting Points',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1549,7 +1577,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 ),
                               ),
                               Text(
-                                _teamController.usedBudgetDisplay,
+                                  '${draftingController.usedDraftingPoints.value}/50',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
@@ -1563,14 +1591,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           child: Column(
                             children: [
                               Text(
-                                'Remaining',
+                                  'Available',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.8),
                                   fontSize: 12,
                                 ),
                               ),
                               Text(
-                                _teamController.remainingBudgetDisplay,
+                                  '${draftingController.availableDraftingPoints.value}',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
@@ -1586,15 +1614,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        value: _teamController.usedBudgetPercent,
+                          value: draftingController.usagePercentage,
                         backgroundColor: Colors.white.withValues(alpha: 0.3),
                         valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                         minHeight: 8,
                       ),
                     ),
-                  ],
-                ),
-              ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${(draftingController.usagePercentage * 100).toStringAsFixed(0)}% used',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
               
               const SizedBox(height: 16),
               
@@ -1820,16 +1857,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-  // Show budget details dialog
+  // Show drafting points details dialog
   void _showBudgetDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => Obx(() {
+        final draftingController = _safeFind<DraftingPointsController>();
+        
+        if (draftingController == null) {
+          return AlertDialog(
+            title: const Text('Loading...'),
+            content: const CircularProgressIndicator(),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        }
+        
+        return AlertDialog(
         title: Row(
           children: [
             Icon(Icons.account_balance_wallet, color: AppTheme.accentColor),
             const SizedBox(width: 8),
-            const Text('Budget Details'),
+              const Text('Drafting Points Details'),
           ],
         ),
         content: SizedBox(
@@ -1837,7 +1890,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Budget Overview
+                // Drafting Points Overview
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -1855,7 +1908,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         Expanded(
                           child: _BudgetMetric(
                             label: 'Used Points',
-                            value: _teamController.usedBudgetDisplay,
+                              value: '${draftingController.usedDraftingPoints.value}/50',
                             color: Colors.white,
                             icon: Icons.trending_up,
                           ),
@@ -1867,7 +1920,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
                                 child: LinearProgressIndicator(
-                                  value: _teamController.usedBudgetPercent,
+                                    value: draftingController.usagePercentage,
                                   backgroundColor: Colors.white.withValues(alpha: 0.3),
                                   valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                                   minHeight: 6,
@@ -1875,7 +1928,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${(_teamController.usedBudgetPercent * 100).toStringAsFixed(0)}%',
+                                  '${(draftingController.usagePercentage * 100).toStringAsFixed(0)}%',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 11,
@@ -1888,8 +1941,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         ),
                         Expanded(
                           child: _BudgetMetric(
-                            label: 'Remaining Points',
-                            value: _teamController.remainingBudgetDisplay,
+                              label: 'Available Points',
+                              value: '${draftingController.availableDraftingPoints.value}',
                             color: Colors.white,
                             icon: Icons.trending_down,
                           ),
@@ -1900,11 +1953,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: _teamController.budgetStatusColor.withValues(alpha: 0.9),
+                          color: _getDraftingPointsStatusColor(draftingController).withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        _teamController.budgetStatus,
+                        draftingController.draftingPointsStatus,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1952,8 +2005,16 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             child: const Text('Close'),
           ),
         ],
-      ),
-    );
+      );
+    }));
+  }
+
+  // Helper method to get drafting points status color
+  Color _getDraftingPointsStatusColor(DraftingPointsController controller) {
+    if (controller.isDraftingPointsFull) return Colors.red;
+    if (controller.usagePercentage >= 0.9) return Colors.orange;
+    if (controller.usagePercentage >= 0.7) return Colors.yellow;
+    return Colors.green;
   }
 
   // Helper method for building stat items in budget dialog
@@ -2101,6 +2162,12 @@ class _PlayerCard extends StatelessWidget {
 
   bool _canAddPlayer(String position, TeamController teamController, Formation? selectedFormation, bool isInTeam) {
     if (isInTeam) return true; // Can always remove if already in team
+    
+    // Check if we already have 11 players in starting XI
+    if (teamController.selected.length >= 11) {
+      return false;
+    }
+    
     if (selectedFormation == null) return true; // Can add if no formation selected
     
     final requiredCount = selectedFormation.positions[position] ?? 0;
@@ -2111,7 +2178,7 @@ class _PlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TeamController teamController = Get.find<TeamController>();
+    final teamController = Get.find<TeamController>();
     
     return Obx(() {
       final isInTeam = teamController.isInTeam(player.id);
@@ -2318,13 +2385,13 @@ class _PlayerCard extends StatelessWidget {
                       message: !_canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !isInTeam
                         ? 'Position ${player.position} is full'
                         : '',
-                      child: ElevatedButton(
-                        onPressed: _canAddPlayer(player.position, teamController, selectedFormation, isInTeam)
-                          ? () {
+                      child: Obx(() => ElevatedButton(
+                        onPressed: _canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !teamController.isPlayerOperationLoading.value
+                          ? () async {
                               if (isInTeam) {
-                                teamController.removePlayer(player.id);
+                                await teamController.removePlayer(player.id);
                               } else {
-                                teamController.addPlayer(player);
+                                await teamController.addPlayer(player);
                               }
                             }
                           : null,
@@ -2348,7 +2415,7 @@ class _PlayerCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
+                      )),
                     ),
                   ),
                   

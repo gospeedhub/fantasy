@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:get/get.dart';
 import '../../theme/theme.dart';
+import '../../controllers/weekly_performance_controller.dart';
+import '../../services/auth_service.dart';
 
 class FantasyLeagueRankingsTab extends StatefulWidget {
   const FantasyLeagueRankingsTab({Key? key}) : super(key: key);
@@ -12,6 +15,9 @@ class FantasyLeagueRankingsTab extends StatefulWidget {
 
 class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   final ScrollController _scrollController = ScrollController();
+  late final WeeklyPerformanceController _weeklyController;
+  final AuthService _authService = AuthService();
+  
   List<Map<String, dynamic>> _leaderboard = [];
   List<Map<String, dynamic>> _filteredLeaderboard = [];
   List<Map<String, dynamic>> _top20Leaderboard = [];
@@ -21,6 +27,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   int _highlightedIndex = -1;
 
   // Current user info
+  String _currentUserId = '';
   String _currentUserName = 'User';
   int _currentUserScore = 990;
   Map<String, dynamic>? _currentUserDetails;
@@ -29,18 +36,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   // View type and week selection
   String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
   int _selectedWeek = 1;
-  List<int> _availableWeeks = [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-  ]; // Available weeks
+  List<int> _availableWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // Available weeks
 
   // Separate loading state for table content only
   bool _isLoadingTableContent = false;
@@ -48,9 +44,56 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   @override
   void initState() {
     super.initState();
-    _loadLeaderboard();
-    _searchController.addListener(_filterLeaderboard);
+    
+    // Initialize controller with error handling
+    try {
+      _weeklyController = Get.find<WeeklyPerformanceController>();
+      print('✅ FantasyLeagueRankingsTab: WeeklyPerformanceController found');
+    } catch (e) {
+      print('❌ FantasyLeagueRankingsTab: Failed to find WeeklyPerformanceController: $e');
+      // Try to put it if it doesn't exist
+      try {
+        _weeklyController = Get.put(WeeklyPerformanceController(), permanent: true);
+        print('✅ FantasyLeagueRankingsTab: WeeklyPerformanceController created');
+      } catch (putError) {
+        print('❌ FantasyLeagueRankingsTab: Failed to create WeeklyPerformanceController: $putError');
+        rethrow;
+      }
+    }
+    
     _getCurrentUserInfo();
+    _loadAvailableWeeks();
+    
+    // Load leaderboard with error handling
+    try {
+    _loadLeaderboard();
+    } catch (e) {
+      print('❌ FantasyLeagueRankingsTab: Error in _loadLeaderboard: $e');
+    }
+    
+    _searchController.addListener(_filterLeaderboard);
+  }
+
+  Future<void> _loadAvailableWeeks() async {
+    // Update available weeks from controller (only weeks with standings)
+    print('🎯 FantasyLeagueRankingsTab: Loading available weeks with standings');
+    await _weeklyController.loadAvailableGameweeks();
+    
+    if (_weeklyController.availableGameweeks.isNotEmpty) {
+      setState(() {
+        _availableWeeks = _weeklyController.availableGameweeks.toList();
+        if (_availableWeeks.isNotEmpty) {
+          _selectedWeek = _availableWeeks.first;
+        }
+        print('📊 Available weeks with standings: $_availableWeeks');
+      });
+    } else {
+      setState(() {
+        _availableWeeks = [];
+        _selectedWeek = 1; // Default to week 1 even if no standings
+        print('⚠️ No weeks with standings data found');
+      });
+    }
   }
 
   @override
@@ -60,13 +103,23 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     super.dispose();
   }
 
-  void _getCurrentUserInfo() {
-    // Use hardcoded mock user data (no API calls)
+  void _getCurrentUserInfo() async {
+    try {
+      final user = _authService.user.value;
+      if (user != null) {
     setState(() {
+          _currentUserId = user.uid;
+          _currentUserName = user.displayName ?? 'User';
+        });
+        debugPrint('Current user: $_currentUserName (${_currentUserId})');
+      }
+    } catch (e) {
+      debugPrint('Error getting current user: $e');
+      setState(() {
+        _currentUserId = '';
       _currentUserName = 'User';
-      _currentUserScore = 990;
     });
-    debugPrint('Current user name: $_currentUserName');
+    }
   }
 
   Future<void> _loadLeaderboard() async {
@@ -76,14 +129,67 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _errorMessage = '';
       });
 
-      // Simulate loading delay for better UX
-      await Future.delayed(Duration(milliseconds: 800));
-
-      // Use mock data directly (no API calls)
+      if (_selectedViewType == 'weekly') {
+        // Load real weekly data
+        print('🎯 FantasyLeagueRankingsTab: Loading weekly data for week $_selectedWeek');
+        try {
+          await _weeklyController.loadWeeklyStandings(_selectedWeek);
+          print('🎯 FantasyLeagueRankingsTab: Controller method completed, standings count: ${_weeklyController.weeklyStandings.length}');
+        } catch (e) {
+          print('❌ FantasyLeagueRankingsTab: Error calling loadWeeklyStandings: $e');
+          setState(() {
+            _errorMessage = 'Failed to load weekly standings: $e';
+          });
+          return;
+        }
+        
+        if (_weeklyController.weeklyStandings.isNotEmpty) {
+          print('📊 Weekly standings loaded: ${_weeklyController.weeklyStandings.length} teams');
+          print('📊 First standing data: ${_weeklyController.weeklyStandings.first}');
+          
+          setState(() {
+            _leaderboard = _weeklyController.weeklyStandings.map((standing) => {
+              'rank': standing['rank'],
+              'name': standing['userDisplayName'] ?? standing['teamName'] ?? 'Unknown User',
+              'team': standing['teamName'] ?? 'Unknown Team',
+              'rating': standing['totalPoints'] ?? standing['points'] ?? 0,
+              'image': 'https://via.placeholder.com/40',
+              'userId': standing['userId'],
+              'userDisplayName': standing['userDisplayName'] ?? 'Unknown User',
+              'captainPoints': standing['captainPoints'] ?? 0,
+              'benchPoints': standing['benchPoints'] ?? 0,
+            }).toList();
+            _top20Leaderboard = _leaderboard.take(20).toList();
+            _filteredLeaderboard = List.from(_top20Leaderboard);
+          });
+          
+          print('📊 Processed leaderboard: ${_leaderboard.length} teams');
+          print('📊 Top 20 leaderboard: ${_top20Leaderboard.length} teams');
+        } else {
+          print('⚠️ No weekly standings data available for week $_selectedWeek');
+          // No data available for this week
+          setState(() {
+            _leaderboard = [];
+            _top20Leaderboard = [];
+            _filteredLeaderboard = [];
+            _errorMessage = 'No standings data available for Week $_selectedWeek';
+          });
+        }
+      } else {
+        // Load seasonal data (use mock for now)
       _loadMockLeaderboard();
+      }
     } catch (e) {
       debugPrint('Error loading fantasy league leaderboard: $e');
+      setState(() {
+        _errorMessage = 'Failed to load leaderboard: $e';
+      });
       _loadMockLeaderboard();
+    } finally {
+      setState(() {
+        _isLoadingTableContent = false;
+        _isLoading = false;
+      });
     }
   }
 
@@ -481,7 +587,29 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _filteredLeaderboard = [matches.first, ..._top20Leaderboard];
       } else {
         // If searching for current user and no matches found, show current user data
-        if (query.toLowerCase() == _currentUserName.toLowerCase()) {
+        if (query.toLowerCase() == _currentUserName.toLowerCase() || 
+            (_currentUserId.isNotEmpty && query.toLowerCase() == _currentUserId.toLowerCase())) {
+          
+          if (_selectedViewType == 'weekly' && _currentUserId.isNotEmpty) {
+            // Try to find current user in weekly standings
+            try {
+              final userStanding = _leaderboard.firstWhere(
+                (standing) => standing['userId'] == _currentUserId,
+              );
+              _currentUserDetails = userStanding;
+            } catch (e) {
+              // User not found in standings, show default
+              _currentUserDetails = {
+                "rank": 0,
+                "name": _currentUserName,
+                "team": "Fantasy Team",
+                "rating": 0,
+                "image": "https://via.placeholder.com/40",
+                "noData": true,
+              };
+            }
+          } else {
+            // Seasonal view or no user ID
           int userRank = _getUserRankForCurrentContext();
           int userRating = _getUserRatingForCurrentContext();
 
@@ -492,6 +620,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             "rating": userRating,
             "image": "https://via.placeholder.com/40",
           };
+          }
+          
           _showUserDetails = true;
           // Add the current user to the top of the leaderboard
           _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
@@ -529,6 +659,11 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   void _scrollToMyPosition() async {
     debugPrint('Scrolling to position for user: $_currentUserName');
 
+    if (_currentUserId.isEmpty) {
+      Get.snackbar('Error', 'Please log in to view your position');
+      return;
+    }
+
     // Check if current week has data (for weekly view)
     if (_selectedViewType == 'weekly' && !_hasWeekData(_selectedWeek)) {
       // Show "No details for this week" message
@@ -558,7 +693,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
     // First check if user is in top 20
     int userIndex = _top20Leaderboard.indexWhere(
-      (player) => player["name"] == _currentUserName,
+      (player) => player["userId"] == _currentUserId || player["name"] == _currentUserName,
     );
 
     debugPrint('User index in top 20: $userIndex');
@@ -618,7 +753,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       Map<String, dynamic> userData;
       try {
         userData = _leaderboard.firstWhere(
-          (player) => player["name"] == _currentUserName,
+          (player) => player["userId"] == _currentUserId || player["name"] == _currentUserName,
         );
       } catch (e) {
         // If user not found in leaderboard, create default data based on view type and week
@@ -631,6 +766,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           "team": "Fantasy Team",
           "rating": userRating,
           "image": "https://via.placeholder.com/40",
+          "userId": _currentUserId,
         };
       }
 
@@ -651,34 +787,10 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_errorMessage.isNotEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'Unable to load rankings',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _errorMessage,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadLeaderboard,
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      );
-    }
+    // Don't show full-screen error for weekly standings - show it in table area instead
+    // if (_errorMessage.isNotEmpty) {
+    //   return Center(...);
+    // }
 
     return Container(
       decoration: BoxDecoration(
@@ -1066,6 +1178,34 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                     ),
                                   ],
                                 ),
+                              ),
+                            )
+                          : _errorMessage.isNotEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline,
+                                    color: Colors.grey[400],
+                                    size: 48,
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    _errorMessage,
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.grey[600],
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 16),
+                                  ElevatedButton(
+                                    onPressed: _loadLeaderboard,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
                               ),
                             )
                           : _filteredLeaderboard.isEmpty

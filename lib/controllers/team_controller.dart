@@ -10,6 +10,7 @@ import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import 'drafting_points_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -40,6 +41,9 @@ class TeamController extends GetxController {
   
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
+  
+  // Drafting points controller
+  late DraftingPointsController _draftingController;
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
@@ -118,6 +122,10 @@ class TeamController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    
+    // Initialize drafting points controller
+    _draftingController = Get.find<DraftingPointsController>();
+    
     _restoreFromStorage();
     _restoreFormationFromStorage();
     _restoreCoachFromStorage();
@@ -198,7 +206,16 @@ class TeamController extends GetxController {
   bool isInSubstitutes(String playerId) => substitutes.any((p) => p.id == playerId);
   bool isInAnyTeam(String playerId) => isInTeam(playerId) || isInSubstitutes(playerId);
 
-  void addPlayer(PremierLeaguePlayer player) {
+  Future<void> addPlayer(PremierLeaguePlayer player) async {
+    // Prevent concurrent player operations
+    if (isPlayerOperationLoading.value) {
+      print('TeamController: Player operation already in progress');
+      return;
+    }
+    
+    isPlayerOperationLoading.value = true;
+    
+    try {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -237,14 +254,17 @@ class TeamController extends GetxController {
       return;
     }
     
-    // Check budget using position-based costs (50-point system)
+    // NEW: Check drafting points instead of hardcoded budget
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    if (remainingBudget < playerCost) {
+    final availablePoints = _draftingController.availableDraftingPoints.value;
+    
+    if (!_draftingController.canAffordPlayer(playerCost)) {
       Get.snackbar(
-        'Budget Limit', 
-        'Adding ${player.name} (${playerCost} points) exceeds your remaining budget.',
-        backgroundColor: Colors.orange,
+        'Insufficient Drafting Points',
+        'You need $playerCost drafting points to add ${player.name}. You have $availablePoints drafting points remaining.',
+        backgroundColor: Colors.red,
         colorText: Colors.white,
+        duration: const Duration(seconds: 4),
       );
       return;
     }
@@ -260,11 +280,24 @@ class TeamController extends GetxController {
       return;
     }
     
+    // NEW: Use drafting points before adding player
+    final success = await _draftingController.useDraftingPoints(playerCost, player.id);
+    if (!success) {
+      Get.snackbar(
+        'Failed to Use Drafting Points',
+        'Could not deduct drafting points. Please try again.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+    
     // Add player
     selected.add(player);
     
-    // Enhanced snackbar showing remaining positions
-    String message = '${player.name} (${playerCost} points) added to your starting XI!';
+    // Enhanced snackbar showing remaining positions and drafting points
+    String message = '${player.name} (${playerCost} drafting points) added to your starting XI!';
     
     if (selectedFormation.value != null) {
       final remaining = remainingPositions;
@@ -273,14 +306,16 @@ class TeamController extends GetxController {
           .map((entry) => '${entry.value} ${entry.key}')
           .join(', ');
       if (remainingList.isNotEmpty) {
-        message += '\nRemaining: $remainingList';
+        message += '\nRemaining positions: $remainingList';
       }
     }
+    
+    message += '\nDrafting points remaining: ${_draftingController.availableDraftingPoints.value}';
     
     Get.snackbar(
       'Player Added', 
       message,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 2000),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -289,9 +324,21 @@ class TeamController extends GetxController {
     if (hasDraftTeam.value) {
       _updateDraftTeamInfo();
     }
+    
+    } catch (error) {
+      print('TeamController: Error adding player: $error');
+      Get.snackbar(
+        'Error',
+        'Failed to add player: $error',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    } finally {
+      isPlayerOperationLoading.value = false;
+    }
   }
 
-  void removePlayer(String playerId) {
+  Future<void> removePlayer(String playerId) async {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -304,13 +351,27 @@ class TeamController extends GetxController {
     }
 
     final player = selected.firstWhere((p) => p.id == playerId);
+    final playerCost = ScoringSystem.getPlayerCost(player.position);
+    
+    // NEW: Refund drafting points before removing player
+    final success = await _draftingController.refundDraftingPoints(playerCost, player.id);
+    if (!success) {
+      Get.snackbar(
+        'Failed to Refund Drafting Points',
+        'Could not refund drafting points. Player not removed.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+    
     selected.removeWhere((p) => p.id == playerId);
     
-    final playerCost = ScoringSystem.getPlayerCost(player.position);
     Get.snackbar(
       'Player Removed', 
-      '${player.name} (${playerCost} points) removed from your starting XI.', 
-      duration: const Duration(milliseconds: 700),
+      '${player.name} (${playerCost} drafting points) removed from your starting XI.\nDrafting points refunded: ${_draftingController.availableDraftingPoints.value} remaining.', 
+      duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
@@ -321,7 +382,7 @@ class TeamController extends GetxController {
     }
   }
 
-  void addSubstitute(PremierLeaguePlayer player) {
+  Future<void> addSubstitute(PremierLeaguePlayer player) async {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -346,14 +407,30 @@ class TeamController extends GetxController {
       return;
     }
     
-    // Check budget using position-based costs
+    // NEW: Check drafting points instead of hardcoded budget
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    if (remainingBudget < playerCost) {
+    final availablePoints = _draftingController.availableDraftingPoints.value;
+    
+    if (!_draftingController.canAffordPlayer(playerCost)) {
       Get.snackbar(
-        'Budget Limit', 
-        'Adding ${player.name} (${playerCost} points) exceeds your remaining budget.',
-        backgroundColor: Colors.orange,
+        'Insufficient Drafting Points',
+        'You need $playerCost drafting points to add ${player.name}. You have $availablePoints drafting points remaining.',
+        backgroundColor: Colors.red,
         colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      return;
+    }
+    
+    // NEW: Use drafting points before adding substitute
+    final success = await _draftingController.useDraftingPoints(playerCost, player.id);
+    if (!success) {
+      Get.snackbar(
+        'Failed to Use Drafting Points',
+        'Could not deduct drafting points. Please try again.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
       );
       return;
     }
@@ -361,8 +438,8 @@ class TeamController extends GetxController {
     substitutes.add(player);
     Get.snackbar(
       'Substitute Added', 
-      '${player.name} (${playerCost} points) added to your substitutes!', 
-      duration: const Duration(milliseconds: 700),
+      '${player.name} (${playerCost} drafting points) added to your substitutes!\nDrafting points remaining: ${_draftingController.availableDraftingPoints.value}', 
+      duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
@@ -373,7 +450,7 @@ class TeamController extends GetxController {
     }
   }
 
-  void removeSubstitute(String playerId) {
+  Future<void> removeSubstitute(String playerId) async {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -386,13 +463,27 @@ class TeamController extends GetxController {
     }
 
     final player = substitutes.firstWhere((p) => p.id == playerId);
+    final playerCost = ScoringSystem.getPlayerCost(player.position);
+    
+    // NEW: Refund drafting points before removing substitute
+    final success = await _draftingController.refundDraftingPoints(playerCost, player.id);
+    if (!success) {
+      Get.snackbar(
+        'Failed to Refund Drafting Points',
+        'Could not refund drafting points. Substitute not removed.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+    
     substitutes.removeWhere((p) => p.id == playerId);
     
-    final playerCost = ScoringSystem.getPlayerCost(player.position);
     Get.snackbar(
       'Substitute Removed', 
-      '${player.name} (${playerCost} points) removed from your substitutes.', 
-      duration: const Duration(milliseconds: 500),
+      '${player.name} (${playerCost} drafting points) removed from your substitutes.\nDrafting points refunded: ${_draftingController.availableDraftingPoints.value} remaining.', 
+      duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
@@ -505,7 +596,16 @@ class TeamController extends GetxController {
     );
   }
 
-  void clearTeam() {
+  // Add a flag to prevent concurrent clear operations
+  bool _isClearingTeam = false;
+  
+  // Loading state for UI
+  final RxBool isLoading = false.obs;
+  
+  // Loading state for player operations to prevent race conditions
+  final RxBool isPlayerOperationLoading = false.obs;
+
+  Future<void> clearTeam() async {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -517,11 +617,93 @@ class TeamController extends GetxController {
       return;
     }
     
-    selected.clear();
+    // Prevent concurrent clear operations
+    if (_isClearingTeam) {
+      print('TeamController: Clear team operation already in progress');
+      return;
+    }
+    
+    _isClearingTeam = true;
+    isLoading.value = true;
+    
+    try {
+      // Refund drafting points for all players (starting XI + substitutes) before clearing
+      final allPlayers = [...selected, ...substitutes];
+      if (allPlayers.isNotEmpty) {
+        print('TeamController: Starting to clear ${selected.length} starting XI + ${substitutes.length} substitutes');
+        
+        // Calculate total points to refund
+        int totalPointsToRefund = 0;
+        final playersToRefund = <Map<String, dynamic>>[];
+        
+        // Refund starting XI players
+        for (final player in selected) {
+          final playerCost = ScoringSystem.getPlayerCost(player.position);
+          totalPointsToRefund += playerCost;
+          playersToRefund.add({
+            'playerId': player.id,
+            'playerName': player.name,
+            'cost': playerCost,
+          });
+        }
+        
+        // Refund substitute players
+        for (final player in substitutes) {
+          final playerCost = ScoringSystem.getPlayerCost(player.position);
+          totalPointsToRefund += playerCost;
+          playersToRefund.add({
+            'playerId': player.id,
+            'playerName': player.name,
+            'cost': playerCost,
+          });
+        }
+        
+        print('TeamController: Total points to refund: $totalPointsToRefund (${selected.length} starting XI + ${substitutes.length} substitutes)');
+        
+        // Call backend bulk refund endpoint
+        final success = await _draftingController.refundAllDraftingPoints(playersToRefund);
+        
+        if (success) {
+          Get.snackbar(
+            'Team Cleared', 
+            'All players removed and $totalPointsToRefund drafting points refunded.',
+            backgroundColor: Colors.green,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 2),
+          );
+        } else {
+          Get.snackbar(
+            'Refund Failed', 
+            'Team cleared but drafting points refund failed. Please contact support.',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 3),
+          );
+        }
+      }
+      
+      // Clear the team (both starting XI and substitutes)
+      selected.clear();
+      substitutes.clear();
+      print('TeamController: Team cleared successfully');
+      
+    } catch (error) {
+      print('TeamController: Error clearing team: $error');
+      Get.snackbar(
+        'Error', 
+        'Failed to clear team: $error',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+    } finally {
+      _isClearingTeam = false;
+      isLoading.value = false;
+    }
   }
 
   /// Clear all team data and reset to clean state
-  void clearAllTeamData() {
+  Future<void> clearAllTeamData() async {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
@@ -531,6 +713,63 @@ class TeamController extends GetxController {
         colorText: Colors.white,
       );
       return;
+    }
+
+    // Refund drafting points for all players (starting XI + substitutes) before clearing
+    final allPlayers = [...selected, ...substitutes];
+    if (allPlayers.isNotEmpty) {
+      print('TeamController: Refunding drafting points for ${selected.length} starting XI + ${substitutes.length} substitutes in clearAllTeamData');
+      
+      // Calculate total points to refund
+      int totalPointsToRefund = 0;
+      final playersToRefund = <Map<String, dynamic>>[];
+      
+      // Refund starting XI players
+      for (final player in selected) {
+        final playerCost = ScoringSystem.getPlayerCost(player.position);
+        totalPointsToRefund += playerCost;
+        playersToRefund.add({
+          'playerId': player.id,
+          'playerName': player.name,
+          'cost': playerCost,
+        });
+      }
+      
+      // Refund substitute players
+      for (final player in substitutes) {
+        final playerCost = ScoringSystem.getPlayerCost(player.position);
+        totalPointsToRefund += playerCost;
+        playersToRefund.add({
+          'playerId': player.id,
+          'playerName': player.name,
+          'cost': playerCost,
+        });
+      }
+      
+      print('TeamController: Total points to refund in clearAllTeamData: $totalPointsToRefund (${selected.length} starting XI + ${substitutes.length} substitutes)');
+      
+      // Call backend bulk refund endpoint
+      final refundSuccess = await _draftingController.refundAllDraftingPoints(playersToRefund);
+      
+      if (refundSuccess) {
+        print('TeamController: Successfully refunded $totalPointsToRefund drafting points in clearAllTeamData');
+        Get.snackbar(
+          'Team Cleared', 
+          'All team data cleared and $totalPointsToRefund drafting points refunded.',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+      } else {
+        print('TeamController: Warning - Failed to refund drafting points in clearAllTeamData, but continuing with team clearing');
+        Get.snackbar(
+          'Partial Refund', 
+          'Team cleared but drafting points refund failed. Please contact support.',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
     }
 
     _clearTeamDataInternal();
@@ -935,6 +1174,37 @@ class TeamController extends GetxController {
           colorText: Colors.white,
         );
         return false;
+      }
+
+      // Refund drafting points for all selected players before deletion
+      if (selected.isNotEmpty) {
+        print('TeamController: Refunding drafting points for ${selected.length} players before team deletion');
+        
+        // Calculate total points to refund
+        int totalPointsToRefund = 0;
+        final playersToRefund = <Map<String, dynamic>>[];
+        
+        for (final player in selected) {
+          final playerCost = ScoringSystem.getPlayerCost(player.position);
+          totalPointsToRefund += playerCost;
+          playersToRefund.add({
+            'playerId': player.id,
+            'playerName': player.name,
+            'cost': playerCost,
+          });
+        }
+        
+        print('TeamController: Total points to refund: $totalPointsToRefund');
+        
+        // Call backend bulk refund endpoint
+        final refundSuccess = await _draftingController.refundAllDraftingPoints(playersToRefund);
+        
+        if (refundSuccess) {
+          print('TeamController: Successfully refunded $totalPointsToRefund drafting points');
+        } else {
+          print('TeamController: Warning - Failed to refund drafting points, but continuing with team deletion');
+          // Continue with deletion even if refund fails - we don't want to block team deletion
+        }
       }
 
       await _apiService.deleteGeneralFantasyTeam();
@@ -1386,8 +1656,8 @@ class TeamController extends GetxController {
       selectedTeamId.value = null;
       draftTeamInfo.value = null; // Clear reactive draft team info
       
-      // Clear current team state
-      clearAllTeamData();
+      // Clear current team state (this will handle the refund)
+      await clearAllTeamData();
       
       print('✅ Draft team cleared from Firebase and local storage');
     } catch (e) {

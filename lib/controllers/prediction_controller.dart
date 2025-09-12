@@ -5,7 +5,8 @@ import '../models/prediction_model.dart';
 import '../services/prediction_service.dart';
 
 class PredictionController extends GetxController {
-  final PredictionService _predictionService = PredictionService();
+  // Get PredictionService lazily to avoid initialization order issues
+  PredictionService get _predictionService => PredictionService();
 
   // Observable variables
   final RxBool isLoading = false.obs;

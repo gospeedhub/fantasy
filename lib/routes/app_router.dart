@@ -31,6 +31,8 @@ import '../screens/predictions/weekly_match_prediction_screen.dart';
 import '../screens/fantasy_team/team_statistics_screen.dart';
 import '../screens/league/epl_team_selection_screen.dart';
 import '../screens/fantasy_team/team_management_screen.dart';
+import '../screens/team_performance/team_performance_screen.dart';
+
 
 class AppRoutes {
   static const splash = '/';
@@ -64,6 +66,8 @@ class AppRoutes {
   static const teamManagement = '/team-management';
   static const leagueTable = '/league-table';
   static const leaderboards = '/leaderboards';
+  static const teamPerformance = '/team-performance';
+  static const weeklyEndpoints = '/admin/weekly-endpoints';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -74,6 +78,7 @@ class AppRoutes {
     GetPage(name: forgotPassword, page: () => const ForgotPasswordScreen()),
     GetPage(name: resetPassword, page: () => const ResetPasswordScreen()),
     GetPage(name: home, page: () => const HomeScreen()),
+    
     
     GetPage(name: leagueTeamDraft, page: () {
       final args = Get.arguments as Map<String, dynamic>?;
@@ -114,5 +119,6 @@ class AppRoutes {
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
     GetPage(name: leagueTable, page: () => const LeagueTableScreen()),
     GetPage(name: leaderboards, page: () => const LeaderboardsScreen()),
+    GetPage(name: teamPerformance, page: () => const TeamPerformanceScreen()),
   ];
 }

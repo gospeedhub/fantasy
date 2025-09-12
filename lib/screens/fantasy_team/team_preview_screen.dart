@@ -198,17 +198,28 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         onPressed: () => Get.back(),
                         child: const Text('Cancel'),
                       ),
-                      ElevatedButton(
-                        onPressed: () {
-                          team.clearTeam();
-                          Get.back();
+                      Obx(() => ElevatedButton(
+                        onPressed: team.isLoading.value ? null : () async {
+                          await team.clearTeam();
+                          if (Get.isDialogOpen == true) {
+                            Get.back();
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('Clear'),
-                      ),
+                        child: team.isLoading.value 
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text('Clear'),
+                      )),
                     ],
                   ),
                 );

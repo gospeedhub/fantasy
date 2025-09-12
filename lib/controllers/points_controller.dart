@@ -48,18 +48,20 @@ class PointsController extends GetxController {
       print('PointsController initialized successfully');
     } catch (e) {
       print('Error during PointsController initialization: $e');
-      // If initialization fails, try to recover
-      _recoverFromError();
+      // If initialization fails, try to recover (fire and forget)
+      _recoverFromError().catchError((error) {
+        print('Recovery failed: $error');
+      });
     }
   }
 
   /// Recovery method if initialization fails
-  void _recoverFromError() {
+  Future<void> _recoverFromError() async {
     print('Attempting to recover from initialization error...');
     
     try {
       // Clear everything and start fresh
-      nuclearReset();
+      await nuclearReset();
       
       // Re-initialize with default values
       totalPoints.value = 0;
@@ -303,7 +305,7 @@ class PointsController extends GetxController {
   }
 
   /// Nuclear option - completely reset everything
-  void nuclearReset() {
+  Future<void> nuclearReset() async {
     print('Nuclear reset: Completely clearing all data...');
     
     // Clear all storage
@@ -324,7 +326,7 @@ class PointsController extends GetxController {
     // Also clear team data if available
     try {
       final teamController = Get.find<TeamController>();
-      teamController.clearAllTeamData();
+      await teamController.clearAllTeamData();
     } catch (e) {
       print('Could not clear team data: $e');
     }
