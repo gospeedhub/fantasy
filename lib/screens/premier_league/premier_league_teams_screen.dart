@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
@@ -10,7 +11,8 @@ class PremierLeagueTeamsScreen extends StatefulWidget {
   const PremierLeagueTeamsScreen({super.key});
 
   @override
-  State<PremierLeagueTeamsScreen> createState() => _PremierLeagueTeamsScreenState();
+  State<PremierLeagueTeamsScreen> createState() =>
+      _PremierLeagueTeamsScreenState();
 }
 
 class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
@@ -18,7 +20,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   final PremierLeagueService _service = PremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
-  
+
   List<PremierLeagueTeam> _teams = [];
   List<PremierLeagueTeam> _filteredTeams = [];
   bool _isLoading = true;
@@ -71,7 +73,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   void _filterTeams() {
     setState(() {
       _filteredTeams = _teams.where((team) {
-        final matchesSearch = team.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+        final matchesSearch =
+            team.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
             team.city.toLowerCase().contains(_searchQuery.toLowerCase());
         final matchesCity = _filterCity == 'All' || team.city == _filterCity;
         return matchesSearch && matchesCity;
@@ -84,10 +87,11 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Premier League Teams',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),
@@ -131,14 +135,20 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             },
             decoration: InputDecoration(
               hintText: 'Search teams...',
-              prefixIcon: const Icon(Icons.search, color: AppTheme.primaryColor),
+              prefixIcon: const Icon(
+                Icons.search,
+                color: AppTheme.primaryColor,
+              ),
               filled: true,
               fillColor: AppTheme.surfaceSoft,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -150,7 +160,10 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
             ),
             items: _cities.map((city) {
               return DropdownMenuItem(
@@ -176,11 +189,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.search_off,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'No teams found',
@@ -193,9 +202,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(color: Colors.grey[500]),
             ),
           ],
         ),
@@ -208,7 +215,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         padding: const EdgeInsets.all(16),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
-          childAspectRatio: 0.8, // Increased from 0.75 to 0.8 to give more height
+          childAspectRatio:
+              0.8, // Increased from 0.75 to 0.8 to give more height
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
         ),
@@ -233,10 +241,7 @@ class _TeamCard extends StatelessWidget {
   final PremierLeagueTeam team;
   final VoidCallback onTap;
 
-  const _TeamCard({
-    required this.team,
-    required this.onTap,
-  });
+  const _TeamCard({required this.team, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -262,8 +267,14 @@ class _TeamCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color(int.parse('0xFF${team.primaryColor.replaceAll('#', '')}')),
-                    Color(int.parse('0xFF${team.secondaryColor.replaceAll('#', '')}')),
+                    Color(
+                      int.parse('0xFF${team.primaryColor.replaceAll('#', '')}'),
+                    ),
+                    Color(
+                      int.parse(
+                        '0xFF${team.secondaryColor.replaceAll('#', '')}',
+                      ),
+                    ),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -280,11 +291,16 @@ class _TeamCard extends StatelessWidget {
                     top: 8, // Reduced from 12 to 8
                     right: 8, // Reduced from 12 to 8
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), // Reduced from 8,4 to 6,3
-                                             decoration: BoxDecoration(
-                         color: Colors.white.withValues(alpha: 0.9),
-                         borderRadius: BorderRadius.circular(8), // Reduced from 12 to 8
-                       ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ), // Reduced from 8,4 to 6,3
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(
+                          8,
+                        ), // Reduced from 12 to 8
+                      ),
                       child: Text(
                         '#${team.leaguePosition}',
                         style: const TextStyle(
@@ -301,10 +317,14 @@ class _TeamCard extends StatelessWidget {
                       height: 40, // Reduced from 50 to 40
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(20), // Adjusted for new size
+                        borderRadius: BorderRadius.circular(
+                          20,
+                        ), // Adjusted for new size
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20), // Adjusted for new size
+                        borderRadius: BorderRadius.circular(
+                          20,
+                        ), // Adjusted for new size
                         child: Image.network(
                           team.fullLogoUrl,
                           fit: BoxFit.contain,
@@ -312,7 +332,11 @@ class _TeamCard extends StatelessWidget {
                             return Icon(
                               Icons.sports_soccer,
                               size: 20, // Reduced from 24 to 20
-                              color: Color(int.parse('0xFF${team.primaryColor.replaceAll('#', '')}')),
+                              color: Color(
+                                int.parse(
+                                  '0xFF${team.primaryColor.replaceAll('#', '')}',
+                                ),
+                              ),
                             );
                           },
                         ),
@@ -404,12 +428,21 @@ class _TeamCard extends StatelessWidget {
                     const SizedBox(height: 2), // Reduced from 4 to 2
                     // Goal difference
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1), // Reduced from 6,2 to 4,1
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ), // Reduced from 6,2 to 4,1
                       decoration: BoxDecoration(
-                        color: team.goalDifference >= 0 ? Colors.green[50] : Colors.red[50],
-                        borderRadius: BorderRadius.circular(4), // Reduced from 6 to 4
+                        color: team.goalDifference >= 0
+                            ? Colors.green[50]
+                            : Colors.red[50],
+                        borderRadius: BorderRadius.circular(
+                          4,
+                        ), // Reduced from 6 to 4
                         border: Border.all(
-                          color: team.goalDifference >= 0 ? Colors.green : Colors.red,
+                          color: team.goalDifference >= 0
+                              ? Colors.green
+                              : Colors.red,
                           width: 1,
                         ),
                       ),
@@ -418,7 +451,9 @@ class _TeamCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 8, // Reduced from 9 to 8
                           fontWeight: FontWeight.bold,
-                          color: team.goalDifference >= 0 ? Colors.green[700] : Colors.red[700],
+                          color: team.goalDifference >= 0
+                              ? Colors.green[700]
+                              : Colors.red[700],
                         ),
                       ),
                     ),

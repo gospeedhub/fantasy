@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/scoring_controller.dart';
 import '../../models/scoring_model.dart';
 import '../../widgets/player_card.dart';
@@ -19,7 +20,14 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   bool _showBreakdown = false;
 
   final List<String> positions = ['All', 'GK', 'DEF', 'MID', 'FWD'];
-  final List<String> teams = ['All', 'Arsenal', 'Chelsea', 'Liverpool', 'Manchester City', 'Manchester United'];
+  final List<String> teams = [
+    'All',
+    'Arsenal',
+    'Chelsea',
+    'Liverpool',
+    'Manchester City',
+    'Manchester United',
+  ];
 
   List<Map<String, dynamic>> _players = [];
   bool _isLoading = false;
@@ -96,10 +104,10 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   /// Format last refresh time for display
   String _formatLastRefreshTime() {
     if (_lastRefreshTime == null) return 'Never';
-    
+
     final now = DateTime.now();
     final difference = now.difference(_lastRefreshTime!);
-    
+
     if (difference.inMinutes < 1) {
       return 'Just now';
     } else if (difference.inMinutes < 60) {
@@ -115,23 +123,33 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Players & Scoring'),
+        title: Text(
+          'Players & Scoring',
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: true,
         actions: [
           // Refresh button
           IconButton(
-            icon: _isLoading 
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.refresh),
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh),
             onPressed: _isLoading ? null : _refreshPlayers,
             tooltip: _isLoading ? 'Loading...' : 'Refresh players',
           ),
           // Toggle breakdown button
           IconButton(
-            icon: Icon(_showBreakdown ? Icons.visibility_off : Icons.visibility),
+            icon: Icon(
+              _showBreakdown ? Icons.visibility_off : Icons.visibility,
+            ),
             onPressed: () {
               setState(() {
                 _showBreakdown = !_showBreakdown;
@@ -147,12 +165,10 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
           children: [
             // Search and filters
             _buildSearchAndFilters(),
-            
+
             // Content
             Expanded(
-              child: _isLoading 
-                ? _buildLoadingView()
-                : _buildPlayersList(),
+              child: _isLoading ? _buildLoadingView() : _buildPlayersList(),
             ),
           ],
         ),
@@ -185,122 +201,130 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
             ),
             onChanged: (value) {
               setState(() {});
             },
           ),
-          
-                     const SizedBox(height: 12),
-           
-           // Filters
-           Row(
-             children: [
-               // Position filter
-               Expanded(
-                 child: DropdownButtonFormField<String>(
-                   value: _selectedPosition,
-                   decoration: InputDecoration(
-                     labelText: 'Position',
-                     border: OutlineInputBorder(
-                       borderRadius: BorderRadius.circular(8),
-                     ),
-                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                   ),
-                   items: positions.map((position) {
-                     return DropdownMenuItem(
-                       value: position,
-                       child: Text(position),
-                     );
-                   }).toList(),
-                   onChanged: (value) {
-                     setState(() {
-                       _selectedPosition = value!;
-                     });
-                   },
-                 ),
-               ),
-               
-               const SizedBox(width: 12),
-               
-               // Team filter
-               Expanded(
-                 child: DropdownButtonFormField<String>(
-                   value: _selectedTeam,
-                   decoration: InputDecoration(
-                     labelText: 'Team',
-                     border: OutlineInputBorder(
-                       borderRadius: BorderRadius.circular(8),
-                     ),
-                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                   ),
-                   items: teams.map((team) {
-                     return DropdownMenuItem(
-                       value: team,
-                       child: Text(team),
-                     );
-                   }).toList(),
-                   onChanged: (value) {
-                     setState(() {
-                       _selectedTeam = value!;
-                     });
-                   },
-                 ),
-               ),
-             ],
-           ),
-           
-           // Clear filters button
-           if (_selectedPosition != 'All' || _selectedTeam != 'All' || _searchController.text.isNotEmpty) ...[
-             const SizedBox(height: 12),
-             SizedBox(
-               width: double.infinity,
-               child: OutlinedButton.icon(
-                 onPressed: _clearFiltersAndReload,
-                 icon: const Icon(Icons.clear_all, size: 18),
-                 label: const Text('Clear Filters & Reload'),
-                 style: OutlinedButton.styleFrom(
-                   padding: const EdgeInsets.symmetric(vertical: 12),
-                   shape: RoundedRectangleBorder(
-                     borderRadius: BorderRadius.circular(8),
-                   ),
-                 ),
-               ),
-             ),
-           ],
-           
-           // Status indicator
-           if (_lastRefreshTime != null) ...[
-             const SizedBox(height: 12),
-             Container(
-               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-               decoration: BoxDecoration(
-                 color: Colors.grey.shade100,
-                 borderRadius: BorderRadius.circular(8),
-                 border: Border.all(color: Colors.grey.shade300),
-               ),
-               child: Row(
-                 children: [
-                   Icon(
-                     Icons.info_outline,
-                     size: 16,
-                     color: Colors.grey.shade600,
-                   ),
-                   const SizedBox(width: 8),
-                   Expanded(
-                     child: Text(
-                       '${_players.length} players • Last updated: ${_formatLastRefreshTime()}',
-                       style: TextStyle(
-                         fontSize: 12,
-                         color: Colors.grey.shade600,
-                       ),
-                     ),
-                   ),
-                 ],
-               ),
-             ),
-           ],
+
+          const SizedBox(height: 12),
+
+          // Filters
+          Row(
+            children: [
+              // Position filter
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: _selectedPosition,
+                  decoration: InputDecoration(
+                    labelText: 'Position',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  items: positions.map((position) {
+                    return DropdownMenuItem(
+                      value: position,
+                      child: Text(position),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedPosition = value!;
+                    });
+                  },
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // Team filter
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: _selectedTeam,
+                  decoration: InputDecoration(
+                    labelText: 'Team',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  items: teams.map((team) {
+                    return DropdownMenuItem(value: team, child: Text(team));
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedTeam = value!;
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // Clear filters button
+          if (_selectedPosition != 'All' ||
+              _selectedTeam != 'All' ||
+              _searchController.text.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _clearFiltersAndReload,
+                icon: const Icon(Icons.clear_all, size: 18),
+                label: const Text('Clear Filters & Reload'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          // Status indicator
+          if (_lastRefreshTime != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: Colors.grey.shade600,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_players.length} players • Last updated: ${_formatLastRefreshTime()}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -324,26 +348,16 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.error_outline, size: 64, color: Colors.grey.shade400),
           const SizedBox(height: 16),
           Text(
             'Error loading players',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 8),
           Text(
             _scoringController.errorMessage.value,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade500,
-            ),
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -369,26 +383,16 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.search_off,
-              size: 64,
-              color: Colors.grey.shade400,
-            ),
+            Icon(Icons.search_off, size: 64, color: Colors.grey.shade400),
             const SizedBox(height: 16),
             Text(
               'No players found',
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade500,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             ),
           ],
         ),
@@ -421,12 +425,14 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   List<Map<String, dynamic>> _getPlayersWithScoring() {
     return _players.map((player) {
       // Debug: Print player data
-      print('🎮 PlayersListScreen: Player ${player['name']} - photoUrl: ${player['photoUrl']}');
-      
+      print(
+        '🎮 PlayersListScreen: Player ${player['name']} - photoUrl: ${player['photoUrl']}',
+      );
+
       // The players already come with fantasy points from the API
       final fantasy = player['fantasy'] as Map<String, dynamic>?;
       final stats = player['stats'] as Map<String, dynamic>?;
-      
+
       // Create PlayerMatchStats from the stats data
       final playerStats = PlayerMatchStats(
         goals: stats?['goals'] ?? 0,
@@ -464,29 +470,33 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     }).toList();
   }
 
-  List<Map<String, dynamic>> _filterPlayers(List<Map<String, dynamic>> players) {
+  List<Map<String, dynamic>> _filterPlayers(
+    List<Map<String, dynamic>> players,
+  ) {
     return players.where((player) {
       // Search filter
       if (_searchController.text.isNotEmpty) {
         final searchTerm = _searchController.text.toLowerCase();
         final playerName = player['name'].toString().toLowerCase();
         final teamName = player['team'].toString().toLowerCase();
-        
-        if (!playerName.contains(searchTerm) && !teamName.contains(searchTerm)) {
+
+        if (!playerName.contains(searchTerm) &&
+            !teamName.contains(searchTerm)) {
           return false;
         }
       }
-      
+
       // Position filter
-      if (_selectedPosition != 'All' && player['position'] != _selectedPosition) {
+      if (_selectedPosition != 'All' &&
+          player['position'] != _selectedPosition) {
         return false;
       }
-      
+
       // Team filter
       if (_selectedTeam != 'All' && player['team'] != _selectedTeam) {
         return false;
       }
-      
+
       return true;
     }).toList();
   }

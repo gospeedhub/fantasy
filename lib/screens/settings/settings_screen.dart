@@ -22,7 +22,7 @@ class SettingsScreen extends StatelessWidget {
         title: Text(
           'Settings',
           style: GoogleFonts.poppins(
-            fontSize: 20,
+            fontSize: 23,
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),

@@ -16,6 +16,8 @@ import 'services/deep_link_service.dart';
 import 'services/smart_invite_service.dart';
 import 'services/premier_league_service.dart';
 import 'services/notification_service.dart';
+import 'services/fcm_service.dart';
+import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
@@ -107,6 +109,12 @@ void main() async {
 
     Get.put(NotificationService(), permanent: true);
     print('✅ NotificationService initialized');
+
+    Get.put(FCMService(), permanent: true);
+    print('✅ FCMService initialized');
+
+    Get.put(NotificationHandler(), permanent: true);
+    print('✅ NotificationHandler initialized');
 
     Get.put(SettingsService(), permanent: true);
     print('✅ SettingsService initialized');

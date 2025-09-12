@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
+import 'fcm_service.dart';
 
 class SettingsService extends GetxService {
   static SettingsService get to => Get.find();
@@ -64,6 +65,9 @@ class SettingsService extends GetxService {
           pushNotificationsEnabled.value = true;
           await _storage.write(_pushNotificationsKey, true);
           print('✅ Push notifications enabled');
+
+          // Refresh FCM status
+          await _refreshFCMStatus();
           return true;
         } else {
           print('❌ Notification permission denied');
@@ -81,6 +85,9 @@ class SettingsService extends GetxService {
         pushNotificationsEnabled.value = false;
         await _storage.write(_pushNotificationsKey, false);
         print('✅ Push notifications disabled');
+
+        // Refresh FCM status
+        await _refreshFCMStatus();
         return true;
       }
     } catch (e) {
@@ -182,5 +189,22 @@ class SettingsService extends GetxService {
     } catch (e) {
       print('❌ Error clearing settings: $e');
     }
+  }
+
+  // Refresh FCM status when settings change
+  Future<void> _refreshFCMStatus() async {
+    try {
+      // Try to refresh FCM permission status
+      final fcmService = Get.find<FCMService>();
+      await fcmService.refreshPermissionStatus();
+      print('✅ FCM status refreshed');
+    } catch (e) {
+      print('⚠️ Could not refresh FCM status: $e');
+    }
+  }
+
+  // Public method to refresh FCM status
+  Future<void> refreshFCMStatus() async {
+    await _refreshFCMStatus();
   }
 }

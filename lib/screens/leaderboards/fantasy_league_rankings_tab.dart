@@ -778,6 +778,40 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
+                // Me Button
+                InkWell(
+                  onTap: _scrollToMyPosition,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primaryColor.withOpacity(0.3),
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.person, color: Colors.white, size: 18),
+                        SizedBox(width: 4),
+                        Text(
+                          "Me",
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _searchController,
@@ -815,40 +849,6 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                       ),
                     ),
                     style: TextStyle(color: Colors.black87),
-                  ),
-                ),
-                SizedBox(width: 8),
-                // Me Button
-                InkWell(
-                  onTap: _scrollToMyPosition,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.primaryColor.withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person, color: Colors.white, size: 18),
-                        SizedBox(width: 4),
-                        Text(
-                          "Me",
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ],
@@ -965,7 +965,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           // Table Container with Rounded Corners
           Expanded(
             child: Container(
-              margin: EdgeInsets.symmetric(vertical: 8),
+              margin: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),

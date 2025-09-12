@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
@@ -10,20 +11,28 @@ class WeeklyMatchPredictionScreen extends StatefulWidget {
   final String? leagueName;
   final bool showAppBar;
 
-  const WeeklyMatchPredictionScreen({Key? key, this.leagueId, this.leagueName, this.showAppBar = true}) : super(key: key);
+  const WeeklyMatchPredictionScreen({
+    Key? key,
+    this.leagueId,
+    this.leagueName,
+    this.showAppBar = true,
+  }) : super(key: key);
 
   @override
-  State<WeeklyMatchPredictionScreen> createState() => _WeeklyMatchPredictionScreenState();
+  State<WeeklyMatchPredictionScreen> createState() =>
+      _WeeklyMatchPredictionScreenState();
 }
 
-class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScreen> {
-  final PredictionController _predictionController = Get.find<PredictionController>();
-  
+class _WeeklyMatchPredictionScreenState
+    extends State<WeeklyMatchPredictionScreen> {
+  final PredictionController _predictionController =
+      Get.find<PredictionController>();
+
   // Countdown timer
   Timer? _countdownTimer;
   // Use a plain Map + setState to avoid Obx scheduling during build.
   final Map<String, Duration> _countdownTimers = {};
-  
+
   // Form controllers - moved to class level to persist across rebuilds
   final Map<String, TextEditingController> _reasonControllers = {};
   final Map<String, GlobalKey<FormState>> _formKeys = {};
@@ -56,8 +65,13 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
     } catch (e) {
       debugPrint('❌ Error loading data: $e');
       if (mounted) {
-        Get.snackbar('Error', 'Failed to load prediction data: $e',
-            snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.red, colorText: Colors.white);
+        Get.snackbar(
+          'Error',
+          'Failed to load prediction data: $e',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
       }
     }
   }
@@ -66,7 +80,10 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
     // Start a simple periodic timer. Each tick will schedule UI updates post-frame.
     _countdownTimer?.cancel();
     // Update every 10 seconds instead of every second to reduce performance impact
-    _countdownTimer = Timer.periodic(const Duration(seconds: 10), (_) => _updateCountdownTimers());
+    _countdownTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _updateCountdownTimers(),
+    );
   }
 
   void _updateCountdownTimers() {
@@ -117,17 +134,28 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
     return '${d.inSeconds}s';
   }
 
-  bool _isMatchLocked(Map<String, dynamic> match) => _predictionController.isPredictionLocked(match);
+  bool _isMatchLocked(Map<String, dynamic> match) =>
+      _predictionController.isPredictionLocked(match);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.showAppBar ? AppBar(
-        title: const Text('Weekly Match Predictions'),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ) : null,
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(
+                'Weekly Match Predictions',
+                style: GoogleFonts.poppins(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              centerTitle: true,
+            )
+          : null,
       body: _buildBody(),
     );
   }
@@ -138,7 +166,8 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
         return const TeamListSkeleton();
       }
 
-      final unpredictedMatches = _predictionController.getUnpredictedUpcomingMatches();
+      final unpredictedMatches = _predictionController
+          .getUnpredictedUpcomingMatches();
 
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -151,7 +180,10 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppTheme.primaryColor, AppTheme.primaryColor.withOpacity(0.8)],
+                  colors: [
+                    AppTheme.primaryColor,
+                    AppTheme.primaryColor.withOpacity(0.8),
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -164,7 +196,11 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                     widget.leagueName ?? 'Premier League 2025/2026',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -177,7 +213,10 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
 
             const SizedBox(height: 24),
 
-            const Text('Select Match', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Select Match',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 12),
 
             if (unpredictedMatches.isEmpty) ...[
@@ -193,8 +232,14 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                   children: [
                     Icon(Icons.info_outline, color: Colors.orange, size: 48),
                     SizedBox(height: 12),
-                    Text('No matches available for prediction',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.orange)),
+                    Text(
+                      'No matches available for prediction',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.orange,
+                      ),
+                    ),
                     SizedBox(height: 8),
                     Text(
                       'All upcoming matches have been predicted or have already started.',
@@ -208,11 +253,14 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
               ...unpredictedMatches.map((match) {
                 final kickoffTime = _formatKickoffTime(match['kickoff']);
                 final isLocked = _isMatchLocked(match);
-                final countdown = _countdownTimers[(match['matchId'] ?? '').toString()] ?? Duration.zero;
+                final countdown =
+                    _countdownTimers[(match['matchId'] ?? '').toString()] ??
+                    Duration.zero;
                 final matchId = (match['matchId'] ?? '').toString();
 
                 // Check if this match already has a prediction
-                final existingPrediction = _predictionController.weeklyPredictions
+                final existingPrediction = _predictionController
+                    .weeklyPredictions
                     .where((p) => p.matchId == matchId)
                     .isNotEmpty;
 
@@ -239,7 +287,9 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: isLocked ? Colors.red.withOpacity(0.05) : AppTheme.primaryColor.withOpacity(0.05),
+                          color: isLocked
+                              ? Colors.red.withOpacity(0.05)
+                              : AppTheme.primaryColor.withOpacity(0.05),
                           borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(16),
                             topRight: Radius.circular(16),
@@ -251,24 +301,37 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        (match['homeTeamName'] ?? 'Home Team').toString(),
-                                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                        (match['homeTeamName'] ?? 'Home Team')
+                                            .toString(),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Home Team',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: isLocked ? Colors.red : AppTheme.primaryColor,
+                                    color: isLocked
+                                        ? Colors.red
+                                        : AppTheme.primaryColor,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
@@ -285,14 +348,21 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(
-                                        (match['awayTeamName'] ?? 'Away Team').toString(),
+                                        (match['awayTeamName'] ?? 'Away Team')
+                                            .toString(),
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Away Team',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -304,29 +374,47 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Kickoff: $kickoffTime',
-                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                       if (match['gameweek'] != null) ...[
                                         const SizedBox(height: 4),
                                         Text(
                                           'Gameweek ${match['gameweek']}',
-                                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[600],
+                                          ),
                                         ),
                                       ],
                                     ],
                                   ),
                                 ),
                                 if (isLocked)
-                                  const Text('Prediction Locked',
-                                      style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 14))
+                                  const Text(
+                                    'Prediction Locked',
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  )
                                 else
-                                  Text('Lock in: ${_formatCountdown(countdown)}',
-                                      style: const TextStyle(
-                                          color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14)),
+                                  Text(
+                                    'Lock in: ${_formatCountdown(countdown)}',
+                                    style: const TextStyle(
+                                      color: Colors.orange,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
                               ],
                             ),
                           ],
@@ -354,14 +442,14 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
 
   Widget _buildSimplePredictionForm(Map<String, dynamic> match) {
     final matchId = (match['matchId'] ?? '').toString();
-    
+
     // Get or create controllers for this specific match
     if (!_reasonControllers.containsKey(matchId)) {
       _reasonControllers[matchId] = TextEditingController();
       _formKeys[matchId] = GlobalKey<FormState>();
       _selectedResults[matchId] = 'HOME_WIN';
     }
-    
+
     final reasonController = _reasonControllers[matchId]!;
     final formKey = _formKeys[matchId]!;
     final selectedResult = _selectedResults[matchId]!;
@@ -384,8 +472,13 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
               value: selectedResult,
               decoration: InputDecoration(
                 labelText: 'Predicted Result',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
               items: const [
                 DropdownMenuItem(value: 'HOME_WIN', child: Text('Home Win')),
@@ -409,12 +502,15 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
               decoration: InputDecoration(
                 labelText: 'Reason for Prediction',
                 hintText: 'Explain your prediction...',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               validator: (value) {
                 final v = value?.trim() ?? '';
                 if (v.isEmpty) return 'Please provide a reason';
-                if (v.length < 10) return 'Reason must be at least 10 characters';
+                if (v.length < 10)
+                  return 'Reason must be at least 10 characters';
                 return null;
               },
             ),
@@ -429,35 +525,54 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
 
-                  final success = await _predictionController.createWeeklyMatchPrediction(
-                    matchId: matchId,
-                    homeTeamId: (match['homeTeamId'] ?? '').toString(),
-                    homeTeamName: (match['homeTeamName'] ?? 'Home Team').toString(),
-                    awayTeamId: (match['awayTeamId'] ?? '').toString(),
-                    awayTeamName: (match['awayTeamName'] ?? 'Away Team').toString(),
-                    predictedResult: _selectedResults[matchId]!,
-                    predictedHomeScore: null,
-                    predictedAwayScore: null,
-                    reason: reasonController.text.trim(),
-                    matchKickoff: _parseKickoff(match['kickoff']),
-                  );
+                  final success = await _predictionController
+                      .createWeeklyMatchPrediction(
+                        matchId: matchId,
+                        homeTeamId: (match['homeTeamId'] ?? '').toString(),
+                        homeTeamName: (match['homeTeamName'] ?? 'Home Team')
+                            .toString(),
+                        awayTeamId: (match['awayTeamId'] ?? '').toString(),
+                        awayTeamName: (match['awayTeamName'] ?? 'Away Team')
+                            .toString(),
+                        predictedResult: _selectedResults[matchId]!,
+                        predictedHomeScore: null,
+                        predictedAwayScore: null,
+                        reason: reasonController.text.trim(),
+                        matchKickoff: _parseKickoff(match['kickoff']),
+                      );
 
                   if (success) {
-                    Get.snackbar('Success', 'Prediction submitted successfully!',
-                        snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.green, colorText: Colors.white);
+                    Get.snackbar(
+                      'Success',
+                      'Prediction submitted successfully!',
+                      snackPosition: SnackPosition.BOTTOM,
+                      backgroundColor: Colors.green,
+                      colorText: Colors.white,
+                    );
                     // Refresh the data to show the new prediction
-                    await _predictionController.getWeeklyMatchPredictionsByLeague();
+                    await _predictionController
+                        .getWeeklyMatchPredictionsByLeague();
                   } else {
-                    Get.snackbar('Error', _predictionController.errorMessage.value,
-                        snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.red, colorText: Colors.white);
+                    Get.snackbar(
+                      'Error',
+                      _predictionController.errorMessage.value,
+                      snackPosition: SnackPosition.BOTTOM,
+                      backgroundColor: Colors.red,
+                      colorText: Colors.white,
+                    );
                   }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                child: const Text('Submit Prediction', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Submit Prediction',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -492,7 +607,11 @@ class _WeeklyMatchPredictionScreenState extends State<WeeklyMatchPredictionScree
               const SizedBox(width: 8),
               const Text(
                 'Prediction Submitted',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
               ),
             ],
           ),

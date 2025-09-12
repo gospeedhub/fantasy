@@ -5,7 +5,6 @@ import '../../services/auth_service.dart';
 import '../../services/profile_picture_service.dart';
 import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../widgets/referral_widget.dart';
 import '../settings/settings_screen.dart';
 import 'dart:io';
@@ -25,7 +24,7 @@ class ProfileScreen extends StatelessWidget {
           'Profile',
           style: GoogleFonts.poppins(
             color: Colors.white,
-            fontSize: 24,
+            fontSize: 23,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -35,29 +34,10 @@ class ProfileScreen extends StatelessWidget {
         elevation: 0,
         actions: [
           // Logout Button
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.logout, color: Colors.white),
-              onPressed: () => _confirmLogout(context, authService),
-            ),
-          ),
-          // Settings Button
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.settings, color: Colors.white),
-              onPressed: () => _navigateToSettings(context),
-              tooltip: 'Settings',
-            ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: () => _confirmLogout(context, authService),
+            tooltip: 'Logout',
           ),
         ],
       ),
@@ -144,6 +124,19 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         _buildModernTile(
                           context,
+                          icon: Icons.settings_outlined,
+                          title: 'Settings',
+                          color: Colors.purple,
+                          onTap: () => _navigateToSettings(context),
+                        ),
+                        const Divider(
+                          height: 1,
+                          color: Color.fromARGB(255, 192, 191, 191),
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                        _buildModernTile(
+                          context,
                           icon: Icons.delete_forever_outlined,
                           title: 'profile_delete_account'.tr,
                           subtitle: 'profile_delete_account_warning'.tr,
@@ -165,7 +158,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 3),
     );
   }
 

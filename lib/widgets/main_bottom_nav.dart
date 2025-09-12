@@ -7,25 +7,31 @@ import '../routes/app_router.dart';
 
 class MainBottomNav extends StatelessWidget {
   final int currentIndex;
-  const MainBottomNav({super.key, required this.currentIndex});
+  final Function(int)? onTap;
+
+  const MainBottomNav({super.key, required this.currentIndex, this.onTap});
 
   void _onTap(int index) {
     if (index == currentIndex) return;
 
-    switch (index) {
-      case 0:
-        Get.offAllNamed(AppRoutes.home);
-        break;
-      case 1:
-        // Check if user has a team, if yes go to management, if no go to team builder
-        Get.offAllNamed(AppRoutes.teamManagement);
-        break;
-      case 2:
-        Get.offAllNamed(AppRoutes.referralStats);
-        break;
-      case 3:
-        Get.offAllNamed(AppRoutes.profile);
-        break;
+    if (onTap != null) {
+      onTap!(index);
+    } else {
+      // Fallback to old navigation behavior
+      switch (index) {
+        case 0:
+          Get.offAllNamed(AppRoutes.home);
+          break;
+        case 1:
+          Get.offAllNamed(AppRoutes.teamManagement);
+          break;
+        case 2:
+          Get.offAllNamed(AppRoutes.referralStats);
+          break;
+        case 3:
+          Get.offAllNamed(AppRoutes.profile);
+          break;
+      }
     }
   }
 
