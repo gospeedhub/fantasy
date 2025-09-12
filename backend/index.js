@@ -1270,8 +1270,10 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
 // Import Mock Data Service
 const MockDataService = require('./services/MockDataService');
 const UserTeamService = require('./services/UserTeamService');
+const FCMService = require('./services/FCMService');
 const mockDataService = new MockDataService();
 const userTeamService = new UserTeamService();
+const fcmService = new FCMService();
 
 // MOCK DATA ENDPOINTS (using real backend with mock data)
 
@@ -2034,6 +2036,77 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
+// FCM TEST ENDPOINTS
+
+// Test FCM service health
+app.get('/api/fcm/health', async (req, res) => {
+  try {
+    res.json({
+      success: true,
+      message: 'FCM Service is running',
+      timestamp: new Date().toISOString(),
+      service: 'FCMService'
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'FCM Service health check failed' });
+  }
+});
+
+// Test sending notification to specific FCM token
+app.post('/api/fcm/test/send', async (req, res) => {
+  try {
+    const { fcmToken, title, body, data } = req.body;
+    
+    if (!fcmToken) {
+      return res.status(400).json({ error: 'FCM token is required' });
+    }
+    
+    const result = await fcmService.sendNotificationToUser(
+      fcmToken,
+      title || 'Test Notification',
+      body || 'This is a test notification from Fantasy League',
+      data || { type: 'test' }
+    );
+    
+    res.json(result);
+  } catch (error) {
+    console.error('FCM test send error:', error);
+    res.status(500).json({ error: 'Failed to send test notification' });
+  }
+});
+
+// Test sending notification to user by ID
+app.post('/api/fcm/test/send-to-user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { title, body, data } = req.body;
+    
+    const result = await fcmService.sendNotificationToUserId(
+      userId,
+      title || 'Test Notification',
+      body || 'This is a test notification from Fantasy League',
+      data || { type: 'test' }
+    );
+    
+    res.json(result);
+  } catch (error) {
+    console.error('FCM test send to user error:', error);
+    res.status(500).json({ error: 'Failed to send test notification to user' });
+  }
+});
+
+// Get FCM notification statistics
+app.get('/api/fcm/stats', async (req, res) => {
+  try {
+    const { days = 7 } = req.query;
+    const result = await fcmService.getNotificationStats(parseInt(days));
+    res.json(result);
+  } catch (error) {
+    console.error('FCM stats error:', error);
+    res.status(500).json({ error: 'Failed to get FCM statistics' });
+  }
+});
+
 // Start server
 const PORT = appConfig.port;
 app.listen(PORT, '0.0.0.0', () => {
@@ -2048,6 +2121,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`🔥 Firebase: ${db ? 'Connected' : ' Disconnected'}`);
   console.log(`🎮 Mock Data Service: Available`);
   console.log(`🏆 Premier League Service: Available`);
+  console.log(`📱 FCM Service: Available`);
   console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
   console.log(`📱 API Base URL: http://0.0.0.0:${PORT}/api`);
   console.log(`📊 API Logging: Enabled (all requests will be logged)`);
@@ -2124,5 +2198,11 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  GET  /api/mock/users/:id/teams');
   console.log('  GET  /api/mock/cache/status');
   console.log('  DELETE /api/mock/cache');
+  
+  console.log('\n FCM Endpoints:');
+  console.log('  GET  /api/fcm/health');
+  console.log('  POST /api/fcm/test/send');
+  console.log('  POST /api/fcm/test/send-to-user/:userId');
+  console.log('  GET  /api/fcm/stats');
 });
 
