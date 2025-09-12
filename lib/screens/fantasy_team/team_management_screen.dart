@@ -313,7 +313,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 ),
               ],
             ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 

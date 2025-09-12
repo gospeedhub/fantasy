@@ -5,7 +5,6 @@ import '../../controllers/referral_controller.dart';
 import '../../models/points_transaction_model.dart';
 import '../../theme/theme.dart';
 import '../../routes/app_router.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../models/referral_model.dart';
 
 class ReferralStatsScreen extends StatelessWidget {
@@ -316,7 +315,6 @@ class ReferralStatsScreen extends StatelessWidget {
         icon: const Icon(Icons.card_giftcard),
         label: const Text('Invite Friends'),
       ),
-      bottomNavigationBar: MainBottomNav(currentIndex: 2),
     );
   }
 

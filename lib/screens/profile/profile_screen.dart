@@ -5,7 +5,6 @@ import '../../services/auth_service.dart';
 import '../../services/profile_picture_service.dart';
 import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../widgets/referral_widget.dart';
 import '../settings/settings_screen.dart';
 import 'dart:io';
@@ -159,7 +158,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 3),
     );
   }
 
