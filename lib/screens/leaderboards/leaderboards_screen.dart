@@ -67,11 +67,53 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
       appBar: _buildAppBar(),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          PremierLeagueStandingsTab(),
-          const FantasyLeagueRankingsTab(),
+          // Custom TabBar with white background
+          Container(
+            color: Colors.white,
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                tabBarTheme: TabBarThemeData(
+                  indicatorColor: AppTheme.primaryColor,
+                  labelColor: AppTheme.primaryColor,
+                  unselectedLabelColor: Colors.grey[600],
+                  labelStyle: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicatorWeight: 3,
+                tabs: const [
+                  Tab(
+                    icon: Icon(Icons.sports_soccer, size: 20),
+                    text: 'Premier League',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.emoji_events, size: 20),
+                    text: 'Fantasy Rankings',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // TabBarView content
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                PremierLeagueStandingsTab(),
+                const FantasyLeagueRankingsTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -82,7 +124,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       title: Text(
         'Leaderboards',
         style: GoogleFonts.poppins(
-          fontSize: 24,
+          fontSize: 23,
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
@@ -91,35 +133,11 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
-      bottom: TabBar(
-        controller: _tabController,
-        indicatorColor: Colors.white,
-        indicatorWeight: 3,
-        labelColor: Colors.white,
-        unselectedLabelColor: Colors.white70,
-        labelStyle: GoogleFonts.poppins(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-        unselectedLabelStyle: GoogleFonts.poppins(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-        ),
-        tabs: const [
-          Tab(
-            icon: Icon(Icons.sports_soccer, size: 20),
-            text: 'Premier League',
-          ),
-          Tab(
-            icon: Icon(Icons.emoji_events, size: 20),
-            text: 'Fantasy Rankings',
-          ),
-        ],
-      ),
+      iconTheme: const IconThemeData(color: Colors.white),
       actions: [
         IconButton(
           onPressed: _refreshCurrentTab,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh, color: Colors.white),
           tooltip: 'Refresh',
         ),
       ],

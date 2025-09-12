@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
@@ -22,7 +23,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   late TeamController _teamController;
   late PremierLeagueService _service;
   final ScoringService _scoringService = ScoringService();
-  
+
   late TabController _tabController;
   bool _isLoading = true;
   bool _isDeleting = false; // Flag to prevent UI glitches during deletion
@@ -71,17 +72,22 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
       // First, try to load the saved team from Firebase
       final teamLoaded = await _teamController.loadGeneralFantasyTeam();
-      
+
       // Initialize draft team state
       await _teamController.initializeDraftTeam();
-      
+
       if (teamLoaded) {
         // Team loaded successfully from Firebase
         final teamData = _teamController.currentSavedTeam.value;
         if (teamData != null) {
           _teamName = teamData.teamName;
-          await _loadPlayersWithStats(teamData.selectedPlayers, teamData.substitutes);
-          print('✅ Team loaded from Firebase: ${_selectedPlayers.length} selected, ${_substitutes.length} substitutes');
+          await _loadPlayersWithStats(
+            teamData.selectedPlayers,
+            teamData.substitutes,
+          );
+          print(
+            '✅ Team loaded from Firebase: ${_selectedPlayers.length} selected, ${_substitutes.length} substitutes',
+          );
         } else {
           // Use current controller state as fallback
           _selectedPlayers = List.from(_teamController.selected);
@@ -94,12 +100,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         _selectedPlayers = List.from(_teamController.selected);
         _substitutes = [];
         _teamName = _teamController.teamName.value;
-        print('⚠️ No saved team found, using current state: ${_selectedPlayers.length} players');
+        print(
+          '⚠️ No saved team found, using current state: ${_selectedPlayers.length} players',
+        );
       }
-      
+
       // Calculate team stats
       await _calculateTeamStats();
-      
+
       setState(() {
         _isLoading = false;
       });
@@ -117,20 +125,22 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     }
   }
 
-
-  Future<void> _loadPlayersWithStats(List<String> selectedPlayerIds, List<String> substituteIds) async {
+  Future<void> _loadPlayersWithStats(
+    List<String> selectedPlayerIds,
+    List<String> substituteIds,
+  ) async {
     try {
       // Load selected players with stats
       final selectedFutures = selectedPlayerIds.map(_fetchPlayerWithStats);
-      final selectedPlayers = (await Future.wait(selectedFutures))
-          .whereType<PremierLeaguePlayer>()
-          .toList();
+      final selectedPlayers = (await Future.wait(
+        selectedFutures,
+      )).whereType<PremierLeaguePlayer>().toList();
 
       // Load substitutes with stats
       final substituteFutures = substituteIds.map(_fetchPlayerWithStats);
-      final substitutes = (await Future.wait(substituteFutures))
-          .whereType<PremierLeaguePlayer>()
-          .toList();
+      final substitutes = (await Future.wait(
+        substituteFutures,
+      )).whereType<PremierLeaguePlayer>().toList();
 
       setState(() {
         _selectedPlayers = selectedPlayers;
@@ -141,7 +151,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Fallback to basic player data
       final selectedPlayers = <PremierLeaguePlayer>[];
       final substitutes = <PremierLeaguePlayer>[];
-      
+
       for (final playerId in selectedPlayerIds) {
         try {
           final player = await _service.getPlayerDetails(playerId);
@@ -150,7 +160,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           print('❌ Error loading player $playerId: $e');
         }
       }
-      
+
       for (final playerId in substituteIds) {
         try {
           final player = await _service.getPlayerDetails(playerId);
@@ -159,7 +169,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           print('❌ Error loading substitute $playerId: $e');
         }
       }
-      
+
       setState(() {
         _selectedPlayers = selectedPlayers;
         _substitutes = substitutes;
@@ -211,13 +221,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
   Future<void> _calculateTeamStats() async {
     final allPlayers = [..._selectedPlayers, ..._substitutes];
-    
+
     final totalFantasyPoints = allPlayers.fold<int>(
       0,
       (sum, p) => sum + p.totalPoints,
     );
 
-    final averagePoints = allPlayers.isNotEmpty ? totalFantasyPoints / allPlayers.length : 0.0;
+    final averagePoints = allPlayers.isNotEmpty
+        ? totalFantasyPoints / allPlayers.length
+        : 0.0;
 
     final sorted = List<PremierLeaguePlayer>.from(allPlayers)
       ..sort((a, b) => b.totalPoints.compareTo(a.totalPoints));
@@ -226,10 +238,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     // Calculate position distribution
     Map<String, int> positionCount = {};
     Map<String, double> positionScores = {};
-    
+
     for (var player in allPlayers) {
-      positionCount[player.position] = (positionCount[player.position] ?? 0) + 1;
-      positionScores[player.position] = (positionScores[player.position] ?? 0.0) + player.totalPoints.toDouble();
+      positionCount[player.position] =
+          (positionCount[player.position] ?? 0) + 1;
+      positionScores[player.position] =
+          (positionScores[player.position] ?? 0.0) +
+          player.totalPoints.toDouble();
     }
 
     setState(() {
@@ -255,10 +270,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Manage Your Team',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),
@@ -266,74 +282,99 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         elevation: 0,
         centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: const [
-            Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
-            Tab(text: 'Players', icon: Icon(Icons.people)),
-            Tab(text: 'Stats', icon: Icon(Icons.analytics)),
-          ],
-        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Obx(() {
-              // Safety check to ensure controllers are initialized
-              try {
-              if (_teamController.selected.isEmpty && _teamController.substitutes.isEmpty) {
-                return _buildNoTeamState();
-              } else {
-                return TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildOverviewTab(),
-                    _buildPlayersTab(),
-                    _buildStatsTab(),
-                    ],
-                  );
-                }
-              } catch (e) {
-                print('❌ Error accessing controllers: $e');
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Controllers Not Available',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.red[600],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Please restart the app to fix this issue',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.red[500],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => Get.back(),
-                        child: const Text('Go Back'),
-                      ),
-                    ],
+: Obx(() {
+    try {
+      if (_teamController.selected.isEmpty && _teamController.substitutes.isEmpty) {
+        return _buildNoTeamState();
+      } else {
+        return Column(
+          children: [
+            // Custom TabBar with white background
+            Container(
+              color: Colors.white,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  tabBarTheme: TabBarThemeData(
+                    indicatorColor: AppTheme.primaryColor,
+                    labelColor: AppTheme.primaryColor,
+                    unselectedLabelColor: Colors.grey[600],
+                    labelStyle: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    unselectedLabelStyle: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                );
-              }
-            }),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicatorWeight: 3,
+                  tabs: const [
+                    Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
+                    Tab(text: 'Players', icon: Icon(Icons.people)),
+                    Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                  ],
+                ),
+              ),
+            ),
+            // TabBarView content
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildOverviewTab(),
+                  _buildPlayersTab(),
+                  _buildStatsTab(),
+                ],
+              ),
+            ),
+          ],
+        );
+      }
+    } catch (e) {
+      print('❌ Error accessing controllers: $e');
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Colors.red[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Controllers Not Available',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.red[600],
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Please restart the app to fix this issue',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.red[500],
+                  ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Get.back(),
+              child: const Text('Go Back'),
+            ),
+          ],
+        ),
+      );
+    }
+  }),
+bottomNavigationBar: const MainBottomNav(currentIndex: 1),
+
     );
   }
-
 
   void _showDeleteConfirmationDialog() {
     Get.dialog(
@@ -380,21 +421,21 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                   Text(
                     '• Permanently delete your team from Firebase',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.red[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
                   ),
                   Text(
                     '• Remove all player selections and statistics',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.red[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
                   ),
                   Text(
                     '• Clear your team formation and settings',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.red[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
                   ),
                 ],
               ),
@@ -410,10 +451,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: _deleteTeam,
             style: ElevatedButton.styleFrom(
@@ -431,28 +469,29 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     try {
       // Close the dialog first
       Get.back();
+
       
       // Set deleting flag to prevent UI glitches
       setState(() {
         _isDeleting = true;
       });
-      
+
       // Show loading indicator
       Get.dialog(
-        const Center(
-          child: CircularProgressIndicator(),
-        ),
+        const Center(child: CircularProgressIndicator()),
         barrierDismissible: false,
       );
 
       // Delete the team
       final success = await _teamController.deleteGeneralFantasyTeam();
+
       
       // Close loading dialog immediately
       if (Get.isDialogOpen == true) {
         Get.back();
       }
       
+
       if (success) {
         // Clear local UI state immediately to prevent glitches
         setState(() {
@@ -464,7 +503,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           _isDeleting = false; // Reset deleting flag
           _isLoading = false; // Ensure loading state is false after deletion
         });
-        
+
         // Show success message
         Get.snackbar(
           'Team Deleted',
@@ -473,7 +512,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           colorText: Colors.white,
           duration: const Duration(milliseconds: 2000),
         );
-        
+
         // Wait a moment for the snackbar to show, then navigate back
         await Future.delayed(const Duration(milliseconds: 300));
         Get.back(); // Go back to previous screen (likely home)
@@ -495,6 +534,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       if (Get.isDialogOpen == true) {
         Get.back();
       }
+
       
       // Reset deleting flag on error
       setState(() {
@@ -502,6 +542,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         _isLoading = false; // Ensure loading state is false on error
       });
       
+
       Get.snackbar(
         'Error',
         'Failed to delete team: $e',
@@ -516,24 +557,20 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.sports_soccer,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.sports_soccer, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'No Team Created',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: Colors.grey[600],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           Text(
             'Create your fantasy team to start managing it',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[500],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey[500]),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -559,12 +596,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           // Draft Status Card (if applicable)
           Obx(() {
+
             if (!_isDeleting && _teamController.hasDraftTeam.value && !_teamController.hasTeam.value) {
+
               return Column(
-                children: [
-                  _buildDraftStatusCard(),
-                  const SizedBox(height: 16),
-                ],
+                children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
               );
             }
             return const SizedBox.shrink();
@@ -574,13 +610,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             if (!_isDeleting && _teamController.hasTeam.value) {
               return Column(
                 children: [
-          _buildTeamScoreCard(),
-          const SizedBox(height: 16),
-          // Formation Card
-          _buildFormationCard(),
-          const SizedBox(height: 16),
-          // Quick Actions
-          _buildQuickActionsCard(),
+                  _buildTeamScoreCard(),
+                  const SizedBox(height: 16),
+                  // Formation Card
+                  _buildFormationCard(),
+                  const SizedBox(height: 16),
+                  // Quick Actions
+                  _buildQuickActionsCard(),
                 ],
               );
             }
@@ -588,7 +624,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // No Team State (when there's no team and no draft)
           Obx(() {
+
             if (_isDeleting || (!_teamController.hasTeam.value && !_teamController.hasDraftTeam.value)) {
+
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -604,21 +642,18 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       builder: (context, snapshot) {
         final draftInfo = snapshot.data;
         if (draftInfo == null) return const SizedBox.shrink();
-        
+
         final playerCount = draftInfo['playerCount'] as int? ?? 0;
         final hasFormation = draftInfo['hasFormation'] as bool? ?? false;
         final hasCoach = draftInfo['hasCoach'] as bool? ?? false;
         final teamName = draftInfo['teamName'] as String? ?? 'Unknown Team';
-        
+
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Colors.blue.shade600,
-                Colors.blue.shade700,
-              ],
+              colors: [Colors.blue.shade600, Colors.blue.shade700],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -658,19 +693,18 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         children: [
                           Text(
                             'Draft in Progress',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             teamName,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: Colors.white70, fontSize: 14),
                           ),
                         ],
                       ),
@@ -693,9 +727,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     // ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 20),
-                
+
                 // Status grid
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -746,9 +780,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     ],
                   ),
                 ),
-                
+
                 const SizedBox(height: 20),
-                
+
                 // Action buttons
                 Row(
                   children: [
@@ -776,7 +810,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         label: const Text('Delete'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withOpacity(0.5)),
+                          side: BorderSide(
+                            color: Colors.white.withOpacity(0.5),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -794,21 +830,21 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     );
   }
 
-  Widget _buildDraftStatusItem(String label, String value, bool isComplete, IconData icon) {
+  Widget _buildDraftStatusItem(
+    String label,
+    String value,
+    bool isComplete,
+    IconData icon,
+  ) {
     return Column(
       children: [
-        Icon(
-          icon,
-          color: isComplete ? Colors.white : Colors.white70,
-          size: 20,
-        ),
+        Icon(icon, color: isComplete ? Colors.white : Colors.white70, size: 20),
         const SizedBox(height: 8),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.white70,
-            fontSize: 12,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: Colors.white70, fontSize: 12),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 4),
@@ -836,11 +872,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.sports_soccer_outlined,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.sports_soccer_outlined, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'No Team Created',
@@ -852,9 +884,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 8),
           Text(
             'Start building your fantasy team to begin competing',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Colors.grey[500],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(color: Colors.grey[500]),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -883,13 +915,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     if (draftInfo != null) {
       final teamId = draftInfo['teamId'] as String?;
       final teamName = draftInfo['teamName'] as String?;
-      
+
       if (teamId != null && teamName != null) {
-        Get.to(() => TeamBuilderScreen(
-          selectedTeamId: teamId,
-          selectedTeamName: teamName,
-          bottomNavIndex: 1, // Team management index
-        ));
+        Get.to(
+          () => TeamBuilderScreen(
+            selectedTeamId: teamId,
+            selectedTeamName: teamName,
+            bottomNavIndex: 1, // Team management index
+          ),
+        );
       }
     }
   }
@@ -899,11 +933,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       AlertDialog(
         title: Row(
           children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.orange,
-              size: 24,
-            ),
+            Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 24),
             const SizedBox(width: 8),
             const Text('Delete Draft Team'),
           ],
@@ -958,20 +988,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ),
             const SizedBox(height: 12),
             const Text(
+
               'This action cannot be undone.',
               style: TextStyle(
                 fontSize: 14,
                 color: Colors.grey,
                 fontWeight: FontWeight.bold,
               ),
+
             ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
               Get.back(); // Close dialog first
@@ -1076,11 +1105,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           // Team Name
           Row(
             children: [
-              Icon(
-                Icons.sports_soccer,
-                color: Colors.white,
-                size: 20,
-              ),
+              Icon(Icons.sports_soccer, color: Colors.white, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1097,9 +1122,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 8),
           Text(
             'Total Team Score',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white70,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: Colors.white70),
           ),
           const SizedBox(height: 8),
           Text(
@@ -1116,7 +1141,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               const SizedBox(width: 24),
               _buildStatItem('Substitutes', _substitutes.length.toString()),
               const SizedBox(width: 24),
-              _buildStatItem('Avg Score', (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1)),
+              _buildStatItem(
+                'Avg Score',
+                (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1),
+              ),
             ],
           ),
         ],
@@ -1130,9 +1158,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.white70,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: Colors.white70),
         ),
         const SizedBox(height: 4),
         Text(
@@ -1166,9 +1194,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           Text(
             'Formation',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           Obx(() {
@@ -1176,7 +1204,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             if (formation == null) {
               return const Text('No formation selected');
             }
-            
+
             return Column(
               children: [
                 Text(
@@ -1219,9 +1247,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           Text(
             'Quick Actions',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           Row(
@@ -1232,9 +1260,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   Icons.edit,
                   () => Get.snackbar(
                     'info',
-                     'you cant edit team now, wait for the next team draft window',
-                      backgroundColor: Colors.blueAccent,
-                      colorText: Colors.white,),
+                    'you cant edit team now, wait for the next team draft window',
+                    backgroundColor: Colors.blueAccent,
+                    colorText: Colors.white,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1248,13 +1277,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildDeleteButton(),
-              ),
-            ],
-          ),
+          Row(children: [Expanded(child: _buildDeleteButton())]),
         ],
       ),
     );
@@ -1324,49 +1347,45 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.people,
-                size: 64,
-                color: Colors.grey[400],
-              ),
+              Icon(Icons.people, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
               Text(
                 'No Team Players',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.grey[600],
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
               ),
               const SizedBox(height: 8),
               Text(
                 'Complete your team draft to view players',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[500],
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: Colors.grey[500]),
               ),
             ],
           ),
         );
       }
 
-    final allPlayers = [..._selectedPlayers, ..._substitutes];
-    
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: allPlayers.length + 2, // +2 for section headers
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return _buildSectionHeader('Starting XI', _selectedPlayers.length);
-        } else if (index == _selectedPlayers.length + 1) {
-          return _buildSectionHeader('Substitutes', _substitutes.length);
-        } else if (index <= _selectedPlayers.length) {
-          final player = _selectedPlayers[index - 1];
-          return _buildPlayerCard(player, isSubstitute: false);
-        } else {
-          final player = _substitutes[index - _selectedPlayers.length - 2];
-          return _buildPlayerCard(player, isSubstitute: true);
-        }
-      },
-    );
+      final allPlayers = [..._selectedPlayers, ..._substitutes];
+
+      return ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: allPlayers.length + 2, // +2 for section headers
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return _buildSectionHeader('Starting XI', _selectedPlayers.length);
+          } else if (index == _selectedPlayers.length + 1) {
+            return _buildSectionHeader('Substitutes', _substitutes.length);
+          } else if (index <= _selectedPlayers.length) {
+            final player = _selectedPlayers[index - 1];
+            return _buildPlayerCard(player, isSubstitute: false);
+          } else {
+            final player = _substitutes[index - _selectedPlayers.length - 2];
+            return _buildPlayerCard(player, isSubstitute: true);
+          }
+        },
+      );
     });
   }
 
@@ -1391,16 +1410,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const Spacer(),
           Text(
             '$count players',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.accentColor,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppTheme.accentColor),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPlayerCard(PremierLeaguePlayer player, {required bool isSubstitute}) {
+  Widget _buildPlayerCard(
+    PremierLeaguePlayer player, {
+    required bool isSubstitute,
+  }) {
     final colors = {
       'GK': Colors.blue,
       'DEF': Colors.green,
@@ -1417,7 +1439,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isSubstitute 
+          color: isSubstitute
               ? Colors.grey.withOpacity(0.3)
               : positionColor.withOpacity(0.3),
           width: 1,
@@ -1432,7 +1454,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       ),
       child: Row(
         children: [
-         
           const SizedBox(width: 12),
           // Player Image
           Container(
@@ -1442,17 +1463,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               borderRadius: BorderRadius.circular(8),
               color: Colors.grey[200],
             ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  player.fullPhotoUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    Icons.person,
-                    color: Colors.grey[400],
-                  ),
-                ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                player.fullPhotoUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    Icon(Icons.person, color: Colors.grey[400]),
               ),
+            ),
           ),
           const SizedBox(width: 12),
           // Player Info
@@ -1465,14 +1484,16 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     Expanded(
                       child: Text(
                         player.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
                     if (isSubstitute)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.grey.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(4),
@@ -1491,9 +1512,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 const SizedBox(height: 4),
                 Text(
                   '${player.position} • ${player.teamShortName}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -1502,7 +1523,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: playerScore > 0 
+              color: playerScore > 0
                   ? AppTheme.accentColor.withOpacity(0.1)
                   : Colors.grey.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
@@ -1510,7 +1531,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             child: Text(
               '${playerScore} pts',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: playerScore > 0 ? AppTheme.accentColor : Colors.grey[600],
+                color: playerScore > 0
+                    ? AppTheme.accentColor
+                    : Colors.grey[600],
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1528,49 +1551,45 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.sports_soccer,
-                size: 64,
-                color: Colors.grey[400],
-              ),
+              Icon(Icons.sports_soccer, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
               Text(
                 'No Team Stats Available',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.grey[600],
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
               ),
               const SizedBox(height: 8),
               Text(
                 'Complete your team draft to view statistics',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[500],
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: Colors.grey[500]),
               ),
             ],
           ),
         );
       }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Team Overview Stats
-          _buildTeamOverviewStats(),
-          const SizedBox(height: 16),
-          // Top Performers
-          _buildTopPerformersCard(),
-          const SizedBox(height: 16),
-          // Position Distribution
-          _buildPositionDistributionCard(),
-          const SizedBox(height: 16),
-          // Team Performance
-          _buildTeamPerformanceCard(),
-        ],
-      ),
-    );
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Team Overview Stats
+            _buildTeamOverviewStats(),
+            const SizedBox(height: 16),
+            // Top Performers
+            _buildTopPerformersCard(),
+            const SizedBox(height: 16),
+            // Position Distribution
+            _buildPositionDistributionCard(),
+            const SizedBox(height: 16),
+            // Team Performance
+            _buildTeamPerformanceCard(),
+          ],
+        ),
+      );
     });
   }
 
@@ -1578,67 +1597,68 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     return SizedBox(
       height: 200,
       child: Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.sports_soccer,
-                  color: AppTheme.primaryColor,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.sports_soccer,
+                    color: AppTheme.primaryColor,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                  'Team Statistics',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
+                      'Team Statistics',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
                           ),
                       overflow: TextOverflow.ellipsis,
-                      ),
-                ),
-              ],
-            ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Expanded(
                 child: Row(
-              children: [
-                Expanded(
-                  child: _buildOverviewCard(
-                    'Total Points',
-                    '${_teamStats['totalFantasyPoints'] ?? 0}',
-                    Icons.emoji_events_outlined,
-                    AppTheme.accentColor,
-                  ),
+                  children: [
+                    Expanded(
+                      child: _buildOverviewCard(
+                        'Total Points',
+                        '${_teamStats['totalFantasyPoints'] ?? 0}',
+                        Icons.emoji_events_outlined,
+                        AppTheme.accentColor,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildOverviewCard(
+                        'Average Points',
+                        '${(_teamStats['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
+                        Icons.trending_up,
+                        AppTheme.primaryColor,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildOverviewCard(
+                        'Total Players',
+                        '${_teamStats['totalPlayers'] ?? 0}',
+                        Icons.groups_2,
+                        Colors.green,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildOverviewCard(
-                    'Average Points',
-                    '${(_teamStats['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
-                    Icons.trending_up,
-                    AppTheme.primaryColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildOverviewCard(
-                    'Total Players',
-                    '${_teamStats['totalPlayers'] ?? 0}',
-                    Icons.groups_2,
-                    Colors.green,
-                  ),
-                ),
-              ],
-                ),
-            ),
-          ],
+              ),
+            ],
           ),
         ),
       ),
@@ -1646,7 +1666,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildOverviewCard(
-      String title, String value, IconData icon, Color color) {
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1688,34 +1712,35 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     return SizedBox(
       height: 280,
       child: Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events,
-                  color: AppTheme.primaryColor,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.emoji_events,
+                    color: AppTheme.primaryColor,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                  'Top Performers',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
+                      'Top Performers',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
                           ),
                       overflow: TextOverflow.ellipsis,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               Expanded(
                 child: topPerformers.isNotEmpty
                     ? ListView.builder(
@@ -1723,20 +1748,20 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         itemCount: topPerformers.length,
                         itemBuilder: (context, index) {
                           final player = topPerformers[index];
-                return _buildTopPerformerTile(index + 1, player);
+                          return _buildTopPerformerTile(index + 1, player);
                         },
                       )
                     : Center(
                         child: Text(
-                'No players with points yet',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 16,
+                          'No players with points yet',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 16,
                           ),
                         ),
-                ),
+                      ),
               ),
-          ],
+            ],
           ),
         ),
       ),
@@ -1760,10 +1785,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             child: Center(
               child: Text(
                 '$position',
@@ -1788,10 +1810,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 ),
                 Text(
                   '${player.teamShortName} • ${player.position}',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
               ],
             ),
@@ -1816,75 +1835,77 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildPositionDistributionCard() {
-    final positionCount = _teamStats['positionCount'] as Map<String, int>? ?? {};
-    
+    final positionCount =
+        _teamStats['positionCount'] as Map<String, int>? ?? {};
+
     return SizedBox(
       height: 220,
       child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Position Distribution',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
             ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Position Distribution',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: positionCount.length,
                 itemBuilder: (context, index) {
                   final entry = positionCount.entries.elementAt(index);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      entry.key,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            entry.key,
+                            style: Theme.of(context).textTheme.bodyMedium,
                             overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: LinearProgressIndicator(
+                            value: entry.value / 11.0,
+                            backgroundColor: Colors.grey[200],
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              AppTheme.accentColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          entry.value.toString(),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ],
                     ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: LinearProgressIndicator(
-                      value: entry.value / 11.0,
-                      backgroundColor: Colors.grey[200],
-                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentColor),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    entry.value.toString(),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            );
+                  );
                 },
               ),
             ),
-        ],
+          ],
         ),
       ),
     );
@@ -1894,51 +1915,51 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     return SizedBox(
       height: 180,
       child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Team Performance',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
             ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Team Performance',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: Row(
-            children: [
-              Expanded(
-                child: _buildPerformanceMetric(
-                  'Total Score',
-                  _totalScore.toStringAsFixed(1),
-                  Icons.star,
-                ),
+                children: [
+                  Expanded(
+                    child: _buildPerformanceMetric(
+                      'Total Score',
+                      _totalScore.toStringAsFixed(1),
+                      Icons.star,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildPerformanceMetric(
+                      'Average Score',
+                      (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1),
+                      Icons.trending_up,
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _buildPerformanceMetric(
-                  'Average Score',
-                  (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1),
-                  Icons.trending_up,
-                ),
-              ),
-            ],
-              ),
-          ),
-        ],
+            ),
+          ],
         ),
       ),
     );
@@ -1959,9 +1980,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         const SizedBox(height: 4),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.grey[600],
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
           textAlign: TextAlign.center,
         ),
       ],

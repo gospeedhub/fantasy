@@ -35,10 +35,18 @@ class InviteScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Invite Friends'),
+        title: Text(
+          'Invite Friends',
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
       ),
       body: RefreshIndicator(
         onRefresh: () async {

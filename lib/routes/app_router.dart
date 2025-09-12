@@ -17,7 +17,6 @@ import '../screens/leaderboards/leaderboards_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/auth_wrapper.dart';
 
-
 import '../screens/referral/invite_screen.dart';
 import '../screens/referral/referral_stats_screen.dart';
 import '../screens/scoring/players_list_screen.dart';
@@ -32,6 +31,8 @@ import '../screens/fantasy_team/team_statistics_screen.dart';
 import '../screens/league/epl_team_selection_screen.dart';
 import '../screens/fantasy_team/team_management_screen.dart';
 import '../screens/team_performance/team_performance_screen.dart';
+
+import '../screens/main/main_screen.dart';
 
 
 class AppRoutes {
@@ -66,8 +67,12 @@ class AppRoutes {
   static const teamManagement = '/team-management';
   static const leagueTable = '/league-table';
   static const leaderboards = '/leaderboards';
+
   static const teamPerformance = '/team-performance';
-  static const weeklyEndpoints = '/admin/weekly-endpoints';
+  
+
+  static const main = '/main';
+
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -78,44 +83,70 @@ class AppRoutes {
     GetPage(name: forgotPassword, page: () => const ForgotPasswordScreen()),
     GetPage(name: resetPassword, page: () => const ResetPasswordScreen()),
     GetPage(name: home, page: () => const HomeScreen()),
-    
-    
-    GetPage(name: leagueTeamDraft, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return TeamBuilderScreen(
-        leagueId: args?['leagueId'],
-      );
-    }),
+
+    GetPage(
+      name: main,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return MainScreen(initialIndex: args?['initialIndex'] ?? 0);
+      },
+    ),
+
+    GetPage(
+      name: leagueTeamDraft,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return TeamBuilderScreen(leagueId: args?['leagueId']);
+      },
+    ),
+
     GetPage(name: eplTeamSelection, page: () => const EPLTeamSelectionScreen()),
     GetPage(name: teamManagement, page: () => const TeamManagementScreen()),
     // GetPage(name: fantasyTeamBuilder, page: () => const FantasyTeamBuilderScreen()),
-    GetPage(name: teamBuilder, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return TeamBuilderScreen(
-        selectedTeamId: args?['teamId'],
-        selectedTeamName: args?['teamName'],
-        bottomNavIndex: args?['bottomNavIndex'] ?? 2, // Default to 2 (My Team)
-      );
-    }),
-    GetPage(name: teamPreview, page: () {
-      final args = Get.arguments as Map<String, dynamic>?;
-      return TeamPreviewScreen(
-        isViewMode: args?['isViewMode'] ?? false,
-      );
-    }),
-    GetPage(name: premierLeagueTeams, page: () => const PremierLeagueTeamsScreen()),
+    GetPage(
+      name: teamBuilder,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return TeamBuilderScreen(
+          selectedTeamId: args?['teamId'],
+          selectedTeamName: args?['teamName'],
+          bottomNavIndex:
+              args?['bottomNavIndex'] ?? 2, // Default to 2 (My Team)
+        );
+      },
+    ),
+    GetPage(
+      name: teamPreview,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return TeamPreviewScreen(isViewMode: args?['isViewMode'] ?? false);
+      },
+    ),
+    GetPage(
+      name: premierLeagueTeams,
+      page: () => const PremierLeagueTeamsScreen(),
+    ),
     GetPage(name: teamDetails, page: () => const TeamDetailsScreen()),
     GetPage(name: playerDetails, page: () => const PlayerDetailsScreen()),
     GetPage(name: profile, page: () => const ProfileScreen()),
     GetPage(name: referralInvite, page: () => const InviteScreen()),
     GetPage(name: referralStats, page: () => const ReferralStatsScreen()),
-            GetPage(name: playersList, page: () => const PlayersListScreen()),
+    GetPage(name: playersList, page: () => const PlayersListScreen()),
     GetPage(name: predictions, page: () => const PredictionsScreen()),
-    GetPage(name: predictionDashboard, page: () => const PredictionDashboardScreen()),
+    GetPage(
+      name: predictionDashboard,
+      page: () => const PredictionDashboardScreen(),
+    ),
     GetPage(name: liveMatches, page: () => const LiveMatchUpdatesScreen()),
-    GetPage(name: seasonWinnerPrediction, page: () => const SeasonWinnerPredictionScreen()),
-    GetPage(name: weeklyMatchPrediction, page: () => const WeeklyMatchPredictionScreen()),
-    
+    GetPage(
+      name: seasonWinnerPrediction,
+      page: () => const SeasonWinnerPredictionScreen(),
+    ),
+    GetPage(
+      name: weeklyMatchPrediction,
+      page: () => const WeeklyMatchPredictionScreen(),
+    ),
+
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
     GetPage(name: leagueTable, page: () => const LeagueTableScreen()),
     GetPage(name: leaderboards, page: () => const LeaderboardsScreen()),

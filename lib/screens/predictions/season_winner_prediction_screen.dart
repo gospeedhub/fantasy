@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
@@ -7,14 +8,18 @@ import '../../widgets/skeleton_widgets.dart';
 class SeasonWinnerPredictionScreen extends StatefulWidget {
   final bool showAppBar;
 
-  const SeasonWinnerPredictionScreen({Key? key, this.showAppBar = true}) : super(key: key);
+  const SeasonWinnerPredictionScreen({Key? key, this.showAppBar = true})
+    : super(key: key);
 
   @override
-  State<SeasonWinnerPredictionScreen> createState() => _SeasonWinnerPredictionScreenState();
+  State<SeasonWinnerPredictionScreen> createState() =>
+      _SeasonWinnerPredictionScreenState();
 }
 
-class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScreen> {
-  final PredictionController _predictionController = Get.find<PredictionController>();
+class _SeasonWinnerPredictionScreenState
+    extends State<SeasonWinnerPredictionScreen> {
+  final PredictionController _predictionController =
+      Get.find<PredictionController>();
 
   // Form controllers
   final TextEditingController _reasonController = TextEditingController();
@@ -100,8 +105,12 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
     final success = await _predictionController.createSeasonWinnerPrediction(
       predictedTeamId: _selectedTeamId!,
       predictedTeamName: _selectedTeamName!,
-      predictedGoals: _goalsController.text.isNotEmpty ? int.tryParse(_goalsController.text) : null,
-      topScorer: _topScorerController.text.isNotEmpty ? _topScorerController.text.trim() : null,
+      predictedGoals: _goalsController.text.isNotEmpty
+          ? int.tryParse(_goalsController.text)
+          : null,
+      topScorer: _topScorerController.text.isNotEmpty
+          ? _topScorerController.text.trim()
+          : null,
       reason: _reasonController.text.trim(),
     );
 
@@ -142,13 +151,18 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
         backgroundColor: Colors.grey.shade50,
         appBar: widget.showAppBar
             ? AppBar(
-                title: const Text(
+                title: Text(
                   'Season Winner',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.poppins(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
                 backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 elevation: 0,
+                centerTitle: true,
               )
             : null,
         body: Padding(
@@ -185,7 +199,10 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                     const Expanded(
                       child: Text(
                         'Your Season Winner Prediction',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -197,13 +214,20 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                             },
                       icon: const Icon(Icons.edit, size: 16),
                       label: Text(
-                        _isEditing ? 'Editing...' : (prediction == null ? 'Make Prediction' : 'Edit Prediction'),
+                        _isEditing
+                            ? 'Editing...'
+                            : (prediction == null
+                                  ? 'Make Prediction'
+                                  : 'Edit Prediction'),
                         style: const TextStyle(fontSize: 12),
                       ),
                       style: TextButton.styleFrom(
                         backgroundColor: _isEditing ? Colors.grey : Colors.blue,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                       ),
                     ),
                   ],
@@ -217,60 +241,67 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                 child: _isEditing
                     ? _buildEditingForm()
                     : prediction == null
-                        ? Center(
-                            child: Text(
-                              'No season prediction yet.\nTap "Make Prediction" to add one.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                          )
-                        : Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.04),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.blue.withOpacity(0.2)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                    ? Center(
+                        child: Text(
+                          'No season prediction yet.\nTap "Make Prediction" to add one.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      )
+                    : Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.04),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.blue.withOpacity(0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.sports_soccer, color: Colors.blue),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        prediction.predictedTeamName,
-                                        maxLines: 2,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                          color: Colors.blue,
-                                        ),
-                                      ),
+                                const Icon(
+                                  Icons.sports_soccer,
+                                  color: Colors.blue,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    prediction.predictedTeamName,
+                                    maxLines: 2,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: Colors.blue,
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  prediction.reason.isEmpty ? 'No reason provided.' : prediction.reason,
-                                  style: const TextStyle(color: Colors.black87),
-                                ),
-                                const SizedBox(height: 8),
-                                if (prediction.predictedGoals != null)
-                                  Text(
-                                    'Predicted Goals: ${prediction.predictedGoals}',
-                                    style: const TextStyle(color: Colors.grey),
                                   ),
-                                if (prediction.topScorer != null)
-                                  Text(
-                                    'Top Scorer: ${prediction.topScorer}',
-                                    style: const TextStyle(color: Colors.grey),
-                                  ),
+                                ),
                               ],
                             ),
-                          ),
+                            const SizedBox(height: 8),
+                            Text(
+                              prediction.reason.isEmpty
+                                  ? 'No reason provided.'
+                                  : prediction.reason,
+                              style: const TextStyle(color: Colors.black87),
+                            ),
+                            const SizedBox(height: 8),
+                            if (prediction.predictedGoals != null)
+                              Text(
+                                'Predicted Goals: ${prediction.predictedGoals}',
+                                style: const TextStyle(color: Colors.grey),
+                              ),
+                            if (prediction.topScorer != null)
+                              Text(
+                                'Top Scorer: ${prediction.topScorer}',
+                                style: const TextStyle(color: Colors.grey),
+                              ),
+                          ],
+                        ),
+                      ),
               ),
             ],
           ),
@@ -308,11 +339,17 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Season Winner Prediction', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Season Winner Prediction',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 20),
 
                   // Team Selection
-                  const Text('Select Champion Team', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Select Champion Team',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
 
                   Obx(() {
@@ -333,7 +370,9 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                               SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                               SizedBox(width: 12),
                               Text('Loading teams...'),
@@ -354,16 +393,25 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text('No teams available', style: TextStyle(color: Colors.red)),
+                              const Text(
+                                'No teams available',
+                                style: TextStyle(color: Colors.red),
+                              ),
                               const SizedBox(height: 8),
                               ElevatedButton(
                                 onPressed: _retryLoadingTeams,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.red,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
                                 ),
-                                child: const Text('Retry', style: TextStyle(fontSize: 12)),
+                                child: const Text(
+                                  'Retry',
+                                  style: TextStyle(fontSize: 12),
+                                ),
                               ),
                             ],
                           ),
@@ -372,15 +420,22 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                     }
 
                     // Filter out teams without an ID to prevent null cast issues
-                    final validTeams = teams.where((t) => t['id'] != null).toList();
+                    final validTeams = teams
+                        .where((t) => t['id'] != null)
+                        .toList();
 
                     return DropdownButtonFormField<String>(
                       isExpanded: true, // field can use full width safely
                       value: _selectedTeamId,
                       decoration: InputDecoration(
                         labelText: 'Choose Team',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                       ),
 
                       // MENU ITEMS: compact widgets (NO Expanded/Flexible)
@@ -392,7 +447,8 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                         return DropdownMenuItem<String>(
                           value: id,
                           child: Row(
-                            mainAxisSize: MainAxisSize.min, // important: compact for unbounded width pass
+                            mainAxisSize: MainAxisSize
+                                .min, // important: compact for unbounded width pass
                             children: [
                               if (logo != null && logo.isNotEmpty)
                                 Image.network(
@@ -402,7 +458,8 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                                   errorBuilder: (context, error, stackTrace) =>
                                       const Icon(Icons.sports_soccer, size: 20),
                                 ),
-                              if (logo != null && logo.isNotEmpty) const SizedBox(width: 8),
+                              if (logo != null && logo.isNotEmpty)
+                                const SizedBox(width: 8),
                               // plain Text is fine here; no Expanded/Flexible
                               Text(name),
                             ],
@@ -413,7 +470,8 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                       // SELECTED DISPLAY: can be richer (field width is bounded)
                       selectedItemBuilder: (context) {
                         return validTeams.map((team) {
-                          final name = team['name']?.toString() ?? 'Unknown Team';
+                          final name =
+                              team['name']?.toString() ?? 'Unknown Team';
                           final logo = team['logoUrl']?.toString();
                           return Row(
                             children: [
@@ -425,12 +483,11 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                                   errorBuilder: (context, error, stackTrace) =>
                                       const Icon(Icons.sports_soccer, size: 20),
                                 ),
-                              if (logo != null && logo.isNotEmpty) const SizedBox(width: 8),
-                              Expanded( // safe here (bounded by field width)
-                                child: Text(
-                                  name,
-                                  maxLines: 2,
-                                ),
+                              if (logo != null && logo.isNotEmpty)
+                                const SizedBox(width: 8),
+                              Expanded(
+                                // safe here (bounded by field width)
+                                child: Text(name, maxLines: 2),
                               ),
                             ],
                           );
@@ -447,7 +504,8 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                         });
                       },
                       validator: (value) {
-                        if (value == null || value.isEmpty) return 'Please select a team';
+                        if (value == null || value.isEmpty)
+                          return 'Please select a team';
                         return null;
                       },
                     );
@@ -456,8 +514,10 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                   const SizedBox(height: 20),
 
                   // Predicted Goals
-                  const Text('Predicted Goals (Optional)',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Predicted Goals (Optional)',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _goalsController,
@@ -465,7 +525,9 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                     decoration: InputDecoration(
                       labelText: 'How many goals will they score?',
                       hintText: 'e.g., 85',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                     validator: (value) {
                       if (value != null && value.isNotEmpty) {
@@ -481,23 +543,29 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                   const SizedBox(height: 20),
 
                   // Top Scorer
-                  const Text('Top Scorer (Optional)',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Top Scorer (Optional)',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _topScorerController,
                     decoration: InputDecoration(
                       labelText: 'Who will be their top scorer?',
                       hintText: 'e.g., Harry Kane',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
                   // Reason
-                  const Text('Reason for Prediction',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Reason for Prediction',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _reasonController,
@@ -506,12 +574,15 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                     decoration: InputDecoration(
                       labelText: 'Why do you think they will win?',
                       hintText: 'Explain your prediction...',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                     validator: (value) {
                       final v = value?.trim() ?? '';
                       if (v.isEmpty) return 'Please provide a reason';
-                      if (v.length < 10) return 'Reason must be at least 10 characters';
+                      if (v.length < 10)
+                        return 'Reason must be at least 10 characters';
                       return null;
                     },
                   ),
@@ -527,22 +598,30 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             side: BorderSide(color: Colors.grey.shade400),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
-                          child: const Text('Cancel', style: TextStyle(fontSize: 16)),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(fontSize: 16),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Obx(() {
-                          final creating = _predictionController.isCreatingPrediction.value;
+                          final creating =
+                              _predictionController.isCreatingPrediction.value;
                           return ElevatedButton(
                             onPressed: creating ? null : _submitPrediction,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.primaryColor,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                             child: creating
                                 ? const SizedBox(
@@ -550,11 +629,18 @@ class _SeasonWinnerPredictionScreenState extends State<SeasonWinnerPredictionScr
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   )
-                                : const Text('Submit Prediction',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                : const Text(
+                                    'Submit Prediction',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                           );
                         }),
                       ),
