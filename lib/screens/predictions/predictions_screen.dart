@@ -61,30 +61,48 @@ class _PredictionsScreenState extends State<PredictionsScreen>
         centerTitle: true,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          labelStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.normal,
-            fontSize: 14,
-          ),
-          tabs: const [
-            Tab(icon: Icon(Icons.sports_soccer), text: 'Weekly'),
-            Tab(icon: Icon(Icons.emoji_events), text: 'Season Winner'),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          WeeklyMatchPredictionScreen(showAppBar: false),
-          SeasonWinnerPredictionScreen(showAppBar: false),
+          // Custom TabBar with white background
+          Container(
+            color: Colors.white,
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                tabBarTheme: TabBarThemeData(
+                  indicatorColor: AppTheme.primaryColor,
+                  labelColor: AppTheme.primaryColor,
+                  unselectedLabelColor: Colors.grey[600],
+                  labelStyle: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicatorWeight: 3,
+                tabs: const [
+                  Tab(icon: Icon(Icons.sports_soccer), text: 'Weekly'),
+                  Tab(icon: Icon(Icons.emoji_events), text: 'Season Winner'),
+                ],
+              ),
+            ),
+          ),
+          // TabBarView content
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                WeeklyMatchPredictionScreen(showAppBar: false),
+                SeasonWinnerPredictionScreen(showAppBar: false),
+              ],
+            ),
+          ),
         ],
       ),
     );

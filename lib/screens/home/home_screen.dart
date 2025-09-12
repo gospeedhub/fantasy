@@ -282,8 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             autoPlay: false, // We'll handle auto-play manually
             enlargeCenterPage: true, // Make center card bigger
-            viewportFraction:
-                0.99, // Show part of side cards with better spacing
+            viewportFraction: 1, // Show part of side cards with better spacing
             enableInfiniteScroll: true,
             padEnds: true, // Add padding at ends to prevent overflow
             onPageChanged: (index, reason) {

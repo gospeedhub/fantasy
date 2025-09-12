@@ -263,28 +263,54 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         elevation: 0,
         centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: const [
-            Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
-            Tab(text: 'Players', icon: Icon(Icons.people)),
-            Tab(text: 'Stats', icon: Icon(Icons.analytics)),
-          ],
-        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : (_selectedPlayers.isEmpty && _substitutes.isEmpty)
           ? _buildNoTeamState()
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildOverviewTab(),
-                _buildPlayersTab(),
-                _buildStatsTab(),
+                // Custom TabBar with white background
+                Container(
+                  color: Colors.white,
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      tabBarTheme: TabBarThemeData(
+                        indicatorColor: AppTheme.primaryColor,
+                        labelColor: AppTheme.primaryColor,
+                        unselectedLabelColor: Colors.grey[600],
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        unselectedLabelStyle: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorWeight: 3,
+                      tabs: const [
+                        Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
+                        Tab(text: 'Players', icon: Icon(Icons.people)),
+                        Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                      ],
+                    ),
+                  ),
+                ),
+                // TabBarView content
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildOverviewTab(),
+                      _buildPlayersTab(),
+                      _buildStatsTab(),
+                    ],
+                  ),
+                ),
               ],
             ),
       bottomNavigationBar: const MainBottomNav(currentIndex: 1),
