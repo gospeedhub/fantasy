@@ -12,6 +12,10 @@ class UserModel {
   final int referralLevel;
   final bool hasReceivedTeamDraftingPoints;
   final DateTime? updatedAt;
+  
+  // NEW: Drafting points fields
+  final int draftingPoints;
+  final int usedDraftingPoints;
 
   UserModel({
     required this.uid,
@@ -27,6 +31,8 @@ class UserModel {
     this.referralLevel = 0,
     this.hasReceivedTeamDraftingPoints = false,
     this.updatedAt,
+    this.draftingPoints = 0,
+    this.usedDraftingPoints = 0,
   });
 
   factory UserModel.fromFirebaseUser(dynamic user) {
@@ -54,6 +60,8 @@ class UserModel {
       'referralLevel': referralLevel,
       'hasReceivedTeamDraftingPoints': hasReceivedTeamDraftingPoints,
       'updatedAt': updatedAt?.toIso8601String(),
+      'draftingPoints': draftingPoints,
+      'usedDraftingPoints': usedDraftingPoints,
     };
   }
 
@@ -72,6 +80,8 @@ class UserModel {
       referralLevel: map['referralLevel'] ?? 0,
       hasReceivedTeamDraftingPoints: map['hasReceivedTeamDraftingPoints'] ?? false,
       updatedAt: map['updatedAt'] != null ? DateTime.parse(map['updatedAt']) : null,
+      draftingPoints: map['draftingPoints'] ?? 0,
+      usedDraftingPoints: map['usedDraftingPoints'] ?? 0,
     );
   }
 
@@ -89,6 +99,8 @@ class UserModel {
     int? referralLevel,
     bool? hasReceivedTeamDraftingPoints,
     DateTime? updatedAt,
+    int? draftingPoints,
+    int? usedDraftingPoints,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -104,6 +116,13 @@ class UserModel {
       referralLevel: referralLevel ?? this.referralLevel,
       hasReceivedTeamDraftingPoints: hasReceivedTeamDraftingPoints ?? this.hasReceivedTeamDraftingPoints,
       updatedAt: updatedAt ?? this.updatedAt,
+      draftingPoints: draftingPoints ?? this.draftingPoints,
+      usedDraftingPoints: usedDraftingPoints ?? this.usedDraftingPoints,
     );
   }
+
+  // Computed properties for drafting points
+  int get availableDraftingPoints => draftingPoints - usedDraftingPoints;
+  double get draftingPointsUsagePercentage => draftingPoints > 0 ? usedDraftingPoints / draftingPoints : 0.0;
+  bool get hasDraftingPoints => availableDraftingPoints > 0;
 }

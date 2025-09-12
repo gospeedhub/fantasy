@@ -20,12 +20,13 @@ class TeamManagementScreen extends StatefulWidget {
 
 class _TeamManagementScreenState extends State<TeamManagementScreen>
     with TickerProviderStateMixin {
-  final TeamController _teamController = Get.find<TeamController>();
-  final PremierLeagueService _service = Get.find<PremierLeagueService>();
+  late TeamController _teamController;
+  late PremierLeagueService _service;
   final ScoringService _scoringService = ScoringService();
 
   late TabController _tabController;
   bool _isLoading = true;
+  bool _isDeleting = false; // Flag to prevent UI glitches during deletion
   List<PremierLeaguePlayer> _selectedPlayers = [];
   List<PremierLeaguePlayer> _substitutes = [];
   Map<String, dynamic> _teamStats = {};
@@ -35,9 +36,27 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   @override
   void initState() {
     super.initState();
+    
+    // Initialize controllers safely
+    try {
+      _teamController = Get.find<TeamController>();
+      _service = Get.find<PremierLeagueService>();
+    } catch (e) {
+      print('❌ Error initializing controllers: $e');
+      // Handle the case where controllers are not available
+      Get.snackbar(
+        'Error',
+        'Controllers not initialized. Please restart the app.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    
     _tabController = TabController(length: 3, vsync: this);
     _loadTeamData();
   }
+
 
   @override
   void dispose() {
@@ -266,53 +285,94 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : (_selectedPlayers.isEmpty && _substitutes.isEmpty)
-          ? _buildNoTeamState()
-          : Column(
-              children: [
-                // Custom TabBar with white background
-                Container(
-                  color: Colors.white,
-                  child: Theme(
-                    data: Theme.of(context).copyWith(
-                      tabBarTheme: TabBarThemeData(
-                        indicatorColor: AppTheme.primaryColor,
-                        labelColor: AppTheme.primaryColor,
-                        unselectedLabelColor: Colors.grey[600],
-                        labelStyle: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        unselectedLabelStyle: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
+: Obx(() {
+    try {
+      if (_teamController.selected.isEmpty && _teamController.substitutes.isEmpty) {
+        return _buildNoTeamState();
+      } else {
+        return Column(
+          children: [
+            // Custom TabBar with white background
+            Container(
+              color: Colors.white,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  tabBarTheme: TabBarThemeData(
+                    indicatorColor: AppTheme.primaryColor,
+                    labelColor: AppTheme.primaryColor,
+                    unselectedLabelColor: Colors.grey[600],
+                    labelStyle: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
-                    child: TabBar(
-                      controller: _tabController,
-                      indicatorWeight: 3,
-                      tabs: const [
-                        Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
-                        Tab(text: 'Players', icon: Icon(Icons.people)),
-                        Tab(text: 'Stats', icon: Icon(Icons.analytics)),
-                      ],
+                    unselectedLabelStyle: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ),
-                // TabBarView content
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildOverviewTab(),
-                      _buildPlayersTab(),
-                      _buildStatsTab(),
-                    ],
-                  ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicatorWeight: 3,
+                  tabs: const [
+                    Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
+                    Tab(text: 'Players', icon: Icon(Icons.people)),
+                    Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                  ],
                 ),
-              ],
+              ),
             ),
+            // TabBarView content
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildOverviewTab(),
+                  _buildPlayersTab(),
+                  _buildStatsTab(),
+                ],
+              ),
+            ),
+          ],
+        );
+      }
+    } catch (e) {
+      print('❌ Error accessing controllers: $e');
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Colors.red[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Controllers Not Available',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.red[600],
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Please restart the app to fix this issue',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.red[500],
+                  ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Get.back(),
+              child: const Text('Go Back'),
+            ),
+          ],
+        ),
+      );
+    }
+  }),
+bottomNavigationBar: const MainBottomNav(currentIndex: 1),
+
     );
   }
 
@@ -353,6 +413,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     ),
                   ),
                   const SizedBox(height: 4),
+                  Text(
+                    '• Refund all drafting points for selected players',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.red[700],
+                    ),
+                  ),
                   Text(
                     '• Permanently delete your team from Firebase',
                     style: Theme.of(
@@ -404,6 +470,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Close the dialog first
       Get.back();
 
+      
+      // Set deleting flag to prevent UI glitches
+      setState(() {
+        _isDeleting = true;
+      });
+
       // Show loading indicator
       Get.dialog(
         const Center(child: CircularProgressIndicator()),
@@ -413,32 +485,42 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Delete the team
       final success = await _teamController.deleteGeneralFantasyTeam();
 
-      // Close loading dialog
-      Get.back();
+      
+      // Close loading dialog immediately
+      if (Get.isDialogOpen == true) {
+        Get.back();
+      }
+      
 
       if (success) {
-        // Clear local UI state
+        // Clear local UI state immediately to prevent glitches
         setState(() {
           _selectedPlayers.clear();
           _substitutes.clear();
           _teamStats.clear();
           _totalScore = 0.0;
           _teamName = 'My Team';
+          _isDeleting = false; // Reset deleting flag
+          _isLoading = false; // Ensure loading state is false after deletion
         });
 
         // Show success message
         Get.snackbar(
-          'Success',
-          'Your fantasy team has been deleted successfully',
+          'Team Deleted',
+          'Your fantasy team has been deleted and drafting points refunded',
           backgroundColor: Colors.green,
           colorText: Colors.white,
-          duration: const Duration(milliseconds: 1500),
+          duration: const Duration(milliseconds: 2000),
         );
 
         // Wait a moment for the snackbar to show, then navigate back
         await Future.delayed(const Duration(milliseconds: 300));
         Get.back(); // Go back to previous screen (likely home)
       } else {
+        // Reset deleting flag on failure
+        setState(() {
+          _isDeleting = false;
+        });
         // Show error message if deletion failed
         Get.snackbar(
           'Error',
@@ -452,6 +534,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       if (Get.isDialogOpen == true) {
         Get.back();
       }
+
+      
+      // Reset deleting flag on error
+      setState(() {
+        _isDeleting = false;
+        _isLoading = false; // Ensure loading state is false on error
+      });
+      
 
       Get.snackbar(
         'Error',
@@ -506,8 +596,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           // Draft Status Card (if applicable)
           Obx(() {
-            if (_teamController.hasDraftTeam.value &&
-                !_teamController.hasTeam.value) {
+
+            if (!_isDeleting && _teamController.hasDraftTeam.value && !_teamController.hasTeam.value) {
+
               return Column(
                 children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
               );
@@ -516,7 +607,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // Team Score Card (only show if there's a saved team)
           Obx(() {
-            if (_teamController.hasTeam.value) {
+            if (!_isDeleting && _teamController.hasTeam.value) {
               return Column(
                 children: [
                   _buildTeamScoreCard(),
@@ -533,8 +624,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // No Team State (when there's no team and no draft)
           Obx(() {
-            if (!_teamController.hasTeam.value &&
-                !_teamController.hasDraftTeam.value) {
+
+            if (_isDeleting || (!_teamController.hasTeam.value && !_teamController.hasDraftTeam.value)) {
+
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -854,10 +946,56 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               'Are you sure you want to delete your draft team?',
               style: TextStyle(fontSize: 16),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'This action will:',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.orange[700],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '• Refund all drafting points for selected players',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.orange[700],
+                    ),
+                  ),
+                  Text(
+                    '• Delete all selected players and formation',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.orange[700],
+                    ),
+                  ),
+                  Text(
+                    '• Remove coach selection and team settings',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.orange[700],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             const Text(
-              'This action cannot be undone. You will lose all your selected players, formation, and coach.',
-              style: TextStyle(fontSize: 14, color: Colors.grey),
+
+              'This action cannot be undone.',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+                fontWeight: FontWeight.bold,
+              ),
+
             ),
           ],
         ),
@@ -881,6 +1019,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
   Future<void> _deleteDraftTeam() async {
     try {
+      // Set deleting flag to prevent UI glitches
+      setState(() {
+        _isDeleting = true;
+      });
+      
       // Show loading indicator
       Get.dialog(
         const Center(child: CircularProgressIndicator()),
@@ -890,23 +1033,41 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Delete the draft team
       await _teamController.clearDraftTeam();
 
-      // Close loading dialog
-      Get.back();
+      // Close loading dialog immediately
+      if (Get.isDialogOpen == true) {
+        Get.back();
+      }
+
+      // Clear local UI state immediately to prevent glitches
+      setState(() {
+        _selectedPlayers.clear();
+        _substitutes.clear();
+        _teamStats.clear();
+        _totalScore = 0.0;
+        _teamName = 'My Team';
+        _isDeleting = false; // Reset deleting flag
+        _isLoading = false; // Ensure loading state is false after deletion
+      });
 
       // Show success message
       Get.snackbar(
         'Draft Deleted',
-        'Your draft team has been deleted successfully.',
+        'Your draft team has been deleted and drafting points refunded.',
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 2),
       );
-
-      // Reload team data to refresh the screen state
-      await _loadTeamData();
     } catch (e) {
-      // Close loading dialog
-      Get.back();
+      // Close loading dialog if still open
+      if (Get.isDialogOpen == true) {
+        Get.back();
+      }
+
+      // Reset deleting flag on error
+      setState(() {
+        _isDeleting = false;
+        _isLoading = false; // Ensure loading state is false on error
+      });
 
       // Show error message
       Get.snackbar(
@@ -1828,46 +1989,3 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     );
   }
 }
-
-// TODO: Will be used when draft window is open implementation to navigate to team builder screen
-// TODO: Uncomment and implement when team editing functionality is enabled
-/*
-  String? _teamId;
-
-  String? _getTeamIdFromPlayers() {
-    // Get team ID from the first selected player (all players should be from the same team)
-    if (_selectedPlayers.isNotEmpty) {
-      return _selectedPlayers.first.teamId;
-    }
-    return null;
-  }
-
-  void _navigateToEditTeam() {
-    if (_teamId != null && _teamName.isNotEmpty) {
-      // Navigate to team builder with the selected team context
-      Get.toNamed('/team-builder', arguments: {
-        'teamId': _teamId,
-        'teamName': _teamName,
-        'bottomNavIndex': 0, // Keep home index when coming from team management
-      });
-    } else {
-      // Fallback to regular team builder
-      Get.toNamed('/team-builder');
-    }
-  }
-
-  // In _loadPlayersWithStats method, add:
-  // _teamId = _getTeamIdFromPlayers();
-
-  // In _deleteTeam method, add:
-  // _teamId = null;
-
-  // In _buildQuickActionsCard, replace the Edit Team button with:
-  // Expanded(
-  //   child: _buildActionButton(
-  //     'Edit Team',
-  //     Icons.edit,
-  //     () => _navigateToEditTeam(),
-  //   ),
-  // ),
-*/
