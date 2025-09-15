@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
 import '../../services/premier_league_service.dart';
 import '../../services/scoring_service.dart';
@@ -353,14 +352,18 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       const SizedBox(height: 16),
                       Text(
                         'Controllers Not Available',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                           color: Colors.red[600],
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Please restart the app to fix this issue',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                           color: Colors.red[500],
                         ),
                       ),
@@ -393,7 +396,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           children: [
             Text(
               'Are you sure you want to delete your fantasy team?',
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey[800],
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -408,7 +415,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 children: [
                   Text(
                     'This action will:',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Colors.red,
                     ),
@@ -444,7 +452,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             const SizedBox(height: 12),
             Text(
               'This action cannot be undone.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Colors.red,
               ),
@@ -689,18 +698,20 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         children: [
                           Text(
                             'Draft in Progress',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
+                            style: GoogleFonts.poppins(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             teamName,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: Colors.white70, fontSize: 14),
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white70,
+                            ),
                           ),
                         ],
                       ),
@@ -846,10 +857,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         const SizedBox(height: 4),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: isComplete ? Colors.white : Colors.white70,
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.poppins(
             fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: isComplete ? Colors.white : Colors.white70,
           ),
           textAlign: TextAlign.center,
         ),
@@ -872,17 +883,20 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 16),
           Text(
             'No Team Created',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: Colors.grey[600],
+            style: GoogleFonts.poppins(
+              fontSize: 20,
               fontWeight: FontWeight.bold,
+              color: Colors.grey[600],
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Start building your fantasy team to begin competing',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: Colors.grey[500]),
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[500],
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -938,9 +952,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Are you sure you want to delete your draft team?',
-              style: TextStyle(fontSize: 16),
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey[800],
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -955,7 +973,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 children: [
                   Text(
                     'This action will:',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Colors.orange[700],
                     ),
@@ -983,12 +1002,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'This action cannot be undone.',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: Colors.grey,
                 fontWeight: FontWeight.bold,
+                color: Colors.grey[600],
               ),
             ),
           ],
@@ -1104,9 +1123,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               Expanded(
                 child: Text(
                   _teamName,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1123,9 +1143,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 8),
           Text(
             _totalScore.toStringAsFixed(1),
-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-              color: Colors.white,
+            style: GoogleFonts.poppins(
+              fontSize: 32,
               fontWeight: FontWeight.bold,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 16),
@@ -1159,9 +1180,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         const SizedBox(height: 4),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
             fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
         ),
       ],
@@ -1203,7 +1225,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               children: [
                 Text(
                   formation.name,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.accentColor,
                   ),
@@ -1211,7 +1234,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 const SizedBox(height: 8),
                 Text(
                   formation.description,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey[700],
+                  ),
                 ),
               ],
             );
@@ -1260,7 +1287,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildActionButton(
                   'View Team',
@@ -1294,9 +1321,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             const SizedBox(width: 8),
             Text(
               'Delete Team',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.red,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
+                color: Colors.red,
               ),
             ),
           ],
@@ -1309,7 +1337,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         decoration: BoxDecoration(
           color: AppTheme.accentColor.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
@@ -1319,12 +1347,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: AppTheme.accentColor, size: 20),
-            const SizedBox(width: 8),
+            const SizedBox(width: 7),
             Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.accentColor,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
+                color: AppTheme.accentColor,
               ),
             ),
           ],
@@ -1396,7 +1425,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            style: GoogleFonts.poppins(
+              fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppTheme.accentColor,
             ),
@@ -1404,9 +1434,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const Spacer(),
           Text(
             '$count players',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppTheme.accentColor),
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.accentColor,
+            ),
           ),
         ],
       ),
@@ -1478,8 +1510,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     Expanded(
                       child: Text(
                         player.name,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
                     if (isSubstitute)
@@ -1494,7 +1529,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         ),
                         child: Text(
                           'SUB',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: Colors.grey[600],
@@ -1524,11 +1559,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ),
             child: Text(
               '${playerScore} pts',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
                 color: playerScore > 0
                     ? AppTheme.accentColor
                     : Colors.grey[600],
-                fontWeight: FontWeight.bold,
               ),
             ),
           ),
@@ -1609,11 +1645,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   Expanded(
                     child: Text(
                       'Team Statistics',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryColor,
-                          ),
+                      style: GoogleFonts.poppins(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1624,29 +1660,43 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 child: Row(
                   children: [
                     Expanded(
-                      child: _buildOverviewCard(
-                        'Total Points',
-                        '${_teamStats['totalFantasyPoints'] ?? 0}',
-                        Icons.emoji_events_outlined,
-                        AppTheme.accentColor,
+                      child: _buildStatCard(
+                        context,
+                        title: 'Total Points',
+                        value: '${_teamStats['totalFantasyPoints'] ?? 0}',
+                        icon: Icons.emoji_events_outlined,
+                        color: AppTheme.accentColor,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    Container(
+                      height: 85,
+                      width: 2,
+                      color: Colors.grey[300],
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     Expanded(
-                      child: _buildOverviewCard(
-                        'Average Points',
-                        '${(_teamStats['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
-                        Icons.trending_up,
-                        AppTheme.primaryColor,
+                      child: _buildStatCard(
+                        context,
+                        title: 'Average Points',
+                        value:
+                            '${(_teamStats['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
+                        icon: Icons.trending_up,
+                        color: AppTheme.primaryColor,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    Container(
+                      height: 85,
+                      width: 2,
+                      color: Colors.grey[300],
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     Expanded(
-                      child: _buildOverviewCard(
-                        'Total Players',
-                        '${_teamStats['totalPlayers'] ?? 0}',
-                        Icons.groups_2,
-                        Colors.green,
+                      child: _buildStatCard(
+                        context,
+                        title: 'Players',
+                        value: '${_teamStats['totalPlayers'] ?? 0}',
+                        icon: Icons.groups_2,
+                        color: Colors.green,
                       ),
                     ),
                   ],
@@ -1659,43 +1709,36 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     );
   }
 
-  Widget _buildOverviewCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+  Widget _buildStatCard(
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 12),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w400,
           ),
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
@@ -1724,11 +1767,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   Expanded(
                     child: Text(
                       'Top Performers',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryColor,
-                          ),
+                      style: GoogleFonts.poppins(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1748,9 +1791,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     : Center(
                         child: Text(
                           'No players with points yet',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             color: Colors.grey[600],
                             fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -1783,9 +1827,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             child: Center(
               child: Text(
                 '$position',
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
               ),
             ),
@@ -1797,14 +1842,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               children: [
                 Text(
                   player.name,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: Colors.grey[800],
                   ),
                 ),
                 Text(
                   '${player.teamShortName} • ${player.position}',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -1817,9 +1867,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ),
             child: Text(
               '${player.totalPoints} pts',
-              style: const TextStyle(
+              style: GoogleFonts.poppins(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
+                fontSize: 14,
               ),
             ),
           ),
@@ -1873,7 +1924,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                           flex: 2,
                           child: Text(
                             entry.key,
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey[800],
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1890,8 +1945,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         const SizedBox(width: 12),
                         Text(
                           entry.value.toString(),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey[800],
+                          ),
                         ),
                       ],
                     ),
@@ -1966,7 +2024,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         const SizedBox(height: 8),
         Text(
           value,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          style: GoogleFonts.poppins(
+            fontSize: 20,
             fontWeight: FontWeight.bold,
             color: AppTheme.accentColor,
           ),
@@ -1974,9 +2033,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         const SizedBox(height: 4),
         Text(
           label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[600],
+          ),
           textAlign: TextAlign.center,
         ),
       ],

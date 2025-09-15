@@ -260,7 +260,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         const SizedBox(height: 16),
                         Text(
                           'No players in your team yet',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             fontSize: 18,
                             color: Colors.grey[600],
                             fontWeight: FontWeight.w500,
@@ -269,7 +269,11 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Go to Team Builder to add players',
-                          style: TextStyle(color: Colors.grey[500]),
+                          style: GoogleFonts.poppins(
+                            color: Colors.grey[500],
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
@@ -495,9 +499,9 @@ class _BudgetHeader extends StatelessWidget {
                     size: 24,
                   ),
                   const SizedBox(width: 12),
-                  const Text(
+                  Text(
                     'Team Points Budget',
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -516,9 +520,10 @@ class _BudgetHeader extends StatelessWidget {
                 ),
                 child: Text(
                   '${team.selected.length}/11',
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
+                    fontSize: 18,
                   ),
                 ),
               ),
@@ -576,7 +581,7 @@ class _BudgetHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       'Formation: ${team.formationDisplay}',
-                      style: const TextStyle(
+                      style: GoogleFonts.poppins(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -597,7 +602,7 @@ class _BudgetHeader extends StatelessWidget {
                 ),
                 child: Text(
                   team.budgetStatus,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -617,7 +622,7 @@ class _BudgetHeader extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Average Points: ${team.averagePlayerPoints.toStringAsFixed(1)}',
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -649,6 +654,7 @@ class _BudgetMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 150,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.1),
@@ -661,7 +667,7 @@ class _BudgetMetricCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               color: color,
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -670,7 +676,7 @@ class _BudgetMetricCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               color: color.withOpacity(0.8),
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -707,9 +713,9 @@ class _CoachSection extends StatelessWidget {
             children: [
               Icon(Icons.person, color: Colors.orange, size: 24),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'No Coach Selected',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.orange,
@@ -738,9 +744,9 @@ class _CoachSection extends StatelessWidget {
               children: [
                 Icon(Icons.person, color: Colors.orange, size: 24),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   'Team Coach',
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.orange,
@@ -757,15 +763,20 @@ class _CoachSection extends StatelessWidget {
                     children: [
                       Text(
                         coach.name,
-                        style: const TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${coach.teamName} • ${coach.style} Style',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -784,7 +795,7 @@ class _CoachSection extends StatelessWidget {
                       ),
                       child: Text(
                         '${coach.ratingDisplay}★',
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: Colors.orange[700],
@@ -794,7 +805,11 @@ class _CoachSection extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       coach.pointsDisplay,
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -830,9 +845,9 @@ class _SubstitutesSection extends StatelessWidget {
             children: [
               Icon(Icons.swap_horiz, color: Colors.purple, size: 24),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'No Substitutes',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.purple,
@@ -861,9 +876,9 @@ class _SubstitutesSection extends StatelessWidget {
               children: [
                 Icon(Icons.swap_horiz, color: Colors.purple, size: 24),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   'Substitutes',
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.purple,
@@ -881,7 +896,7 @@ class _SubstitutesSection extends StatelessWidget {
                   ),
                   child: Text(
                     '${team.substitutes.length}/3',
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Colors.purple[700],
@@ -960,9 +975,10 @@ class _SubstitutesSection extends StatelessWidget {
                                   // Player name with horizontal layout and overflow handling
                                   Text(
                                     player.name,
-                                    style: const TextStyle(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -986,7 +1002,7 @@ class _SubstitutesSection extends StatelessWidget {
                                         ),
                                         child: Text(
                                           player.position,
-                                          style: TextStyle(
+                                          style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: _getPositionColor(
@@ -998,9 +1014,10 @@ class _SubstitutesSection extends StatelessWidget {
                                       const SizedBox(width: 8),
                                       Text(
                                         player.teamShortName,
-                                        style: TextStyle(
+                                        style: GoogleFonts.poppins(
                                           fontSize: 12,
                                           color: Colors.grey[600],
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1015,7 +1032,7 @@ class _SubstitutesSection extends StatelessWidget {
                               children: [
                                 Text(
                                   player.pointsDisplay,
-                                  style: TextStyle(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.purple[700],
@@ -1025,9 +1042,10 @@ class _SubstitutesSection extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   player.formDisplay,
-                                  style: TextStyle(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 12,
                                     color: Colors.grey[600],
+                                    fontWeight: FontWeight.w500,
                                   ),
                                   textAlign: TextAlign.end,
                                 ),
@@ -1060,9 +1078,9 @@ class _SubstitutesSection extends StatelessWidget {
                                       vertical: 6,
                                     ),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Promote',
-                                    style: TextStyle(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1089,9 +1107,9 @@ class _SubstitutesSection extends StatelessWidget {
                                       vertical: 6,
                                     ),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Remove',
-                                    style: TextStyle(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1442,7 +1460,7 @@ class _PlayerOnPitch extends StatelessWidget {
               ),
               child: Text(
                 player.name,
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
@@ -1465,7 +1483,7 @@ class _PlayerOnPitch extends StatelessWidget {
               child: Center(
                 child: Text(
                   player.name.split(' ').map((n) => n[0]).join(''),
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -1567,14 +1585,20 @@ class _PlayerOnPitch extends StatelessWidget {
 
     Get.dialog(
       AlertDialog(
-        title: Text('Substitute ${startingXIPlayer.name}'),
+        title: Text(
+          'Substitute ${startingXIPlayer.name}',
+          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Choose a substitute for position ${startingXIPlayer.position}:',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 16),
             ...availableSubstitutes.map(
@@ -1585,9 +1609,10 @@ class _PlayerOnPitch extends StatelessWidget {
                   ).withOpacity(0.1),
                   child: Text(
                     sub.name.split(' ').map((n) => n[0]).join(''),
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       color: _getPositionColor(sub.position),
                       fontWeight: FontWeight.bold,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -1595,9 +1620,10 @@ class _PlayerOnPitch extends StatelessWidget {
                 subtitle: Text('${sub.teamShortName} • ${sub.pointsDisplay}'),
                 trailing: Text(
                   '${sub.totalPoints} pts',
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.grey[600],
                     fontWeight: FontWeight.w500,
+                    fontSize: 14,
                   ),
                 ),
                 onTap: () {
@@ -1655,9 +1681,13 @@ class _TeamStats extends StatelessWidget {
             children: [
               Icon(Icons.analytics, color: AppTheme.primaryColor, size: 24),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'Team Statistics',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: GoogleFonts.poppins(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
               ),
             ],
           ),
@@ -1739,7 +1769,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: color,
@@ -1748,7 +1778,11 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(fontSize: 12, color: color.withOpacity(0.8)),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: color.withOpacity(0.8),
+              fontWeight: FontWeight.w500,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -1788,9 +1822,13 @@ class _PlayerList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Squad List',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[800],
+            ),
           ),
           const SizedBox(height: 20),
           ...groupedPlayers.entries.map(
@@ -1840,18 +1878,20 @@ class _PositionSection extends StatelessWidget {
                 ),
                 child: Text(
                   title,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: _getPositionColor(title),
                     fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 '(${players.length})',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   color: Colors.grey[600],
                   fontWeight: FontWeight.w500,
+                  fontSize: 14,
                 ),
               ),
             ],
@@ -1890,94 +1930,109 @@ class _PlayerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final color = _getPositionColor(player.position);
+
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: _getPositionColor(
-                player.position,
-              ).withOpacity(0.1),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
               child: Text(
-                player.name.split(' ').map((n) => n[0]).join(''),
-                style: TextStyle(
-                  color: _getPositionColor(player.position),
-                  fontWeight: FontWeight.w600,
+                player.position,
+                style: GoogleFonts.poppins(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    player.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${player.teamShortName} • ${player.pointsDisplay}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${player.totalPoints} points',
-                  style: TextStyle(
+                  player.name,
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                Text(
+                  player.teamShortName,
+                  style: GoogleFonts.poppins(
                     color: Colors.grey[600],
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
-                  textAlign: TextAlign.end,
-                ),
-                const SizedBox(height: 8),
-                // Action buttons in horizontal layout
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Substitute button
-                    IconButton(
-                      icon: const Icon(
-                        Icons.swap_horiz,
-                        color: Colors.blue,
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        _showSubstitutionDialog(context, player);
-                      },
-                      tooltip: 'Substitute player',
-                      padding: EdgeInsets.zero,
-                    ),
-                    // Remove from team button
-                    IconButton(
-                      icon: const Icon(
-                        Icons.remove_circle,
-                        color: Colors.red,
-                        size: 20,
-                      ),
-                      onPressed: onRemove,
-                      tooltip: 'Remove player',
-                      padding: EdgeInsets.zero,
-                    ),
-                  ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '${player.totalPoints} pts',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Action buttons
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Substitute button
+              IconButton(
+                icon: const Icon(
+                  Icons.swap_horiz,
+                  color: Colors.blue,
+                  size: 18,
+                ),
+                onPressed: () {
+                  _showSubstitutionDialog(context, player);
+                },
+                tooltip: 'Substitute player',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+              // Remove from team button
+              IconButton(
+                icon: const Icon(
+                  Icons.remove_circle,
+                  color: Colors.red,
+                  size: 18,
+                ),
+                onPressed: onRemove,
+                tooltip: 'Remove player',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1985,7 +2040,7 @@ class _PlayerTile extends StatelessWidget {
   Color _getPositionColor(String position) {
     switch (position) {
       case 'GK':
-        return Colors.orange;
+        return Colors.orange; // Match header colors
       case 'DEF':
         return Colors.blue;
       case 'MID':
@@ -2019,14 +2074,20 @@ class _PlayerTile extends StatelessWidget {
 
     Get.dialog(
       AlertDialog(
-        title: Text('Substitute ${startingXIPlayer.name}'),
+        title: Text(
+          'Substitute ${startingXIPlayer.name}',
+          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Choose a substitute for position ${startingXIPlayer.position}:',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 16),
             ...availableSubstitutes.map(
@@ -2037,9 +2098,10 @@ class _PlayerTile extends StatelessWidget {
                   ).withOpacity(0.1),
                   child: Text(
                     sub.name.split(' ').map((n) => n[0]).join(''),
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       color: _getPositionColor(sub.position),
                       fontWeight: FontWeight.bold,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -2047,9 +2109,10 @@ class _PlayerTile extends StatelessWidget {
                 subtitle: Text('${sub.teamShortName} • ${sub.pointsDisplay}'),
                 trailing: Text(
                   '${sub.totalPoints} pts',
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.grey[600],
                     fontWeight: FontWeight.w500,
+                    fontSize: 14,
                   ),
                 ),
                 onTap: () {

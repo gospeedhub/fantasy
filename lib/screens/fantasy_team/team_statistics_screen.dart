@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/user_team_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../services/premier_league_service.dart';
@@ -121,6 +122,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       final selectedPlayers = (await Future.wait(
         selectedFutures,
       )).whereType<PremierLeaguePlayer>().toList();
+
       final substitutes = (await Future.wait(
         subsFutures,
       )).whereType<PremierLeaguePlayer>().toList();
@@ -237,7 +239,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 '$teamName • Statistics',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
@@ -331,8 +333,9 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Team Overview',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  'Team Statistics',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.primaryColor,
                   ),
@@ -343,29 +346,43 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             Row(
               children: [
                 Expanded(
-                  child: _buildOverviewCard(
-                    'Total Points',
-                    '${_teamStats?['totalFantasyPoints'] ?? 0}',
-                    Icons.emoji_events_outlined,
-                    AppTheme.accentColor,
+                  child: _buildStatCard(
+                    context,
+                    title: 'Total Points',
+                    value: '${_teamStats?['totalFantasyPoints'] ?? 0}',
+                    icon: Icons.emoji_events_outlined,
+                    color: AppTheme.accentColor,
                   ),
                 ),
-                const SizedBox(width: 12),
+                Container(
+                  height: 85,
+                  width: 2,
+                  color: Colors.grey[300],
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 Expanded(
-                  child: _buildOverviewCard(
-                    'Average Points',
-                    '${(_teamStats?['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
-                    Icons.trending_up,
-                    AppTheme.primaryColor,
+                  child: _buildStatCard(
+                    context,
+                    title: 'Average Points',
+                    value:
+                        '${(_teamStats?['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
+                    icon: Icons.trending_up,
+                    color: AppTheme.primaryColor,
                   ),
                 ),
-                const SizedBox(width: 12),
+                Container(
+                  height: 85,
+                  width: 2,
+                  color: Colors.grey[300],
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 Expanded(
-                  child: _buildOverviewCard(
-                    'Players',
-                    '${_teamStats?['totalPlayers'] ?? 0}',
-                    Icons.groups_2,
-                    Colors.green,
+                  child: _buildStatCard(
+                    context,
+                    title: 'Players',
+                    value: '${_teamStats?['totalPlayers'] ?? 0}',
+                    icon: Icons.groups_2,
+                    color: Colors.green,
                   ),
                 ),
               ],
@@ -376,43 +393,36 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
     );
   }
 
-  Widget _buildOverviewCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+  Widget _buildStatCard(
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 12),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w400,
           ),
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
@@ -438,7 +448,8 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 const SizedBox(width: 12),
                 Text(
                   'Top Performers',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.primaryColor,
                   ),
@@ -455,7 +466,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ] else ...[
               Text(
                 'No players with points yet',
-                style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[600],
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ],
@@ -499,14 +514,19 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               children: [
                 Text(
                   player.name,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: Colors.grey[800],
                   ),
                 ),
                 Text(
                   '${player.teamShortName} • ${player.position}',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -519,9 +539,10 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ),
             child: Text(
               '${player.totalPoints} pts',
-              style: const TextStyle(
+              style: GoogleFonts.poppins(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
+                fontSize: 14,
               ),
             ),
           ),
@@ -545,7 +566,8 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 const SizedBox(width: 12),
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.primaryColor,
                   ),
@@ -558,7 +580,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ] else ...[
               Text(
                 'No players in $title',
-                style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[600],
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ],
@@ -590,6 +616,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
           Container(
             width: 40,
             height: 40,
+
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
@@ -597,7 +624,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             child: Center(
               child: Text(
                 player.position,
-                style: TextStyle(color: color, fontWeight: FontWeight.bold),
+                style: GoogleFonts.poppins(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -608,14 +639,19 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               children: [
                 Text(
                   player.name,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: Colors.grey[800],
                   ),
                 ),
                 Text(
                   player.teamShortName,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -628,9 +664,10 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ),
             child: Text(
               '${player.totalPoints} pts',
-              style: const TextStyle(
+              style: GoogleFonts.poppins(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
+                fontSize: 14,
               ),
             ),
           ),
@@ -666,7 +703,7 @@ class _PointsChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '$points',
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
               color: Colors.white,
               fontWeight: FontWeight.w800,
               fontSize: 14,
@@ -699,7 +736,7 @@ class _InfoPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               color: Colors.white.withOpacity(0.95),
               fontWeight: FontWeight.w600,
               fontSize: 12,
