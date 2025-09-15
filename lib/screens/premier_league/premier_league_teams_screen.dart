@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
+
 import '../../routes/app_router.dart';
 
 class PremierLeagueTeamsScreen extends StatefulWidget {
@@ -108,7 +108,6 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
                 Expanded(child: _buildTeamsGrid()),
               ],
             ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
     );
   }
 

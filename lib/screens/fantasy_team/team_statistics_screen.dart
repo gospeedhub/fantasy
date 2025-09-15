@@ -118,12 +118,12 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       final selectedFutures = _team!.selectedPlayers.map(_fetchPlayerWithStats);
       final subsFutures = _team!.substitutes.map(_fetchPlayerWithStats);
 
-      final selectedPlayers = (await Future.wait(selectedFutures))
-          .whereType<PremierLeaguePlayer>()
-          .toList();
-      final substitutes = (await Future.wait(subsFutures))
-          .whereType<PremierLeaguePlayer>()
-          .toList();
+      final selectedPlayers = (await Future.wait(
+        selectedFutures,
+      )).whereType<PremierLeaguePlayer>().toList();
+      final substitutes = (await Future.wait(
+        subsFutures,
+      )).whereType<PremierLeaguePlayer>().toList();
 
       final teamStats = _calculateTeamStats(selectedPlayers, substitutes);
 
@@ -154,8 +154,9 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       (sum, p) => sum + p.totalPoints,
     );
 
-    final averagePoints =
-        allPlayers.isNotEmpty ? totalFantasyPoints / allPlayers.length : 0.0;
+    final averagePoints = allPlayers.isNotEmpty
+        ? totalFantasyPoints / allPlayers.length
+        : 0.0;
 
     final sorted = List<PremierLeaguePlayer>.from(allPlayers)
       ..sort((a, b) => b.totalPoints.compareTo(a.totalPoints));
@@ -175,9 +176,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   Widget build(BuildContext context) {
     // While arguments resolve, keep a spinner
     if (_team == null && _isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -226,8 +225,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       shadowColor: Colors.black26,
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
-        titlePadding:
-            const EdgeInsetsDirectional.only(start: 16, end: 16, bottom: 12),
+        titlePadding: const EdgeInsetsDirectional.only(
+          start: 16,
+          end: 16,
+          bottom: 12,
+        ),
         title: Row(
           children: [
             Expanded(
@@ -331,9 +333,9 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 Text(
                   'Team Overview',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
+                  ),
                 ),
               ],
             ),
@@ -375,7 +377,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   }
 
   Widget _buildOverviewCard(
-      String title, String value, IconData icon, Color color) {
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -433,9 +439,9 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 Text(
                   'Top Performers',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
+                  ),
                 ),
               ],
             ),
@@ -449,10 +455,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ] else ...[
               Text(
                 'No players with points yet',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 16,
-                ),
+                style: TextStyle(color: Colors.grey[600], fontSize: 16),
               ),
             ],
           ],
@@ -478,10 +481,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             child: Center(
               child: Text(
                 '$position',
@@ -506,10 +506,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 ),
                 Text(
                   '${player.teamShortName} • ${player.position}',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
               ],
             ),
@@ -544,18 +541,14 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.people,
-                  color: AppTheme.primaryColor,
-                  size: 24,
-                ),
+                Icon(Icons.people, color: AppTheme.primaryColor, size: 24),
                 const SizedBox(width: 12),
                 Text(
                   title,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
+                  ),
                 ),
               ],
             ),
@@ -565,10 +558,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ] else ...[
               Text(
                 'No players in $title',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 16,
-                ),
+                style: TextStyle(color: Colors.grey[600], fontSize: 16),
               ),
             ],
           ],
@@ -607,10 +597,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             child: Center(
               child: Text(
                 player.position,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: color, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -628,10 +615,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 ),
                 Text(
                   player.teamShortName,
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
               ],
             ),
@@ -674,7 +658,11 @@ class _PointsChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.emoji_events_outlined, size: 16, color: Colors.white),
+          const Icon(
+            Icons.emoji_events_outlined,
+            size: 16,
+            color: Colors.white,
+          ),
           const SizedBox(width: 6),
           Text(
             '$points',

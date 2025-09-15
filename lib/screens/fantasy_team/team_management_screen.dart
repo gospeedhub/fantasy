@@ -36,7 +36,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   @override
   void initState() {
     super.initState();
-    
+
     // Initialize controllers safely
     try {
       _teamController = Get.find<TeamController>();
@@ -52,11 +52,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       );
       return;
     }
-    
+
     _tabController = TabController(length: 3, vsync: this);
     _loadTeamData();
   }
-
 
   @override
   void dispose() {
@@ -285,94 +284,96 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-: Obx(() {
-    try {
-      if (_teamController.selected.isEmpty && _teamController.substitutes.isEmpty) {
-        return _buildNoTeamState();
-      } else {
-        return Column(
-          children: [
-            // Custom TabBar with white background
-            Container(
-              color: Colors.white,
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  tabBarTheme: TabBarThemeData(
-                    indicatorColor: AppTheme.primaryColor,
-                    labelColor: AppTheme.primaryColor,
-                    unselectedLabelColor: Colors.grey[600],
-                    labelStyle: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    unselectedLabelStyle: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w400,
-                    ),
+          : Obx(() {
+              try {
+                if (_teamController.selected.isEmpty &&
+                    _teamController.substitutes.isEmpty) {
+                  return _buildNoTeamState();
+                } else {
+                  return Column(
+                    children: [
+                      // Custom TabBar with white background
+                      Container(
+                        color: Colors.white,
+                        child: Theme(
+                          data: Theme.of(context).copyWith(
+                            tabBarTheme: TabBarThemeData(
+                              indicatorColor: AppTheme.primaryColor,
+                              labelColor: AppTheme.primaryColor,
+                              unselectedLabelColor: Colors.grey[600],
+                              labelStyle: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              unselectedLabelStyle: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          child: TabBar(
+                            controller: _tabController,
+                            indicatorWeight: 3,
+                            tabs: const [
+                              Tab(
+                                text: 'Overview',
+                                icon: Icon(Icons.dashboard),
+                              ),
+                              Tab(text: 'Players', icon: Icon(Icons.people)),
+                              Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // TabBarView content
+                      Expanded(
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildOverviewTab(),
+                            _buildPlayersTab(),
+                            _buildStatsTab(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                }
+              } catch (e) {
+                print('❌ Error accessing controllers: $e');
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Colors.red[400],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Controllers Not Available',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.red[600],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Please restart the app to fix this issue',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.red[500],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () => Get.back(),
+                        child: const Text('Go Back'),
+                      ),
+                    ],
                   ),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  indicatorWeight: 3,
-                  tabs: const [
-                    Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
-                    Tab(text: 'Players', icon: Icon(Icons.people)),
-                    Tab(text: 'Stats', icon: Icon(Icons.analytics)),
-                  ],
-                ),
-              ),
-            ),
-            // TabBarView content
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildOverviewTab(),
-                  _buildPlayersTab(),
-                  _buildStatsTab(),
-                ],
-              ),
-            ),
-          ],
-        );
-      }
-    } catch (e) {
-      print('❌ Error accessing controllers: $e');
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red[400],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Controllers Not Available',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Colors.red[600],
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Please restart the app to fix this issue',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.red[500],
-                  ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => Get.back(),
-              child: const Text('Go Back'),
-            ),
-          ],
-        ),
-      );
-    }
-  }),
-bottomNavigationBar: const MainBottomNav(currentIndex: 1),
-
+                );
+              }
+            }),
     );
   }
 
@@ -415,9 +416,9 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
                   const SizedBox(height: 4),
                   Text(
                     '• Refund all drafting points for selected players',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.red[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
                   ),
                   Text(
                     '• Permanently delete your team from Firebase',
@@ -470,7 +471,6 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
       // Close the dialog first
       Get.back();
 
-      
       // Set deleting flag to prevent UI glitches
       setState(() {
         _isDeleting = true;
@@ -485,12 +485,10 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
       // Delete the team
       final success = await _teamController.deleteGeneralFantasyTeam();
 
-      
       // Close loading dialog immediately
       if (Get.isDialogOpen == true) {
         Get.back();
       }
-      
 
       if (success) {
         // Clear local UI state immediately to prevent glitches
@@ -535,13 +533,11 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
         Get.back();
       }
 
-      
       // Reset deleting flag on error
       setState(() {
         _isDeleting = false;
         _isLoading = false; // Ensure loading state is false on error
       });
-      
 
       Get.snackbar(
         'Error',
@@ -596,9 +592,9 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
         children: [
           // Draft Status Card (if applicable)
           Obx(() {
-
-            if (!_isDeleting && _teamController.hasDraftTeam.value && !_teamController.hasTeam.value) {
-
+            if (!_isDeleting &&
+                _teamController.hasDraftTeam.value &&
+                !_teamController.hasTeam.value) {
               return Column(
                 children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
               );
@@ -624,9 +620,9 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
           }),
           // No Team State (when there's no team and no draft)
           Obx(() {
-
-            if (_isDeleting || (!_teamController.hasTeam.value && !_teamController.hasDraftTeam.value)) {
-
+            if (_isDeleting ||
+                (!_teamController.hasTeam.value &&
+                    !_teamController.hasDraftTeam.value)) {
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -967,35 +963,33 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
                   const SizedBox(height: 4),
                   Text(
                     '• Refund all drafting points for selected players',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.orange[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.orange[700]),
                   ),
                   Text(
                     '• Delete all selected players and formation',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.orange[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.orange[700]),
                   ),
                   Text(
                     '• Remove coach selection and team settings',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.orange[700],
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.orange[700]),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             const Text(
-
               'This action cannot be undone.',
               style: TextStyle(
                 fontSize: 14,
                 color: Colors.grey,
                 fontWeight: FontWeight.bold,
               ),
-
             ),
           ],
         ),
@@ -1023,7 +1017,7 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
       setState(() {
         _isDeleting = true;
       });
-      
+
       // Show loading indicator
       Get.dialog(
         const Center(child: CircularProgressIndicator()),

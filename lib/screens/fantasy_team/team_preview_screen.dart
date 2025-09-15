@@ -7,7 +7,6 @@ import '../../models/user_team_model.dart';
 import '../../models/formation_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
   final bool isViewMode; // Whether this is viewing an already saved team
@@ -208,28 +207,34 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         onPressed: () => Get.back(),
                         child: const Text('Cancel'),
                       ),
-                      Obx(() => ElevatedButton(
-                        onPressed: team.isLoading.value ? null : () async {
-                          await team.clearTeam();
-                          if (Get.isDialogOpen == true) {
-                            Get.back();
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+                      Obx(
+                        () => ElevatedButton(
+                          onPressed: team.isLoading.value
+                              ? null
+                              : () async {
+                                  await team.clearTeam();
+                                  if (Get.isDialogOpen == true) {
+                                    Get.back();
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: team.isLoading.value
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Text('Clear'),
                         ),
-                        child: team.isLoading.value 
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                          : const Text('Clear'),
-                      )),
+                      ),
                     ],
                   ),
                 );
@@ -449,7 +454,6 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                 );
               }),
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 }
