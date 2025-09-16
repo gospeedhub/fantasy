@@ -2307,6 +2307,7 @@ app.use((req, res) => {
 app.use((error, req, res, next) => {
   console.error('Unhandled error:', error);
   res.status(500).json({ error: 'Internal server error' });
+});
 
 // FCM TEST ENDPOINTS
 
@@ -2377,7 +2378,6 @@ app.get('/api/fcm/stats', async (req, res) => {
     console.error('FCM stats error:', error);
     res.status(500).json({ error: 'Failed to get FCM statistics' });
   }
-
 });
 
 // Start server

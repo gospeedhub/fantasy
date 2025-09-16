@@ -7,8 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
-import '../../routes/app_router.dart';
-import '../../widgets/main_bottom_nav.dart';
+
 import '../../services/smart_invite_service.dart';
 import '../../services/auth_service.dart';
 
@@ -409,78 +408,6 @@ class InviteScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // Current Stats
-              Obx(() {
-                final stats = referralController.stats.value;
-                if (stats == null) return const SizedBox.shrink();
-
-                return Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Your Referral Stats',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildStatItem(
-                                icon: Icons.stars,
-                                label: 'Total Points',
-                                value: stats.totalPoints.toString(),
-                                color: Colors.amber,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: _buildStatItem(
-                                icon: Icons.people,
-                                label: 'Direct Referrals',
-                                value: stats.totalReferrals.toString(),
-                                color: Colors.green,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildStatItem(
-                                icon: Icons.account_tree,
-                                label: 'Total Network',
-                                value: stats.network.total.toString(),
-                                color: Colors.blue,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: _buildStatItem(
-                                icon: Icons.military_tech,
-                                label: 'Your Level',
-                                value: stats.levelDisplayName,
-                                color: Colors.purple,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 24),
-
               // Generate New Code Button
               Obx(
                 () => CustomButton(
@@ -500,14 +427,6 @@ class InviteScreen extends StatelessWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.toNamed(AppRoutes.referralStats),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.analytics),
-        label: const Text('View Stats'),
-      ),
-      bottomNavigationBar: MainBottomNav(currentIndex: 2),
     );
   }
 
@@ -539,41 +458,6 @@ class InviteScreen extends StatelessWidget {
           style: TextStyle(color: color, fontWeight: FontWeight.bold),
         ),
       ],
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
     );
   }
 

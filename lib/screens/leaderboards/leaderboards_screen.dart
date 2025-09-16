@@ -16,11 +16,19 @@ class LeaderboardsScreen extends StatefulWidget {
 class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     with TickerProviderStateMixin {
   late TabController _tabController;
+  VoidCallback? _showSearchModalCallback;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+
+    // Listen to tab changes to update app bar
+    _tabController.addListener(() {
+      setState(() {
+        // This will trigger a rebuild of the app bar
+      });
+    });
   }
 
   @override
@@ -60,6 +68,11 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
         snackPosition: SnackPosition.TOP,
       );
     }
+  }
+
+  void _openSearchModal() {
+    // This method is only called when search icon is visible (Fantasy Rankings tab)
+    _showSearchModalCallback?.call();
   }
 
   @override
@@ -110,7 +123,11 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
               controller: _tabController,
               children: [
                 PremierLeagueStandingsTab(),
-                const FantasyLeagueRankingsTab(),
+                FantasyLeagueRankingsTab(
+                  onSearchCallbackRegistered: (callback) {
+                    _showSearchModalCallback = callback;
+                  },
+                ),
               ],
             ),
           ),
@@ -135,11 +152,18 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       centerTitle: true,
       iconTheme: const IconThemeData(color: Colors.white),
       actions: [
-        IconButton(
-          onPressed: _refreshCurrentTab,
-          icon: const Icon(Icons.refresh, color: Colors.white),
-          tooltip: 'Refresh',
-        ),
+        // Only show search icon when on Fantasy Rankings tab
+        if (_tabController.index == 1)
+          IconButton(
+            onPressed: _openSearchModal,
+            icon: const Icon(Icons.search, color: Colors.white),
+            tooltip: 'Search Rankings',
+          ),
+        // IconButton(
+        //   onPressed: _refreshCurrentTab,
+        //   icon: const Icon(Icons.refresh, color: Colors.white),
+        //   tooltip: 'Refresh',
+        // ),
       ],
     );
   }
