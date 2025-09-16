@@ -8,6 +8,7 @@ import '../../models/coach_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
+import '../../controllers/drafting_points_controller.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
@@ -36,9 +37,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
-  List<Formation> _formations = [];
   Formation? _selectedFormation;
-  List<Coach> _coaches = [];
   Coach? _selectedCoach;
   List<PremierLeaguePlayer> _availablePlayers = [];
   bool _isLoading = true;
@@ -132,8 +131,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }
 
       setState(() {
-        _formations = formations;
-        _coaches = coaches;
         _availablePlayers = players;
         _isLoading = false;
       });
@@ -341,106 +338,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
-      appBar: AppBar(
-        title: Text(
-          widget.selectedTeamId != null
-              ? 'Draft ${widget.selectedTeamName} Team'
-              : widget.leagueId != null
-              ? 'Draft Your Team'
-              : 'Team Builder',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          // Formation Menu
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.sports_soccer, color: Colors.white),
-            tooltip: 'Formation Settings',
-            onSelected: (value) {
-              if (value == 'formation') {
-                _showFormationDialog();
-              } else if (value == 'coach') {
-                _showCoachDialog();
-              } else if (value == 'budget') {
-                _showBudgetDialog();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'formation',
-                child: Row(
-                  children: [
-                    Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
-                    const SizedBox(width: 8),
-                    const Text('Formation'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'coach',
-                child: Row(
-                  children: [
-                    Icon(Icons.person, color: Colors.orange),
-                    const SizedBox(width: 8),
-                    const Text('Coach'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'budget',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet,
-                      color: AppTheme.accentColor,
-                    ),
-                    const SizedBox(width: 8),
-                    const Text('Budget'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 8),
-          // Predictions Button
-          const SizedBox(width: 8),
-          // Team Preview Button
-          IconButton(
-            icon: const Icon(Icons.preview),
-            onPressed: () => Get.to(() => const TeamPreviewScreen()),
-            tooltip: 'View Team',
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Stack(
-              children: [
-                Column(
-                  children: [
-                    _buildInstructionHeader(),
-                    _buildTeamIntegrityWarning(),
-                    _buildSearchAndFilters(),
-                    Expanded(child: _buildPlayersList()),
-                  ],
-                ),
-                _buildCompactStatusBar(),
-              ],
-            ),
-      persistentFooterButtons: _buildSaveTeamButton(),
-    );
-  }
 
   IconData _getPositionIconFromMainClass(String position) {
     switch (position) {
@@ -1123,145 +1020,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-  List<Widget>? _buildSaveTeamButton() {
-    return [
-      Obx(() {
-        if (!_teamController.isFormationComplete) {
-          return const SizedBox.shrink();
-        }
 
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 10,
-                offset: const Offset(0, -5),
-              ),
-            ],
-          ),
-          child: ElevatedButton.icon(
-            onPressed: () async {
-              if (!_teamController.isFormationComplete) {
-                Get.snackbar(
-                  'Incomplete Team',
-                  'Please complete your team formation (11 players required) before saving.',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
-                  duration: const Duration(milliseconds: 1500),
-                );
-                return;
-              }
-
-              if (_teamController.teamName.value == 'My Team') {
-                final newTeamName = await _showTeamNamingDialog();
-                if (newTeamName == null) {
-                  return;
-                }
-                _teamController.setTeamName(newTeamName);
-              }
-
-              try {
-                Get.dialog(
-                  const Center(child: CircularProgressIndicator()),
-                  barrierDismissible: false,
-                );
-
-                final success = await _teamController.saveGeneralFantasyTeam();
-                Get.back();
-
-                if (success) {
-                  Get.snackbar(
-                    'Success',
-                    'Team "${_teamController.teamName.value}" saved successfully!',
-                    backgroundColor: Colors.green,
-                    colorText: Colors.white,
-                    duration: const Duration(milliseconds: 1500),
-                  );
-
-                  await Future.delayed(const Duration(milliseconds: 300));
-                  Get.offNamed('/team-management');
-                } else {
-                  Get.snackbar(
-                    'Error',
-                    'Failed to save team. Please try again.',
-                    backgroundColor: Colors.red,
-                    colorText: Colors.white,
-                    duration: const Duration(milliseconds: 1500),
-                  );
-                }
-              } catch (e) {
-                Get.back();
-                Get.snackbar(
-                  'Error',
-                  'Failed to save team: $e',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
-                  duration: const Duration(milliseconds: 1500),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
-              ),
-            ),
-            icon: const Icon(Icons.save),
-            label: const Text('Save Team'),
-          ),
-        );
-      }),
-    ];
-  }
-
-  Future<String?> _showTeamNamingDialog() {
-    final TextEditingController _teamNameController = TextEditingController();
-    final TeamController team = Get.find<TeamController>();
-    _teamNameController.text = team.teamName.value;
-
-    return showDialog<String>(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        title: const Text('Team Name'),
-        content: TextField(
-          controller: _teamNameController,
-          decoration: const InputDecoration(
-            hintText: 'Enter your team name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final newName = _teamNameController.text.trim();
-              if (newName.isNotEmpty) {
-                Navigator.of(context).pop(newName);
-              } else {
-                Get.snackbar(
-                  'Invalid Name',
-                  'Team name cannot be empty.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
-                );
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
 
 
   Color _getPositionColor(String position) {
@@ -2139,7 +1898,18 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     // Implementation for coach dialog
   }
 
+  void _showFormationDialog() {
+    // Implementation for formation dialog
+  }
 
+  // Helper method to safely find controllers
+  T? _safeFind<T>() {
+    try {
+      return Get.find<T>();
+    } catch (e) {
+      return null;
+    }
+  }
 }
 
 class _BudgetMetric extends StatelessWidget {
@@ -2155,9 +1925,30 @@ class _BudgetMetric extends StatelessWidget {
     required this.icon,
   });
 
-
-  void _showBudgetDialog() {
-    // Implementation for budget dialog
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 16),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: color.withValues(alpha: 0.8),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            color: color,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -2429,11 +2220,8 @@ class _PlayerCard extends StatelessWidget {
                     ],
                   ],
                 ),
-
-              // Right side - points and button
-
+              ),
               const SizedBox(width: 8),
-
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -2466,12 +2254,10 @@ class _PlayerCard extends StatelessWidget {
                   const SizedBox(height: 6),
 
                   // Button
-
                   SizedBox(
                     width: 70,
                     height: 32,
                     child: Tooltip(
-
                       message: !_canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !isInTeam
                         ? 'Position ${player.position} is full'
                         : '',
@@ -2515,7 +2301,7 @@ class _PlayerCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
+                      )),
                     ),
                   ),
                   if (!isInTeam &&
