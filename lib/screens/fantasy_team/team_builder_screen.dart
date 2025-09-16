@@ -8,15 +8,13 @@ import '../../models/coach_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
-import '../../controllers/drafting_points_controller.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
-  final String? leagueId; // Optional league ID for league team drafting
-  final String? selectedTeamId; // Team ID for team-specific drafting
-  final String? selectedTeamName; // Team name for team-specific drafting
-  final int?
-  bottomNavIndex; // Bottom navigation index (0 for home, 2 for my team)
+  final String? leagueId;
+  final String? selectedTeamId;
+  final String? selectedTeamName;
+  final int? bottomNavIndex;
 
   const TeamBuilderScreen({
     super.key,
@@ -33,8 +31,7 @@ class TeamBuilderScreen extends StatefulWidget {
 class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     with TickerProviderStateMixin {
   final PremierLeagueService _service = Get.find<PremierLeagueService>();
-
-  late TeamController _teamController;
+  final TeamController _teamController = Get.find<TeamController>();
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -53,10 +50,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   @override
   void initState() {
     super.initState();
-    
-    // Initialize controllers safely
-    _teamController = Get.find<TeamController>();
-    
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -67,35 +60,21 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     _loadData();
   }
 
-  // Helper to safely get controllers
-  T? _safeFind<T>() {
-    try {
-      return Get.find<T>();
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
   void dispose() {
-    // Auto-save draft team when navigating away
     _autoSaveDraftOnExit();
-
     _animationController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  /// Auto-save draft team when user navigates away
   Future<void> _autoSaveDraftOnExit() async {
     try {
-      // Only auto-save if there are changes
       if (_teamController.selected.isNotEmpty ||
           _teamController.substitutes.isNotEmpty ||
           _teamController.selectedFormation.value != null ||
           _teamController.selectedCoach.value != null) {
         await _teamController.autoSaveDraftTeam();
-
         if (kDebugMode) {
           print('✅ Team builder: Draft auto-saved on exit');
         }
@@ -109,24 +88,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   Future<void> _loadData() async {
     try {
-      // Initialize draft team first (without triggering reactive updates)
       await _teamController.initializeDraftTeam();
-
-      // Check if we have a draft team to restore
       bool hasDraftToRestore = _teamController.hasDraftTeam.value;
 
-      // Check if user is selecting a different team and handle team change
       bool teamChanged = false;
       if (widget.selectedTeamId != null) {
         teamChanged = await _teamController.handleTeamChange(
           widget.selectedTeamId!,
         );
         if (teamChanged) {
-          hasDraftToRestore = false; // No draft to restore since we cleared it
+          hasDraftToRestore = false;
         }
       }
 
-      // Clear team controller when starting team building for a specific team (only if no draft)
       if (widget.selectedTeamId != null && !hasDraftToRestore) {
         _teamController.clearTeamForNewSelection();
         _teamController.setSelectedTeam(widget.selectedTeamId!);
@@ -136,21 +110,16 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }
 
       final formations = await _service.getFormations();
-
       List<PremierLeaguePlayer> players;
       List<Coach> coaches;
 
-      // Load team-specific players and coach if team is selected
       if (widget.selectedTeamId != null) {
         players = await _service.getTeamPlayers(widget.selectedTeamId!);
-        // Get team-specific coach
         coaches = await _service.getCoaches();
-        // Filter to only show coaches from the selected team
         coaches = coaches
             .where((coach) => coach.teamId == widget.selectedTeamId)
             .toList();
 
-        // If no coach found for the team, fallback to all coaches
         if (coaches.isEmpty) {
           coaches = await _service.getCoaches();
           debugPrint(
@@ -169,19 +138,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         _isLoading = false;
       });
 
-      // Restore draft state or set new team
       if (hasDraftToRestore) {
-        // Restore from draft
         _selectedFormation = _teamController.selectedFormation.value;
         _selectedCoach = _teamController.selectedCoach.value;
-
         debugPrint('✅ TeamBuilderScreen: Restored draft team state');
       } else {
-        // Set new team defaults
         _selectedFormation = formations.isNotEmpty ? formations.first : null;
         _selectedCoach = coaches.isNotEmpty ? coaches.first : null;
 
-        // Set team name, formation and coach in team controller
         if (widget.selectedTeamName != null) {
           _teamController.teamName.value = widget.selectedTeamName!;
         }
@@ -191,8 +155,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         if (_selectedCoach != null) {
           _teamController.selectCoach(_selectedCoach!);
         }
-
-        // Set selected team if provided
         if (widget.selectedTeamId != null) {
           _teamController.setSelectedTeam(widget.selectedTeamId!);
         }
@@ -219,10 +181,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       );
       final matchesPosition =
           _positionFilter == 'All' || player.position == _positionFilter;
-
       return matchesSearch && matchesPosition;
     }).toList();
   }
+
 
   Future<String?> _showTeamNamingDialog() {
     final TextEditingController _teamNameController = TextEditingController();
@@ -495,7 +457,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     }
   }
 
-  // Summary button showing team overview
   Widget _buildInstructionHeader() {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -528,7 +489,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   }
 
   Widget _buildTeamIntegrityWarning() {
-    // Only show warning for team-specific drafting
     if (widget.selectedTeamId == null) return const SizedBox.shrink();
 
     return Container(
@@ -605,6 +565,103 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.surfaceSoft,
+      appBar: AppBar(
+        title: Text(
+          widget.selectedTeamId != null
+              ? 'Draft ${widget.selectedTeamName} Team'
+              : widget.leagueId != null
+              ? 'Draft Your Team'
+              : 'Team Builder',
+          style: GoogleFonts.poppins(
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: AppTheme.primaryColor,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.sports_soccer, color: Colors.white),
+            tooltip: 'Formation Settings',
+            onSelected: (value) {
+              if (value == 'formation') {
+                _showFormationDialog();
+              } else if (value == 'coach') {
+                _showCoachDialog();
+              } else if (value == 'budget') {
+                _showBudgetDialog();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'formation',
+                child: Row(
+                  children: [
+                    Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
+                    const SizedBox(width: 8),
+                    const Text('Formation'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'coach',
+                child: Row(
+                  children: [
+                    Icon(Icons.person, color: Colors.orange),
+                    const SizedBox(width: 8),
+                    const Text('Coach'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'budget',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance_wallet,
+                      color: AppTheme.accentColor,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('Budget'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            icon: const Icon(Icons.preview),
+            onPressed: () => Get.to(() => const TeamPreviewScreen()),
+            tooltip: 'View Team',
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Stack(
+              children: [
+                Column(
+                  children: [
+                    _buildInstructionHeader(),
+                    _buildTeamIntegrityWarning(),
+                    _buildSearchAndFilters(),
+                    Expanded(child: _buildPlayersList()),
+                  ],
+                ),
+                _buildCompactStatusBar(),
+              ],
+            ),
+      persistentFooterButtons: _buildSaveTeamButton(),
+    );
+  }
+
   Widget _buildSearchAndFilters() {
     return Container(
       key: const ValueKey('search_and_filters'),
@@ -612,10 +669,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Control Icons Row
           Row(
             children: [
-              // Search Toggle Button
               Container(
                 decoration: BoxDecoration(
                   color: _showSearch ? AppTheme.primaryColor : Colors.grey[200],
@@ -666,10 +721,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
               ),
-
               const SizedBox(width: 8),
-
-              // Filter Toggle Button
               Container(
                 decoration: BoxDecoration(
                   color: _showFilters ? AppTheme.accentColor : Colors.grey[200],
@@ -717,10 +769,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
               ),
-
               const Spacer(),
-
-              // Active Filters Indicator
               if (_positionFilter != 'All')
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -757,8 +806,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 ),
             ],
           ),
-
-          // Search Bar (Collapsible)
           if (_showSearch) ...[
             const SizedBox(height: 12),
             Container(
@@ -811,8 +858,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               ),
             ),
           ],
-
-          // Filter Options (Collapsible)
           if (_showFilters) ...[
             const SizedBox(height: 12),
             Container(
@@ -832,7 +877,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Filter Header
                   Row(
                     children: [
                       Icon(
@@ -874,10 +918,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 16),
-
-                  // Filter Controls - Position Filter
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -964,8 +1005,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               ),
             ),
           ],
-
-          // Active Filters Summary (Always visible when filters are active)
           if (_positionFilter != 'All')
             Container(
               margin: const EdgeInsets.only(top: 12),
@@ -1084,296 +1123,162 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-  // Show coach selection dialog
-  void _showCoachDialog() {
-    Coach? tempSelectedCoach = _selectedCoach;
+  List<Widget>? _buildSaveTeamButton() {
+    return [
+      Obx(() {
+        if (!_teamController.isFormationComplete) {
+          return const SizedBox.shrink();
+        }
 
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.person, color: Colors.orange),
-                const SizedBox(width: 8),
-                const Text('Select Coach'),
-              ],
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<Coach>(
-                    value: tempSelectedCoach,
-                    decoration: InputDecoration(
-                      labelText: 'Coach',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _coaches.map((coach) {
-                      return DropdownMenuItem(
-                        value: coach,
-                        child: Text('${coach.name} (${coach.teamShortName})'),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempSelectedCoach = value;
-                      });
-                      if (value != null) {
-                        _teamController.selectCoach(value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  if (tempSelectedCoach != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: Colors.orange.withValues(alpha: 0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Coach Details',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.orange[700],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          _buildCoachDetailRow(
-                            'Team',
-                            tempSelectedCoach!.teamName,
-                          ),
-                          _buildCoachDetailRow(
-                            'Style',
-                            tempSelectedCoach!.style,
-                          ),
-                          _buildCoachDetailRow(
-                            'Experience',
-                            '${tempSelectedCoach!.experienceYears} years',
-                          ),
-                          _buildCoachDetailRow(
-                            'Rating',
-                            '${tempSelectedCoach!.ratingDisplay}★',
-                          ),
-                          _buildCoachDetailRow(
-                            'Cost',
-                            tempSelectedCoach!.pointsDisplay,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  if (tempSelectedCoach != null) {
-                    setState(() {
-                      _selectedCoach = tempSelectedCoach;
-                    });
-                    Navigator.of(context).pop();
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Select'),
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 10,
+                offset: const Offset(0, -5),
               ),
             ],
-          );
-        },
-      ),
-    );
+          ),
+          child: ElevatedButton.icon(
+            onPressed: () async {
+              if (!_teamController.isFormationComplete) {
+                Get.snackbar(
+                  'Incomplete Team',
+                  'Please complete your team formation (11 players required) before saving.',
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                  duration: const Duration(milliseconds: 1500),
+                );
+                return;
+              }
+
+              if (_teamController.teamName.value == 'My Team') {
+                final newTeamName = await _showTeamNamingDialog();
+                if (newTeamName == null) {
+                  return;
+                }
+                _teamController.setTeamName(newTeamName);
+              }
+
+              try {
+                Get.dialog(
+                  const Center(child: CircularProgressIndicator()),
+                  barrierDismissible: false,
+                );
+
+                final success = await _teamController.saveGeneralFantasyTeam();
+                Get.back();
+
+                if (success) {
+                  Get.snackbar(
+                    'Success',
+                    'Team "${_teamController.teamName.value}" saved successfully!',
+                    backgroundColor: Colors.green,
+                    colorText: Colors.white,
+                    duration: const Duration(milliseconds: 1500),
+                  );
+
+                  await Future.delayed(const Duration(milliseconds: 300));
+                  Get.offNamed('/team-management');
+                } else {
+                  Get.snackbar(
+                    'Error',
+                    'Failed to save team. Please try again.',
+                    backgroundColor: Colors.red,
+                    colorText: Colors.white,
+                    duration: const Duration(milliseconds: 1500),
+                  );
+                }
+              } catch (e) {
+                Get.back();
+                Get.snackbar(
+                  'Error',
+                  'Failed to save team: $e',
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                  duration: const Duration(milliseconds: 1500),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.accentColor,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            icon: const Icon(Icons.save),
+            label: const Text('Save Team'),
+          ),
+        );
+      }),
+    ];
   }
 
-  Widget _buildCoachDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Text(
-            '$label: ',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey[700],
-            ),
+  Future<String?> _showTeamNamingDialog() {
+    final TextEditingController _teamNameController = TextEditingController();
+    final TeamController team = Get.find<TeamController>();
+    _teamNameController.text = team.teamName.value;
+
+    return showDialog<String>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        title: const Text('Team Name'),
+        content: TextField(
+          controller: _teamNameController,
+          decoration: const InputDecoration(
+            hintText: 'Enter your team name',
+            border: OutlineInputBorder(),
           ),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = _teamNameController.text.trim();
+              if (newName.isNotEmpty) {
+                Navigator.of(context).pop(newName);
+              } else {
+                Get.snackbar(
+                  'Invalid Name',
+                  'Team name cannot be empty.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: const Text('Save'),
           ),
         ],
       ),
     );
   }
 
-  // Show formation selection dialog
-  void _showFormationDialog() {
-    Formation? tempSelectedFormation = _selectedFormation;
 
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
-                const SizedBox(width: 8),
-                const Text('Select Formation'),
-              ],
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<Formation>(
-                    value: tempSelectedFormation,
-                    decoration: InputDecoration(
-                      labelText: 'Formation',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _formations.map((formation) {
-                      return DropdownMenuItem(
-                        value: formation,
-                        child: Text(formation.name),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempSelectedFormation = value;
-                      });
-                      if (value != null) {
-                        _teamController.selectFormation(value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  if (tempSelectedFormation != null) ...[
-                    Text(
-                      'Position Requirements:',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ...tempSelectedFormation!.positions.entries.map((entry) {
-                      final currentCount = _teamController.selected
-                          .where((p) => p.position == entry.key)
-                          .length;
-                      final isComplete = currentCount >= entry.value;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _getPositionIconFromMainClass(entry.key),
-                              color: isComplete ? Colors.green : Colors.grey,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${entry.key}: $currentCount/${entry.value}',
-                                style: TextStyle(
-                                  color: isComplete
-                                      ? Colors.green
-                                      : Colors.grey[600],
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                            if (isComplete)
-                              Icon(
-                                Icons.check_circle,
-                                color: Colors.green,
-                                size: 16,
-                              ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: LinearProgressIndicator(
-                              value: _teamController.formationProgress,
-                              backgroundColor: Colors.grey[300],
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppTheme.primaryColor,
-                              ),
-                              minHeight: 6,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          '${(_teamController.formationProgress * 100).toStringAsFixed(0)}%',
-                          style: TextStyle(
-                            color: AppTheme.primaryColor,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  setState(() {
-                    _selectedFormation = tempSelectedFormation;
-                  });
-                  Navigator.of(context).pop();
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Apply'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+  Color _getPositionColor(String position) {
+    switch (position) {
+      case 'GK':
+        return Colors.orange;
+      case 'DEF':
+        return Colors.blue;
+      case 'MID':
+        return Colors.green;
+      case 'FWD':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
   }
+
 
   // Show team summary dialog
   void _showTeamSummaryDialog() {
@@ -1394,7 +1299,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+
                 // Formation Section
+
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -1403,6 +1310,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     border: Border.all(
                       color: AppTheme.primaryColor.withValues(alpha: 0.3),
                       width: 1,
+
                     ),
                   ),
                   child: Column(
@@ -1936,10 +1844,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   color: Colors.purple,
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
+
                                 ),
                               ),
                             ],
                           ),
+
                         ),
                         Expanded(
                           child: Column(
@@ -2008,6 +1918,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                             ),
                           )
                           .toList(),
+
                     ],
                   ],
                 ),
@@ -2025,6 +1936,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       ),
     );
   }
+
 
   // Show drafting points details dialog
   void _showBudgetDialog() {
@@ -2220,24 +2132,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         ),
       ],
     );
+
   }
 
-  // Helper method to get position color
-  Color _getPositionColor(String position) {
-    switch (position) {
-      case 'GK':
-        return Colors.orange;
-      case 'DEF':
-        return Colors.blue;
-      case 'MID':
-        return Colors.green;
-      case 'FWD':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
+  void _showCoachDialog() {
+    // Implementation for coach dialog
   }
-
 
 
 }
@@ -2255,39 +2155,9 @@ class _BudgetMetric extends StatelessWidget {
     required this.icon,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color.withValues(alpha: 0.8), size: 16),
-        const SizedBox(height: 2),
-        Flexible(
-          child: Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-            ),
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Flexible(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: color.withValues(alpha: 0.8),
-              fontSize: 9,
-              fontWeight: FontWeight.w500,
-            ),
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
+
+  void _showBudgetDialog() {
+    // Implementation for budget dialog
   }
 }
 
@@ -2350,6 +2220,7 @@ class _PlayerCard extends StatelessWidget {
     Formation? selectedFormation,
     bool isInTeam,
   ) {
+
     if (isInTeam) return true; // Can always remove if already in team
 
     // Check if we already have 11 players in starting XI
@@ -2358,6 +2229,7 @@ class _PlayerCard extends StatelessWidget {
     }
     
     if (selectedFormation == null) return true; // Can add if no formation selected
+
 
     final requiredCount = selectedFormation.positions[position] ?? 0;
     final currentCount = teamController.selected
@@ -2369,8 +2241,10 @@ class _PlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+
     final teamController = Get.find<TeamController>();
     
+
     return Obx(() {
       final isInTeam = teamController.isInTeam(player.id);
       final selectedFormation = teamController.selectedFormation.value;
@@ -2393,7 +2267,9 @@ class _PlayerCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
+
               // Player photo
+
               Container(
                 width: 50,
                 height: 50,
@@ -2432,12 +2308,13 @@ class _PlayerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+
               // Player info
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Player name
                     Text(
                       player.name,
                       style: const TextStyle(
@@ -2448,7 +2325,9 @@ class _PlayerCard extends StatelessWidget {
                       maxLines: 1,
                     ),
                     const SizedBox(height: 3),
+
                     // Position and team row
+
                     Row(
                       children: [
                         Container(
@@ -2493,7 +2372,9 @@ class _PlayerCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
+
                     // Age and cost row
+
                     Row(
                       children: [
                         Text(
@@ -2517,8 +2398,6 @@ class _PlayerCard extends StatelessWidget {
                         ),
                       ],
                     ),
-
-                    // Position status indicator
                     if (selectedFormation != null) ...[
                       const SizedBox(height: 3),
                       Container(
@@ -2550,15 +2429,18 @@ class _PlayerCard extends StatelessWidget {
                     ],
                   ],
                 ),
-              ),
+
+              // Right side - points and button
 
               const SizedBox(width: 8),
-              // Right side - points and button
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+
                   // Points display
+
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -2582,11 +2464,14 @@ class _PlayerCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
+
                   // Button
+
                   SizedBox(
                     width: 70,
                     height: 32,
                     child: Tooltip(
+
                       message: !_canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !isInTeam
                         ? 'Position ${player.position} is full'
                         : '',
@@ -2630,11 +2515,9 @@ class _PlayerCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      )),
+                      ),
                     ),
                   ),
-
-                  // Substitute button
                   if (!isInTeam &&
                       !teamController.isInSubstitutes(player.id)) ...[
                     const SizedBox(height: 4),
@@ -2669,8 +2552,6 @@ class _PlayerCard extends StatelessWidget {
                       ),
                     ),
                   ],
-
-                  // Remove from substitutes button
                   if (teamController.isInSubstitutes(player.id)) ...[
                     const SizedBox(height: 4),
                     SizedBox(

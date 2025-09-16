@@ -2443,7 +2443,6 @@ app.get('/api/fcm/stats', async (req, res) => {
     console.error('FCM stats error:', error);
     res.status(500).json({ error: 'Failed to get FCM statistics' });
   }
-
 });
 
 // Start server

@@ -49,6 +49,11 @@ class ApiService {
     return user.uid;
   }
 
+  /// Get current user ID (public method)
+  Future<String> getCurrentUserId() async {
+    return await _getCurrentUserId();
+  }
+
   /// Get authentication headers for authenticated requests
   Future<Map<String, String>> get _authHeaders async {
     try {
@@ -74,102 +79,120 @@ class ApiService {
   }
 
   /// Generic HTTP GET method with retry logic
-  Future<dynamic> _get(String endpoint, {Map<String, String>? queryParams, bool requiresAuth = true}) async {
-    return await _makeRequestWithRetry(
-      () async {
-        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint').replace(queryParameters: queryParams);
-        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-        
-        print('🌐 ApiService: GET $url');
-        print('🔐 ApiService: Headers: ${headers.keys.join(', ')}');
-        
-        final response = await http.get(url, headers: headers).timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Request timeout after 30 seconds');
-          },
-        );
-        
-        print('📥 ApiService: Response status: ${response.statusCode}');
-        if (response.statusCode != 200) {
-          print('❌ ApiService: Error response: ${response.body}');
-        }
-        
-        return _handleResponse(response);
-      },
-      'GET $endpoint',
-    );
+  Future<dynamic> _get(
+    String endpoint, {
+    Map<String, String>? queryParams,
+    bool requiresAuth = true,
+  }) async {
+    return await _makeRequestWithRetry(() async {
+      final url = Uri.parse(
+        '${NetworkConfig.backendUrl}$endpoint',
+      ).replace(queryParameters: queryParams);
+      final headers = requiresAuth
+          ? await _authHeaders
+          : {'Content-Type': 'application/json'};
+
+      print('🌐 ApiService: GET $url');
+      print('🔐 ApiService: Headers: ${headers.keys.join(', ')}');
+
+      final response = await http
+          .get(url, headers: headers)
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw Exception('Request timeout after 30 seconds');
+            },
+          );
+
+      print('📥 ApiService: Response status: ${response.statusCode}');
+      if (response.statusCode != 200) {
+        print('❌ ApiService: Error response: ${response.body}');
+      }
+
+      return _handleResponse(response);
+    }, 'GET $endpoint');
   }
 
   /// Generic HTTP POST method with retry logic
-  Future<dynamic> _post(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
-    return await _makeRequestWithRetry(
-      () async {
-        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-        
-        print('🌐 ApiService: POST $url');
-        final response = await http.post(
-          url,
-          headers: headers,
-          body: body != null ? jsonEncode(body) : null,
-        ).timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Request timeout after 30 seconds');
-          },
-        );
-        
-        return _handleResponse(response);
-      },
-      'POST $endpoint',
-    );
+  Future<dynamic> _post(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    return await _makeRequestWithRetry(() async {
+      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+      final headers = requiresAuth
+          ? await _authHeaders
+          : {'Content-Type': 'application/json'};
+
+      print('🌐 ApiService: POST $url');
+      final response = await http
+          .post(
+            url,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw Exception('Request timeout after 30 seconds');
+            },
+          );
+
+      return _handleResponse(response);
+    }, 'POST $endpoint');
   }
 
   /// Generic HTTP PUT method with retry logic
-  Future<dynamic> _put(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
-    return await _makeRequestWithRetry(
-      () async {
-        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-        
-        print('🌐 ApiService: PUT $url');
-        final response = await http.put(
-          url,
-          headers: headers,
-          body: body != null ? jsonEncode(body) : null,
-        ).timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Request timeout after 30 seconds');
-          },
-        );
-        
-        return _handleResponse(response);
-      },
-      'PUT $endpoint',
-    );
+  Future<dynamic> _put(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    return await _makeRequestWithRetry(() async {
+      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+      final headers = requiresAuth
+          ? await _authHeaders
+          : {'Content-Type': 'application/json'};
+
+      print('🌐 ApiService: PUT $url');
+      final response = await http
+          .put(
+            url,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw Exception('Request timeout after 30 seconds');
+            },
+          );
+
+      return _handleResponse(response);
+    }, 'PUT $endpoint');
   }
 
   /// Generic HTTP DELETE method with retry logic
   Future<dynamic> _delete(String endpoint, {bool requiresAuth = true}) async {
-    return await _makeRequestWithRetry(
-      () async {
-        final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
-        final headers = requiresAuth ? await _authHeaders : {'Content-Type': 'application/json'};
-        
-        print('🌐 ApiService: DELETE $url');
-        final response = await http.delete(url, headers: headers).timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Request timeout after 30 seconds');
-          },
-        );
-        
-        return _handleResponse(response);
-      },
-      'DELETE $endpoint',
-    );
+    return await _makeRequestWithRetry(() async {
+      final url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+      final headers = requiresAuth
+          ? await _authHeaders
+          : {'Content-Type': 'application/json'};
+
+      print('🌐 ApiService: DELETE $url');
+      final response = await http
+          .delete(url, headers: headers)
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw Exception('Request timeout after 30 seconds');
+            },
+          );
+
+      return _handleResponse(response);
+    }, 'DELETE $endpoint');
   }
 
   /// Make HTTP request with retry logic for unstable connections
@@ -179,23 +202,26 @@ class ApiService {
   ) async {
     int maxRetries = 3;
     int retryDelay = 1000; // Start with 1 second
-    
+
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         return await requestFunction();
       } catch (e) {
         final errorMessage = e.toString();
-        final isConnectionError = errorMessage.contains('Connection closed') ||
+        final isConnectionError =
+            errorMessage.contains('Connection closed') ||
             errorMessage.contains('Connection refused') ||
             errorMessage.contains('timeout') ||
             errorMessage.contains('SocketException') ||
             errorMessage.contains('HandshakeException') ||
             errorMessage.contains('Connection terminated');
-        
+
         if (isConnectionError && attempt < maxRetries) {
-          print('⚠️ ApiService: $operation failed (attempt $attempt/$maxRetries): $e');
+          print(
+            '⚠️ ApiService: $operation failed (attempt $attempt/$maxRetries): $e',
+          );
           print('🔄 ApiService: Retrying in ${retryDelay}ms...');
-          
+
           await Future.delayed(Duration(milliseconds: retryDelay));
           retryDelay *= 2; // Exponential backoff
           continue;
@@ -205,17 +231,17 @@ class ApiService {
         }
       }
     }
-    
+
     throw Exception('Max retries exceeded for $operation');
   }
 
   /// Handle HTTP response and convert to appropriate format
   dynamic _handleResponse(http.Response response) {
     print('📥 ApiService: Response status: ${response.statusCode}');
-    
+
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
-      
+
       try {
         final data = json.decode(response.body);
         return data;
@@ -240,38 +266,38 @@ class ApiService {
   // ============================================================================
 
   /// Public GET method wrapper
-  Future<ApiResponse> get(String endpoint, {Map<String, String>? queryParams, bool requiresAuth = true}) async {
+  Future<ApiResponse> get(
+    String endpoint, {
+    Map<String, String>? queryParams,
+    bool requiresAuth = true,
+  }) async {
     try {
-      final response = await _get(endpoint, queryParams: queryParams, requiresAuth: requiresAuth);
-      return ApiResponse(
-        success: true,
-        data: response,
-        message: 'Success',
+      final response = await _get(
+        endpoint,
+        queryParams: queryParams,
+        requiresAuth: requiresAuth,
       );
+      return ApiResponse(success: true, data: response, message: 'Success');
     } catch (e) {
-      return ApiResponse(
-        success: false,
-        data: null,
-        message: e.toString(),
-      );
+      return ApiResponse(success: false, data: null, message: e.toString());
     }
   }
 
   /// Public POST method wrapper
-  Future<ApiResponse> post(String endpoint, {Map<String, dynamic>? body, bool requiresAuth = true}) async {
+  Future<ApiResponse> post(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
     try {
-      final response = await _post(endpoint, body: body, requiresAuth: requiresAuth);
-      return ApiResponse(
-        success: true,
-        data: response,
-        message: 'Success',
+      final response = await _post(
+        endpoint,
+        body: body,
+        requiresAuth: requiresAuth,
       );
+      return ApiResponse(success: true, data: response, message: 'Success');
     } catch (e) {
-      return ApiResponse(
-        success: false,
-        data: null,
-        message: e.toString(),
-      );
+      return ApiResponse(success: false, data: null, message: e.toString());
     }
   }
 
@@ -295,7 +321,11 @@ class ApiService {
     if (position != null) queryParams['position'] = position;
     if (query != null) queryParams['q'] = query;
 
-    final data = await _get('$_mockBaseUrl/players', queryParams: queryParams, requiresAuth: false);
+    final data = await _get(
+      '$_mockBaseUrl/players',
+      queryParams: queryParams,
+      requiresAuth: false,
+    );
     return List<Map<String, dynamic>>.from(data);
   }
 
@@ -306,7 +336,10 @@ class ApiService {
 
   /// Get player statistics
   Future<Map<String, dynamic>> getMockPlayerStatistics(int playerId) async {
-    return await _get('$_mockBaseUrl/players/$playerId/statistics', requiresAuth: false);
+    return await _get(
+      '$_mockBaseUrl/players/$playerId/statistics',
+      requiresAuth: false,
+    );
   }
 
   /// Get all teams
@@ -321,13 +354,25 @@ class ApiService {
   }
 
   /// Create new team
-  Future<Map<String, dynamic>> createMockTeam(Map<String, dynamic> teamData) async {
-    return await _post('$_mockBaseUrl/teams', body: teamData, requiresAuth: false);
+  Future<Map<String, dynamic>> createMockTeam(
+    Map<String, dynamic> teamData,
+  ) async {
+    return await _post(
+      '$_mockBaseUrl/teams',
+      body: teamData,
+      requiresAuth: false,
+    );
   }
 
   /// Update team
-  Future<Map<String, dynamic>> updateMockTeam(Map<String, dynamic> teamData) async {
-    return await _put('$_mockBaseUrl/teams', body: teamData, requiresAuth: false);
+  Future<Map<String, dynamic>> updateMockTeam(
+    Map<String, dynamic> teamData,
+  ) async {
+    return await _put(
+      '$_mockBaseUrl/teams',
+      body: teamData,
+      requiresAuth: false,
+    );
   }
 
   /// Get all formations
@@ -355,13 +400,19 @@ class ApiService {
 
   /// Get completed matches
   Future<List<Map<String, dynamic>>> getMockCompletedMatches() async {
-    final data = await _get('$_mockBaseUrl/matches/completed', requiresAuth: false);
+    final data = await _get(
+      '$_mockBaseUrl/matches/completed',
+      requiresAuth: false,
+    );
     return List<Map<String, dynamic>>.from(data);
   }
 
   /// Get upcoming matches
   Future<List<Map<String, dynamic>>> getMockUpcomingMatches() async {
-    final data = await _get('$_mockBaseUrl/matches/upcoming', requiresAuth: false);
+    final data = await _get(
+      '$_mockBaseUrl/matches/upcoming',
+      requiresAuth: false,
+    );
     return List<Map<String, dynamic>>.from(data);
   }
 
@@ -379,12 +430,22 @@ class ApiService {
   /// Get points data
   Future<Map<String, dynamic>> getMockPoints({String? playerId}) async {
     final queryParams = playerId != null ? {'playerId': playerId} : null;
-    return await _get('$_mockBaseUrl/points', queryParams: queryParams, requiresAuth: false);
+    return await _get(
+      '$_mockBaseUrl/points',
+      queryParams: queryParams,
+      requiresAuth: false,
+    );
   }
 
   /// Update points
-  Future<Map<String, dynamic>> updateMockPoints(Map<String, dynamic> pointsData) async {
-    return await _put('$_mockBaseUrl/points', body: pointsData, requiresAuth: false);
+  Future<Map<String, dynamic>> updateMockPoints(
+    Map<String, dynamic> pointsData,
+  ) async {
+    return await _put(
+      '$_mockBaseUrl/points',
+      body: pointsData,
+      requiresAuth: false,
+    );
   }
 
   /// Get leaderboard
@@ -416,8 +477,14 @@ class ApiService {
   }
 
   /// Create transfer
-  Future<Map<String, dynamic>> createMockTransfer(Map<String, dynamic> transferData) async {
-    return await _post('$_mockBaseUrl/transfers', body: transferData, requiresAuth: false);
+  Future<Map<String, dynamic>> createMockTransfer(
+    Map<String, dynamic> transferData,
+  ) async {
+    return await _post(
+      '$_mockBaseUrl/transfers',
+      body: transferData,
+      requiresAuth: false,
+    );
   }
 
   /// Get trades
@@ -427,23 +494,42 @@ class ApiService {
   }
 
   /// Create trade
-  Future<Map<String, dynamic>> createMockTrade(Map<String, dynamic> tradeData) async {
-    return await _post('$_mockBaseUrl/trades', body: tradeData, requiresAuth: false);
+  Future<Map<String, dynamic>> createMockTrade(
+    Map<String, dynamic> tradeData,
+  ) async {
+    return await _post(
+      '$_mockBaseUrl/trades',
+      body: tradeData,
+      requiresAuth: false,
+    );
   }
 
   /// Create user
-  Future<Map<String, dynamic>> createMockUser(Map<String, dynamic> userData) async {
-    return await _post('$_mockBaseUrl/users', body: userData, requiresAuth: false);
+  Future<Map<String, dynamic>> createMockUser(
+    Map<String, dynamic> userData,
+  ) async {
+    return await _post(
+      '$_mockBaseUrl/users',
+      body: userData,
+      requiresAuth: false,
+    );
   }
 
   /// Mock login
   Future<Map<String, dynamic>> mockLogin(Map<String, dynamic> loginData) async {
-    return await _post('$_mockBaseUrl/users/login', body: loginData, requiresAuth: false);
+    return await _post(
+      '$_mockBaseUrl/users/login',
+      body: loginData,
+      requiresAuth: false,
+    );
   }
 
   /// Get user teams
   Future<List<Map<String, dynamic>>> getMockUserTeams(String userId) async {
-    final data = await _get('$_mockBaseUrl/users/$userId/teams', requiresAuth: false);
+    final data = await _get(
+      '$_mockBaseUrl/users/$userId/teams',
+      requiresAuth: false,
+    );
     return List<Map<String, dynamic>>.from(data);
   }
 
@@ -464,28 +550,38 @@ class ApiService {
   /// Get all Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
     debugPrint('🔄 ApiService: Calling GET $_premierLeagueBaseUrl/teams');
-    final data = await _get('$_premierLeagueBaseUrl/teams', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/teams',
+      requiresAuth: false,
+    );
     debugPrint('✅ ApiService: Received response: ${data.toString()}');
-    
+
     if (data['success'] == true && data['data'] != null) {
       final teamsList = data['data'] as List;
       debugPrint('✅ ApiService: Found ${teamsList.length} teams in response');
-      
+
       final teams = teamsList.map((team) {
         debugPrint('🔄 ApiService: Processing team: ${team.toString()}');
         return PremierLeagueTeam.fromJson(team);
       }).toList();
-      
-      debugPrint('✅ ApiService: Successfully created ${teams.length} PremierLeagueTeam objects');
+
+      debugPrint(
+        '✅ ApiService: Successfully created ${teams.length} PremierLeagueTeam objects',
+      );
       return teams;
     }
-    debugPrint('❌ ApiService: Invalid response format - success: ${data['success']}, data: ${data['data']}');
+    debugPrint(
+      '❌ ApiService: Invalid response format - success: ${data['success']}, data: ${data['data']}',
+    );
     throw Exception('Invalid response format');
   }
 
   /// Get Premier League team by ID
   Future<PremierLeagueTeam> getPremierLeagueTeam(String teamId) async {
-    final data = await _get('$_premierLeagueBaseUrl/teams/$teamId', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/teams/$teamId',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return PremierLeagueTeam.fromJson(data['data']);
     }
@@ -495,47 +591,69 @@ class ApiService {
   /// Get live match updates
   Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
     debugPrint('🔄 ApiService: Calling GET $_predictionBaseUrl/live-matches');
-    
-    final data = await _get('$_predictionBaseUrl/live-matches', requiresAuth: true);
-    
-    debugPrint('✅ ApiService: Received live matches response: ${data.toString()}');
-    
+
+    final data = await _get(
+      '$_predictionBaseUrl/live-matches',
+      requiresAuth: true,
+    );
+
+    debugPrint(
+      '✅ ApiService: Received live matches response: ${data.toString()}',
+    );
+
     if (data['success'] == true && data['data'] != null) {
       final liveMatchesList = data['data'] as List;
       debugPrint('✅ ApiService: Found ${liveMatchesList.length} live matches');
       return List<Map<String, dynamic>>.from(liveMatchesList);
     }
-    
+
     debugPrint('❌ ApiService: Invalid live matches response format');
     return [];
   }
 
   /// Get upcoming fixtures for home screen display
-  Future<List<Map<String, dynamic>>> getUpcomingFixtures({int? limit, int? gameweek}) async {
-    debugPrint('🔄 ApiService: Calling GET $_predictionBaseUrl/upcoming-fixtures');
-    
+  Future<List<Map<String, dynamic>>> getUpcomingFixtures({
+    int? limit,
+    int? gameweek,
+  }) async {
+    debugPrint(
+      '🔄 ApiService: Calling GET $_predictionBaseUrl/upcoming-fixtures',
+    );
+
     final queryParams = <String, String>{};
     if (limit != null) queryParams['limit'] = limit.toString();
     if (gameweek != null) queryParams['gameweek'] = gameweek.toString();
-    
-    final data = await _get('$_predictionBaseUrl/upcoming-fixtures', 
-        queryParams: queryParams, requiresAuth: true);
-    
-    debugPrint('✅ ApiService: Received upcoming fixtures response: ${data.toString()}');
-    
+
+    final data = await _get(
+      '$_predictionBaseUrl/upcoming-fixtures',
+      queryParams: queryParams,
+      requiresAuth: true,
+    );
+
+    debugPrint(
+      '✅ ApiService: Received upcoming fixtures response: ${data.toString()}',
+    );
+
     if (data['success'] == true && data['data'] != null) {
       final fixturesList = data['data'] as List;
-      debugPrint('✅ ApiService: Found ${fixturesList.length} upcoming fixtures');
+      debugPrint(
+        '✅ ApiService: Found ${fixturesList.length} upcoming fixtures',
+      );
       return List<Map<String, dynamic>>.from(fixturesList);
     }
-    
+
     debugPrint('❌ ApiService: Invalid upcoming fixtures response format');
     throw Exception('Failed to fetch upcoming fixtures');
   }
 
   /// Get team players
-  Future<List<PremierLeaguePlayer>> getPremierLeagueTeamPlayers(String teamId) async {
-    final data = await _get('$_premierLeagueBaseUrl/teams/$teamId/players', requiresAuth: false);
+  Future<List<PremierLeaguePlayer>> getPremierLeagueTeamPlayers(
+    String teamId,
+  ) async {
+    final data = await _get(
+      '$_premierLeagueBaseUrl/teams/$teamId/players',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return (data['data'] as List)
           .map((player) => PremierLeaguePlayer.fromJson(player))
@@ -546,7 +664,10 @@ class ApiService {
 
   /// Get team statistics
   Future<Map<String, dynamic>> getPremierLeagueTeamStats(String teamId) async {
-    final data = await _get('$_premierLeagueBaseUrl/teams/$teamId/stats', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/teams/$teamId/stats',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return data['data'];
     }
@@ -555,7 +676,10 @@ class ApiService {
 
   /// Get league table
   Future<List<Map<String, dynamic>>> getPremierLeagueTable() async {
-    final data = await _get('$_premierLeagueBaseUrl/table', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/table',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -564,7 +688,10 @@ class ApiService {
 
   /// Get fixtures
   Future<List<Map<String, dynamic>>> getPremierLeagueFixtures() async {
-    final data = await _get('$_premierLeagueBaseUrl/fixtures', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/fixtures',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -573,7 +700,10 @@ class ApiService {
 
   /// Get formations
   Future<List<Map<String, dynamic>>> getPremierLeagueFormations() async {
-    final data = await _get('$_premierLeagueBaseUrl/formations', requiresAuth: false);
+    final data = await _get(
+      '$_premierLeagueBaseUrl/formations',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -581,8 +711,13 @@ class ApiService {
   }
 
   /// Get player statistics
-  Future<Map<String, dynamic>> getPremierLeaguePlayerStats(String playerId) async {
-    final data = await _get('$_premierLeagueBaseUrl/players/$playerId/stats', requiresAuth: false);
+  Future<Map<String, dynamic>> getPremierLeaguePlayerStats(
+    String playerId,
+  ) async {
+    final data = await _get(
+      '$_premierLeagueBaseUrl/players/$playerId/stats',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return data['data'];
     }
@@ -590,8 +725,13 @@ class ApiService {
   }
 
   /// Get player details
-  Future<Map<String, dynamic>> getPremierLeaguePlayerDetails(String playerId) async {
-    final data = await _get('$_premierLeagueBaseUrl/players/$playerId', requiresAuth: false);
+  Future<Map<String, dynamic>> getPremierLeaguePlayerDetails(
+    String playerId,
+  ) async {
+    final data = await _get(
+      '$_premierLeagueBaseUrl/players/$playerId',
+      requiresAuth: false,
+    );
     if (data['success'] == true && data['data'] != null) {
       return data['data'];
     }
@@ -602,13 +742,13 @@ class ApiService {
   // LEAGUE ENDPOINTS
   // ============================================================================
 
-
   /// Join league by invite code
   Future<League> joinLeagueByCode(String inviteCode) async {
-    final data = await _post('$_leagueBaseUrl/join', body: {
-      'inviteCode': inviteCode,
-    });
-    
+    final data = await _post(
+      '$_leagueBaseUrl/join',
+      body: {'inviteCode': inviteCode},
+    );
+
     if (data['success'] == true) {
       return League.fromJson(data['data']);
     }
@@ -636,11 +776,17 @@ class ApiService {
   }
 
   /// Create team in league
-  Future<UserTeam> createLeagueTeam(String leagueId, Map<String, dynamic> teamData) async {
+  Future<UserTeam> createLeagueTeam(
+    String leagueId,
+    Map<String, dynamic> teamData,
+  ) async {
     try {
       print('🔄 ApiService: Creating team in league $leagueId');
-      final data = await _post('$_leagueBaseUrl/$leagueId/team', body: teamData);
-      
+      final data = await _post(
+        '$_leagueBaseUrl/$leagueId/team',
+        body: teamData,
+      );
+
       if (data['success'] == true) {
         print('✅ ApiService: Team created successfully');
         return UserTeam.fromJson(data['data']);
@@ -659,7 +805,7 @@ class ApiService {
     try {
       print('🔄 ApiService: Getting team for league $leagueId');
       final data = await _get('$_leagueBaseUrl/$leagueId/team');
-      
+
       if (data['success'] == true) {
         print('✅ ApiService: Team retrieved successfully');
         return UserTeam.fromJson(data['data']);
@@ -689,7 +835,7 @@ class ApiService {
     try {
       print('🔄 ApiService: Deleting team from league $leagueId');
       final data = await _delete('$_leagueBaseUrl/$leagueId/team');
-      
+
       if (data['success'] == true) {
         print('✅ ApiService: Team deleted successfully');
       } else {
@@ -703,7 +849,9 @@ class ApiService {
   }
 
   /// Save general fantasy team (without league ID)
-  Future<Map<String, dynamic>> saveGeneralFantasyTeam(Map<String, dynamic> teamData) async {
+  Future<Map<String, dynamic>> saveGeneralFantasyTeam(
+    Map<String, dynamic> teamData,
+  ) async {
     final data = await _post('$_leagueBaseUrl/fantasy-team', body: teamData);
     if (data['success'] != true) {
       throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
@@ -721,7 +869,9 @@ class ApiService {
   }
 
   /// Save draft team
-  Future<Map<String, dynamic>> saveDraftTeam(Map<String, dynamic> draftData) async {
+  Future<Map<String, dynamic>> saveDraftTeam(
+    Map<String, dynamic> draftData,
+  ) async {
     final data = await _post('/api/draft-team', body: draftData);
     if (data['success'] != true) {
       throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
@@ -760,7 +910,10 @@ class ApiService {
 
   /// Update league status
   Future<League> updateLeagueStatus(String leagueId, String status) async {
-    final data = await _put('$_leagueBaseUrl/$leagueId/status', body: {'status': status});
+    final data = await _put(
+      '$_leagueBaseUrl/$leagueId/status',
+      body: {'status': status},
+    );
     if (data['success'] == true) {
       return League.fromJson(data['data']);
     }
@@ -782,7 +935,10 @@ class ApiService {
   /// Get scoring configuration
   Future<Map<String, dynamic>> getScoringConfig({String? season}) async {
     final queryParams = season != null ? {'season': season} : null;
-    final data = await _get('$_scoringBaseUrl/config', queryParams: queryParams);
+    final data = await _get(
+      '$_scoringBaseUrl/config',
+      queryParams: queryParams,
+    );
     if (data['success'] == true) {
       return data['data']['config'];
     }
@@ -790,7 +946,9 @@ class ApiService {
   }
 
   /// Update scoring configuration
-  Future<Map<String, dynamic>> updateScoringConfig(Map<String, dynamic> config) async {
+  Future<Map<String, dynamic>> updateScoringConfig(
+    Map<String, dynamic> config,
+  ) async {
     final data = await _put('$_scoringBaseUrl/config', body: config);
     if (data['success'] == true) {
       return data['data'];
@@ -799,9 +957,15 @@ class ApiService {
   }
 
   /// Get player statistics with fantasy points
-  Future<Map<String, dynamic>> getPlayerStatistics(String playerId, {String? season}) async {
+  Future<Map<String, dynamic>> getPlayerStatistics(
+    String playerId, {
+    String? season,
+  }) async {
     final queryParams = season != null ? {'season': season} : null;
-    final data = await _get('$_scoringBaseUrl/players/$playerId/statistics', queryParams: queryParams);
+    final data = await _get(
+      '$_scoringBaseUrl/players/$playerId/statistics',
+      queryParams: queryParams,
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -823,32 +987,48 @@ class ApiService {
 
     // Use the proper scoring endpoint that returns players with full statistics
     try {
-      final data = await _get('$_scoringBaseUrl/players', queryParams: queryParams);
+      final data = await _get(
+        '$_scoringBaseUrl/players',
+        queryParams: queryParams,
+      );
       if (data['success'] == true && data['data'] != null) {
-        final players = List<Map<String, dynamic>>.from(data['data']['players'] ?? data['data']);
+        final players = List<Map<String, dynamic>>.from(
+          data['data']['players'] ?? data['data'],
+        );
         return players;
       }
       throw Exception('Invalid response format from scoring endpoint');
     } catch (e) {
-      print('❌ ApiService: Failed to fetch players with points from scoring endpoint: $e');
+      print(
+        '❌ ApiService: Failed to fetch players with points from scoring endpoint: $e',
+      );
       // Fallback to mock endpoint if scoring endpoint fails
       try {
         print('🔄 ApiService: Falling back to mock endpoint...');
-        final mockData = await _get('$_mockBaseUrl/players', queryParams: queryParams, requiresAuth: false);
+        final mockData = await _get(
+          '$_mockBaseUrl/players',
+          queryParams: queryParams,
+          requiresAuth: false,
+        );
         final players = List<Map<String, dynamic>>.from(mockData);
-        
+
         // Add fantasy and stats fields to each player for the Players List Screen
         return players.map((player) {
           // Generate mock stats based on player position
-          final stats = _generateMockStats(player['position'] as String? ?? 'MID');
-          final fantasy = _generateMockFantasy(player['points'] as int? ?? 0, stats);
-          
+          final stats = _generateMockStats(
+            player['position'] as String? ?? 'MID',
+          );
+          final fantasy = _generateMockFantasy(
+            player['points'] as int? ?? 0,
+            stats,
+          );
+
           // Convert relative photo URL to full URL
           final photoUrl = player['photoUrl'] as String? ?? '';
-          final fullPhotoUrl = photoUrl.startsWith('http') 
-              ? photoUrl 
+          final fullPhotoUrl = photoUrl.startsWith('http')
+              ? photoUrl
               : '${NetworkConfig.backendUrl}/static$photoUrl';
-          
+
           return {
             ...player,
             'photoUrl': fullPhotoUrl,
@@ -857,7 +1037,9 @@ class ApiService {
           };
         }).toList();
       } catch (fallbackError) {
-        print('❌ ApiService: Failed to fetch players with points from both endpoints: $fallbackError');
+        print(
+          '❌ ApiService: Failed to fetch players with points from both endpoints: $fallbackError',
+        );
         throw Exception('Failed to fetch players with points: $e');
       }
     }
@@ -866,7 +1048,7 @@ class ApiService {
   /// Generate mock stats for a player based on position
   Map<String, dynamic> _generateMockStats(String position) {
     final random = DateTime.now().millisecondsSinceEpoch % 100;
-    
+
     switch (position) {
       case 'GK':
         return {
@@ -962,19 +1144,22 @@ class ApiService {
   }
 
   /// Generate mock fantasy points based on stats
-  Map<String, dynamic> _generateMockFantasy(int basePoints, Map<String, dynamic> stats) {
+  Map<String, dynamic> _generateMockFantasy(
+    int basePoints,
+    Map<String, dynamic> stats,
+  ) {
     final goals = stats['goals'] as int? ?? 0;
     final assists = stats['assists'] as int? ?? 0;
     final cleanSheet = stats['cleanSheet'] as bool? ?? false;
     final saves = stats['saves'] as int? ?? 0;
-    
+
     // Calculate fantasy points based on stats
     int pointsTotal = basePoints;
     pointsTotal += goals * 4; // 4 points per goal
     pointsTotal += assists * 3; // 3 points per assist
     pointsTotal += cleanSheet ? 4 : 0; // 4 points for clean sheet
     pointsTotal += saves * 1; // 1 point per save
-    
+
     return {
       'pointsTotal': pointsTotal,
       'breakdown': {
@@ -988,8 +1173,13 @@ class ApiService {
   }
 
   /// Ingest scoring events
-  Future<Map<String, dynamic>> ingestScoringEvents(List<Map<String, dynamic>> events) async {
-    final data = await _post('$_scoringBaseUrl/ingest/events', body: {'events': events});
+  Future<Map<String, dynamic>> ingestScoringEvents(
+    List<Map<String, dynamic>> events,
+  ) async {
+    final data = await _post(
+      '$_scoringBaseUrl/ingest/events',
+      body: {'events': events},
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -1009,7 +1199,10 @@ class ApiService {
   /// Get points data
   Future<List<Map<String, dynamic>>> getPointsData({String? season}) async {
     final queryParams = season != null ? {'season': season} : null;
-    final data = await _get('$_scoringBaseUrl/points', queryParams: queryParams);
+    final data = await _get(
+      '$_scoringBaseUrl/points',
+      queryParams: queryParams,
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -1017,9 +1210,14 @@ class ApiService {
   }
 
   /// Get scoring leaderboard
-  Future<List<Map<String, dynamic>>> getScoringLeaderboard({String? season}) async {
+  Future<List<Map<String, dynamic>>> getScoringLeaderboard({
+    String? season,
+  }) async {
     final queryParams = season != null ? {'season': season} : null;
-    final data = await _get('$_scoringBaseUrl/leaderboard', queryParams: queryParams);
+    final data = await _get(
+      '$_scoringBaseUrl/leaderboard',
+      queryParams: queryParams,
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -1027,7 +1225,9 @@ class ApiService {
   }
 
   /// Test scoring system
-  Future<Map<String, dynamic>> testScoring(Map<String, dynamic> testData) async {
+  Future<Map<String, dynamic>> testScoring(
+    Map<String, dynamic> testData,
+  ) async {
     final data = await _post('$_scoringBaseUrl/test', body: testData);
     if (data['success'] == true) {
       return data['data'];
@@ -1047,13 +1247,16 @@ class ApiService {
     int? predictedGoals,
     String? topScorer,
   }) async {
-    final data = await _post('$_predictionBaseUrl/season-winner', body: {
-      'predictedTeamId': teamId,
-      'predictedTeamName': teamName,
-      if (reason != null) 'reason': reason,
-      if (predictedGoals != null) 'predictedGoals': predictedGoals,
-      if (topScorer != null) 'topScorer': topScorer,
-    });
+    final data = await _post(
+      '$_predictionBaseUrl/season-winner',
+      body: {
+        'predictedTeamId': teamId,
+        'predictedTeamName': teamName,
+        if (reason != null) 'reason': reason,
+        if (predictedGoals != null) 'predictedGoals': predictedGoals,
+        if (topScorer != null) 'topScorer': topScorer,
+      },
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -1062,7 +1265,9 @@ class ApiService {
 
   /// Get season winner prediction
   Future<Map<String, dynamic>> getSeasonWinnerPrediction() async {
-    final data = await _get('$_predictionBaseUrl/season-winner/${await _getCurrentUserId()}');
+    final data = await _get(
+      '$_predictionBaseUrl/season-winner/${await _getCurrentUserId()}',
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -1070,8 +1275,12 @@ class ApiService {
   }
 
   /// Get league season winner predictions
-  Future<List<Map<String, dynamic>>> getLeagueSeasonWinnerPredictions(String leagueId) async {
-    final data = await _get('$_predictionBaseUrl/season-winner/league/$leagueId');
+  Future<List<Map<String, dynamic>>> getLeagueSeasonWinnerPredictions(
+    String leagueId,
+  ) async {
+    final data = await _get(
+      '$_predictionBaseUrl/season-winner/league/$leagueId',
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -1091,18 +1300,23 @@ class ApiService {
     String? reason,
     required DateTime matchKickoff,
   }) async {
-    final data = await _post('$_predictionBaseUrl/weekly-match', body: {
-      'matchId': matchId,
-      'homeTeamId': homeTeamId,
-      'homeTeamName': homeTeamName,
-      'awayTeamId': awayTeamId,
-      'awayTeamName': awayTeamName,
-      'predictedResult': predictedResult,
-      if (predictedHomeScore != null) 'predictedHomeScore': predictedHomeScore,
-      if (predictedAwayScore != null) 'predictedAwayScore': predictedAwayScore,
-      if (reason != null) 'reason': reason,
-      'matchKickoff': matchKickoff.toIso8601String(),
-    });
+    final data = await _post(
+      '$_predictionBaseUrl/weekly-match',
+      body: {
+        'matchId': matchId,
+        'homeTeamId': homeTeamId,
+        'homeTeamName': homeTeamName,
+        'awayTeamId': awayTeamId,
+        'awayTeamName': awayTeamName,
+        'predictedResult': predictedResult,
+        if (predictedHomeScore != null)
+          'predictedHomeScore': predictedHomeScore,
+        if (predictedAwayScore != null)
+          'predictedAwayScore': predictedAwayScore,
+        if (reason != null) 'reason': reason,
+        'matchKickoff': matchKickoff.toIso8601String(),
+      },
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -1120,7 +1334,9 @@ class ApiService {
 
   /// Get league weekly match predictions
   Future<List<Map<String, dynamic>>> getLeagueWeeklyMatchPredictions() async {
-    final data = await _get('$_predictionBaseUrl/weekly-matches/${await _getCurrentUserId()}');
+    final data = await _get(
+      '$_predictionBaseUrl/weekly-matches/${await _getCurrentUserId()}',
+    );
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }
@@ -1138,7 +1354,9 @@ class ApiService {
 
   /// Get prediction statistics
   Future<Map<String, dynamic>> getPredictionStats() async {
-    final data = await _get('$_predictionBaseUrl/stats/${await _getCurrentUserId()}');
+    final data = await _get(
+      '$_predictionBaseUrl/stats/${await _getCurrentUserId()}',
+    );
     if (data['success'] == true) {
       return data['data'];
     }
@@ -1163,22 +1381,25 @@ class ApiService {
     required String displayName,
     String? referralCode,
   }) async {
-    final data = await _post('/api/auth/register', body: {
-      'displayName': displayName,
-      if (referralCode != null) 'referralCode': referralCode,
-    });
-  
+    final data = await _post(
+      '/api/auth/register',
+      body: {
+        'displayName': displayName,
+        if (referralCode != null) 'referralCode': referralCode,
+      },
+    );
+
     // Backend returns: { message, user, inviteCode, inviteLink }
     // Check if we have the expected fields
     if (data['user'] != null && data['inviteCode'] != null) {
       return data; // Return the full response
     }
-    
+
     // If there's an error field, throw it
     if (data['error'] != null) {
       throw Exception('Backend error: ${data['error']}');
     }
-    
+
     // Fallback error
     throw Exception('Backend error: Invalid response format');
   }
@@ -1197,13 +1418,20 @@ class ApiService {
 
   /// Validate referral code (public)
   Future<Map<String, dynamic>> validateReferralCodePublic(String code) async {
-    final data = await _post('$_referralBaseUrl/validate-code-public', body: {'code': code}, requiresAuth: false);
+    final data = await _post(
+      '$_referralBaseUrl/validate-code-public',
+      body: {'code': code},
+      requiresAuth: false,
+    );
     return data;
   }
 
   /// Validate referral code (authenticated)
   Future<Map<String, dynamic>> validateReferralCode(String code) async {
-    final data = await _post('$_referralBaseUrl/validate-code', body: {'code': code});
+    final data = await _post(
+      '$_referralBaseUrl/validate-code',
+      body: {'code': code},
+    );
     return data;
   }
 
@@ -1221,12 +1449,19 @@ class ApiService {
   // ============================================================================
 
   /// Get points transactions
-  Future<Map<String, dynamic>> getPointsTransactions(String userId, {int? limit, int? offset}) async {
+  Future<Map<String, dynamic>> getPointsTransactions(
+    String userId, {
+    int? limit,
+    int? offset,
+  }) async {
     final queryParams = <String, String>{};
     if (limit != null) queryParams['limit'] = limit.toString();
     if (offset != null) queryParams['offset'] = offset.toString();
-    
-    final data = await _get('$_pointsBaseUrl/transactions/$userId', queryParams: queryParams);
+
+    final data = await _get(
+      '$_pointsBaseUrl/transactions/$userId',
+      queryParams: queryParams,
+    );
     return data;
   }
 
