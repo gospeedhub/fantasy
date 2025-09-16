@@ -377,6 +377,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 );
               }
             }),
+
     );
   }
 
@@ -931,7 +932,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           () => TeamBuilderScreen(
             selectedTeamId: teamId,
             selectedTeamName: teamName,
-            bottomNavIndex: 1, // Team management index
+            // bottomNavIndex: 1, // Team management index
           ),
         );
       }

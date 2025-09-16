@@ -153,16 +153,19 @@ class ScoringEngineService {
    */
   async computePlayerMatchPoints(playerId, matchId, position, season = '2025/26') {
     try {
-      // Get player stats
-      const statsDoc = await this.db
+      // Get player stats - search by playerId and matchId fields instead of composite doc ID
+      const statsSnapshot = await this.db
         .collection('player_match_stats')
-        .doc(`${playerId}_${matchId}`)
+        .where('playerId', '==', parseInt(playerId))
+        .where('matchId', '==', parseInt(matchId))
+        .limit(1)
         .get();
 
-      if (!statsDoc.exists) {
-        throw new Error('Player match stats not found');
+      if (statsSnapshot.empty) {
+        throw new Error(`Player match stats not found for playerId: ${playerId}, matchId: ${matchId}`);
       }
 
+      const statsDoc = statsSnapshot.docs[0];
       const stats = PlayerMatchStats.fromFirestore(statsDoc);
       const ruleset = await this.getActiveRuleset(season);
       

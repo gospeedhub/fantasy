@@ -15,6 +15,7 @@ import '../../services/smart_invite_service.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
+import '../admin/weekly_endpoints_screen.dart';
 import '../../controllers/team_controller.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -720,33 +721,42 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Points Section
           Expanded(
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.sports_soccer,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Your Points',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+            child: GestureDetector(
+              onTap: () => Get.toNamed('/points-analysis'),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    const SizedBox(height: 2),
-                    _buildPointsValue(referralController, pointsCtrl),
-                  ],
-                ),
-              ],
+                    child: const Icon(
+                      Icons.sports_soccer,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Your Points',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                      const SizedBox(height: 2),
+                      _buildPointsValue(referralController, pointsCtrl),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Icon(
+                    Icons.arrow_forward_ios,
+                    color: Colors.white70,
+                    size: 16,
+                  ),
+                ],
+              ),
             ),
           ),
           // Invite Button
@@ -832,10 +842,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
           const SizedBox(height: 4),
-          // NEW: Drafting Points
+          // Total Points Display (simplified)
           if (draftingController != null) ...[
             Text(
-              '${draftingController.availableDraftingPoints.value} drafting',
+              '${draftingController.totalPoints.value} total points',
               style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 12,
@@ -844,7 +854,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ] else ...[
             const Text(
-              'Loading drafting points...',
+              'Loading points...',
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 12,
@@ -1745,6 +1755,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 subtitle: 'Track live updates',
                 color: Colors.red,
                 onTap: () => Get.toNamed('/live-matches'),
+              ),
+              _actionCard(
+                height: 180,
+                width: itemWidth,
+                icon: Icons.admin_panel_settings,
+                title: 'Weekly Endpoints',
+                subtitle: 'Manage weekly points and standings',
+                color: Colors.purple,
+                onTap: () => Get.to(() => const WeeklyEndpointsScreen()),
               ),
             ];
 

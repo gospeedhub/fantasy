@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/league_table_controller.dart';
 import '../../models/league_table_model.dart';
 import '../../theme/theme.dart';
-
 import '../../utils/network_config.dart';
 
 class LeagueTableScreen extends StatefulWidget {

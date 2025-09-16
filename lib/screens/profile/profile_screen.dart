@@ -7,6 +7,9 @@ import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/referral_widget.dart';
 import '../settings/settings_screen.dart';
+import '../../utils/network_config.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'dart:io';
 
 class ProfileScreen extends StatelessWidget {
@@ -545,10 +548,31 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () async {
               final text = controller.text.trim();
               if (text.isNotEmpty) {
-                await authService.currentUser?.updateDisplayName(text);
-                await authService.refreshCurrentUser();
-                Navigator.of(ctx).pop();
-                Get.snackbar('profile_updated'.tr, 'profile_name_updated'.tr);
+                try {
+                  // Update Firebase Auth display name
+                  await authService.currentUser?.updateDisplayName(text);
+                  
+                  // Update Firestore display name via API
+                  final response = await http.put(
+                    Uri.parse('${NetworkConfig.backendUrl}/api/auth/update-display-name'),
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': 'Bearer ${await authService.currentUser?.getIdToken()}',
+                    },
+                    body: jsonEncode({'displayName': text}),
+                  );
+                  
+                  if (response.statusCode == 200) {
+                    await authService.refreshCurrentUser();
+                    Navigator.of(ctx).pop();
+                    Get.snackbar('profile_updated'.tr, 'profile_name_updated'.tr);
+                  } else {
+                    throw Exception('Failed to update display name in database');
+                  }
+                } catch (e) {
+                  Navigator.of(ctx).pop();
+                  Get.snackbar('Error', 'Failed to update display name: $e');
+                }
               }
             },
             child: Text('save'.tr, style: GoogleFonts.poppins()),

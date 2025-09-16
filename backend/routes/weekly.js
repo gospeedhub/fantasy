@@ -2,11 +2,13 @@ const express = require('express');
 const router = express.Router();
 const WeeklyPointsService = require('../services/WeeklyPointsService');
 const GameweekService = require('../services/GameweekService');
+const RealTimeScoringService = require('../services/RealTimeScoringService');
 const { authenticateUser } = require('../middleware/auth');
 
 // Initialize services
 const weeklyPointsService = new WeeklyPointsService();
 const gameweekService = new GameweekService();
+const realTimeScoringService = new RealTimeScoringService();
 
 // GET /api/weekly/current-gameweek - Get current gameweek
 router.get('/current-gameweek', async (req, res) => {
@@ -782,6 +784,123 @@ router.post('/generate-mock-standings/:gameweek', authenticateUser, async (req, 
     res.status(500).json({
       success: false,
       error: 'Failed to generate mock standings'
+    });
+  }
+});
+
+// GET /api/weekly/seasonal-rankings - Get seasonal rankings
+router.get('/seasonal-rankings', authenticateUser, async (req, res) => {
+  try {
+    const { season } = req.query;
+    const targetSeason = season || '2025/26';
+    
+    console.log(`🏆 Fetching seasonal rankings for ${targetSeason}`);
+    
+    // Try to get existing seasonal rankings
+    const safeSeason = targetSeason.replace(/\//g, '-');
+    const rankingsDoc = await realTimeScoringService.db
+      .collection('seasonalRankings')
+      .doc(safeSeason)
+      .get();
+    
+    if (rankingsDoc.exists) {
+      const rankingsData = rankingsDoc.data();
+      console.log(`✅ Found existing seasonal rankings: ${rankingsData.totalParticipants} participants`);
+      
+      res.json({
+        success: true,
+        data: rankingsData,
+        message: `Seasonal rankings for ${targetSeason} retrieved successfully`
+      });
+    } else {
+      console.log(`⚠️ No seasonal rankings found for ${targetSeason}, calculating now...`);
+      
+      // Calculate seasonal rankings
+      const result = await realTimeScoringService.calculateSeasonalRankings(targetSeason);
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          data: result.data,
+          message: `Seasonal rankings for ${targetSeason} calculated successfully`
+        });
+      } else {
+        res.status(500).json({
+          success: false,
+          error: result.error || 'Failed to calculate seasonal rankings'
+        });
+      }
+    }
+  } catch (error) {
+    console.error('Error getting seasonal rankings:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get seasonal rankings'
+    });
+  }
+});
+
+// POST /api/weekly/calculate-seasonal-rankings - Calculate seasonal rankings
+router.post('/calculate-seasonal-rankings', authenticateUser, async (req, res) => {
+  try {
+    const { season } = req.body;
+    const targetSeason = season || '2025/26';
+    
+    console.log(`🏆 Calculating seasonal rankings for ${targetSeason}`);
+    
+    const result = await realTimeScoringService.calculateSeasonalRankings(targetSeason);
+    
+    if (result.success) {
+      res.json({
+        success: true,
+        data: result.data,
+        message: `Seasonal rankings for ${targetSeason} calculated successfully`
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || 'Failed to calculate seasonal rankings'
+      });
+    }
+  } catch (error) {
+    console.error('Error calculating seasonal rankings:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to calculate seasonal rankings'
+    });
+  }
+});
+
+// POST /api/weekly/process-all-players/:gameweek - Process all players for a gameweek (5-step process)
+router.post('/process-all-players/:gameweek', authenticateUser, async (req, res) => {
+  try {
+    const { gameweek } = req.params;
+    const { season } = req.body;
+    
+    console.log(`🎯 Processing all players for Gameweek ${gameweek}`);
+    
+    const result = await realTimeScoringService.processAllPlayersForGameweek(
+      parseInt(gameweek), 
+      season || '2025/26'
+    );
+    
+    if (result.success) {
+      res.json({
+        success: true,
+        data: result.data,
+        message: `All players processed for Gameweek ${gameweek}`
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || 'Failed to process all players'
+      });
+    }
+  } catch (error) {
+    console.error('Error processing all players:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process all players'
     });
   }
 });

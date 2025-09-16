@@ -7,7 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
-
+import '../../routes/app_router.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/auth_service.dart';
 
@@ -427,6 +427,15 @@ class InviteScreen extends StatelessWidget {
           ),
         ),
       ),
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Get.toNamed(AppRoutes.referralStats),
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.analytics),
+        label: const Text('View Stats'),
+      ),
+
     );
   }
 

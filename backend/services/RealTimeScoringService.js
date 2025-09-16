@@ -1,0 +1,2060 @@
+const admin = require('firebase-admin');
+
+class RealTimeScoringService {
+  constructor() {
+    this.db = admin.firestore();
+    this.scoringEngine = null; // Lazy load to avoid circular dependencies
+    this.teamScoreService = null; // Lazy load to avoid circular dependencies
+    this.weeklyPointsService = null; // Lazy load to avoid circular dependencies
+    this.processingQueue = new Map(); // Prevent duplicate processing
+    this.batchSize = 50; // Process in batches for performance
+  }
+
+  /**
+   * Get scoring engine instance (lazy loading)
+   */
+  getScoringEngine() {
+    if (!this.scoringEngine) {
+      const ScoringEngineService = require('./ScoringEngineService');
+      this.scoringEngine = new ScoringEngineService();
+    }
+    return this.scoringEngine;
+  }
+
+  /**
+   * Get mock data service instance (lazy loading)
+   */
+  getMockDataService() {
+    if (!this.mockDataService) {
+      const MockDataService = require('./MockDataService');
+      this.mockDataService = new MockDataService();
+    }
+    return this.mockDataService;
+  }
+
+  /**
+   * Update user team points for a specific gameweek
+   * @param {Number} gameweek - Gameweek number
+   * @param {String} season - Season identifier
+   */
+  async updateUserTeamPoints(gameweek, season = '2025/26') {
+    try {
+      console.log(`🎯 Updating user team points for Gameweek ${gameweek}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      const result = await userPointsService.updateAllUsersTeamPoints(gameweek, season);
+      
+      console.log(`✅ User team points updated: ${result.success} successful, ${result.errors} errors`);
+      return result;
+    } catch (error) {
+      console.error('❌ Error updating user team points:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get team score service instance (lazy loading)
+   */
+  getTeamScoreService() {
+    if (!this.teamScoreService) {
+      const TeamScoreService = require('./TeamScoreService');
+      this.teamScoreService = new TeamScoreService();
+    }
+    return this.teamScoreService;
+  }
+
+  /**
+   * Get weekly points service instance (lazy loading)
+   */
+  getWeeklyPointsService() {
+    if (!this.weeklyPointsService) {
+      const WeeklyPointsService = require('./WeeklyPointsService');
+      this.weeklyPointsService = new WeeklyPointsService();
+    }
+    return this.weeklyPointsService;
+  }
+
+  /**
+   * Process all players for a gameweek using 5-step process (like WeeklyPointsService)
+   */
+  async processAllPlayersForGameweek(gameweek, season = '2025/26') {
+    try {
+      console.log(`🎯 Starting 5-step process for Gameweek ${gameweek}`);
+      
+      // Step 1: Fetch all players (like WeeklyPointsService)
+      const MockDataService = require('./MockDataService');
+      const mockDataService = new MockDataService();
+      const allPlayers = await mockDataService.getPlayers();
+      
+      console.log(`✅ Step 1: Found ${allPlayers.length} players to process`);
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      // Steps 2-5: Process each player (reuse existing methods)
+      for (const player of allPlayers) {
+        try {
+          // Create mock player stats for this gameweek
+          const mockPlayerStats = {
+            playerId: player.id,
+            matchId: `mock_${gameweek}_${player.id}`,
+            gameweek: gameweek,
+            position: player.position,
+            playerName: player.name,
+            // Generate realistic gameweek stats
+            minutes: Math.floor(Math.random() * 90) + 1,
+            goals: Math.random() < 0.3 ? Math.floor(Math.random() * 3) : 0,
+            assists: Math.random() < 0.4 ? Math.floor(Math.random() * 2) : 0,
+            shotsOnTarget: Math.floor(Math.random() * 5),
+            keyPasses: Math.floor(Math.random() * 8),
+            cleanSheet: Math.random() < 0.2,
+            tackles: Math.floor(Math.random() * 10),
+            blocks: Math.floor(Math.random() * 5),
+            interceptions: Math.floor(Math.random() * 8),
+            clearances: Math.floor(Math.random() * 12),
+            saves: Math.floor(Math.random() * 8),
+            penaltySaves: Math.random() < 0.05 ? 1 : 0,
+            goalsAgainst: Math.floor(Math.random() * 4),
+            yellowCards: Math.random() < 0.15 ? 1 : 0,
+            redCards: Math.random() < 0.02 ? 1 : 0
+          };
+          
+          // Process using existing real-time method
+          await this.processPlayerStatsRealtime(mockPlayerStats);
+          successCount++;
+          
+          console.log(`✅ Processed player ${player.name} (${player.id}): ${mockPlayerStats.goals}G ${mockPlayerStats.assists}A`);
+        } catch (error) {
+          console.error(`❌ Error processing player ${player.name}:`, error);
+          errorCount++;
+        }
+      }
+      
+      console.log(`🎯 5-step process completed for Gameweek ${gameweek}: ${successCount} successful, ${errorCount} errors`);
+      
+      // Log success
+      await this.logProcessingEvent('gameweek_5step_process_completed', {
+        gameweek,
+        season,
+        totalPlayers: allPlayers.length,
+        successCount,
+        errorCount,
+        status: 'success'
+      });
+      
+      return {
+        success: true,
+        data: {
+          gameweek,
+          season,
+          totalPlayers: allPlayers.length,
+          successCount,
+          errorCount
+        }
+      };
+    } catch (error) {
+      console.error('❌ Error in 5-step process:', error);
+      
+      // Log error
+      await this.logProcessingEvent('gameweek_5step_process_error', {
+        gameweek,
+        season,
+        error: error.message,
+        status: 'error'
+      });
+      
+      throw error;
+    }
+  }
+
+  /**
+   * Process player statistics change in real-time
+   */
+  async processPlayerStatsRealtime(playerStats) {
+    const { playerId, matchId } = playerStats;
+    const processingKey = `player_${playerId}_${matchId}`;
+    
+    // Prevent duplicate processing
+    if (this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate processing for ${processingKey}`);
+      return;
+    }
+    
+    this.processingQueue.set(processingKey, true);
+    
+    try {
+      console.log(`🔄 Processing player stats real-time: ${playerId} in match ${matchId}`);
+      
+      // Step 1: Get player position from player data
+      const mockDataService = this.getMockDataService();
+      const playerData = await mockDataService.getPlayer(playerId);
+      const playerPosition = playerData?.position || 'MID'; // Default to MID if not found
+      
+      console.log(`🎯 Player ${playerId} position: ${playerPosition}`);
+      
+      // Step 2: Calculate points using existing scoring engine
+      const scoringEngine = this.getScoringEngine();
+      const pointsResult = await scoringEngine.computePlayerMatchPoints(
+        playerId, 
+        matchId, 
+        playerPosition,
+        '2025/26'
+      );
+      
+      if (pointsResult.success) {
+        // Step 3: Store weekly player points
+        await this.storeWeeklyPlayerPoints(playerId, playerStats.gameweek || 1, pointsResult.data, playerStats);
+        
+        // Step 4: Update player's total season points
+        await this.updatePlayerSeasonTotals(playerId, pointsResult.data);
+        
+        // Step 5: Trigger team score updates for all users with this player
+        await this.triggerTeamScoreUpdates(playerId, playerStats.gameweek || 1);
+        
+        // Step 6: Update user season totals for all users with this player
+        const usersWithPlayer = await this.getUsersWithPlayer(playerId);
+        for (const userId of usersWithPlayer) {
+          try {
+            await this.updateUserSeasonTotals(userId, '2025/26');
+          } catch (error) {
+            console.log(`⚠️ Could not update season totals for user ${userId}: ${error.message}`);
+          }
+        }
+        
+        // Step 7: Update standings if this is a completed gameweek
+        await this.updateStandingsIfNeeded(playerStats.gameweek || 1);
+        
+        // Step 8: Update user team points
+        await this.updateUserTeamPoints(playerStats.gameweek || 1);
+        
+        console.log(`✅ Real-time player stats processed: ${playerId} - ${pointsResult.data.pointsTotal} points`);
+        
+        // Log success
+        await this.logProcessingEvent('player_stats_processed', {
+          playerId,
+          matchId,
+          gameweek: playerStats.gameweek || 1,
+          pointsTotal: pointsResult.data.pointsTotal,
+          status: 'success'
+        });
+      } else {
+        console.error(`❌ Failed to calculate points for player ${playerId}:`, pointsResult.error);
+        
+        // Log error
+        await this.logProcessingEvent('player_stats_error', {
+          playerId,
+          matchId,
+          gameweek: playerStats.gameweek || 1,
+          error: pointsResult.error,
+          status: 'error'
+        });
+      }
+    } catch (error) {
+      console.error(`❌ Error processing player stats real-time for ${playerId}:`, error);
+      
+      // Log error
+      await this.logProcessingEvent('player_stats_error', {
+        playerId,
+        matchId,
+        gameweek: playerStats.gameweek || 1,
+        error: error.message,
+        status: 'error'
+      });
+    } finally {
+      this.processingQueue.delete(processingKey);
+    }
+  }
+
+  /**
+   * Process match completion
+   */
+  async processMatchCompletion(matchData) {
+    const { matchId, gameweek } = matchData;
+    const processingKey = `match_${matchId}`;
+    
+    if (this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate match processing for ${processingKey}`);
+      return;
+    }
+    
+    this.processingQueue.set(processingKey, true);
+    
+    try {
+      console.log(`🏁 Processing match completion: ${matchId} for gameweek ${gameweek}`);
+      
+      // Get all player stats for this match
+      const playerStatsSnapshot = await this.db
+        .collection('player_match_stats')
+        .where('matchId', '==', matchId)
+        .get();
+      
+      if (playerStatsSnapshot.empty) {
+        console.log(`⚠️ No player stats found for match ${matchId}`);
+        return;
+      }
+      
+      console.log(`📊 Found ${playerStatsSnapshot.size} player stats for match ${matchId}`);
+      
+      // Process each player's stats
+      const processingPromises = [];
+      playerStatsSnapshot.forEach(doc => {
+        const playerStats = doc.data();
+        playerStats.gameweek = gameweek; // Ensure gameweek is set
+        processingPromises.push(this.processPlayerStatsRealtime(playerStats));
+      });
+      
+      // Process in batches to avoid overwhelming the system
+      await this.processInBatches(processingPromises, this.batchSize);
+      
+      // Update match status to indicate processing is complete
+      await this.db.collection('matches').doc(matchId).update({
+        processingStatus: 'completed',
+        processedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      
+      console.log(`✅ Match completion processed: ${matchId}`);
+      
+      // Log success
+      await this.logProcessingEvent('match_completion_processed', {
+        matchId,
+        gameweek,
+        playerCount: playerStatsSnapshot.size,
+        status: 'success'
+      });
+    } catch (error) {
+      console.error(`❌ Error processing match completion for ${matchId}:`, error);
+      
+      // Log error
+      await this.logProcessingEvent('match_completion_error', {
+        matchId,
+        gameweek,
+        error: error.message,
+        status: 'error'
+      });
+    } finally {
+      this.processingQueue.delete(processingKey);
+    }
+  }
+
+  /**
+   * Process user team change
+   */
+  async processUserTeamChange(teamData) {
+    const { userId } = teamData;
+    const processingKey = `team_${userId}`;
+    
+    if (this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate team processing for ${processingKey}`);
+      return;
+    }
+    
+    this.processingQueue.set(processingKey, true);
+    
+    try {
+      console.log(`👥 Processing user team change: ${userId}`);
+      
+      // Get current gameweek
+      const GameweekService = require('./GameweekService');
+      const gameweekService = new GameweekService();
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      
+      // Calculate team scores from gameweek 1 to current gameweek
+      const teamScoreService = this.getTeamScoreService();
+      const season = '2025/26';
+      
+      console.log(`📊 Calculating team scores from gameweek 1 to ${currentGameweek} for user: ${userId}`);
+      
+      // Calculate scores for all gameweeks from 1 to current
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          await teamScoreService.calculateTeamScore(userId, gameweek, season);
+          console.log(`✅ Calculated team score for gameweek ${gameweek}`);
+        } catch (error) {
+          console.log(`⚠️ Could not calculate score for gameweek ${gameweek}: ${error.message}`);
+        }
+      }
+      
+      // Update user's season totals
+      await this.updateUserSeasonTotals(userId, season);
+      
+      // Add team to all standings collections for all gameweeks
+      await this.addTeamToAllGameweekStandings(userId, teamData, currentGameweek, season);
+      
+      // Calculate seasonal rankings to include the new team
+      console.log('🏆 Calculating seasonal rankings after team creation...');
+      await this.calculateSeasonalRankings(season);
+      
+      console.log(`✅ User team change processed: ${userId}`);
+      
+      // Log success
+      await this.logProcessingEvent('user_team_processed', {
+        userId,
+        gameweek: currentGameweek,
+        teamName: teamData.teamName,
+        status: 'success'
+      });
+    } catch (error) {
+      console.error(`❌ Error processing user team change for ${userId}:`, error);
+      
+      // Log error
+      await this.logProcessingEvent('user_team_error', {
+        userId,
+        error: error.message,
+        status: 'error'
+      });
+    } finally {
+      this.processingQueue.delete(processingKey);
+    }
+  }
+
+  /**
+   * Add team to all standings collections for all gameweeks from 1 to current
+   */
+  async addTeamToAllGameweekStandings(userId, teamData, currentGameweek, season) {
+    try {
+      console.log(`📊 Adding team to all standings for gameweeks 1-${currentGameweek}: ${userId}`);
+      
+      const standingsCollections = [
+        'gameweekStandings',
+        'leaderboards', 
+        'overallStandings'
+      ];
+      
+      const standingsBatch = this.db.batch();
+      let standingsUpdated = 0;
+      
+      // Get team score service for calculating points
+      const teamScoreService = this.getTeamScoreService();
+      
+      // Process each gameweek from 1 to current
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          // Fetch user's display name from users collection (like WeeklyPointsService)
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+              console.log(`👤 User display name: ${userDisplayName}`);
+            } else {
+              console.log(`⚠️ User document not found for userId: ${userId}`);
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Get team score for this gameweek - ensure we have valid data
+          let teamScore = null;
+          let totalPoints = 0;
+          
+          try {
+            teamScore = await teamScoreService.getTeamScore(userId, gameweek, season);
+            totalPoints = teamScore && teamScore.totalScore ? teamScore.totalScore : 0; // Use totalScore field
+            console.log(`📊 Team score for ${userId} in gameweek ${gameweek}: ${totalPoints} points`);
+          } catch (scoreError) {
+            console.log(`⚠️ Could not get team score for gameweek ${gameweek}: ${scoreError.message}`);
+            totalPoints = 0;
+          }
+          
+          // Create team entry for standings - following WeeklyPointsService pattern
+          const teamEntry = {
+            userId: userId,
+            userDisplayName: userDisplayName, // Add user display name
+            teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+            totalPoints: totalPoints || 0, // Ensure it's never undefined
+            gameweek: gameweek,
+            season: season.replace(/\//g, '-'), // Safe season format
+            originalSeason: season, // Keep original season for reference
+            addedAt: new Date().toISOString() // Use regular Date instead of FieldValue
+          };
+          
+          // Add to gameweek standings using the same approach as WeeklyPointsService
+          const safeSeason = season.replace(/\//g, '-'); // Replace / with - for Firestore compatibility
+          const gameweekDocId = `${gameweek}_${safeSeason}`;
+          const gameweekDocRef = this.db.collection('gameweekStandings').doc(gameweekDocId);
+          
+          const gameweekDocSnapshot = await gameweekDocRef.get();
+          
+          if (gameweekDocSnapshot.exists) {
+            // Document exists, add team to standings array
+            const docData = gameweekDocSnapshot.data();
+            const standings = docData.standings || [];
+            
+            // Check if team already exists
+            const existingTeamIndex = standings.findIndex(team => team.userId === userId);
+            
+            if (existingTeamIndex >= 0) {
+              // Update existing team
+              standings[existingTeamIndex] = teamEntry;
+              console.log(`🔄 Updated existing team in gameweek ${gameweek} standings: ${userId}`);
+            } else {
+              // Add new team
+              standings.push(teamEntry);
+              console.log(`➕ Added new team to gameweek ${gameweek} standings: ${userId}`);
+            }
+            
+            // Sort standings by total points (descending) and assign ranks (like WeeklyPointsService)
+            standings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+            
+            // Assign ranks to all teams
+            standings.forEach((standing, index) => {
+              standing.rank = index + 1;
+            });
+            
+            // Update document with proper metadata
+            standingsBatch.update(gameweekDocRef, {
+              standings: standings,
+              totalParticipants: standings.length,
+              averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            standingsUpdated++;
+          } else {
+            // Document doesn't exist, create it with proper ranking
+            const newStandings = [teamEntry];
+            // Assign rank to the single team
+            newStandings[0].rank = 1;
+            
+            standingsBatch.set(gameweekDocRef, {
+              gameweek: gameweek,
+              season: safeSeason, // Store the safe season format
+              originalSeason: season, // Keep original season for reference
+              standings: newStandings,
+              totalParticipants: 1,
+              averagePoints: totalPoints,
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            standingsUpdated++;
+            console.log(`🆕 Created new gameweek ${gameweek} standings document`);
+          }
+        } catch (error) {
+          console.log(`⚠️ Error updating gameweek ${gameweek} standings: ${error.message}`);
+        }
+      }
+      
+      // Add to overall standings collections (leaderboards, overall)
+      const overallStandingsCollections = ['leaderboards', 'overallStandings'];
+      
+      for (const collectionName of overallStandingsCollections) {
+        try {
+          // Fetch user's display name from users collection (reuse the same logic)
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Get total season points - ensure we have valid data
+          let seasonTotals = null;
+          let totalSeasonPoints = 0;
+          
+          try {
+            seasonTotals = await this.getUserSeasonTotals(userId, season);
+            totalSeasonPoints = seasonTotals && seasonTotals.totalPoints ? seasonTotals.totalPoints : 0;
+            console.log(`📊 Season totals for ${userId}: ${totalSeasonPoints} points`);
+          } catch (totalsError) {
+            console.log(`⚠️ Could not get season totals: ${totalsError.message}`);
+            totalSeasonPoints = 0;
+          }
+          
+          // Create team entry for overall standings - following WeeklyPointsService pattern
+          const overallTeamEntry = {
+            userId: userId,
+            userDisplayName: userDisplayName, // Add user display name
+            teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+            totalPoints: totalSeasonPoints || 0, // Ensure it's never undefined
+            gameweek: currentGameweek,
+            season: season.replace(/\//g, '-'), // Safe season format
+            originalSeason: season, // Keep original season for reference
+            addedAt: new Date().toISOString() // Use regular Date instead of FieldValue
+          };
+          
+          const safeSeason = season.replace(/\//g, '-'); // Replace / with - for Firestore compatibility
+          const docId = collectionName === 'leaderboards' ? 
+            `overall_${safeSeason}` : 
+            `${collectionName.replace('Standings', '').toLowerCase()}_${safeSeason}`;
+          
+          const docRef = this.db.collection(collectionName).doc(docId);
+          const docSnapshot = await docRef.get();
+          
+          if (docSnapshot.exists) {
+            // Document exists, add team to standings array
+            const docData = docSnapshot.data();
+            const standings = docData.standings || docData.leaderboard || [];
+            
+            // Check if team already exists
+            const existingTeamIndex = standings.findIndex(team => team.userId === userId);
+            
+            if (existingTeamIndex >= 0) {
+              // Update existing team
+              standings[existingTeamIndex] = overallTeamEntry;
+              console.log(`🔄 Updated existing team in ${collectionName}: ${userId}`);
+            } else {
+              // Add new team
+              standings.push(overallTeamEntry);
+              console.log(`➕ Added new team to ${collectionName}: ${userId}`);
+            }
+            
+            // Sort standings by total points (descending) and assign ranks
+            standings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+            
+            // Assign ranks to all teams
+            standings.forEach((standing, index) => {
+              standing.rank = index + 1;
+            });
+            
+            // Update document with proper metadata
+            const updateData = {
+              totalParticipants: standings.length,
+              averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            };
+            
+            if (docData.standings) {
+              updateData.standings = standings;
+            } else if (docData.leaderboard) {
+              updateData.leaderboard = standings;
+            }
+            
+            standingsBatch.update(docRef, updateData);
+            standingsUpdated++;
+          } else {
+            // Document doesn't exist, create it with proper ranking
+            const newStandings = [overallTeamEntry];
+            // Assign rank to the single team
+            newStandings[0].rank = 1;
+            
+            standingsBatch.set(docRef, {
+              season: safeSeason, // Store the safe season format
+              originalSeason: season, // Keep original season for reference
+              standings: newStandings,
+              totalParticipants: 1,
+              averagePoints: totalSeasonPoints,
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            standingsUpdated++;
+            console.log(`🆕 Created new ${collectionName} document: ${docId}`);
+          }
+        } catch (error) {
+          console.log(`⚠️ Error updating ${collectionName}: ${error.message}`);
+        }
+      }
+      
+      await standingsBatch.commit();
+      console.log(`✅ Added team to ${standingsUpdated} standings records across all gameweeks`);
+      
+      await this.logProcessingEvent('team_added_to_all_standings', {
+        userId,
+        teamName: teamData.teamName,
+        currentGameweek,
+        season,
+        standingsUpdated,
+        status: 'success'
+      });
+      
+      return standingsUpdated;
+    } catch (error) {
+      console.error(`❌ Error adding team to all standings for ${userId}:`, error);
+      await this.logProcessingEvent('team_added_to_all_standings_error', {
+        userId,
+        teamName: teamData.teamName,
+        error: error.message,
+        status: 'error'
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Add team to all standings collections (single gameweek)
+   */
+  async addTeamToStandings(userId, teamData, gameweek, season) {
+    try {
+      console.log(`📊 Adding team to all standings: ${userId}`);
+      
+      const standingsCollections = [
+        'gameweekStandings',
+        'leaderboards', 
+        'overallStandings'
+      ];
+      
+      const standingsBatch = this.db.batch();
+      let standingsUpdated = 0;
+      
+      // Get team score for standings
+      const teamScoreService = this.getTeamScoreService();
+      const teamScore = await teamScoreService.getTeamScore(userId, gameweek, season);
+      const totalPoints = teamScore ? teamScore.totalPoints : 0;
+      
+      // Create team entry for standings
+      const teamEntry = {
+        userId: userId,
+        teamName: teamData.teamName || 'Unknown Team',
+        totalPoints: totalPoints,
+        gameweek: gameweek,
+        season: season,
+        addedAt: new Date().toISOString() // Use regular Date instead of FieldValue
+      };
+      
+      for (const collectionName of standingsCollections) {
+        try {
+          // Check if standings document exists for this gameweek/season
+          let docId = '';
+          let docRef = null;
+          
+          if (collectionName === 'gameweekStandings') {
+            docId = `${gameweek}_${season.replace('/', '-')}`;
+            docRef = this.db.collection(collectionName).doc(docId);
+          } else if (collectionName === 'leaderboards') {
+            docId = `overall_${season.replace('/', '-')}`;
+            docRef = this.db.collection(collectionName).doc(docId);
+          } else if (collectionName === 'overallStandings') {
+            docId = `overall_${season.replace('/', '-')}`;
+            docRef = this.db.collection(collectionName).doc(docId);
+          }
+          
+          if (docRef) {
+            const docSnapshot = await docRef.get();
+            
+            if (docSnapshot.exists) {
+              // Document exists, add team to standings array
+              const docData = docSnapshot.data();
+              const standings = docData.standings || docData.leaderboard || [];
+              
+              // Check if team already exists
+              const existingTeamIndex = standings.findIndex(team => team.userId === userId);
+              
+              if (existingTeamIndex >= 0) {
+                // Update existing team
+                standings[existingTeamIndex] = teamEntry;
+                console.log(`🔄 Updated existing team in ${collectionName}: ${userId}`);
+              } else {
+                // Add new team
+                standings.push(teamEntry);
+                console.log(`➕ Added new team to ${collectionName}: ${userId}`);
+              }
+              
+              // Sort standings by total points (descending)
+              standings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+              
+              // Update document
+              const updateData = {
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+              };
+              
+              if (docData.standings) {
+                updateData.standings = standings;
+              } else if (docData.leaderboard) {
+                updateData.leaderboard = standings;
+              }
+              
+              standingsBatch.update(docRef, updateData);
+              standingsUpdated++;
+            } else {
+              // Document doesn't exist, create it
+              const newStandings = [teamEntry];
+              standingsBatch.set(docRef, {
+                gameweek: gameweek,
+                season: season,
+                standings: newStandings,
+                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+              });
+              standingsUpdated++;
+              console.log(`🆕 Created new ${collectionName} document: ${docId}`);
+            }
+          }
+        } catch (error) {
+          console.log(`⚠️ Error updating ${collectionName}: ${error.message}`);
+        }
+      }
+      
+      await standingsBatch.commit();
+      console.log(`✅ Added team to ${standingsUpdated} standings collections`);
+      
+      await this.logProcessingEvent('team_added_to_standings', {
+        userId,
+        teamName: teamData.teamName,
+        gameweek,
+        season,
+        standingsUpdated,
+        status: 'success'
+      });
+      
+      return standingsUpdated;
+    } catch (error) {
+      console.error(`❌ Error adding team to standings for ${userId}:`, error);
+      await this.logProcessingEvent('team_added_to_standings_error', {
+        userId,
+        teamName: teamData.teamName,
+        error: error.message,
+        status: 'error'
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Process user team deletion - comprehensive cleanup
+   */
+  async processUserTeamDeletion(teamData) {
+    const { userId } = teamData;
+    const processingKey = `team_deletion_${userId}`;
+    
+    if (this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate team deletion processing for ${processingKey}`);
+      return;
+    }
+    
+    this.processingQueue.set(processingKey, true);
+    
+    try {
+      console.log(`🗑️ Processing user team deletion: ${userId}`);
+      
+      // Get current gameweek BEFORE cleanup
+      const GameweekService = require('./GameweekService');
+      const gameweekService = new GameweekService();
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      const season = '2025/26';
+      
+      // Perform cleanup first to remove the deleted team's data
+      console.log('🧹 Performing cleanup to remove deleted team data...');
+      await this.cleanupDeletedTeamData(userId, teamData);
+      
+      // Re-rank standings for all gameweeks with remaining teams
+      // (Only re-rank existing teams, don't recalculate from scratch)
+      console.log('🔄 Re-ranking standings for remaining teams...');
+      await this.rerankAllGameweekStandings(currentGameweek, season);
+      
+      // Calculate seasonal rankings to ensure they are correct
+      console.log('🏆 Calculating seasonal rankings after team deletion...');
+      await this.calculateSeasonalRankings(season);
+      
+      console.log(`✅ User team deletion processed: ${userId}`);
+      
+      // Log success
+      await this.logProcessingEvent('user_team_deletion_processed', {
+        userId,
+        teamName: teamData.teamName,
+        status: 'success'
+      });
+    } catch (error) {
+      console.error(`❌ Error processing user team deletion for ${userId}:`, error);
+      
+      // Log error
+      await this.logProcessingEvent('user_team_deletion_error', {
+        userId,
+        error: error.message,
+        status: 'error'
+      });
+    } finally {
+      this.processingQueue.delete(processingKey);
+    }
+  }
+
+  /**
+   * Store weekly player points
+   */
+  async storeWeeklyPlayerPoints(playerId, gameweek, pointsData, playerStats) {
+    try {
+      const safeSeason = '2025/26'.replace(/\//g, '-');
+      const weeklyPlayerPoints = {
+        playerId,
+        gameweek,
+        season: safeSeason,
+        originalSeason: '2025/26',
+        playerName: playerStats.playerName || `Player ${playerId}`,
+        position: playerStats.position || 'Unknown',
+        pointsTotal: pointsData.pointsTotal,
+        breakdown: pointsData.breakdown,
+        stats: playerStats,
+        rulesetId: pointsData.rulesetId,
+        assignedAt: admin.firestore.FieldValue.serverTimestamp(),
+        status: 'assigned',
+        source: 'realtime_automation'
+      };
+
+      await this.db
+        .collection('weekly_player_points')
+        .doc(`${playerId}_${gameweek}_${safeSeason}`)
+        .set(weeklyPlayerPoints);
+
+      console.log(`💾 Stored weekly points for player ${playerId} in Gameweek ${gameweek}: ${pointsData.pointsTotal} points`);
+    } catch (error) {
+      console.error(`❌ Error storing weekly player points for ${playerId}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update player's total season points
+   */
+  async updatePlayerSeasonTotals(playerId, pointsData) {
+    try {
+      const playerSeasonDoc = await this.db
+        .collection('player_season_totals')
+        .doc(`${playerId}_2025-26`)
+        .get();
+
+      const currentTotals = playerSeasonDoc.exists ? playerSeasonDoc.data() : {
+        playerId,
+        season: '2025-26',
+        totalPoints: 0,
+        totalGameweeks: 0,
+        averagePoints: 0,
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      };
+
+      const updatedTotals = {
+        ...currentTotals,
+        totalPoints: (currentTotals.totalPoints || 0) + pointsData.pointsTotal,
+        totalGameweeks: (currentTotals.totalGameweeks || 0) + 1,
+        averagePoints: ((currentTotals.totalPoints || 0) + pointsData.pointsTotal) / ((currentTotals.totalGameweeks || 0) + 1),
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      };
+
+      await this.db
+        .collection('player_season_totals')
+        .doc(`${playerId}_2025-26`)
+        .set(updatedTotals);
+
+      console.log(`📊 Updated season totals for player ${playerId}: ${updatedTotals.totalPoints} total points`);
+    } catch (error) {
+      console.error(`❌ Error updating player season totals for ${playerId}:`, error);
+    }
+  }
+
+  /**
+   * Trigger team score updates for all users with a specific player
+   */
+  async triggerTeamScoreUpdates(playerId, gameweek) {
+    try {
+      console.log(`🔄 Triggering team score updates for player ${playerId} in gameweek ${gameweek}`);
+      
+      const teamScoreService = this.getTeamScoreService();
+      
+      // Get all users who have this player in their team
+      const usersWithPlayer = await this.getUsersWithPlayer(playerId, '2025/26');
+      
+      if (usersWithPlayer.length === 0) {
+        console.log(`⚠️ No users found with player ${playerId}`);
+        return;
+      }
+      
+      console.log(`👥 Found ${usersWithPlayer.length} users with player ${playerId}`);
+      
+      // Process users in batches
+      const updatePromises = usersWithPlayer.map(userId => 
+        teamScoreService.calculateTeamScore(userId, gameweek, '2025/26')
+      );
+      
+      await this.processInBatches(updatePromises, this.batchSize);
+      
+      console.log(`✅ Team score updates completed for ${usersWithPlayer.length} users`);
+    } catch (error) {
+      console.error(`❌ Error triggering team score updates for player ${playerId}:`, error);
+    }
+  }
+
+  /**
+   * Get users with a specific player
+   */
+  async getUsersWithPlayer(playerId, season = '2025/26') {
+    try {
+      const snapshot = await this.db
+        .collection('userTeams')
+        .where('season', '==', season)
+        .get();
+      
+      const userIds = [];
+      snapshot.forEach(doc => {
+        const teamData = doc.data();
+        const allPlayers = [
+          ...(teamData.selectedPlayers || []),
+          ...(teamData.substitutes || [])
+        ];
+        
+        if (allPlayers.includes(playerId)) {
+          userIds.push(doc.id);
+        }
+      });
+      
+      return userIds;
+    } catch (error) {
+      console.error(`❌ Error getting users with player ${playerId}:`, error);
+      return [];
+    }
+  }
+
+  /**
+   * Calculate seasonal rankings for all user teams
+   */
+  async calculateSeasonalRankings(season = '2025/26') {
+    try {
+      console.log(`🏆 Calculating seasonal rankings for ${season}`);
+      
+      // Get all user teams
+      const userTeamsSnapshot = await this.db.collection('userTeams').get();
+      
+      if (userTeamsSnapshot.empty) {
+        console.log('⚠️ No user teams found for seasonal rankings');
+        return {
+          success: false,
+          error: 'No user teams found',
+          data: null
+        };
+      }
+      
+      console.log(`📊 Found ${userTeamsSnapshot.docs.length} user teams`);
+      
+      const rankings = [];
+      let processedCount = 0;
+      let errorCount = 0;
+      
+      for (const doc of userTeamsSnapshot.docs) {
+        try {
+          const teamData = doc.data();
+          const userId = doc.id;
+          
+          // Get user display name
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Calculate total season points directly from gameweekStandings
+          let totalSeasonPoints = 0;
+          let gameweeksPlayed = 0;
+          let averagePoints = 0;
+          let currentGameweek = 0;
+          
+          try {
+            // Sum up points from all gameweek standings
+            const GameweekService = require('./GameweekService');
+            const gameweekService = new GameweekService();
+            currentGameweek = await gameweekService.getCurrentGameweek();
+            const safeSeason = season.replace(/\//g, '-');
+            
+            for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+              const standingsDoc = await this.db
+                .collection('gameweekStandings')
+                .doc(`${gameweek}_${safeSeason}`)
+                .get();
+              
+              if (standingsDoc.exists) {
+                const standings = standingsDoc.data().standings || [];
+                const userStanding = standings.find(s => s.userId === userId);
+                
+                if (userStanding && userStanding.totalPoints) {
+                  totalSeasonPoints += userStanding.totalPoints;
+                  gameweeksPlayed += 1;
+                }
+              }
+            }
+            
+            averagePoints = gameweeksPlayed > 0 ? totalSeasonPoints / gameweeksPlayed : 0;
+            
+            console.log(`📅 Current gameweek: ${currentGameweek} (Season: ${season}, Start: 2025-08-15)`);
+            console.log(`✅ Processed user ${userId}: ${totalSeasonPoints} total points`);
+            
+          } catch (totalsError) {
+            console.log(`⚠️ Could not calculate season totals from standings for ${userId}: ${totalsError.message}`);
+          }
+          
+          
+          rankings.push({
+            userId,
+            userDisplayName,
+            teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+            totalSeasonPoints,
+            gameweeksPlayed,
+            averagePoints: Math.round(averagePoints * 10) / 10,
+            currentGameweek,
+            season: season.replace(/\//g, '-'),
+            originalSeason: season
+          });
+          
+          processedCount++;
+          console.log(`✅ Processed user ${userId}: ${totalSeasonPoints} total points`);
+        } catch (error) {
+          console.error(`❌ Error processing user ${doc.id}:`, error);
+          errorCount++;
+        }
+      }
+      
+      // Sort by total points (descending)
+      rankings.sort((a, b) => b.totalSeasonPoints - a.totalSeasonPoints);
+      
+      // Assign ranks
+      rankings.forEach((ranking, index) => {
+        ranking.rank = index + 1;
+      });
+      
+      // Store seasonal rankings
+      const safeSeason = season.replace(/\//g, '-');
+      await this.db.collection('seasonalRankings').doc(safeSeason).set({
+        season: safeSeason,
+        originalSeason: season,
+        rankings,
+        totalParticipants: rankings.length,
+        averagePoints: rankings.length > 0 ? rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length : 0,
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        processedCount,
+        errorCount
+      });
+      
+      console.log(`✅ Seasonal rankings calculated: ${rankings.length} users ranked`);
+      console.log(`📊 Average points: ${rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length}`);
+      
+      // Log success
+      await this.logProcessingEvent('seasonal_rankings_calculated', {
+        season,
+        totalParticipants: rankings.length,
+        averagePoints: rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length,
+        processedCount,
+        errorCount,
+        status: 'success'
+      });
+      
+      return {
+        success: true,
+        data: {
+          season,
+          rankings,
+          totalParticipants: rankings.length,
+          averagePoints: rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length,
+          processedCount,
+          errorCount
+        }
+      };
+    } catch (error) {
+      console.error('❌ Error calculating seasonal rankings:', error);
+      
+      // Log error
+      await this.logProcessingEvent('seasonal_rankings_error', {
+        season,
+        error: error.message,
+        status: 'error'
+      });
+      
+      throw error;
+    }
+  }
+
+  /**
+   * Update standings if needed
+   */
+  async updateStandingsIfNeeded(gameweek) {
+    try {
+      // Check if gameweek is complete
+      const GameweekService = require('./GameweekService');
+      const gameweekService = new GameweekService();
+      const isComplete = await gameweekService.isGameweekComplete(gameweek, '2025/26');
+      
+      if (isComplete) {
+        console.log(`📊 Gameweek ${gameweek} is complete, updating standings...`);
+        
+        const weeklyPointsService = this.getWeeklyPointsService();
+        await weeklyPointsService.updateGameweekStandings(gameweek, '2025/26');
+        
+        console.log(`✅ Standings updated for gameweek ${gameweek}`);
+      } else {
+        console.log(`⏳ Gameweek ${gameweek} is not complete yet, skipping standings update`);
+      }
+    } catch (error) {
+      console.error(`❌ Error updating standings for gameweek ${gameweek}:`, error);
+    }
+  }
+
+  /**
+   * Comprehensive cleanup for deleted team data
+   */
+  async cleanupDeletedTeamData(userId, teamData) {
+    try {
+      console.log(`🧹 Starting comprehensive cleanup for deleted team: ${userId}`);
+      
+      const cleanupResults = {
+        teamScores: 0,
+        userSeasonTotals: 0,
+        userWeeklyPerformance: 0,
+        gameweekStandings: 0,
+        seasonalRankings: 0,
+        teamPerformanceHistory: 0,
+        automationLogs: 0
+      };
+
+      // 1. Clean up team scores
+      console.log(`🗑️ Cleaning up team scores for user: ${userId}`);
+      const teamScoresSnapshot = await this.db
+        .collection('teamScores')
+        .where('userId', '==', userId)
+        .get();
+      
+      const teamScoresBatch = this.db.batch();
+      teamScoresSnapshot.docs.forEach(doc => {
+        teamScoresBatch.delete(doc.ref);
+        cleanupResults.teamScores++;
+      });
+      await teamScoresBatch.commit();
+      console.log(`✅ Cleaned up ${cleanupResults.teamScores} team score records`);
+
+      // 2. Clean up user season totals
+      console.log(`🗑️ Cleaning up user season totals for user: ${userId}`);
+      const seasonTotalsSnapshot = await this.db
+        .collection('user_season_totals')
+        .where('userId', '==', userId)
+        .get();
+      
+      const seasonTotalsBatch = this.db.batch();
+      seasonTotalsSnapshot.docs.forEach(doc => {
+        seasonTotalsBatch.delete(doc.ref);
+        cleanupResults.userSeasonTotals++;
+      });
+      await seasonTotalsBatch.commit();
+      console.log(`✅ Cleaned up ${cleanupResults.userSeasonTotals} season total records`);
+
+      // 3. Clean up user weekly performance
+      console.log(`🗑️ Cleaning up user weekly performance for user: ${userId}`);
+      const weeklyPerformanceSnapshot = await this.db
+        .collection('userWeeklyPerformance')
+        .where('userId', '==', userId)
+        .get();
+      
+      const weeklyPerformanceBatch = this.db.batch();
+      weeklyPerformanceSnapshot.docs.forEach(doc => {
+        weeklyPerformanceBatch.delete(doc.ref);
+        cleanupResults.userWeeklyPerformance++;
+      });
+      await weeklyPerformanceBatch.commit();
+      console.log(`✅ Cleaned up ${cleanupResults.userWeeklyPerformance} weekly performance records`);
+
+      // 4. Clean up ALL standings collections (remove user from standings)
+      console.log(`🗑️ Cleaning up all standings for user: ${userId}`);
+      
+      const standingsCollections = [
+        'gameweekStandings',
+        'leaderboards', 
+        'overallStandings',
+        'seasonalRankings'
+      ];
+      
+      const standingsBatch = this.db.batch();
+      let standingsUpdated = 0;
+      
+      for (const collectionName of standingsCollections) {
+        try {
+          const standingsSnapshot = await this.db
+            .collection(collectionName)
+            .get();
+          
+          for (const doc of standingsSnapshot.docs) {
+            const standingsData = doc.data();
+            const standings = standingsData.standings || standingsData.leaderboard || [];
+            
+            // Remove user from standings array
+            const updatedStandings = standings.filter(standing => standing.userId !== userId);
+            
+            if (updatedStandings.length !== standings.length) {
+              const updateData = {
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+              };
+              
+              // Update the correct field based on collection structure
+              if (standingsData.standings) {
+                updateData.standings = updatedStandings;
+              } else if (standingsData.leaderboard) {
+                updateData.leaderboard = updatedStandings;
+              }
+              
+              standingsBatch.update(doc.ref, updateData);
+              standingsUpdated++;
+              console.log(`🗑️ Removed user from ${collectionName} document: ${doc.id}`);
+            }
+          }
+        } catch (error) {
+          console.log(`⚠️ Collection ${collectionName} may not exist or be accessible: ${error.message}`);
+        }
+      }
+      
+      await standingsBatch.commit();
+      cleanupResults.gameweekStandings = standingsUpdated;
+      cleanupResults.seasonalRankings = standingsUpdated; // Same count since we process all collections
+      console.log(`✅ Updated ${cleanupResults.gameweekStandings} standings records across all collections (including seasonal rankings)`);
+
+      // 5. Clean up team performance history
+      console.log(`🗑️ Cleaning up team performance history for user: ${userId}`);
+      const performanceHistorySnapshot = await this.db
+        .collection('teamPerformanceHistory')
+        .where('userId', '==', userId)
+        .get();
+      
+      const performanceHistoryBatch = this.db.batch();
+      performanceHistorySnapshot.docs.forEach(doc => {
+        performanceHistoryBatch.delete(doc.ref);
+        cleanupResults.teamPerformanceHistory++;
+      });
+      await performanceHistoryBatch.commit();
+      console.log(`✅ Cleaned up ${cleanupResults.teamPerformanceHistory} performance history records`);
+
+      // 6. Clean up automation logs related to this user
+      console.log(`🗑️ Cleaning up automation logs for user: ${userId}`);
+      const automationLogsSnapshot = await this.db
+        .collection('automationLogs')
+        .where('data.userId', '==', userId)
+        .get();
+      
+      const automationLogsBatch = this.db.batch();
+      automationLogsSnapshot.docs.forEach(doc => {
+        automationLogsBatch.delete(doc.ref);
+        cleanupResults.automationLogs++;
+      });
+      await automationLogsBatch.commit();
+      console.log(`✅ Cleaned up ${cleanupResults.automationLogs} automation log records`);
+
+      // Log comprehensive cleanup results
+      await this.logProcessingEvent('team_deletion_cleanup_completed', {
+        userId,
+        teamName: teamData.teamName,
+        cleanupResults,
+        status: 'success'
+      });
+
+      console.log(`✅ Comprehensive cleanup completed for user: ${userId}`);
+      console.log(`📊 Cleanup Summary:`, cleanupResults);
+      
+      return cleanupResults;
+    } catch (error) {
+      console.error(`❌ Error during comprehensive cleanup for user ${userId}:`, error);
+      
+      // Log cleanup error
+      await this.logProcessingEvent('team_deletion_cleanup_error', {
+        userId,
+        teamName: teamData.teamName,
+        error: error.message,
+        status: 'error'
+      });
+      
+      throw error;
+    }
+  }
+
+  /**
+   * Update user's season totals
+   */
+  async updateUserSeasonTotals(userId, season = '2025/26') {
+    try {
+      const teamScoreService = this.getTeamScoreService();
+      const seasonalStats = await teamScoreService.calculateSeasonalStats(userId, season.replace('/', '-'));
+      
+      // Store in user_season_totals collection
+      await this.db
+        .collection('user_season_totals')
+        .doc(`${userId}_${season.replace('/', '-')}`)
+        .set({
+          userId,
+          season: season.replace('/', '-'),
+          ...seasonalStats,
+          lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+        });
+      
+      console.log(`📊 Updated season totals for user ${userId}: ${seasonalStats.totalPoints} total points`);
+    } catch (error) {
+      console.error(`❌ Error updating user season totals for ${userId}:`, error);
+    }
+  }
+
+  /**
+   * Update gameweek standings display names without recalculating points
+   */
+  async updateGameweekStandingsDisplayNames(gameweek, season = '2025/26') {
+    try {
+      console.log(`📊 Updating display names in gameweek ${gameweek} standings for ${season}`);
+      
+      const safeSeason = season.replace(/\//g, '-');
+      const standingsDocId = `${gameweek}_${safeSeason}`;
+      const standingsDocRef = this.db.collection('gameweekStandings').doc(standingsDocId);
+      
+      const standingsDoc = await standingsDocRef.get();
+      
+      if (!standingsDoc.exists) {
+        console.log(`⚠️ No standings document found for Gameweek ${gameweek}`);
+        return;
+      }
+      
+      const standingsData = standingsDoc.data();
+      const standings = standingsData.standings || [];
+      
+      if (standings.length === 0) {
+        console.log(`⚠️ No standings found in Gameweek ${gameweek} document`);
+        return;
+      }
+      
+      console.log(`📋 Found ${standings.length} standings entries to update`);
+      
+      // Update display names for each standing entry
+      let updatedCount = 0;
+      for (const standing of standings) {
+        try {
+          const userId = standing.userId;
+          
+          // Get fresh display name from users collection
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Update the display name in the standing entry
+          standing.userDisplayName = userDisplayName;
+          updatedCount++;
+          
+        } catch (error) {
+          console.error(`❌ Error updating display name for standing:`, error);
+        }
+      }
+      
+      // Save updated standings back to Firestore
+      await standingsDocRef.update({
+        standings: standings,
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      });
+      
+      console.log(`✅ Updated display names in Gameweek ${gameweek} standings: ${updatedCount} entries updated`);
+    } catch (error) {
+      console.error(`❌ Error updating gameweek ${gameweek} standings display names:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update overall standings collection with fresh display names
+   */
+  async updateOverallStandingsCollection(collectionName, season = '2025/26') {
+    try {
+      console.log(`📊 Updating ${collectionName} with fresh display names for ${season}`);
+      
+      // Get all user teams
+      const userTeamsSnapshot = await this.db.collection('userTeams').get();
+      
+      if (userTeamsSnapshot.empty) {
+        console.log(`⚠️ No user teams found for ${collectionName}`);
+        return;
+      }
+      
+      const standings = [];
+      let processedCount = 0;
+      let errorCount = 0;
+      
+      for (const doc of userTeamsSnapshot.docs) {
+        try {
+          const teamData = doc.data();
+          const userId = doc.id;
+          
+          // Get user display name from users collection
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Calculate total season points from user_season_totals
+          let totalSeasonPoints = 0;
+          try {
+            const seasonTotals = await this.getUserSeasonTotals(userId, season);
+            if (seasonTotals) {
+              totalSeasonPoints = seasonTotals.totalPoints || 0;
+            }
+          } catch (totalsError) {
+            console.log(`⚠️ Could not get season totals for ${userId}: ${totalsError.message}`);
+          }
+          
+          standings.push({
+            userId,
+            userDisplayName,
+            teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+            totalPoints: totalSeasonPoints,
+            season: season.replace(/\//g, '-'),
+            originalSeason: season
+          });
+          
+          processedCount++;
+        } catch (error) {
+          console.error(`❌ Error processing user ${doc.id}:`, error);
+          errorCount++;
+        }
+      }
+      
+      // Sort by total points (descending)
+      standings.sort((a, b) => b.totalPoints - a.totalPoints);
+      
+      // Assign ranks
+      standings.forEach((standing, index) => {
+        standing.rank = index + 1;
+      });
+      
+      // Store updated standings
+      const safeSeason = season.replace(/\//g, '-');
+      const docId = collectionName === 'leaderboards' ? 
+        `overall_${safeSeason}` : 
+        `overall_${safeSeason}`;
+      
+      await this.db.collection(collectionName).doc(docId).set({
+        season: safeSeason,
+        originalSeason: season,
+        standings,
+        totalParticipants: standings.length,
+        averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.totalPoints, 0) / standings.length : 0,
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        processedCount,
+        errorCount
+      });
+      
+      console.log(`✅ Updated ${collectionName}: ${standings.length} users ranked`);
+    } catch (error) {
+      console.error(`❌ Error updating ${collectionName}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get user's season totals
+   */
+  async getUserSeasonTotals(userId, season = '2025/26') {
+    try {
+      const docSnapshot = await this.db
+        .collection('user_season_totals')
+        .doc(`${userId}_${season.replace('/', '-')}`)
+        .get();
+      
+      if (docSnapshot.exists) {
+        return docSnapshot.data();
+      }
+      
+      return null;
+    } catch (error) {
+      console.error(`❌ Error getting user season totals for ${userId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Process promises in batches
+   */
+  async processInBatches(promises, batchSize) {
+    for (let i = 0; i < promises.length; i += batchSize) {
+      const batch = promises.slice(i, i + batchSize);
+      await Promise.allSettled(batch);
+      
+      // Small delay between batches to prevent overwhelming the system
+      if (i + batchSize < promises.length) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+  }
+
+  /**
+   * Log processing events
+   */
+  async logProcessingEvent(eventType, data) {
+    // Automation logging disabled to reduce Firestore writes
+    // Only log to console, never store in Firebase
+    console.log(`📝 RealTimeScoringService: Event ${eventType}`, data);
+  }
+
+  /**
+   * Get processing queue status
+   */
+  getProcessingQueueStatus() {
+    return {
+      queueSize: this.processingQueue.size,
+      items: Array.from(this.processingQueue.keys())
+    };
+  }
+
+  /**
+   * Clear processing queue (for debugging)
+   */
+  clearProcessingQueue() {
+    this.processingQueue.clear();
+    console.log('🧹 Real-time processing queue cleared');
+  }
+
+  /**
+   * Recalculate team scores for all remaining teams after team deletion
+   * Follows the same pattern as team creation for consistency
+   */
+  async recalculateTeamScoresForAllTeams(currentGameweek, season) {
+    try {
+      console.log(`🔄 Recalculating team scores for all remaining teams (gameweeks 1-${currentGameweek})`);
+      
+      // Get all remaining user teams
+      const userTeamsSnapshot = await this.db.collection('userTeams').get();
+      
+      if (userTeamsSnapshot.empty) {
+        console.log('⚠️ No user teams found for team score recalculation');
+        return;
+      }
+      
+      console.log(`📊 Found ${userTeamsSnapshot.docs.length} user teams to recalculate`);
+      
+      const teamScoreService = this.getTeamScoreService();
+      
+      // Process each remaining team
+      for (const teamDoc of userTeamsSnapshot.docs) {
+        try {
+          const teamData = teamDoc.data();
+          const userId = teamDoc.id;
+          
+          console.log(`📊 Calculating team scores for user: ${userId}`);
+          
+          // Calculate scores for all gameweeks from 1 to current (same as team creation)
+          for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+            try {
+              await teamScoreService.calculateTeamScore(userId, gameweek, season);
+              console.log(`✅ Calculated team score for ${userId} in gameweek ${gameweek}`);
+            } catch (error) {
+              console.log(`⚠️ Could not calculate score for ${userId} in gameweek ${gameweek}: ${error.message}`);
+            }
+          }
+          
+          // Update user's season totals (same as team creation)
+          await this.updateUserSeasonTotals(userId, season);
+          
+          console.log(`✅ Completed team score recalculation for user: ${userId}`);
+        } catch (error) {
+          console.error(`❌ Error recalculating team scores for ${teamDoc.id}:`, error);
+        }
+      }
+      
+      console.log(`✅ Completed team score recalculation for all remaining teams`);
+    } catch (error) {
+      console.error('❌ Error recalculating team scores for all teams:', error);
+    }
+  }
+
+  /**
+   * Re-rank all gameweek standings after team deletion
+   * Only re-ranks existing teams without recalculating scores
+   */
+  async rerankAllGameweekStandings(currentGameweek, season) {
+    try {
+      console.log(`🔄 Re-ranking standings for gameweeks 1-${currentGameweek} after team deletion`);
+      
+      const standingsCollections = [
+        'gameweekStandings',
+        'leaderboards', 
+        'overallStandings'
+      ];
+      
+      // Process each gameweek from 1 to current
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          console.log(`📊 Re-ranking standings for gameweek ${gameweek}`);
+          
+          const safeSeason = season.replace(/\//g, '-');
+          
+          // Get existing standings for this gameweek
+          const standingsDoc = await this.db
+            .collection('gameweekStandings')
+            .doc(`${gameweek}_${safeSeason}`)
+            .get();
+          
+          if (!standingsDoc.exists) {
+            console.log(`⚠️ No standings found for gameweek ${gameweek}`);
+            continue;
+          }
+          
+          const standingsData = standingsDoc.data();
+          const existingStandings = standingsData.standings || [];
+          
+          if (existingStandings.length === 0) {
+            console.log(`⚠️ No teams in standings for gameweek ${gameweek}`);
+            continue;
+          }
+          
+          // Sort existing standings by totalPoints (descending) and assign new ranks
+          const rerankedStandings = existingStandings
+            .sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0))
+            .map((standing, index) => ({
+              ...standing,
+              rank: index + 1
+            }));
+          
+          // Update the standings document
+          await this.db
+            .collection('gameweekStandings')
+            .doc(`${gameweek}_${safeSeason}`)
+            .update({
+              standings: rerankedStandings,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+          
+          console.log(`✅ Re-ranked gameweek ${gameweek} standings: ${rerankedStandings.length} teams`);
+          
+          // Update leaderboards and overallStandings
+          await this.updateOverallStandingsCollections(rerankedStandings, gameweek, currentGameweek, season);
+          
+        } catch (gameweekError) {
+          console.error(`❌ Error re-ranking gameweek ${gameweek}:`, gameweekError);
+        }
+      }
+      
+      console.log('✅ Completed re-ranking of all gameweek standings');
+      
+    } catch (error) {
+      console.error('❌ Error re-ranking all gameweek standings:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Recalculate all gameweek standings after team deletion
+   * Follows the same pattern as team creation for consistency
+   */
+  async recalculateAllGameweekStandings(currentGameweek, season) {
+    try {
+      console.log(`🔄 Recalculating standings for gameweeks 1-${currentGameweek} after team deletion`);
+      
+      const standingsCollections = [
+        'gameweekStandings',
+        'leaderboards', 
+        'overallStandings'
+      ];
+      
+      // Process each gameweek from 1 to current
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          console.log(`📊 Recalculating standings for gameweek ${gameweek}`);
+          
+          // Get all remaining user teams
+          const userTeamsSnapshot = await this.db.collection('userTeams').get();
+          
+          if (userTeamsSnapshot.empty) {
+            console.log(`⚠️ No user teams found for gameweek ${gameweek} standings`);
+            continue;
+          }
+          
+          const standings = [];
+          const safeSeason = season.replace(/\//g, '-');
+          
+          // Process each remaining team
+          for (const teamDoc of userTeamsSnapshot.docs) {
+            try {
+              const teamData = teamDoc.data();
+              const userId = teamDoc.id;
+              
+              // Get user display name
+              let userDisplayName = 'Unknown User';
+              try {
+                const userDoc = await this.db.collection('users').doc(userId).get();
+                if (userDoc.exists) {
+                  const userData = userDoc.data();
+                  userDisplayName = userData.displayName || userData.email || 'Unknown User';
+                }
+              } catch (userError) {
+                console.error(`❌ Error fetching user data for ${userId}:`, userError);
+              }
+              
+              // Calculate team score for this gameweek from player points
+              let totalPoints = 0;
+              try {
+                const teamScoreService = this.getTeamScoreService();
+                const result = await teamScoreService.calculateTeamScore(userId, gameweek, season);
+                totalPoints = result && result.data && result.data.teamScore ? result.data.teamScore.totalScore : 0;
+                console.log(`📊 Calculated team score for ${userId} in gameweek ${gameweek}: ${totalPoints} points`);
+              } catch (scoreError) {
+                console.log(`⚠️ Could not calculate team score for ${userId} in gameweek ${gameweek}: ${scoreError.message}`);
+                totalPoints = 0;
+              }
+              
+              // Create team entry
+              const teamEntry = {
+                userId: userId,
+                userDisplayName: userDisplayName,
+                teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+                totalPoints: totalPoints || 0,
+                gameweek: gameweek,
+                season: safeSeason,
+                originalSeason: season,
+                recalculatedAt: new Date().toISOString()
+              };
+              
+              standings.push(teamEntry);
+            } catch (error) {
+              console.error(`❌ Error processing team ${teamDoc.id} for gameweek ${gameweek}:`, error);
+            }
+          }
+          
+          // Sort standings by total points (descending) and assign ranks
+          standings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+          standings.forEach((standing, index) => {
+            standing.rank = index + 1;
+          });
+          
+          // Update gameweek standings
+          const gameweekDocId = `${gameweek}_${safeSeason}`;
+          await this.db.collection('gameweekStandings').doc(gameweekDocId).set({
+            gameweek: gameweek,
+            season: safeSeason,
+            originalSeason: season,
+            standings: standings,
+            totalParticipants: standings.length,
+            averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          
+          console.log(`✅ Recalculated gameweek ${gameweek} standings: ${standings.length} teams`);
+          
+        } catch (error) {
+          console.error(`❌ Error recalculating standings for gameweek ${gameweek}:`, error);
+        }
+      }
+      
+      // Update overall standings collections once at the end
+      await this.updateOverallStandingsCollections([], 0, currentGameweek, season);
+      
+      console.log(`✅ Completed recalculation of all gameweek standings`);
+    } catch (error) {
+      console.error('❌ Error recalculating all gameweek standings:', error);
+    }
+  }
+  
+  /**
+   * Update overall standings collections (leaderboards, overallStandings)
+   */
+  async updateOverallStandingsCollections(gameweekStandings, gameweek, currentGameweek, season) {
+    try {
+      const standingsCollections = ['leaderboards', 'overallStandings'];
+      const safeSeason = season.replace(/\//g, '-');
+      
+      for (const collectionName of standingsCollections) {
+        try {
+          // Get all remaining user teams for season totals
+          const userTeamsSnapshot = await this.db.collection('userTeams').get();
+          const overallStandings = [];
+          
+          for (const teamDoc of userTeamsSnapshot.docs) {
+            try {
+              const teamData = teamDoc.data();
+              const userId = teamDoc.id;
+              
+              // Get user display name
+              let userDisplayName = 'Unknown User';
+              try {
+                const userDoc = await this.db.collection('users').doc(userId).get();
+                if (userDoc.exists) {
+                  const userData = userDoc.data();
+                  userDisplayName = userData.displayName || userData.email || 'Unknown User';
+                }
+              } catch (userError) {
+                console.error(`❌ Error fetching user data for ${userId}:`, userError);
+              }
+              
+              // Get total season points
+              let totalSeasonPoints = 0;
+              try {
+                const seasonTotals = await this.getUserSeasonTotals(userId, season);
+                totalSeasonPoints = seasonTotals && seasonTotals.totalPoints ? seasonTotals.totalPoints : 0;
+              } catch (totalsError) {
+                console.log(`⚠️ Could not get season totals for ${userId}: ${totalsError.message}`);
+                totalSeasonPoints = 0;
+              }
+              
+              // Create overall team entry
+              const overallTeamEntry = {
+                userId: userId,
+                userDisplayName: userDisplayName,
+                teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+                totalPoints: totalSeasonPoints || 0,
+                gameweek: currentGameweek,
+                season: safeSeason,
+                originalSeason: season,
+                recalculatedAt: new Date().toISOString()
+              };
+              
+              overallStandings.push(overallTeamEntry);
+            } catch (error) {
+              console.error(`❌ Error processing team ${teamDoc.id} for overall standings:`, error);
+            }
+          }
+          
+          // Sort overall standings by total points (descending) and assign ranks
+          overallStandings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+          overallStandings.forEach((standing, index) => {
+            standing.rank = index + 1;
+          });
+          
+          // Update collection
+          const docId = collectionName === 'leaderboards' ? 
+            `overall_${safeSeason}` : 
+            `${collectionName.replace('Standings', '').toLowerCase()}_${safeSeason}`;
+          
+          await this.db.collection(collectionName).doc(docId).set({
+            season: safeSeason,
+            originalSeason: season,
+            standings: overallStandings,
+            totalParticipants: overallStandings.length,
+            averagePoints: overallStandings.length > 0 ? overallStandings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / overallStandings.length : 0,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          
+          console.log(`✅ Updated ${collectionName}: ${overallStandings.length} teams`);
+        } catch (error) {
+          console.error(`❌ Error updating ${collectionName}:`, error);
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error updating overall standings collections:', error);
+    }
+  }
+
+  /**
+   * Recalculate standings for a specific gameweek
+   */
+  async recalculateGameweekStandings(gameweek, season) {
+    try {
+      console.log(`🔄 Recalculating standings for gameweek ${gameweek}`);
+      
+      // Get all remaining user teams
+      const userTeamsSnapshot = await this.db.collection('userTeams').get();
+      
+      if (userTeamsSnapshot.empty) {
+        console.log(`⚠️ No user teams found for gameweek ${gameweek} standings`);
+        return;
+      }
+      
+      const standings = [];
+      const safeSeason = season.replace(/\//g, '-');
+      
+      // Process each remaining team
+      for (const teamDoc of userTeamsSnapshot.docs) {
+        try {
+          const teamData = teamDoc.data();
+          const userId = teamDoc.id;
+          
+          // Get user display name
+          let userDisplayName = 'Unknown User';
+          try {
+            const userDoc = await this.db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+              const userData = userDoc.data();
+              userDisplayName = userData.displayName || userData.email || 'Unknown User';
+            }
+          } catch (userError) {
+            console.error(`❌ Error fetching user data for ${userId}:`, userError);
+          }
+          
+          // Get team score for this gameweek
+          let totalPoints = 0;
+          try {
+            const teamScoreService = this.getTeamScoreService();
+            const teamScore = await teamScoreService.getTeamScore(userId, gameweek, season);
+            totalPoints = teamScore && teamScore.totalScore ? teamScore.totalScore : 0;
+          } catch (scoreError) {
+            console.log(`⚠️ Could not get team score for ${userId} in gameweek ${gameweek}: ${scoreError.message}`);
+            totalPoints = 0;
+          }
+          
+          // Create team entry
+          const teamEntry = {
+            userId: userId,
+            userDisplayName: userDisplayName,
+            teamName: teamData.teamName || `Team ${userId.substring(0, 8)}`,
+            totalPoints: totalPoints || 0,
+            gameweek: gameweek,
+            season: safeSeason,
+            originalSeason: season,
+            recalculatedAt: new Date().toISOString()
+          };
+          
+          standings.push(teamEntry);
+        } catch (error) {
+          console.error(`❌ Error processing team ${teamDoc.id} for gameweek ${gameweek}:`, error);
+        }
+      }
+      
+      // Sort standings by total points (descending) and assign ranks
+      standings.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+      standings.forEach((standing, index) => {
+        standing.rank = index + 1;
+      });
+      
+      // Update gameweek standings
+      const gameweekDocId = `${gameweek}_${safeSeason}`;
+      await this.db.collection('gameweekStandings').doc(gameweekDocId).set({
+        gameweek: gameweek,
+        season: safeSeason,
+        originalSeason: season,
+        standings: standings,
+        totalParticipants: standings.length,
+        averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      
+      console.log(`✅ Recalculated gameweek ${gameweek} standings: ${standings.length} teams`);
+    } catch (error) {
+      console.error(`❌ Error recalculating standings for gameweek ${gameweek}:`, error);
+    }
+  }
+
+  /**
+   * Update standings for all completed gameweeks and seasonal rankings
+   */
+  async updateStandingsForAllCompletedGameweeks() {
+    try {
+      console.log('🔄 Updating standings for all completed gameweeks...');
+      
+      const GameweekService = require('./GameweekService');
+      const gameweekService = new GameweekService();
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      
+      console.log(`📊 Current gameweek: ${currentGameweek}, updating standings for gameweeks 1-${currentGameweek}`);
+      
+      // Update weekly standings
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          await this.updateStandingsIfNeeded(gameweek);
+          console.log(`✅ Completed standings update for gameweek ${gameweek}`);
+        } catch (error) {
+          console.log(`⚠️ Error updating standings for gameweek ${gameweek}: ${error.message}`);
+        }
+      }
+      
+      // Update seasonal rankings
+      console.log('🏆 Updating seasonal rankings...');
+      await this.calculateSeasonalRankings('2025/26');
+      
+      console.log('✅ Completed standings and seasonal rankings updates for all gameweeks');
+    } catch (error) {
+      console.error('❌ Error updating standings and rankings for all gameweeks:', error);
+    }
+  }
+}
+
+module.exports = RealTimeScoringService;
