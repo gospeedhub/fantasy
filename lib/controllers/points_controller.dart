@@ -492,12 +492,15 @@ class PointsTransaction {
   String get displayText {
     switch (type) {
       case TransactionType.award:
+      case TransactionType.refund:
+      case TransactionType.teamPerformance:
+      case TransactionType.teamBonus:
+      case TransactionType.signupBonus:
+      case TransactionType.draftBonus:
         return '+$points';
       case TransactionType.deduction:
       case TransactionType.spend:
         return '-${points.abs()}';
-      case TransactionType.refund:
-        return '+$points';
     }
   }
 
@@ -506,6 +509,10 @@ class PointsTransaction {
     switch (type) {
       case TransactionType.award:
       case TransactionType.refund:
+      case TransactionType.teamPerformance:
+      case TransactionType.teamBonus:
+      case TransactionType.signupBonus:
+      case TransactionType.draftBonus:
         return Colors.green;
       case TransactionType.deduction:
       case TransactionType.spend:
@@ -524,6 +531,14 @@ class PointsTransaction {
         return Icons.shopping_cart;
       case TransactionType.refund:
         return Icons.undo;
+      case TransactionType.teamPerformance:
+        return Icons.sports_soccer;
+      case TransactionType.teamBonus:
+        return Icons.emoji_events;
+      case TransactionType.signupBonus:
+        return Icons.star;
+      case TransactionType.draftBonus:
+        return Icons.sports_soccer;
     }
   }
 }
@@ -534,6 +549,10 @@ enum TransactionType {
   deduction,  // Points deducted (penalties)
   spend,      // Points spent on team building
   refund,     // Points refunded from team building
+  teamPerformance, // Points earned from team performance
+  teamBonus,  // Bonus points for team achievements
+  signupBonus, // Points awarded on signup
+  draftBonus, // Points awarded when drafting team
 }
 
 

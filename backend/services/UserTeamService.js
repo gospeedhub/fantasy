@@ -88,6 +88,12 @@ class UserTeamService {
         
         console.log('🔍 UserTeamService: Setting document with merge:', isUpdate);
         transaction.set(docRef, team, { merge: isUpdate });
+        
+        // Award draft bonus points if this is a new team creation
+        if (!isUpdate) {
+          console.log('🎉 Awarding draft bonus points for new team creation');
+          await this.awardDraftBonusPoints(userId, transaction);
+        }
       });
 
       console.log(`✅ General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
@@ -123,14 +129,33 @@ class UserTeamService {
   // Delete general fantasy team
   async deleteGeneralFantasyTeam(userId) {
     try {
-      await this.db.collection('userTeams')
-        .doc(userId)
-        .delete();
-
-      return true;
+      console.log(`🗑️ Deleting general fantasy team for user: ${userId}`);
+      
+      // Get team data before deletion to calculate points to remove
+      const teamData = await this.getGeneralFantasyTeam(userId);
+      let pointsToRemove = 0;
+      
+      if (teamData) {
+        // Calculate team points to remove (you might want to store this in team data)
+        pointsToRemove = teamData.seasonTeamPoints || 0;
+        console.log(`📊 Team had ${pointsToRemove} points that will be removed`);
+      }
+      
+      // Delete team document
+      await this.db.collection('userTeams').doc(userId).delete();
+      
+      // Remove team points if any
+      if (pointsToRemove > 0) {
+        const UserPointsService = require('./UserPointsService');
+        const userPointsService = new UserPointsService();
+        await userPointsService.removeUserTeamPoints(userId, pointsToRemove, 'Team deleted');
+      }
+      
+      console.log(`✅ General fantasy team deleted successfully for user: ${userId}`);
+      return { success: true, message: 'Team deleted successfully' };
     } catch (error) {
-      console.error('Error deleting general fantasy team:', error);
-      throw new Error('Failed to delete general fantasy team');
+      console.error('❌ Error deleting general fantasy team:', error);
+      throw new Error('Failed to delete general fantasy team: ' + error.message);
     }
   }
 
@@ -524,6 +549,53 @@ class UserTeamService {
   // Validate boolean
   validateBoolean(value) {
     return Boolean(value);
+  }
+
+  // Award draft bonus points when user creates their first team
+  async awardDraftBonusPoints(userId, transaction) {
+    try {
+      console.log('🎯 Checking if user is eligible for draft bonus points:', userId);
+      
+      // Check if user has already received draft bonus
+      const userDoc = await this.db.collection('users').doc(userId).get();
+      if (!userDoc.exists) {
+        console.log('❌ User not found:', userId);
+        return;
+      }
+
+      const userData = userDoc.data();
+      if (userData.hasReceivedDraftBonus) {
+        console.log('ℹ️ User has already received draft bonus points');
+        return;
+      }
+
+      // Award 20 draft bonus points
+      console.log('🎉 Awarding 20 draft bonus points to user:', userId);
+      
+      // Update user document
+      transaction.update(this.db.collection('users').doc(userId), {
+        draftBonus: (userData.draftBonus || 0) + 20,
+        hasReceivedDraftBonus: true,
+        totalPoints: (userData.totalPoints || 0) + 20,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Create points transaction record
+      const draftBonusTransactionId = this.db.collection('pointsTransactions').doc().id;
+      transaction.set(this.db.collection('pointsTransactions').doc(draftBonusTransactionId), {
+        id: draftBonusTransactionId,
+        userId: userId,
+        type: 'draft_bonus',
+        points: 20,
+        description: 'Draft bonus - Congratulations on creating your first team!',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      console.log('✅ Draft bonus points awarded successfully to user:', userId);
+    } catch (error) {
+      console.error('❌ Error awarding draft bonus points:', error);
+      throw error;
+    }
   }
 }
 

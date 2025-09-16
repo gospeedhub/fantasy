@@ -33,6 +33,7 @@ import '../screens/fantasy_team/team_management_screen.dart';
 import '../screens/team_performance/team_performance_screen.dart';
 
 import '../screens/main/main_screen.dart';
+import '../screens/points/points_analysis_screen.dart';
 
 
 class AppRoutes {
@@ -69,7 +70,7 @@ class AppRoutes {
   static const leaderboards = '/leaderboards';
 
   static const teamPerformance = '/team-performance';
-  
+  static const pointsAnalysis = '/points-analysis';
 
   static const main = '/main';
 
@@ -151,5 +152,6 @@ class AppRoutes {
     GetPage(name: leagueTable, page: () => const LeagueTableScreen()),
     GetPage(name: leaderboards, page: () => const LeaderboardsScreen()),
     GetPage(name: teamPerformance, page: () => const TeamPerformanceScreen()),
+    GetPage(name: pointsAnalysis, page: () => const PointsAnalysisScreen()),
   ];
 }

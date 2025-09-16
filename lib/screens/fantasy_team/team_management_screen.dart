@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
+// import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
 import '../../services/premier_league_service.dart';
 import '../../services/scoring_service.dart';
@@ -371,7 +371,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       );
     }
   }),
-bottomNavigationBar: const MainBottomNav(currentIndex: 1),
+// bottomNavigationBar: const MainBottomNav(currentIndex: 1),
 
     );
   }
@@ -921,7 +921,7 @@ bottomNavigationBar: const MainBottomNav(currentIndex: 1),
           () => TeamBuilderScreen(
             selectedTeamId: teamId,
             selectedTeamName: teamName,
-            bottomNavIndex: 1, // Team management index
+            // bottomNavIndex: 1, // Team management index
           ),
         );
       }

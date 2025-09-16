@@ -63,6 +63,23 @@ class WeeklyPointsService {
    * @returns {Promise<Object>} Real standings result
    */
   async calculateRealWeeklyStandings(gameweek, season = '2025/26') {
+    const processingKey = `calculate_standings_${gameweek}_${season}`;
+    
+    // Check if already processing this gameweek
+    if (this.processingQueue && this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate standings calculation for Gameweek ${gameweek} - already processing`);
+      return {
+        success: true,
+        data: { message: 'Already processing this gameweek' }
+      };
+    }
+    
+    // Add to processing queue
+    if (!this.processingQueue) {
+      this.processingQueue = new Set();
+    }
+    this.processingQueue.add(processingKey);
+    
     try {
       console.log(`🏆 Calculating real weekly standings for Gameweek ${gameweek}`);
       
@@ -263,6 +280,11 @@ class WeeklyPointsService {
         success: false,
         error: error.message
       };
+    } finally {
+      // Always remove from processing queue
+      if (this.processingQueue) {
+        this.processingQueue.delete(processingKey);
+      }
     }
   }
 
@@ -458,6 +480,70 @@ class WeeklyPointsService {
   }
 
   /**
+   * Check if weekly player points are already complete for a gameweek
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<boolean>} Whether points are already complete
+   */
+  async isWeeklyPlayerPointsComplete(gameweek, season = '2025/26') {
+    try {
+      const safeSeason = season.replace(/\//g, '-');
+      
+      // Check if ANY weekly_player_points exist for this gameweek using composite IDs
+      // We need to check a few sample composite IDs to see if data exists
+      const MockDataService = require('./MockDataService');
+      const mockDataService = new MockDataService();
+      const allPlayers = await mockDataService.getPlayers();
+      
+      // Check first few players to see if any data exists
+      let hasData = false;
+      let totalPlayersWithPoints = 0;
+      
+      for (let i = 0; i < Math.min(5, allPlayers.length); i++) {
+        const player = allPlayers[i];
+        const existingDoc = await this.db
+          .collection('weekly_player_points')
+          .doc(`${player.id}_${gameweek}_${safeSeason}`)
+          .get();
+        
+        if (existingDoc.exists) {
+          hasData = true;
+          break; // Found at least one, that's enough to know data exists
+        }
+      }
+      
+      if (hasData) {
+        // Count all players with points for this gameweek
+        for (const player of allPlayers) {
+          const existingDoc = await this.db
+            .collection('weekly_player_points')
+            .doc(`${player.id}_${gameweek}_${safeSeason}`)
+            .get();
+          
+          if (existingDoc.exists) {
+            totalPlayersWithPoints++;
+          }
+        }
+        
+        const totalPlayers = allPlayers.length;
+        
+        const completionRate = totalPlayersWithPoints / totalPlayers;
+        const isComplete = completionRate >= 0.9; // 90% threshold
+        
+        console.log(`📊 Gameweek ${gameweek} completion check: ${totalPlayersWithPoints}/${totalPlayers} players have points (${(completionRate * 100).toFixed(1)}%) - ${isComplete ? 'COMPLETE' : 'INCOMPLETE'}`);
+        
+        return isComplete;
+      } else {
+        console.log(`📊 Gameweek ${gameweek} completion check: 0 players have points - INCOMPLETE`);
+        return false;
+      }
+    } catch (error) {
+      console.error(`❌ Error checking gameweek ${gameweek} completion:`, error);
+      return false; // Assume incomplete if we can't check
+    }
+  }
+
+  /**
    * Calculate weekly points for all users in a specific gameweek
    * @param {number} gameweek - Gameweek number
    * @param {string} season - Season identifier (default: '2025/26')
@@ -467,19 +553,26 @@ class WeeklyPointsService {
     try {
       console.log(`🏆 WeeklyPointsService: Starting weekly points calculation for Gameweek ${gameweek}`);
       
-      // Step 1: Assign weekly points to all players first
-      console.log(`📋 Step 1: Assigning weekly points to all players for Gameweek ${gameweek}`);
-      const playerAssignmentResult = await this.assignWeeklyPlayerPoints(gameweek, season);
-      
-      if (!playerAssignmentResult.success) {
-        return {
-          success: false,
-          error: `Failed to assign player points: ${playerAssignmentResult.error}`,
-          data: null
-        };
+      // OPTIMIZATION: Check if weekly player points are already complete
+      const isComplete = await this.isWeeklyPlayerPointsComplete(gameweek, season);
+      if (isComplete) {
+        console.log(`⏭️ Skipping weekly player points calculation for Gameweek ${gameweek} - already complete`);
+        console.log(`📊 Proceeding directly to user team performance calculation...`);
+      } else {
+        // Step 1: Assign weekly points to all players first (optimized to skip existing points)
+        console.log(`📋 Step 1: Assigning weekly points to all players for Gameweek ${gameweek}`);
+        const playerAssignmentResult = await this.assignWeeklyPlayerPoints(gameweek, season);
+        
+        if (!playerAssignmentResult.success) {
+          return {
+            success: false,
+            error: `Failed to assign player points: ${playerAssignmentResult.error}`,
+            data: null
+          };
+        }
+        
+        console.log(`✅ Player points processing completed: ${playerAssignmentResult.data.totalPlayers} players checked, ${playerAssignmentResult.data.successCount} new points assigned, ${playerAssignmentResult.data.totalPlayers - playerAssignmentResult.data.successCount} already existed`);
       }
-      
-      console.log(`✅ Player points assigned: ${playerAssignmentResult.data.totalPlayers} players processed`);
       
       // Step 2: Calculate user team performances
       console.log(`📊 Step 2: Calculating user team performances for Gameweek ${gameweek}`);
@@ -899,13 +992,35 @@ class WeeklyPointsService {
     try {
       console.log(`📊 Updating gameweek standings for Gameweek ${gameweek}`);
 
-      // Get all weekly performances for this gameweek
+      // Get the calculated performances (assuming they already exist from calculateWeeklyPoints)
       const snapshot = await this.db
         .collection('userWeeklyPerformance')
         .where('gameweek', '==', gameweek)
         .where('season', '==', season)
         .orderBy('totalPoints', 'desc')
         .get();
+
+      if (snapshot.empty) {
+        console.log(`⚠️ No user weekly performance data found for Gameweek ${gameweek}. Creating empty standings.`);
+        
+        // Create empty standings document
+        const safeSeason = season.replace(/\//g, '-');
+        const standingsDocId = `${gameweek}_${safeSeason}`;
+        await this.db
+          .collection('gameweekStandings')
+          .doc(standingsDocId)
+          .set({
+            gameweek,
+            season: safeSeason,
+            originalSeason: season,
+            standings: [],
+            totalParticipants: 0,
+            lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+          });
+        
+        console.log(`✅ Created empty gameweek standings for Gameweek ${gameweek}`);
+        return;
+      }
 
       const standings = [];
       let rank = 1;
@@ -1216,6 +1331,23 @@ class WeeklyPointsService {
    * @returns {Promise<Object>} Assignment result
    */
   async assignWeeklyPlayerPoints(gameweek, season = '2025/26') {
+    const processingKey = `assign_points_${gameweek}_${season}`;
+    
+    // Check if already processing this gameweek
+    if (this.processingQueue && this.processingQueue.has(processingKey)) {
+      console.log(`⏭️ Skipping duplicate assignment for Gameweek ${gameweek} - already processing`);
+      return {
+        success: true,
+        data: { message: 'Already processing this gameweek' }
+      };
+    }
+    
+    // Add to processing queue
+    if (!this.processingQueue) {
+      this.processingQueue = new Set();
+    }
+    this.processingQueue.add(processingKey);
+    
     try {
       console.log(`🎯 Starting weekly player points assignment for Gameweek ${gameweek}`);
       
@@ -1227,8 +1359,25 @@ class WeeklyPointsService {
         status: 'running'
       };
       
-      // Step 1: Fetch all players (from mock data)
-      console.log(`📋 Step 1: Fetching all players from mock data`);
+      // Step 1: Check if gameweek already has sufficient data
+      console.log(`📋 Step 1: Checking if Gameweek ${gameweek} already has sufficient data`);
+      const isComplete = await this.isWeeklyPlayerPointsComplete(gameweek, season);
+      
+      if (isComplete) {
+        console.log(`✅ Gameweek ${gameweek} already has sufficient player points data - skipping`);
+        return {
+          success: true,
+          data: {
+            gameweek,
+            season,
+            message: 'Gameweek already has sufficient data',
+            skipped: true
+          }
+        };
+      }
+      
+      // Step 2: Fetch all players (from mock data) only if needed
+      console.log(`📋 Step 2: Fetching all players from mock data`);
       const MockDataService = require('./MockDataService');
       const mockDataService = new MockDataService();
       const allPlayers = await mockDataService.getPlayers();
@@ -1239,7 +1388,7 @@ class WeeklyPointsService {
       let successCount = 0;
       let errorCount = 0;
       
-      // Process each player
+      // Step 3: Process each player
       for (let i = 0; i < allPlayers.length; i++) {
         const player = allPlayers[i];
         
@@ -1259,7 +1408,20 @@ class WeeklyPointsService {
           console.log(`▶️ Process resumed, continuing from player ${i + 1}/${allPlayers.length}: ${player.name}`);
           this.currentProcess.status = 'running';
         }
+        
         try {
+          // OPTIMIZATION: Check if points already exist BEFORE doing expensive calculations
+          const safeSeason = season.replace(/\//g, '-');
+          const existingDoc = await this.db
+            .collection('weekly_player_points')
+            .doc(`${player.id}_${gameweek}_${safeSeason}`)
+            .get();
+          
+          if (existingDoc.exists) {
+            console.log(`⏭️ Skipping player ${player.name} (ID: ${player.id}) - points already assigned`);
+            continue; // Skip this player entirely
+          }
+          
           console.log(`🔄 Processing player: ${player.name} (ID: ${player.id})`);
           
           // Step 2: Fetch player statistics for the week
@@ -1274,38 +1436,25 @@ class WeeklyPointsService {
           const pointsResult = await this.calculatePlayerPoints(player.id, playerStats, player.position, season);
           
           if (pointsResult.success) {
-            // Step 4: Assign points to player
-            const assignmentResult = await this.assignPointsToPlayer(
-              player.id, 
-              gameweek, 
-              season, 
-              pointsResult.data
+            // Step 4: Store player points in Firebase (no need for assignPointsToPlayer check since we already checked)
+            await this.storePlayerPointsInFirebase(
+              player.id,
+              gameweek,
+              season,
+              pointsResult.data,
+              playerStats,
+              player // Pass player info for name and position
             );
             
-            if (assignmentResult.success) {
-              // Step 5: Store player points in Firebase
-              await this.storePlayerPointsInFirebase(
-                player.id,
-                gameweek,
-                season,
-                pointsResult.data,
-                playerStats,
-                player // Pass player info for name and position
-              );
-              
-              results.push({
-                playerId: player.id,
-                playerName: player.name,
-                points: pointsResult.data.pointsTotal,
-                success: true
-              });
-              successCount++;
-              
-              console.log(`✅ ${player.name}: ${pointsResult.data.pointsTotal} points assigned`);
-            } else {
-              console.error(`❌ Failed to assign points to ${player.name}: ${assignmentResult.error}`);
-              errorCount++;
-            }
+            results.push({
+              playerId: player.id,
+              playerName: player.name,
+              points: pointsResult.data.pointsTotal,
+              success: true
+            });
+            successCount++;
+            
+            console.log(`✅ ${player.name}: ${pointsResult.data.pointsTotal} points assigned`);
           } else {
             console.error(`❌ Failed to calculate points for ${player.name}: ${pointsResult.error}`);
             errorCount++;
@@ -1342,6 +1491,11 @@ class WeeklyPointsService {
         success: false,
         error: error.message
       };
+    } finally {
+      // Always remove from processing queue
+      if (this.processingQueue) {
+        this.processingQueue.delete(processingKey);
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../services/api_service.dart';
+import 'auto_refresh_controller.dart';
 
 class WeeklyPerformanceController extends GetxController {
   final ApiService _apiService = ApiService();
@@ -19,6 +20,27 @@ class WeeklyPerformanceController extends GetxController {
     super.onInit();
     loadCurrentGameweek();
     loadAvailableGameweeks();
+    _registerWithAutoRefresh();
+  }
+  
+  /// Register this controller with AutoRefreshController
+  void _registerWithAutoRefresh() {
+    try {
+      final autoRefreshController = Get.find<AutoRefreshController>();
+      autoRefreshController.weeklyPerformanceController = this;
+      print('✅ WeeklyPerformanceController: Registered with AutoRefreshController');
+    } catch (e) {
+      print('⚠️ WeeklyPerformanceController: AutoRefreshController not found: $e');
+    }
+  }
+  
+  /// Refresh all data (used by AutoRefreshController)
+  Future<void> refreshData() async {
+    print('🔄 WeeklyPerformanceController: Refreshing all data');
+    await Future.wait([
+      loadCurrentGameweek(),
+      loadAvailableGameweeks(),
+    ]);
   }
 
   /// Load current gameweek
@@ -40,6 +62,23 @@ class WeeklyPerformanceController extends GetxController {
     }
   }
 
+  /// Get seasonal rankings
+  Future<ApiResponse> getSeasonalRankings({String season = '2025/26'}) async {
+    try {
+      print('🏆 WeeklyPerformanceController: Getting seasonal rankings for $season');
+      final response = await _apiService.get('/api/weekly/seasonal-rankings?season=$season');
+      print('📊 Seasonal rankings response: ${response.success}');
+      return response;
+    } catch (e) {
+      print('❌ Error getting seasonal rankings: $e');
+      return ApiResponse(
+        success: false,
+        data: null,
+        message: 'Failed to get seasonal rankings: $e'
+      );
+    }
+  }
+
   /// Load available gameweeks (only those with standings data)
   Future<void> loadAvailableGameweeks() async {
     try {
@@ -58,7 +97,7 @@ class WeeklyPerformanceController extends GetxController {
         
         if (data is List) {
           availableGameweeks.value = List<int>.from(data);
-          print('📊 Available gameweeks with standings: ${availableGameweeks.value}');
+          print('📊 Available gameweeks with standings: ${availableGameweeks.length}');
         } else {
           print('⚠️ Unexpected data format: ${data.runtimeType}');
           availableGameweeks.value = [];

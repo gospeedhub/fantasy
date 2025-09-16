@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../controllers/league_table_controller.dart';
+import '../../controllers/auto_refresh_controller.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
 
@@ -21,6 +21,16 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _initializeAutoRefresh();
+  }
+  
+  void _initializeAutoRefresh() {
+    try {
+      Get.put(AutoRefreshController(), permanent: true);
+      debugPrint('✅ LeaderboardsScreen: AutoRefreshController initialized');
+    } catch (e) {
+      debugPrint('❌ LeaderboardsScreen: Failed to initialize AutoRefreshController: $e');
+    }
   }
 
   @override
@@ -29,38 +39,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     super.dispose();
   }
 
-  void _refreshCurrentTab() {
-    if (_tabController.index == 0) {
-      // Refresh Premier League table
-      if (Get.isRegistered<LeagueTableController>()) {
-        final controller = Get.find<LeagueTableController>();
-        controller.refreshLeagueTable();
-
-        // Show a brief snackbar to indicate refresh
-        Get.snackbar(
-          'Refreshing',
-          'Premier League table is being updated...',
-          duration: const Duration(seconds: 1),
-          backgroundColor: AppTheme.primaryColor,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.TOP,
-        );
-      }
-    } else {
-      // Refresh Fantasy League rankings
-      setState(() {});
-
-      // Show a brief snackbar to indicate refresh
-      Get.snackbar(
-        'Refreshing',
-        'Fantasy League rankings are being updated...',
-        duration: const Duration(seconds: 1),
-        backgroundColor: AppTheme.primaryColor,
-        colorText: Colors.white,
-        snackPosition: SnackPosition.TOP,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,14 +111,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
-      iconTheme: const IconThemeData(color: Colors.white),
-      actions: [
-        IconButton(
-          onPressed: _refreshCurrentTab,
-          icon: const Icon(Icons.refresh, color: Colors.white),
-          tooltip: 'Refresh',
-        ),
-      ],
     );
   }
 }

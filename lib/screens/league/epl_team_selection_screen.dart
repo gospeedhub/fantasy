@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 import '../../controllers/team_controller.dart';
 import '../fantasy_team/team_builder_screen.dart';
 
@@ -221,7 +220,6 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                 ),
               ],
             ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 0),
     );
   }
 

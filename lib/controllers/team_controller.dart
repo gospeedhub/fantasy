@@ -10,7 +10,6 @@ import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
-import 'drafting_points_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -42,8 +41,6 @@ class TeamController extends GetxController {
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
   
-  // Drafting points controller
-  late DraftingPointsController _draftingController;
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
@@ -122,9 +119,6 @@ class TeamController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    
-    // Initialize drafting points controller
-    _draftingController = Get.find<DraftingPointsController>();
     
     _restoreFromStorage();
     _restoreFormationFromStorage();
@@ -254,14 +248,13 @@ class TeamController extends GetxController {
       return;
     }
     
-    // NEW: Check drafting points instead of hardcoded budget
+    // Check budget (hardcoded 50-point system)
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    final availablePoints = _draftingController.availableDraftingPoints.value;
     
-    if (!_draftingController.canAffordPlayer(playerCost)) {
+    if (remainingBudget < playerCost) {
       Get.snackbar(
-        'Insufficient Drafting Points',
-        'You need $playerCost drafting points to add ${player.name}. You have $availablePoints drafting points remaining.',
+        'Insufficient Budget',
+        'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
@@ -280,24 +273,11 @@ class TeamController extends GetxController {
       return;
     }
     
-    // NEW: Use drafting points before adding player
-    final success = await _draftingController.useDraftingPoints(playerCost, player.id);
-    if (!success) {
-      Get.snackbar(
-        'Failed to Use Drafting Points',
-        'Could not deduct drafting points. Please try again.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-      return;
-    }
-    
     // Add player
     selected.add(player);
     
-    // Enhanced snackbar showing remaining positions and drafting points
-    String message = '${player.name} (${playerCost} drafting points) added to your starting XI!';
+    // Enhanced snackbar showing remaining positions and budget
+    String message = '${player.name} (${playerCost} points) added to your starting XI!';
     
     if (selectedFormation.value != null) {
       final remaining = remainingPositions;
@@ -310,7 +290,7 @@ class TeamController extends GetxController {
       }
     }
     
-    message += '\nDrafting points remaining: ${_draftingController.availableDraftingPoints.value}';
+    message += '\nBudget remaining: $remainingBudget points';
     
     Get.snackbar(
       'Player Added', 
@@ -353,24 +333,12 @@ class TeamController extends GetxController {
     final player = selected.firstWhere((p) => p.id == playerId);
     final playerCost = ScoringSystem.getPlayerCost(player.position);
     
-    // NEW: Refund drafting points before removing player
-    final success = await _draftingController.refundDraftingPoints(playerCost, player.id);
-    if (!success) {
-      Get.snackbar(
-        'Failed to Refund Drafting Points',
-        'Could not refund drafting points. Player not removed.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-      return;
-    }
-    
+    // Remove player (budget is automatically recalculated)
     selected.removeWhere((p) => p.id == playerId);
     
     Get.snackbar(
       'Player Removed', 
-      '${player.name} (${playerCost} drafting points) removed from your starting XI.\nDrafting points refunded: ${_draftingController.availableDraftingPoints.value} remaining.', 
+      '${player.name} (${playerCost} points) removed from your starting XI.\nBudget remaining: $remainingBudget points.', 
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
@@ -407,14 +375,13 @@ class TeamController extends GetxController {
       return;
     }
     
-    // NEW: Check drafting points instead of hardcoded budget
+    // Check budget (hardcoded 50-point system)
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    final availablePoints = _draftingController.availableDraftingPoints.value;
     
-    if (!_draftingController.canAffordPlayer(playerCost)) {
+    if (remainingBudget < playerCost) {
       Get.snackbar(
-        'Insufficient Drafting Points',
-        'You need $playerCost drafting points to add ${player.name}. You have $availablePoints drafting points remaining.',
+        'Insufficient Budget',
+        'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
@@ -422,23 +389,10 @@ class TeamController extends GetxController {
       return;
     }
     
-    // NEW: Use drafting points before adding substitute
-    final success = await _draftingController.useDraftingPoints(playerCost, player.id);
-    if (!success) {
-      Get.snackbar(
-        'Failed to Use Drafting Points',
-        'Could not deduct drafting points. Please try again.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-      return;
-    }
-    
     substitutes.add(player);
     Get.snackbar(
       'Substitute Added', 
-      '${player.name} (${playerCost} drafting points) added to your substitutes!\nDrafting points remaining: ${_draftingController.availableDraftingPoints.value}', 
+      '${player.name} (${playerCost} points) added to your substitutes!\nBudget remaining: $remainingBudget points', 
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.green,
       colorText: Colors.white,
@@ -465,24 +419,12 @@ class TeamController extends GetxController {
     final player = substitutes.firstWhere((p) => p.id == playerId);
     final playerCost = ScoringSystem.getPlayerCost(player.position);
     
-    // NEW: Refund drafting points before removing substitute
-    final success = await _draftingController.refundDraftingPoints(playerCost, player.id);
-    if (!success) {
-      Get.snackbar(
-        'Failed to Refund Drafting Points',
-        'Could not refund drafting points. Substitute not removed.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-      return;
-    }
-    
+    // Remove substitute (budget is automatically recalculated)
     substitutes.removeWhere((p) => p.id == playerId);
     
     Get.snackbar(
       'Substitute Removed', 
-      '${player.name} (${playerCost} drafting points) removed from your substitutes.\nDrafting points refunded: ${_draftingController.availableDraftingPoints.value} remaining.', 
+      '${player.name} (${playerCost} points) removed from your substitutes.\nBudget remaining: $remainingBudget points.', 
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
@@ -627,65 +569,25 @@ class TeamController extends GetxController {
     isLoading.value = true;
     
     try {
-      // Refund drafting points for all players (starting XI + substitutes) before clearing
-      final allPlayers = [...selected, ...substitutes];
-      if (allPlayers.isNotEmpty) {
-        print('TeamController: Starting to clear ${selected.length} starting XI + ${substitutes.length} substitutes');
-        
-        // Calculate total points to refund
-        int totalPointsToRefund = 0;
-        final playersToRefund = <Map<String, dynamic>>[];
-        
-        // Refund starting XI players
-        for (final player in selected) {
-          final playerCost = ScoringSystem.getPlayerCost(player.position);
-          totalPointsToRefund += playerCost;
-          playersToRefund.add({
-            'playerId': player.id,
-            'playerName': player.name,
-            'cost': playerCost,
-          });
-        }
-        
-        // Refund substitute players
-        for (final player in substitutes) {
-          final playerCost = ScoringSystem.getPlayerCost(player.position);
-          totalPointsToRefund += playerCost;
-          playersToRefund.add({
-            'playerId': player.id,
-            'playerName': player.name,
-            'cost': playerCost,
-          });
-        }
-        
-        print('TeamController: Total points to refund: $totalPointsToRefund (${selected.length} starting XI + ${substitutes.length} substitutes)');
-        
-        // Call backend bulk refund endpoint
-        final success = await _draftingController.refundAllDraftingPoints(playersToRefund);
-        
-        if (success) {
-          Get.snackbar(
-            'Team Cleared', 
-            'All players removed and $totalPointsToRefund drafting points refunded.',
-            backgroundColor: Colors.green,
-            colorText: Colors.white,
-            duration: const Duration(seconds: 2),
-          );
-        } else {
-          Get.snackbar(
-            'Refund Failed', 
-            'Team cleared but drafting points refund failed. Please contact support.',
-            backgroundColor: Colors.red,
-            colorText: Colors.white,
-            duration: const Duration(seconds: 3),
-          );
-        }
-      }
+      // Calculate total budget used before clearing
+      final totalBudgetUsed = usedBudget;
+      final playerCount = selected.length + substitutes.length;
+      
+      print('TeamController: Starting to clear $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)');
+      print('TeamController: Total budget used: $totalBudgetUsed points');
       
       // Clear the team (both starting XI and substitutes)
       selected.clear();
       substitutes.clear();
       print('TeamController: Team cleared successfully');
+      
+      Get.snackbar(
+        'Team Cleared', 
+        'All players removed. Budget reset to $totalBudget points.',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
       
     } catch (error) {
       print('TeamController: Error clearing team: $error');
@@ -715,61 +617,13 @@ class TeamController extends GetxController {
       return;
     }
 
-    // Refund drafting points for all players (starting XI + substitutes) before clearing
-    final allPlayers = [...selected, ...substitutes];
-    if (allPlayers.isNotEmpty) {
-      print('TeamController: Refunding drafting points for ${selected.length} starting XI + ${substitutes.length} substitutes in clearAllTeamData');
-      
-      // Calculate total points to refund
-      int totalPointsToRefund = 0;
-      final playersToRefund = <Map<String, dynamic>>[];
-      
-      // Refund starting XI players
-      for (final player in selected) {
-        final playerCost = ScoringSystem.getPlayerCost(player.position);
-        totalPointsToRefund += playerCost;
-        playersToRefund.add({
-          'playerId': player.id,
-          'playerName': player.name,
-          'cost': playerCost,
-        });
-      }
-      
-      // Refund substitute players
-      for (final player in substitutes) {
-        final playerCost = ScoringSystem.getPlayerCost(player.position);
-        totalPointsToRefund += playerCost;
-        playersToRefund.add({
-          'playerId': player.id,
-          'playerName': player.name,
-          'cost': playerCost,
-        });
-      }
-      
-      print('TeamController: Total points to refund in clearAllTeamData: $totalPointsToRefund (${selected.length} starting XI + ${substitutes.length} substitutes)');
-      
-      // Call backend bulk refund endpoint
-      final refundSuccess = await _draftingController.refundAllDraftingPoints(playersToRefund);
-      
-      if (refundSuccess) {
-        print('TeamController: Successfully refunded $totalPointsToRefund drafting points in clearAllTeamData');
-        Get.snackbar(
-          'Team Cleared', 
-          'All team data cleared and $totalPointsToRefund drafting points refunded.',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
-        );
-      } else {
-        print('TeamController: Warning - Failed to refund drafting points in clearAllTeamData, but continuing with team clearing');
-        Get.snackbar(
-          'Partial Refund', 
-          'Team cleared but drafting points refund failed. Please contact support.',
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 3),
-        );
-      }
+    // Calculate total budget used before clearing
+    final totalBudgetUsed = usedBudget;
+    final playerCount = selected.length + substitutes.length;
+    
+    if (playerCount > 0) {
+      print('TeamController: Clearing $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes) in clearAllTeamData');
+      print('TeamController: Total budget used: $totalBudgetUsed points');
     }
 
     _clearTeamDataInternal();
@@ -1176,35 +1030,13 @@ class TeamController extends GetxController {
         return false;
       }
 
-      // Refund drafting points for all selected players before deletion
-      if (selected.isNotEmpty) {
-        print('TeamController: Refunding drafting points for ${selected.length} players before team deletion');
-        
-        // Calculate total points to refund
-        int totalPointsToRefund = 0;
-        final playersToRefund = <Map<String, dynamic>>[];
-        
-        for (final player in selected) {
-          final playerCost = ScoringSystem.getPlayerCost(player.position);
-          totalPointsToRefund += playerCost;
-          playersToRefund.add({
-            'playerId': player.id,
-            'playerName': player.name,
-            'cost': playerCost,
-          });
-        }
-        
-        print('TeamController: Total points to refund: $totalPointsToRefund');
-        
-        // Call backend bulk refund endpoint
-        final refundSuccess = await _draftingController.refundAllDraftingPoints(playersToRefund);
-        
-        if (refundSuccess) {
-          print('TeamController: Successfully refunded $totalPointsToRefund drafting points');
-        } else {
-          print('TeamController: Warning - Failed to refund drafting points, but continuing with team deletion');
-          // Continue with deletion even if refund fails - we don't want to block team deletion
-        }
+      // Calculate total budget used before deletion
+      final totalBudgetUsed = usedBudget;
+      final playerCount = selected.length + substitutes.length;
+      
+      if (playerCount > 0) {
+        print('TeamController: Deleting team with $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)');
+        print('TeamController: Total budget used: $totalBudgetUsed points');
       }
 
       await _apiService.deleteGeneralFantasyTeam();

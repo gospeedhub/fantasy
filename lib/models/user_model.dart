@@ -16,6 +16,17 @@ class UserModel {
   // NEW: Drafting points fields
   final int draftingPoints;
   final int usedDraftingPoints;
+  
+  // NEW: Signup and draft bonus tracking
+  final int signupBonus; // 30 points awarded on first signup
+  final int draftBonus; // 20 points awarded when user drafts and saves team
+  final bool hasReceivedSignupBonus;
+  final bool hasReceivedDraftBonus;
+  
+  // NEW: Team performance points tracking
+  final int teamPoints; // Points earned from team performance
+  final int seasonTeamPoints; // Total team points for the season
+  final DateTime? lastTeamPointsUpdate; // Last time team points were updated
 
   UserModel({
     required this.uid,
@@ -33,6 +44,13 @@ class UserModel {
     this.updatedAt,
     this.draftingPoints = 0,
     this.usedDraftingPoints = 0,
+    this.signupBonus = 0,
+    this.draftBonus = 0,
+    this.hasReceivedSignupBonus = false,
+    this.hasReceivedDraftBonus = false,
+    this.teamPoints = 0,
+    this.seasonTeamPoints = 0,
+    this.lastTeamPointsUpdate,
   });
 
   factory UserModel.fromFirebaseUser(dynamic user) {
@@ -62,6 +80,13 @@ class UserModel {
       'updatedAt': updatedAt?.toIso8601String(),
       'draftingPoints': draftingPoints,
       'usedDraftingPoints': usedDraftingPoints,
+      'signupBonus': signupBonus,
+      'draftBonus': draftBonus,
+      'hasReceivedSignupBonus': hasReceivedSignupBonus,
+      'hasReceivedDraftBonus': hasReceivedDraftBonus,
+      'teamPoints': teamPoints,
+      'seasonTeamPoints': seasonTeamPoints,
+      'lastTeamPointsUpdate': lastTeamPointsUpdate?.toIso8601String(),
     };
   }
 
@@ -82,6 +107,13 @@ class UserModel {
       updatedAt: map['updatedAt'] != null ? DateTime.parse(map['updatedAt']) : null,
       draftingPoints: map['draftingPoints'] ?? 0,
       usedDraftingPoints: map['usedDraftingPoints'] ?? 0,
+      signupBonus: map['signupBonus'] ?? 0,
+      draftBonus: map['draftBonus'] ?? 0,
+      hasReceivedSignupBonus: map['hasReceivedSignupBonus'] ?? false,
+      hasReceivedDraftBonus: map['hasReceivedDraftBonus'] ?? false,
+      teamPoints: map['teamPoints'] ?? 0,
+      seasonTeamPoints: map['seasonTeamPoints'] ?? 0,
+      lastTeamPointsUpdate: map['lastTeamPointsUpdate'] != null ? DateTime.parse(map['lastTeamPointsUpdate']) : null,
     );
   }
 
@@ -101,6 +133,13 @@ class UserModel {
     DateTime? updatedAt,
     int? draftingPoints,
     int? usedDraftingPoints,
+    int? signupBonus,
+    int? draftBonus,
+    bool? hasReceivedSignupBonus,
+    bool? hasReceivedDraftBonus,
+    int? teamPoints,
+    int? seasonTeamPoints,
+    DateTime? lastTeamPointsUpdate,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -118,6 +157,13 @@ class UserModel {
       updatedAt: updatedAt ?? this.updatedAt,
       draftingPoints: draftingPoints ?? this.draftingPoints,
       usedDraftingPoints: usedDraftingPoints ?? this.usedDraftingPoints,
+      signupBonus: signupBonus ?? this.signupBonus,
+      draftBonus: draftBonus ?? this.draftBonus,
+      hasReceivedSignupBonus: hasReceivedSignupBonus ?? this.hasReceivedSignupBonus,
+      hasReceivedDraftBonus: hasReceivedDraftBonus ?? this.hasReceivedDraftBonus,
+      teamPoints: teamPoints ?? this.teamPoints,
+      seasonTeamPoints: seasonTeamPoints ?? this.seasonTeamPoints,
+      lastTeamPointsUpdate: lastTeamPointsUpdate ?? this.lastTeamPointsUpdate,
     );
   }
 
@@ -125,4 +171,9 @@ class UserModel {
   int get availableDraftingPoints => draftingPoints - usedDraftingPoints;
   double get draftingPointsUsagePercentage => draftingPoints > 0 ? usedDraftingPoints / draftingPoints : 0.0;
   bool get hasDraftingPoints => availableDraftingPoints > 0;
+  
+  // Computed properties for team points
+  bool get hasTeamPoints => teamPoints > 0;
+  bool get hasSeasonTeamPoints => seasonTeamPoints > 0;
+  double get teamPointsContribution => totalPoints > 0 ? teamPoints / totalPoints : 0.0;
 }

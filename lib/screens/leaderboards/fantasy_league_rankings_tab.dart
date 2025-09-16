@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/theme.dart';
 import '../../controllers/weekly_performance_controller.dart';
 import '../../services/auth_service.dart';
@@ -61,6 +62,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       }
     }
     
+    // Listen to controller changes for auto-refresh
+    _weeklyController.addListener(_onControllerDataChanged);
+    
     _getCurrentUserInfo();
     _loadAvailableWeeks();
     
@@ -72,6 +76,38 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     }
     
     _searchController.addListener(_filterLeaderboard);
+    
+    // Listen to auth service user changes
+    _authService.user.listen((user) {
+      debugPrint('Auth service user changed: $user');
+      if (user != null && mounted) {
+        setState(() {
+          _currentUserId = user.uid;
+          _currentUserName = user.displayName ?? user.email ?? 'User';
+        });
+        debugPrint('User info updated from auth service: $_currentUserName (${_currentUserId})');
+      } else if (user == null && mounted) {
+        debugPrint('Auth service user became null, checking Firebase Auth...');
+        // If AuthService user becomes null, check Firebase Auth as fallback
+        final firebaseUser = FirebaseAuth.instance.currentUser;
+        if (firebaseUser != null) {
+          debugPrint('Found user in Firebase Auth fallback: ${firebaseUser.uid}');
+          setState(() {
+            _currentUserId = firebaseUser.uid;
+            _currentUserName = firebaseUser.displayName ?? firebaseUser.email ?? 'User';
+          });
+        }
+      }
+    });
+  }
+  
+  /// Handle controller data changes for auto-refresh
+  void _onControllerDataChanged() {
+    if (mounted) {
+      setState(() {
+        // Trigger UI update when controller data changes
+      });
+    }
   }
 
   Future<void> _loadAvailableWeeks() async {
@@ -82,43 +118,71 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     if (_weeklyController.availableGameweeks.isNotEmpty) {
       setState(() {
         _availableWeeks = _weeklyController.availableGameweeks.toList();
+        
+        // Set selected week to latest available gameweek (most recent with standings)
         if (_availableWeeks.isNotEmpty) {
-          _selectedWeek = _availableWeeks.first;
+          _selectedWeek = _availableWeeks.last; // Use the latest available week
+          print('📊 Set selected week to latest available gameweek: $_selectedWeek');
         }
+        
         print('📊 Available weeks with standings: $_availableWeeks');
+        print('📊 Current gameweek: ${_weeklyController.currentGameweek.value}');
+        print('📊 Selected week: $_selectedWeek');
       });
     } else {
       setState(() {
         _availableWeeks = [];
-        _selectedWeek = 1; // Default to week 1 even if no standings
-        print('⚠️ No weeks with standings data found');
+        _selectedWeek = 1; // Default to week 1
+        print('⚠️ No weeks with standings data found, using week $_selectedWeek');
       });
     }
   }
 
   @override
   void dispose() {
+    _weeklyController.removeListener(_onControllerDataChanged);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _getCurrentUserInfo() async {
+  Future<void> _getCurrentUserInfo() async {
     try {
+      debugPrint('Getting current user info...');
       final user = _authService.user.value;
+      debugPrint('Auth service user: $user');
+      
       if (user != null) {
-    setState(() {
+        debugPrint('User found: ${user.uid}, displayName: ${user.displayName}');
+        setState(() {
           _currentUserId = user.uid;
-          _currentUserName = user.displayName ?? 'User';
+          _currentUserName = user.displayName ?? user.email ?? 'User';
         });
-        debugPrint('Current user: $_currentUserName (${_currentUserId})');
+        debugPrint('Current user set: $_currentUserName (${_currentUserId})');
+      } else {
+        debugPrint('No user found in auth service, checking Firebase Auth directly...');
+        final firebaseUser = FirebaseAuth.instance.currentUser;
+        if (firebaseUser != null) {
+          debugPrint('Found user in Firebase Auth: ${firebaseUser.uid}');
+          setState(() {
+            _currentUserId = firebaseUser.uid;
+            _currentUserName = firebaseUser.displayName ?? firebaseUser.email ?? 'User';
+          });
+          debugPrint('Current user set from Firebase: $_currentUserName (${_currentUserId})');
+        } else {
+          debugPrint('No user found in Firebase Auth either');
+          setState(() {
+            _currentUserId = '';
+            _currentUserName = 'User';
+          });
+        }
       }
     } catch (e) {
       debugPrint('Error getting current user: $e');
       setState(() {
         _currentUserId = '';
-      _currentUserName = 'User';
-    });
+        _currentUserName = 'User';
+      });
     }
   }
 
@@ -176,8 +240,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           });
         }
       } else {
-        // Load seasonal data (use mock for now)
-      _loadMockLeaderboard();
+        // Load seasonal data from API
+        await _loadSeasonalRankings();
       }
     } catch (e) {
       debugPrint('Error loading fantasy league leaderboard: $e');
@@ -190,6 +254,68 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _isLoadingTableContent = false;
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _loadSeasonalRankings() async {
+    try {
+      print('🏆 Loading seasonal rankings from API...');
+      
+      // Call the API to get seasonal rankings
+      final response = await _weeklyController.getSeasonalRankings();
+      
+      if (response.success && response.data != null) {
+        final backendResponse = response.data;
+        print('🔍 Debug - Full response data: $backendResponse');
+        print('🔍 Debug - Response data type: ${backendResponse.runtimeType}');
+        print('🔍 Debug - Backend response keys: ${backendResponse.keys}');
+        
+        // The backend response has nested structure: {success: true, data: {...}, message: "..."}
+        final rankingsData = backendResponse['data'];
+        print('🔍 Debug - RankingsData: $rankingsData');
+        print('🔍 Debug - RankingsData keys: ${rankingsData?.keys}');
+        print('🔍 Debug - RankingsData contains rankings: ${rankingsData?.containsKey('rankings')}');
+        
+        final rankings = rankingsData?['rankings'] as List<dynamic>? ?? [];
+        print('🔍 Debug - Rankings array: $rankings');
+        print('🔍 Debug - Rankings length: ${rankings.length}');
+        print('🔍 Debug - Rankings type: ${rankings.runtimeType}');
+        
+        print('📊 Seasonal rankings loaded: ${rankings.length} participants');
+        
+        setState(() {
+          _leaderboard = rankings.map((ranking) => {
+            'rank': ranking['rank'],
+            'name': ranking['userDisplayName'] ?? 'Unknown User',
+            'team': ranking['teamName'] ?? 'Unknown Team',
+            'rating': ranking['totalSeasonPoints'] ?? 0,
+            'image': 'https://via.placeholder.com/40',
+            'userId': ranking['userId'],
+            'userDisplayName': ranking['userDisplayName'] ?? 'Unknown User',
+            'gameweeksPlayed': ranking['gameweeksPlayed'] ?? 0,
+            'averagePoints': ranking['averagePoints'] ?? 0.0,
+          }).toList();
+          _top20Leaderboard = _leaderboard.take(20).toList();
+          _filteredLeaderboard = List.from(_top20Leaderboard);
+          _errorMessage = '';
+        });
+        
+        print('✅ Seasonal rankings processed: ${_leaderboard.length} teams');
+      } else {
+        print('❌ Failed to load seasonal rankings: ${response.message}');
+        setState(() {
+          _errorMessage = 'Failed to load seasonal rankings: ${response.message}';
+        });
+        // Fallback to mock data
+        _loadMockLeaderboard();
+      }
+    } catch (e) {
+      print('❌ Error loading seasonal rankings: $e');
+      setState(() {
+        _errorMessage = 'Failed to load seasonal rankings: $e';
+      });
+      // Fallback to mock data
+      _loadMockLeaderboard();
     }
   }
 
@@ -658,10 +784,38 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
   void _scrollToMyPosition() async {
     debugPrint('Scrolling to position for user: $_currentUserName');
+    debugPrint('Current user ID: $_currentUserId');
 
+    // Try to get current user info if not already loaded
     if (_currentUserId.isEmpty) {
-      Get.snackbar('Error', 'Please log in to view your position');
-      return;
+      debugPrint('User ID is empty, trying to get current user info...');
+      await _getCurrentUserInfo();
+      
+      // Check again after trying to load user info
+      if (_currentUserId.isEmpty) {
+        debugPrint('Still no user ID after trying to load, checking auth service...');
+        final user = _authService.user.value;
+        if (user == null) {
+          debugPrint('AuthService user is null, checking Firebase Auth directly...');
+          final firebaseUser = FirebaseAuth.instance.currentUser;
+          if (firebaseUser == null) {
+            Get.snackbar('Error', 'Please log in to view your position');
+            return;
+          } else {
+            debugPrint('Found user in Firebase Auth: ${firebaseUser.uid}');
+            setState(() {
+              _currentUserId = firebaseUser.uid;
+              _currentUserName = firebaseUser.displayName ?? firebaseUser.email ?? 'User';
+            });
+          }
+        } else {
+          debugPrint('Found user in auth service: ${user.uid}');
+          setState(() {
+            _currentUserId = user.uid;
+            _currentUserName = user.displayName ?? user.email ?? 'User';
+          });
+        }
+      }
     }
 
     // Check if current week has data (for weekly view)
@@ -697,6 +851,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     );
 
     debugPrint('User index in top 20: $userIndex');
+    debugPrint('Top 20 leaderboard length: ${_top20Leaderboard.length}');
+    debugPrint('Full leaderboard length: ${_leaderboard.length}');
 
     if (userIndex != -1) {
       // User is in top 20, scroll to their position
@@ -755,7 +911,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         userData = _leaderboard.firstWhere(
           (player) => player["userId"] == _currentUserId || player["name"] == _currentUserName,
         );
+        debugPrint('Found user in full leaderboard: $userData');
       } catch (e) {
+        debugPrint('User not found in leaderboard, creating default data: $e');
         // If user not found in leaderboard, create default data based on view type and week
         int userRank = _getUserRankForCurrentContext();
         int userRating = _getUserRatingForCurrentContext();
@@ -767,6 +925,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           "rating": userRating,
           "image": "https://via.placeholder.com/40",
           "userId": _currentUserId,
+          "noData": true, // Flag to indicate this is default data
         };
       }
 
@@ -868,8 +1027,22 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                           if (newValue != null) {
                             setState(() {
                               _selectedViewType = newValue;
-                              _selectedWeek =
-                                  1; // Reset to week 1 when switching
+                              
+                              // When switching to weekly view, set to latest available gameweek
+                              if (newValue == 'weekly') {
+                                if (_availableWeeks.isNotEmpty) {
+                                  _selectedWeek = _availableWeeks.last; // Use latest available week
+                                  print('📊 Switching to weekly view - set to latest available gameweek: $_selectedWeek');
+                                } else {
+                                  _selectedWeek = 1;
+                                  print('📊 Switching to weekly view - set to default week 1');
+                                }
+                              } else {
+                                // When switching to seasonal view, reset to week 1
+                                _selectedWeek = 1;
+                                print('📊 Switching to seasonal view - reset to week 1');
+                              }
+                              
                               _showUserDetails = false;
                               _currentUserDetails = null;
                               _searchController.clear();
@@ -892,7 +1065,18 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
               children: [
                 // Me Button
                 InkWell(
-                  onTap: _scrollToMyPosition,
+                  onTap: () {
+                    debugPrint('Me button tapped!');
+                    debugPrint('Current user ID: $_currentUserId');
+                    debugPrint('Current user name: $_currentUserName');
+                    debugPrint('Auth service user: ${_authService.user.value}');
+                    debugPrint('Auth service user email: ${_authService.user.value?.email}');
+                    debugPrint('Auth service user uid: ${_authService.user.value?.uid}');
+                    debugPrint('Firebase Auth current user: ${FirebaseAuth.instance.currentUser}');
+                    debugPrint('Firebase Auth current user email: ${FirebaseAuth.instance.currentUser?.email}');
+                    debugPrint('Firebase Auth current user uid: ${FirebaseAuth.instance.currentUser?.uid}');
+                    _scrollToMyPosition();
+                  },
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     decoration: BoxDecoration(
@@ -912,7 +1096,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                         Icon(Icons.person, color: Colors.white, size: 18),
                         SizedBox(width: 4),
                         Text(
-                          "Me",
+                          _currentUserId.isNotEmpty ? "Me" : "Me",
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -969,9 +1153,35 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
           // Week Pagination (only show for weekly view) - MOVED ABOVE TABLE
           if (_selectedViewType == 'weekly')
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            Column(
+              children: [
+                // Helper text
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        color: Colors.grey[600],
+                        size: 16,
+                      ),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Navigate to previous weeks using the buttons below',
+                          style: GoogleFonts.poppins(
+                            color: Colors.grey[600],
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.grey[50],
                 borderRadius: BorderRadius.circular(8),
@@ -1073,6 +1283,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                 ],
               ),
             ),
+              ],
+            ),
 
           // Table Container with Rounded Corners
           Expanded(
@@ -1123,6 +1335,18 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                               fontSize: 14,
                             ),
                           ),
+                          if (_selectedViewType == 'seasonal' && _leaderboard.isNotEmpty)
+                            Padding(
+                              padding: EdgeInsets.only(top: 4),
+                              child: Text(
+                                "${_leaderboard.length} participants • ${_leaderboard.isNotEmpty ? (_leaderboard.map((team) => team['rating'] as int).reduce((sum, rating) => sum + rating) / _leaderboard.length).round() : 0} avg points",
+                                style: GoogleFonts.poppins(
+                                  color: AppTheme.primaryColor.withOpacity(0.7),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
                           SizedBox(height: 8),
                           // Header row
                           Row(
@@ -1133,7 +1357,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  "User Info",
+                                  _selectedViewType == 'seasonal' ? "User Info" : "User Info",
                                   style: GoogleFonts.poppins(
                                     color: AppTheme.primaryColor,
                                     fontWeight: FontWeight.w600,
@@ -1142,7 +1366,14 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                 ),
                               ),
                               SizedBox(width: 8),
-                              _buildHeaderCell("Points", 50),
+                              _buildHeaderCell(
+                                _selectedViewType == 'seasonal' ? "Total" : "Points", 
+                                50
+                              ),
+                              if (_selectedViewType == 'seasonal') ...[
+                                SizedBox(width: 8),
+                                _buildHeaderCell("Avg", 40),
+                              ],
                             ],
                           ),
                         ],
@@ -1364,7 +1595,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                           ),
                                           SizedBox(width: 8),
 
-                                          // Rating
+                                          // Rating/Total Points
                                           SizedBox(
                                             width: 50,
                                             child: Container(
@@ -1395,6 +1626,30 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                                               ),
                                             ),
                                           ),
+
+                                          // Average Points (only for seasonal)
+                                          if (_selectedViewType == 'seasonal') ...[
+                                            SizedBox(width: 8),
+                                            SizedBox(
+                                              width: 40,
+                                              child: Text(
+                                                isNoDataUser
+                                                    ? "--"
+                                                    : (player["averagePoints"] ?? 0.0).toStringAsFixed(1),
+                                                style: GoogleFonts.poppins(
+                                                  color: isNoDataUser
+                                                      ? Colors.grey[500]
+                                                      : isHighlighted ||
+                                                            isSearchedUser
+                                                      ? Colors.green[700]
+                                                      : Colors.grey[600],
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 11,
+                                                ),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -1599,6 +1854,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
   Widget _buildWeekButton(int week) {
     final isSelected = week == _selectedWeek;
+    final isCurrentGameweek = week == _availableWeeks.last; // Latest available week is "current"
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 2),
@@ -1621,8 +1877,10 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             border: Border.all(
               color: isSelected
                   ? AppTheme.primaryColor
-                  : AppTheme.primaryColor.withOpacity(0.3),
-              width: 1.5,
+                  : isCurrentGameweek
+                      ? Colors.green.withOpacity(0.6)
+                      : AppTheme.primaryColor.withOpacity(0.3),
+              width: isCurrentGameweek ? 2.0 : 1.5,
             ),
             boxShadow: isSelected
                 ? [
@@ -1632,22 +1890,44 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                       offset: Offset(0, 2),
                     ),
                   ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 2,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                : isCurrentGameweek
+                    ? [
+                        BoxShadow(
+                          color: Colors.green.withOpacity(0.2),
+                          blurRadius: 3,
+                          offset: Offset(0, 1),
+                        ),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 2,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
           ),
           child: Center(
-            child: Text(
-              week.toString(),
-              style: GoogleFonts.poppins(
-                color: isSelected ? Colors.white : Colors.black87,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                fontSize: 12,
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  week.toString(),
+                  style: GoogleFonts.poppins(
+                    color: isSelected ? Colors.white : Colors.black87,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: 12,
+                  ),
+                ),
+                if (isCurrentGameweek && !isSelected)
+                  Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

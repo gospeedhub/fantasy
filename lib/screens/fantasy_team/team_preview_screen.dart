@@ -7,7 +7,6 @@ import '../../models/user_team_model.dart';
 import '../../models/formation_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
-import '../../widgets/main_bottom_nav.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
   final bool isViewMode; // Whether this is viewing an already saved team
@@ -449,7 +448,6 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                 );
               }),
       ),
-      bottomNavigationBar: const MainBottomNav(currentIndex: 1),
     );
   }
 }

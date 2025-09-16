@@ -3,6 +3,15 @@ const admin = require('firebase-admin');
 class GameweekService {
   constructor() {
     this.db = admin.firestore();
+    
+    // 2025/26 Premier League Season Configuration
+    this.seasonConfig = {
+      season: '2025/26',
+      seasonStart: new Date('2025-08-15'), // Premier League 2025/26 start date
+      seasonEnd: new Date('2026-05-25'),   // Estimated season end
+      totalGameweeks: 38,
+      gameweekDuration: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+    };
   }
 
   /**
@@ -11,16 +20,25 @@ class GameweekService {
    */
   async getCurrentGameweek() {
     try {
-      // For now, return a mock current gameweek
-      // In production, this would be calculated based on current date and season schedule
       const currentDate = new Date();
-      const seasonStart = new Date('2024-08-17'); // Premier League 2024/25 start date
+      const { seasonStart, totalGameweeks, gameweekDuration } = this.seasonConfig;
       
       // Calculate weeks since season start
-      const weeksSinceStart = Math.floor((currentDate - seasonStart) / (7 * 24 * 60 * 60 * 1000));
-      const currentGameweek = Math.max(1, Math.min(38, weeksSinceStart + 1)); // Premier League has 38 gameweeks
+      const weeksSinceStart = Math.floor((currentDate - seasonStart) / gameweekDuration);
+      const currentGameweek = Math.max(1, Math.min(totalGameweeks, weeksSinceStart + 1));
       
-      console.log(`📅 Current gameweek: ${currentGameweek}`);
+      // Additional validation: Check if we're in the correct season
+      if (currentDate < seasonStart) {
+        console.log(`📅 Current date is before season start (${seasonStart.toISOString().split('T')[0]}), returning gameweek 1`);
+        return 1;
+      }
+      
+      if (currentDate > new Date(seasonStart.getTime() + (totalGameweeks * gameweekDuration))) {
+        console.log(`📅 Current date is after season end, returning gameweek ${totalGameweeks}`);
+        return totalGameweeks;
+      }
+      
+      console.log(`📅 Current gameweek: ${currentGameweek} (Season: ${this.seasonConfig.season}, Start: ${seasonStart.toISOString().split('T')[0]})`);
       return currentGameweek;
     } catch (error) {
       console.error('❌ Error getting current gameweek:', error);
@@ -35,11 +53,56 @@ class GameweekService {
   async getNextGameweek() {
     try {
       const currentGameweek = await this.getCurrentGameweek();
-      return Math.min(38, currentGameweek + 1); // Premier League has 38 gameweeks
+      return Math.min(this.seasonConfig.totalGameweeks, currentGameweek + 1);
     } catch (error) {
       console.error('❌ Error getting next gameweek:', error);
       return 2; // Default to gameweek 2
     }
+  }
+
+  /**
+   * Get previous gameweek
+   * @returns {Promise<number>} Previous gameweek number
+   */
+  async getPreviousGameweek() {
+    try {
+      const currentGameweek = await this.getCurrentGameweek();
+      return Math.max(1, currentGameweek - 1);
+    } catch (error) {
+      console.error('❌ Error getting previous gameweek:', error);
+      return 1; // Default to gameweek 1
+    }
+  }
+
+  /**
+   * Get gameweek start and end dates
+   * @param {number} gameweek - Gameweek number
+   * @returns {Object} Gameweek date range
+   */
+  getGameweekDateRange(gameweek) {
+    const { seasonStart, gameweekDuration } = this.seasonConfig;
+    
+    const gameweekStart = new Date(seasonStart.getTime() + ((gameweek - 1) * gameweekDuration));
+    const gameweekEnd = new Date(gameweekStart.getTime() + gameweekDuration);
+    
+    return {
+      gameweek,
+      start: gameweekStart,
+      end: gameweekEnd,
+      startFormatted: gameweekStart.toISOString().split('T')[0],
+      endFormatted: gameweekEnd.toISOString().split('T')[0]
+    };
+  }
+
+  /**
+   * Check if a specific date falls within a gameweek
+   * @param {Date} date - Date to check
+   * @param {number} gameweek - Gameweek number
+   * @returns {boolean} True if date is within gameweek
+   */
+  isDateInGameweek(date, gameweek) {
+    const { start, end } = this.getGameweekDateRange(gameweek);
+    return date >= start && date < end;
   }
 
   /**
@@ -50,7 +113,17 @@ class GameweekService {
    */
   async getGameweekFixtures(gameweek, season = '2025/26') {
     try {
-      console.log(`📋 Getting fixtures for Gameweek ${gameweek}`);
+      console.log(`📋 Getting fixtures for Gameweek ${gameweek} (Season: ${season})`);
+
+      // Validate gameweek
+      if (gameweek < 1 || gameweek > this.seasonConfig.totalGameweeks) {
+        throw new Error(`Invalid gameweek: ${gameweek}. Must be between 1 and ${this.seasonConfig.totalGameweeks}`);
+      }
+
+      // Validate season
+      if (season !== this.seasonConfig.season) {
+        console.warn(`⚠️ Season mismatch: requested ${season}, but system is configured for ${this.seasonConfig.season}`);
+      }
 
       const snapshot = await this.db
         .collection('matches')
@@ -69,7 +142,9 @@ class GameweekService {
           kickoff: data.kickoff,
           status: data.status,
           homeScore: data.homeScore || 0,
-          awayScore: data.awayScore || 0
+          awayScore: data.awayScore || 0,
+          gameweek: data.gameweek,
+          season: data.season
         });
       });
 
@@ -89,17 +164,34 @@ class GameweekService {
    */
   async isGameweekComplete(gameweek, season = '2025/26') {
     try {
+      // First try to check fixtures
       const fixtures = await this.getGameweekFixtures(gameweek, season);
       
-      if (fixtures.length === 0) {
-        return false; // No fixtures found
+      if (fixtures.length > 0) {
+        // Check if all fixtures are finished
+        const completedFixtures = fixtures.filter(f => f.status === 'FT').length;
+        const allFinished = completedFixtures === fixtures.length;
+        
+        console.log(`🏁 Gameweek ${gameweek} status: ${completedFixtures}/${fixtures.length} fixtures completed`);
+        return allFinished;
       }
-
-      // Check if all fixtures are finished
-      const allFinished = fixtures.every(fixture => fixture.status === 'FT');
       
-      console.log(`🏁 Gameweek ${gameweek} complete: ${allFinished}`);
-      return allFinished;
+      // If no fixtures found, check if we have player match stats for this gameweek
+      console.log(`⚠️ No fixtures found for Gameweek ${gameweek}, checking player match stats...`);
+      
+      const playerStatsSnapshot = await this.db
+        .collection('player_match_stats')
+        .where('gameweek', '==', gameweek)
+        .limit(1)
+        .get();
+      
+      if (!playerStatsSnapshot.empty) {
+        console.log(`✅ Gameweek ${gameweek} has player match stats, considering it complete`);
+        return true;
+      }
+      
+      console.log(`❌ No fixtures or player stats found for Gameweek ${gameweek}`);
+      return false;
     } catch (error) {
       console.error('❌ Error checking if gameweek is complete:', error);
       return false;
@@ -248,7 +340,7 @@ class GameweekService {
           matchId: `GW${gameweek}_M1`,
           homeTeamId: '1',
           awayTeamId: '2',
-          kickoff: new Date(`2024-08-${17 + (gameweek - 1) * 7}T15:00:00Z`),
+          kickoff: new Date(`2025-08-${15 + (gameweek - 1) * 7}T15:00:00Z`),
           status: 'FT',
           homeScore: Math.floor(Math.random() * 4),
           awayScore: Math.floor(Math.random() * 4),
@@ -259,7 +351,7 @@ class GameweekService {
           matchId: `GW${gameweek}_M2`,
           homeTeamId: '3',
           awayTeamId: '4',
-          kickoff: new Date(`2024-08-${17 + (gameweek - 1) * 7}T17:30:00Z`),
+          kickoff: new Date(`2025-08-${15 + (gameweek - 1) * 7}T17:30:00Z`),
           status: 'FT',
           homeScore: Math.floor(Math.random() * 4),
           awayScore: Math.floor(Math.random() * 4),
@@ -270,7 +362,7 @@ class GameweekService {
           matchId: `GW${gameweek}_M3`,
           homeTeamId: '5',
           awayTeamId: '6',
-          kickoff: new Date(`2024-08-${18 + (gameweek - 1) * 7}T14:00:00Z`),
+          kickoff: new Date(`2025-08-${16 + (gameweek - 1) * 7}T14:00:00Z`),
           status: 'FT',
           homeScore: Math.floor(Math.random() * 4),
           awayScore: Math.floor(Math.random() * 4),
@@ -342,6 +434,200 @@ class GameweekService {
     } catch (error) {
       console.error('❌ Error getting available gameweeks:', error);
       return [];
+    }
+  }
+
+  /**
+   * Get gameweek status with detailed information
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Detailed gameweek status
+   */
+  async getGameweekStatus(gameweek, season = '2025/26') {
+    try {
+      const fixtures = await this.getGameweekFixtures(gameweek, season);
+      const isComplete = await this.isGameweekComplete(gameweek, season);
+      const dateRange = this.getGameweekDateRange(gameweek);
+      
+      const status = {
+        gameweek,
+        season,
+        dateRange,
+        totalFixtures: fixtures.length,
+        completedFixtures: fixtures.filter(f => f.status === 'FT').length,
+        liveFixtures: fixtures.filter(f => f.status === 'LIVE').length,
+        upcomingFixtures: fixtures.filter(f => f.status === 'NS' || f.status === 'SCHEDULED').length,
+        isComplete,
+        completionPercentage: fixtures.length > 0 ? (fixtures.filter(f => f.status === 'FT').length / fixtures.length) * 100 : 0,
+        fixtures: fixtures.map(f => ({
+          matchId: f.matchId,
+          homeTeamId: f.homeTeamId,
+          awayTeamId: f.awayTeamId,
+          kickoff: f.kickoff,
+          status: f.status,
+          homeScore: f.homeScore,
+          awayScore: f.awayScore
+        }))
+      };
+
+      return status;
+    } catch (error) {
+      console.error('❌ Error getting gameweek status:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get season configuration
+   * @returns {Object} Season configuration
+   */
+  getSeasonConfig() {
+    return {
+      ...this.seasonConfig,
+      currentDate: new Date(),
+      currentGameweek: this.getCurrentGameweek()
+    };
+  }
+
+  /**
+   * Update season configuration
+   * @param {Object} config - New season configuration
+   */
+  updateSeasonConfig(config) {
+    this.seasonConfig = { ...this.seasonConfig, ...config };
+    console.log('⚙️ Season configuration updated:', this.seasonConfig);
+  }
+
+  /**
+   * Create realistic mock fixtures for 2025/26 season
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<void>}
+   */
+  async createRealisticMockFixtures(gameweek, season = '2025/26') {
+    try {
+      console.log(`🎭 Creating realistic mock fixtures for Gameweek ${gameweek} (Season: ${season})`);
+
+      // Validate gameweek
+      if (gameweek < 1 || gameweek > this.seasonConfig.totalGameweeks) {
+        throw new Error(`Invalid gameweek: ${gameweek}. Must be between 1 and ${this.seasonConfig.totalGameweeks}`);
+      }
+
+      const dateRange = this.getGameweekDateRange(gameweek);
+      
+      // Premier League teams (simplified)
+      const teams = [
+        { id: '1', name: 'Arsenal' },
+        { id: '2', name: 'Aston Villa' },
+        { id: '3', name: 'Bournemouth' },
+        { id: '4', name: 'Brentford' },
+        { id: '5', name: 'Brighton' },
+        { id: '6', name: 'Chelsea' },
+        { id: '7', name: 'Crystal Palace' },
+        { id: '8', name: 'Everton' },
+        { id: '9', name: 'Fulham' },
+        { id: '10', name: 'Ipswich' },
+        { id: '11', name: 'Leicester' },
+        { id: '12', name: 'Liverpool' },
+        { id: '13', name: 'Man City' },
+        { id: '14', name: 'Man United' },
+        { id: '15', name: 'Newcastle' },
+        { id: '16', name: 'Nottingham Forest' },
+        { id: '17', name: 'Southampton' },
+        { id: '18', name: 'Tottenham' },
+        { id: '19', name: 'West Ham' },
+        { id: '20', name: 'Wolves' }
+      ];
+
+      // Create realistic fixture schedule
+      const mockFixtures = [];
+      const kickoffTimes = [
+        '12:30:00Z', '15:00:00Z', '17:30:00Z', '19:45:00Z'
+      ];
+
+      // Generate 10 matches per gameweek (typical Premier League gameweek)
+      for (let i = 0; i < 10; i++) {
+        const homeTeam = teams[i * 2];
+        const awayTeam = teams[i * 2 + 1];
+        const kickoffTime = kickoffTimes[i % kickoffTimes.length];
+        
+        // Calculate kickoff date within the gameweek
+        const kickoffDate = new Date(dateRange.start.getTime() + (i * 24 * 60 * 60 * 1000));
+        kickoffDate.setUTCHours(parseInt(kickoffTime.split(':')[0]));
+        kickoffDate.setUTCMinutes(parseInt(kickoffTime.split(':')[1]));
+        kickoffDate.setUTCSeconds(parseInt(kickoffTime.split(':')[2]));
+
+        mockFixtures.push({
+          matchId: `GW${gameweek}_M${i + 1}`,
+          homeTeamId: homeTeam.id,
+          awayTeamId: awayTeam.id,
+          homeTeamName: homeTeam.name,
+          awayTeamName: awayTeam.name,
+          kickoff: kickoffDate,
+          status: 'FT', // All mock fixtures are completed
+          homeScore: Math.floor(Math.random() * 4),
+          awayScore: Math.floor(Math.random() * 4),
+          gameweek,
+          season,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      // Store fixtures in Firebase
+      const batch = this.db.batch();
+      mockFixtures.forEach(fixture => {
+        const docRef = this.db.collection('matches').doc(fixture.matchId);
+        batch.set(docRef, fixture);
+      });
+
+      await batch.commit();
+
+      console.log(`✅ Created ${mockFixtures.length} realistic mock fixtures for Gameweek ${gameweek}`);
+      return mockFixtures;
+    } catch (error) {
+      console.error('❌ Error creating realistic mock fixtures:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Validate gameweek against season configuration
+   * @param {number} gameweek - Gameweek to validate
+   * @returns {boolean} True if gameweek is valid
+   */
+  validateGameweek(gameweek) {
+    return gameweek >= 1 && gameweek <= this.seasonConfig.totalGameweeks;
+  }
+
+  /**
+   * Get season progress information
+   * @returns {Promise<Object>} Season progress information
+   */
+  async getSeasonProgress() {
+    try {
+      const currentGameweek = await this.getCurrentGameweek();
+      const currentDate = new Date();
+      const { seasonStart, seasonEnd, totalGameweeks } = this.seasonConfig;
+      
+      const totalDays = Math.floor((seasonEnd - seasonStart) / (24 * 60 * 60 * 1000));
+      const daysElapsed = Math.floor((currentDate - seasonStart) / (24 * 60 * 60 * 1000));
+      const progressPercentage = Math.min(100, Math.max(0, (daysElapsed / totalDays) * 100));
+      
+      return {
+        season: this.seasonConfig.season,
+        currentGameweek,
+        totalGameweeks,
+        seasonStart: seasonStart.toISOString().split('T')[0],
+        seasonEnd: seasonEnd.toISOString().split('T')[0],
+        currentDate: currentDate.toISOString().split('T')[0],
+        daysElapsed,
+        totalDays,
+        progressPercentage: Math.round(progressPercentage * 100) / 100,
+        gameweeksRemaining: totalGameweeks - currentGameweek
+      };
+    } catch (error) {
+      console.error('❌ Error getting season progress:', error);
+      throw error;
     }
   }
 }

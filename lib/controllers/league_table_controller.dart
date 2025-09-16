@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/league_table_model.dart';
 import '../services/api_service.dart';
+import 'auto_refresh_controller.dart';
 
 class LeagueTableController extends GetxController {
   // Get ApiService lazily to avoid initialization order issues
@@ -19,6 +20,18 @@ class LeagueTableController extends GetxController {
   void onInit() {
     super.onInit();
     loadLeagueTable();
+    _registerWithAutoRefresh();
+  }
+  
+  /// Register this controller with AutoRefreshController
+  void _registerWithAutoRefresh() {
+    try {
+      final autoRefreshController = Get.find<AutoRefreshController>();
+      autoRefreshController.leagueTableController = this;
+      debugPrint('✅ LeagueTableController: Registered with AutoRefreshController');
+    } catch (e) {
+      debugPrint('⚠️ LeagueTableController: AutoRefreshController not found: $e');
+    }
   }
 
   /// Load league table data

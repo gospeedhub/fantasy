@@ -39,10 +39,23 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
     ).animate(CurvedAnimation(parent: _animationController, curve: Curves.easeOut));
     
     _animationController.forward();
+    
+    // Listen to controller changes for auto-refresh
+    _controller.addListener(_onControllerDataChanged);
+  }
+  
+  /// Handle controller data changes for auto-refresh
+  void _onControllerDataChanged() {
+    if (mounted) {
+      setState(() {
+        // Trigger UI update when controller data changes
+      });
+    }
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerDataChanged);
     _animationController.dispose();
     super.dispose();
   }

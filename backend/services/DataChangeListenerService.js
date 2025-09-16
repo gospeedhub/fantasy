@@ -1,0 +1,830 @@
+const admin = require('firebase-admin');
+
+class DataChangeListenerService {
+  constructor() {
+    this.db = admin.firestore();
+    this.listeners = new Map();
+    this.isRunning = false;
+    this.processingQueue = new Set(); // Prevent duplicate processing
+    this.eventHandlers = new Map();
+    
+    // Initialize event handlers
+    this.initializeEventHandlers();
+  }
+
+  /**
+   * Initialize event handlers for different data changes
+   */
+  initializeEventHandlers() {
+    this.eventHandlers.set('player_stats_change', this.handlePlayerStatsChange.bind(this));
+    this.eventHandlers.set('match_completion', this.handleMatchCompletion.bind(this));
+    this.eventHandlers.set('user_team_change', this.handleUserTeamChange.bind(this));
+    this.eventHandlers.set('user_team_deletion', this.handleUserTeamDeletion.bind(this));
+    this.eventHandlers.set('scoring_ruleset_change', this.handleScoringRulesetChange.bind(this));
+    this.eventHandlers.set('standings_change', this.handleStandingsChange.bind(this));
+    this.eventHandlers.set('seasonal_rankings_change', this.handleSeasonalRankingsChange.bind(this));
+  }
+
+  /**
+   * Start all data change listeners
+   */
+  start() {
+    if (this.isRunning) {
+      console.log('⚠️ DataChangeListenerService: Already running');
+      return;
+    }
+
+    console.log('🚀 DataChangeListenerService: Starting data change listeners...');
+    this.isRunning = true;
+
+    // Start individual listeners
+    this.startPlayerStatsListener();
+    this.startMatchCompletionListener();
+    this.startUserTeamChangeListener();
+    this.startUserChangeListener();
+    this.startScoringRulesetListener();
+    
+    // Start standings change listeners
+    this.startStandingsChangeListener();
+    this.startSeasonalRankingsListener();
+
+    console.log('✅ DataChangeListenerService: All listeners started');
+  }
+
+  /**
+   * Stop all data change listeners
+   */
+  stop() {
+    if (!this.isRunning) {
+      console.log('⚠️ DataChangeListenerService: Not running');
+      return;
+    }
+
+    console.log('🛑 DataChangeListenerService: Stopping data change listeners...');
+    
+    // Stop all listeners
+    this.listeners.forEach((listener, key) => {
+      try {
+        listener();
+        console.log(`✅ Stopped listener: ${key}`);
+      } catch (error) {
+        console.error(`❌ Error stopping listener ${key}:`, error);
+      }
+    });
+
+    this.listeners.clear();
+    this.isRunning = false;
+    console.log('✅ DataChangeListenerService: All listeners stopped');
+  }
+
+  /**
+   * Start listener for player match statistics changes
+   */
+  startPlayerStatsListener() {
+    console.log('👂 Starting player stats listener...');
+    
+    let isInitialLoad = true;
+    
+    const listener = this.db.collection('player_match_stats')
+      .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('📊 Initial load detected, skipping existing player stats...');
+          isInitialLoad = false;
+          return;
+        }
+        
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'added' || change.type === 'modified') {
+            const data = change.doc.data();
+            const processingKey = `player_stats_${data.playerId}_${data.matchId}`;
+            
+            // Prevent duplicate processing
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            // Process asynchronously
+            this.handlePlayerStatsChange(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          }
+        });
+      }, (error) => {
+        console.error('❌ Player stats listener error:', error);
+      });
+
+    this.listeners.set('player_stats', listener);
+    console.log('✅ Player stats listener started');
+  }
+
+  /**
+   * Start listener for match completion
+   */
+  startMatchCompletionListener() {
+    console.log('👂 Starting match completion listener...');
+    
+    const listener = this.db.collection('matches')
+      .where('status', '==', 'FT')
+      .onSnapshot((snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'added') {
+            const data = change.doc.data();
+            const processingKey = `match_completion_${data.matchId}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleMatchCompletion(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          }
+        });
+      }, (error) => {
+        console.error('❌ Match completion listener error:', error);
+      });
+
+    this.listeners.set('match_completion', listener);
+    console.log('✅ Match completion listener started');
+  }
+
+  /**
+   * Start listener for user team changes
+   */
+  startUserTeamChangeListener() {
+    console.log('👂 Starting user team change listener...');
+    
+    let isInitialLoad = true;
+    
+    const listener = this.db.collection('userTeams')
+      .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('📊 Initial load detected, skipping existing teams...');
+          isInitialLoad = false;
+          return;
+        }
+        
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'added' || change.type === 'modified') {
+            const data = change.doc.data();
+            const processingKey = `user_team_${data.userId}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleUserTeamChange(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          } else if (change.type === 'removed') {
+            // Handle team deletion
+            const data = change.doc.data();
+            const processingKey = `user_team_deletion_${data.userId}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleUserTeamDeletion(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          }
+        });
+      }, (error) => {
+        console.error('❌ User team change listener error:', error);
+      });
+
+    this.listeners.set('user_team', listener);
+    console.log('✅ User team change listener started');
+  }
+
+  /**
+   * Start listener for user profile changes (display name, etc.)
+   */
+  startUserChangeListener() {
+    console.log('👂 Starting user change listener...');
+    
+    let isInitialLoad = true;
+    
+    const listener = this.db.collection('users')
+      .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('📊 Initial load detected, skipping existing users...');
+          isInitialLoad = false;
+          return;
+        }
+        
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'modified') {
+            const data = change.doc.data();
+            const processingKey = `user_change_${change.doc.id}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleUserChange(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          }
+        });
+      }, (error) => {
+        console.error('❌ User change listener error:', error);
+      });
+
+    this.listeners.set('user_change', listener);
+    console.log('✅ User change listener started');
+  }
+
+  /**
+   * Start listener for scoring ruleset changes
+   */
+  startScoringRulesetListener() {
+    console.log('👂 Starting scoring ruleset listener...');
+    
+    let isInitialLoad = true;
+    
+    const listener = this.db.collection('scoring_rulesets')
+      .where('isActive', '==', true)
+      .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('📊 Initial load detected, skipping existing scoring rulesets...');
+          isInitialLoad = false;
+          return;
+        }
+        
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'added' || change.type === 'modified') {
+            const data = change.doc.data();
+            const processingKey = `scoring_ruleset_${data.rulesetId}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleScoringRulesetChange(data)
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          }
+        });
+      }, (error) => {
+        console.error('❌ Scoring ruleset listener error:', error);
+      });
+
+    this.listeners.set('scoring_ruleset', listener);
+    console.log('✅ Scoring ruleset listener started');
+  }
+
+  /**
+   * Start listener for standings changes (gameweekStandings, leaderboards, overallStandings)
+   */
+  startStandingsChangeListener() {
+    console.log('👂 Starting standings change listener...');
+    
+    const standingsCollections = ['gameweekStandings', 'leaderboards', 'overallStandings'];
+    
+    standingsCollections.forEach(collectionName => {
+      let isInitialLoad = true;
+      
+      const listener = this.db.collection(collectionName)
+        .onSnapshot((snapshot) => {
+          // Skip processing on initial load to avoid processing existing data
+          if (isInitialLoad) {
+            console.log(`📊 Initial load detected for ${collectionName}, skipping existing data...`);
+            isInitialLoad = false;
+            return;
+          }
+          
+          snapshot.docChanges().forEach((change) => {
+            const processingKey = `standings_change_${collectionName}_${change.doc.id}`;
+            
+            if (this.processingQueue.has(processingKey)) {
+              return;
+            }
+            
+            this.processingQueue.add(processingKey);
+            
+            this.handleStandingsChange({
+              collectionName,
+              changeType: change.type,
+              docId: change.doc.id,
+              data: change.doc.data(),
+              oldData: change.doc.metadata?.hasPendingWrites ? null : change.doc.data()
+            })
+              .finally(() => {
+                this.processingQueue.delete(processingKey);
+              });
+          });
+        }, (error) => {
+          console.error(`❌ ${collectionName} listener error:`, error);
+        });
+
+      this.listeners.set(`standings_${collectionName}`, listener);
+    });
+    
+    console.log('✅ Standings change listeners started');
+  }
+
+  /**
+   * Start listener for seasonal rankings changes
+   */
+  startSeasonalRankingsListener() {
+    console.log('👂 Starting seasonal rankings change listener...');
+    
+    let isInitialLoad = true;
+    
+    const listener = this.db.collection('seasonalRankings')
+      .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('📊 Initial load detected for seasonalRankings, skipping existing data...');
+          isInitialLoad = false;
+          return;
+        }
+        
+        snapshot.docChanges().forEach((change) => {
+          const processingKey = `seasonal_rankings_change_${change.doc.id}`;
+          
+          if (this.processingQueue.has(processingKey)) {
+            return;
+          }
+          
+          this.processingQueue.add(processingKey);
+          
+          this.handleSeasonalRankingsChange({
+            changeType: change.type,
+            docId: change.doc.id,
+            data: change.doc.data(),
+            oldData: change.doc.metadata?.hasPendingWrites ? null : change.doc.data()
+          })
+            .finally(() => {
+              this.processingQueue.delete(processingKey);
+            });
+        });
+      }, (error) => {
+        console.error('❌ Seasonal rankings listener error:', error);
+      });
+
+    this.listeners.set('seasonal_rankings', listener);
+    console.log('✅ Seasonal rankings listener started');
+  }
+
+  /**
+   * Handle player statistics change
+   */
+  async handlePlayerStatsChange(playerStats) {
+    try {
+      console.log(`🔄 Processing player stats change: ${playerStats.playerId} in match ${playerStats.matchId}`);
+      
+      // Import services dynamically to avoid circular dependencies
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      // Process the player stats change
+      await realTimeScoring.processPlayerStatsRealtime(playerStats);
+      
+      // Log the event
+      await this.logAutomationEvent('player_stats_change', {
+        playerId: playerStats.playerId,
+        matchId: playerStats.matchId,
+        status: 'processed'
+      });
+      
+      console.log(`✅ Player stats change processed: ${playerStats.playerId}`);
+    } catch (error) {
+      console.error('❌ Error handling player stats change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('player_stats_change_error', {
+        playerId: playerStats.playerId,
+        matchId: playerStats.matchId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle match completion
+   */
+  async handleMatchCompletion(matchData) {
+    try {
+      console.log(`🏁 Processing match completion: ${matchData.matchId}`);
+      
+      // Import services dynamically
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      // Process match completion
+      await realTimeScoring.processMatchCompletion(matchData);
+      
+      // Log the event
+      await this.logAutomationEvent('match_completion', {
+        matchId: matchData.matchId,
+        gameweek: matchData.gameweek,
+        status: 'processed'
+      });
+      
+      console.log(`✅ Match completion processed: ${matchData.matchId}`);
+    } catch (error) {
+      console.error('❌ Error handling match completion:', error);
+      
+      await this.logAutomationEvent('match_completion_error', {
+        matchId: matchData.matchId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle user team change
+   */
+  async handleUserTeamChange(teamData) {
+    try {
+      console.log(`👥 Processing user team change: ${teamData.userId}`);
+      
+      // Import services dynamically
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      // Process user team change
+      await realTimeScoring.processUserTeamChange(teamData);
+      
+      // Log the event
+      await this.logAutomationEvent('user_team_change', {
+        userId: teamData.userId,
+        teamName: teamData.teamName,
+        status: 'processed'
+      });
+      
+      console.log(`✅ User team change processed: ${teamData.userId}`);
+    } catch (error) {
+      console.error('❌ Error handling user team change:', error);
+      
+      await this.logAutomationEvent('user_team_change_error', {
+        userId: teamData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle user team deletion
+   */
+  async handleUserTeamDeletion(teamData) {
+    try {
+      console.log(`🗑️ Processing user team deletion: ${teamData.userId}`);
+      
+      // Import services dynamically
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      // Process user team deletion cleanup
+      await realTimeScoring.processUserTeamDeletion(teamData);
+      
+      // Log the event
+      await this.logAutomationEvent('user_team_deletion', {
+        userId: teamData.userId,
+        teamName: teamData.teamName,
+        status: 'processed'
+      });
+      
+      console.log(`✅ User team deletion processed: ${teamData.userId}`);
+    } catch (error) {
+      console.error('❌ Error handling user team deletion:', error);
+      
+      await this.logAutomationEvent('user_team_deletion_error', {
+        userId: teamData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle user profile change (display name update)
+   */
+  async handleUserChange(userData) {
+    try {
+      console.log(`👤 Processing user profile change: ${userData.uid}`);
+      
+      // Import services dynamically
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const WeeklyPointsService = require('./WeeklyPointsService');
+      const GameweekService = require('./GameweekService');
+      
+      const realTimeScoring = new RealTimeScoringService();
+      const weeklyPoints = new WeeklyPointsService();
+      const gameweekService = new GameweekService();
+      
+      // Get current gameweek to update standings for all completed gameweeks
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      
+      // Update gameweek standings display names for all completed gameweeks (without recalculating points)
+      console.log(`📊 Updating display names in gameweek standings for gameweeks 1-${currentGameweek} due to user profile change...`);
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          const isComplete = await gameweekService.isGameweekComplete(gameweek, '2025/26');
+          if (isComplete) {
+            console.log(`🔄 Updating display names in gameweek ${gameweek} standings...`);
+            await realTimeScoring.updateGameweekStandingsDisplayNames(gameweek, '2025/26');
+            console.log(`✅ Updated display names in gameweek ${gameweek} standings`);
+          } else {
+            console.log(`⚠️ Gameweek ${gameweek} is not complete, skipping`);
+          }
+        } catch (error) {
+          console.log(`⚠️ Error updating gameweek ${gameweek} standings display names: ${error.message}`);
+        }
+      }
+      
+      // Update overall standings collections (leaderboards, overallStandings)
+      console.log(`📊 Updating overall standings collections due to user profile change...`);
+      const overallCollections = ['leaderboards', 'overallStandings'];
+      
+      for (const collectionName of overallCollections) {
+        try {
+          console.log(`🔄 Updating ${collectionName}...`);
+          await realTimeScoring.updateOverallStandingsCollection(collectionName, '2025/26');
+          console.log(`✅ Updated ${collectionName}`);
+        } catch (error) {
+          console.log(`⚠️ Error updating ${collectionName}: ${error.message}`);
+        }
+      }
+      
+      // Recalculate seasonal rankings to update display names
+      console.log('🏆 Recalculating seasonal rankings due to user profile change...');
+      await realTimeScoring.calculateSeasonalRankings('2025/26');
+      
+      // Log the event
+      await this.logAutomationEvent('user_profile_change', {
+        userId: userData.uid,
+        displayName: userData.displayName,
+        gameweeksUpdated: currentGameweek,
+        status: 'processed'
+      });
+      
+      console.log(`✅ User profile change processed: ${userData.uid} - Updated ${currentGameweek} gameweeks`);
+    } catch (error) {
+      console.error('❌ Error handling user profile change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('user_profile_change_error', {
+        userId: userData.uid,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle scoring ruleset change
+   */
+  async handleScoringRulesetChange(rulesetData) {
+    try {
+      console.log(`📊 Processing scoring ruleset change: ${rulesetData.rulesetId}`);
+      
+      // Import services dynamically
+      const ScoringEngineService = require('./ScoringEngineService');
+      const scoringEngine = new ScoringEngineService();
+      
+      // Clear scoring engine cache to use new ruleset
+      scoringEngine.clearCache();
+      
+      // Log the event
+      await this.logAutomationEvent('scoring_ruleset_change', {
+        rulesetId: rulesetData.rulesetId,
+        season: rulesetData.season,
+        status: 'processed'
+      });
+      
+      console.log(`✅ Scoring ruleset change processed: ${rulesetData.rulesetId}`);
+    } catch (error) {
+      console.error('❌ Error handling scoring ruleset change:', error);
+      
+      await this.logAutomationEvent('scoring_ruleset_change_error', {
+        rulesetId: rulesetData.rulesetId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle standings change
+   */
+  async handleStandingsChange(changeData) {
+    try {
+      const { collectionName, changeType, docId, data, oldData } = changeData;
+      console.log(`📊 Processing standings change: ${collectionName} - ${changeType} - ${docId}`);
+      
+      // Import services dynamically to avoid circular dependencies
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      if (changeType === 'removed') {
+        console.log(`🗑️ Standings document removed: ${collectionName}/${docId}`);
+        
+        // If a standings document is removed, we need to recalculate standings
+        if (collectionName === 'gameweekStandings') {
+          // Extract gameweek from docId (format: "gameweek_season")
+          const gameweekMatch = docId.match(/^(\d+)_/);
+          if (gameweekMatch) {
+            const gameweek = parseInt(gameweekMatch[1]);
+            console.log(`🔄 Recalculating standings for gameweek ${gameweek} due to document removal`);
+            
+            // Recalculate standings for this specific gameweek
+            await realTimeScoring.recalculateGameweekStandings(gameweek, '2025/26');
+          }
+        } else if (collectionName === 'seasonalRankings') {
+          console.log(`🔄 Recalculating seasonal rankings due to document removal`);
+          await realTimeScoring.calculateSeasonalRankings('2025/26');
+        }
+      } else if (changeType === 'modified') {
+        console.log(`📝 Standings document modified: ${collectionName}/${docId}`);
+        
+        // Check if the modification affects rankings
+        const standings = data.standings || data.leaderboard || [];
+        const oldStandings = oldData ? (oldData.standings || oldData.leaderboard || []) : [];
+        
+        // Check if rankings need to be recalculated
+        const needsRecalculation = this.checkIfRankingsNeedUpdate(standings, oldStandings);
+        
+        if (needsRecalculation) {
+          console.log(`🔄 Rankings need recalculation for ${collectionName}/${docId}`);
+          
+          if (collectionName === 'gameweekStandings') {
+            // Extract gameweek from docId
+            const gameweekMatch = docId.match(/^(\d+)_/);
+            if (gameweekMatch) {
+              const gameweek = parseInt(gameweekMatch[1]);
+              await realTimeScoring.recalculateGameweekStandings(gameweek, '2025/26');
+            }
+          } else if (collectionName === 'seasonalRankings') {
+            await realTimeScoring.calculateSeasonalRankings('2025/26');
+          }
+        }
+      } else if (changeType === 'added') {
+        console.log(`➕ New standings document added: ${collectionName}/${docId}`);
+        // New documents are usually created by our own processes, so no action needed
+      }
+      
+      // Log the event
+      await this.logAutomationEvent('standings_change', {
+        collectionName,
+        changeType,
+        docId,
+        status: 'processed'
+      });
+      
+      console.log(`✅ Standings change processed: ${collectionName}/${docId}`);
+    } catch (error) {
+      console.error('❌ Error handling standings change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('standings_change_error', {
+        collectionName: changeData.collectionName,
+        docId: changeData.docId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle seasonal rankings change
+   */
+  async handleSeasonalRankingsChange(changeData) {
+    try {
+      const { changeType, docId, data, oldData } = changeData;
+      console.log(`🏆 Processing seasonal rankings change: ${changeType} - ${docId}`);
+      
+      // Import services dynamically to avoid circular dependencies
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoring = new RealTimeScoringService();
+      
+      if (changeType === 'removed') {
+        console.log(`🗑️ Seasonal rankings document removed: ${docId}`);
+        
+        // Recalculate seasonal rankings
+        await realTimeScoring.calculateSeasonalRankings('2025/26');
+      } else if (changeType === 'modified') {
+        console.log(`📝 Seasonal rankings document modified: ${docId}`);
+        
+        // Check if rankings need to be recalculated
+        const rankings = data.rankings || [];
+        const oldRankings = oldData ? (oldData.rankings || []) : [];
+        
+        const needsRecalculation = this.checkIfRankingsNeedUpdate(rankings, oldRankings);
+        
+        if (needsRecalculation) {
+          console.log(`🔄 Seasonal rankings need recalculation`);
+          await realTimeScoring.calculateSeasonalRankings('2025/26');
+        }
+      }
+      
+      // Log the event
+      await this.logAutomationEvent('seasonal_rankings_change', {
+        changeType,
+        docId,
+        status: 'processed'
+      });
+      
+      console.log(`✅ Seasonal rankings change processed: ${docId}`);
+    } catch (error) {
+      console.error('❌ Error handling seasonal rankings change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('seasonal_rankings_change_error', {
+        docId: changeData.docId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Check if rankings need to be updated based on changes
+   */
+  checkIfRankingsNeedUpdate(newRankings, oldRankings) {
+    if (!oldRankings || oldRankings.length === 0) {
+      return true; // New rankings, needs update
+    }
+    
+    if (newRankings.length !== oldRankings.length) {
+      return true; // Different number of participants
+    }
+    
+    // Check if any user's points or rank changed
+    for (let i = 0; i < newRankings.length; i++) {
+      const newRanking = newRankings[i];
+      const oldRanking = oldRankings.find(r => r.userId === newRanking.userId);
+      
+      if (!oldRanking) {
+        return true; // New user added
+      }
+      
+      if (newRanking.totalPoints !== oldRanking.totalPoints || 
+          newRanking.rank !== oldRanking.rank) {
+        return true; // Points or rank changed
+      }
+    }
+    
+    return false; // No significant changes
+  }
+
+  /**
+   * Log automation events (DISABLED)
+   */
+  async logAutomationEvent(eventType, data) {
+    // Automation logging disabled to reduce Firestore writes
+    // console.log(`📝 Automation event: ${eventType}`, data);
+  }
+
+  /**
+   * Get listener status
+   */
+  getStatus() {
+    return {
+      isRunning: this.isRunning,
+      activeListeners: Array.from(this.listeners.keys()),
+      processingQueue: Array.from(this.processingQueue),
+      totalListeners: this.listeners.size
+    };
+  }
+
+  /**
+   * Get processing queue status
+   */
+  getProcessingQueueStatus() {
+    return {
+      queueSize: this.processingQueue.size,
+      items: Array.from(this.processingQueue)
+    };
+  }
+
+  /**
+   * Clear processing queue (for debugging)
+   */
+  clearProcessingQueue() {
+    this.processingQueue.clear();
+    console.log('🧹 Processing queue cleared');
+  }
+}
+
+module.exports = DataChangeListenerService;

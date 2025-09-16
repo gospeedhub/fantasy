@@ -110,8 +110,8 @@ app.use((req, res, next) => {
 
 // Rate limiting
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // limit each IP to 100 requests per windowMs
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100000, // limit each IP to 100 requests per windowMs
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
@@ -414,17 +414,17 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
     console.log(` DEBUG: referralCode used for signup: ${referralCode}`);
     console.log(` DEBUG: Are they the same? ${inviteCode === referralCode}`);
 
-    // Check if user has already received team drafting points
-    const hasReceivedTeamDraftingPoints = userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false;
+    // Check if user has already received signup bonus
+    const hasReceivedSignupBonus = userExists ? (userDoc.data().hasReceivedSignupBonus || false) : false;
     
     // Calculate points to award
     let pointsToAward = 0;
-    let teamDraftingPointsAwarded = false;
+    let signupBonusAwarded = false;
     
-    // Award 50 points for team drafting if user hasn't received them yet
-    if (!hasReceivedTeamDraftingPoints) {
-      pointsToAward += 50;
-      teamDraftingPointsAwarded = true;
+    // Award 30 points for signup bonus if user hasn't received them yet
+    if (!hasReceivedSignupBonus) {
+      pointsToAward += 30;
+      signupBonusAwarded = true;
     }
     
     // Create or update user document
@@ -435,15 +435,19 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       photoURL: req.user.picture || null,
       inviteCode,
       inviteLink,
-      // Separate referral points from drafting points
-      totalPoints: userExists ? (userDoc.data().totalPoints || 0) + (pointsToAward - (teamDraftingPointsAwarded ? 50 : 0)) : (pointsToAward - (teamDraftingPointsAwarded ? 50 : 0)),
+      // Total points (includes signup bonus)
+      totalPoints: userExists ? (userDoc.data().totalPoints || 0) + pointsToAward : pointsToAward,
       totalReferrals: userExists ? (userDoc.data().totalReferrals || 0) : 0,
       referredBy: userExists ? (userDoc.data().referredBy || referredBy) : referredBy,
       referralLevel: userExists ? (userDoc.data().referralLevel || referralLevel) : referralLevel,
-      hasReceivedTeamDraftingPoints: userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || teamDraftingPointsAwarded) : teamDraftingPointsAwarded,
-      // NEW: Separate drafting points fields
-      draftingPoints: userExists ? (userDoc.data().draftingPoints || (teamDraftingPointsAwarded ? 50 : 0)) : (teamDraftingPointsAwarded ? 50 : 0),
+      hasReceivedSignupBonus: userExists ? (userDoc.data().hasReceivedSignupBonus || signupBonusAwarded) : signupBonusAwarded,
+      signupBonus: userExists ? (userDoc.data().signupBonus || 0) + (signupBonusAwarded ? 30 : 0) : (signupBonusAwarded ? 30 : 0),
+      draftBonus: userExists ? (userDoc.data().draftBonus || 0) : 0,
+      hasReceivedDraftBonus: userExists ? (userDoc.data().hasReceivedDraftBonus || false) : false,
+      // Legacy drafting points fields (deprecated - keeping for compatibility)
+      draftingPoints: userExists ? (userDoc.data().draftingPoints || 0) : 0,
       usedDraftingPoints: userExists ? (userDoc.data().usedDraftingPoints || 0) : 0,
+      hasReceivedTeamDraftingPoints: userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
@@ -512,16 +516,16 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         await processReferral(batch, userId, referredBy, referralCode);
       }
       
-      // Create team drafting points transaction if awarded
-      if (teamDraftingPointsAwarded) {
-        console.log(`Creating team drafting points transaction for user ${userId}`);
-        const teamDraftingTransactionId = db.collection('pointsTransactions').doc().id;
-        batch.set(db.collection('pointsTransactions').doc(teamDraftingTransactionId), {
-          id: teamDraftingTransactionId,
+      // Create signup bonus transaction if awarded
+      if (signupBonusAwarded) {
+        console.log(`Creating signup bonus transaction for user ${userId}`);
+        const signupBonusTransactionId = db.collection('pointsTransactions').doc().id;
+        batch.set(db.collection('pointsTransactions').doc(signupBonusTransactionId), {
+          id: signupBonusTransactionId,
           userId: userId,
-          type: 'team_drafting_bonus',
-          points: 50,
-          description: 'Team drafting bonus - Welcome to Fantasy League!',
+          type: 'signup_bonus',
+          points: 30,
+          description: 'Welcome bonus - Thanks for joining Fantasy League!',
           createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
       }
@@ -550,6 +554,48 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       userEmail: req.user?.email
     });
     res.status(500).json({ error: 'Internal server error during registration' });
+  }
+});
+
+// Update user display name
+app.put('/api/auth/update-display-name', authenticateUser, async (req, res) => {
+  try {
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({ 
+        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      });
+    }
+
+    const schema = Joi.object({
+      displayName: Joi.string().required().min(2).max(50).trim()
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ error: error.details[0].message });
+    }
+
+    const { displayName } = value;
+    const userId = req.user.uid;
+
+    // Update user document in Firestore
+    await db.collection('users').doc(userId).update({
+      displayName: displayName,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    console.log(`✅ Updated display name for user ${userId}: ${displayName}`);
+
+    res.json({
+      success: true,
+      message: 'Display name updated successfully',
+      displayName: displayName
+    });
+
+  } catch (error) {
+    console.error('Error updating display name:', error);
+    res.status(500).json({ error: 'Failed to update display name' });
   }
 });
 
@@ -825,6 +871,11 @@ app.get('/api/referral/stats/:userId', authenticateUser, async (req, res) => {
       inviteCode: userData.inviteCode,
       inviteLink: userData.inviteLink,
       referralLevel: userData.referralLevel || 0,
+      hasReceivedSignupBonus: userData.hasReceivedSignupBonus || false,
+      signupBonus: userData.signupBonus || 0,
+      draftBonus: userData.draftBonus || 0,
+      hasReceivedDraftBonus: userData.hasReceivedDraftBonus || false,
+      // Legacy field for compatibility
       hasReceivedTeamDraftingPoints: userData.hasReceivedTeamDraftingPoints || false,
       network: {
         level1: hierarchyData?.level1?.length || 0,
@@ -1090,9 +1141,23 @@ app.use('/api/predictions', authenticateUser, predictionRoutes);
 const weeklyRoutes = require('./routes/weekly');
 app.use('/api/weekly', weeklyRoutes);
 
+// User Points API endpoints
+const userPointsRoutes = require('./routes/user-points');
+app.use('/api/user-points', userPointsRoutes);
+
 // Team Scores API endpoints
 const teamScoresRoutes = require('./routes/teamScores');
 app.use('/api/team-scores', teamScoresRoutes);
+
+// Automation API endpoints
+const automationRoutes = require('./routes/automation');
+app.use('/api/automation', automationRoutes);
+
+// Automation Test API endpoints (NO AUTH REQUIRED)
+const automationTestRoutes = require('./routes/automation-test');
+app.use('/api/automation-test', automationTestRoutes);
+
+// Intelligent automation features are now integrated into the existing automation routes
 
 // Initialize Automation Service
 const AutomationService = require('./services/AutomationService');
@@ -2307,6 +2372,7 @@ app.use((req, res) => {
 app.use((error, req, res, next) => {
   console.error('Unhandled error:', error);
   res.status(500).json({ error: 'Internal server error' });
+});
 
 // FCM TEST ENDPOINTS
 
@@ -2485,4 +2551,3 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  GET  /api/fcm/stats');
 
 });
-

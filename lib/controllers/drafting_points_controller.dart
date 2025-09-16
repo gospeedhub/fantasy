@@ -4,13 +4,20 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 
 class DraftingPointsController extends GetxController {
-  // Observable variables
+  // Observable variables for new point system
+  final RxInt signupBonus = 0.obs;
+  final RxInt draftBonus = 0.obs;
+  final RxInt totalPoints = 0.obs;
+  final RxBool hasReceivedSignupBonus = false.obs;
+  final RxBool hasReceivedDraftBonus = false.obs;
+  final RxBool isLoading = false.obs;
+  final RxString errorMessage = ''.obs;
+  
+  // Legacy variables for compatibility (deprecated)
   final RxInt availableDraftingPoints = 0.obs;
   final RxInt usedDraftingPoints = 0.obs;
   final RxInt totalDraftingPoints = 50.obs;
-  final RxBool isLoading = false.obs;
   final RxBool hasReceivedTeamDraftingPoints = false.obs;
-  final RxString errorMessage = ''.obs;
 
   // Get services lazily to avoid initialization order issues
   ApiService get _apiService => Get.find<ApiService>();
@@ -26,7 +33,7 @@ class DraftingPointsController extends GetxController {
     });
   }
 
-  /// Load user's drafting points status from backend
+  /// Load user's points status from backend
   Future<void> loadDraftingPointsStatus() async {
     try {
       isLoading.value = true;
@@ -37,40 +44,60 @@ class DraftingPointsController extends GetxController {
       if (user == null) {
         print('DraftingPointsController: User not authenticated');
         // Set default values and return gracefully
-        availableDraftingPoints.value = 50;
-        usedDraftingPoints.value = 0;
-        totalDraftingPoints.value = 50;
-        hasReceivedTeamDraftingPoints.value = false;
+        _setDefaultValues();
         isLoading.value = false;
         return;
       }
 
-      print('DraftingPointsController: Loading drafting points status for user ${user.uid}');
+      print('DraftingPointsController: Loading points status for user ${user.uid}');
       
-      final response = await _apiService.get('/api/drafting-points/status/${user.uid}');
+      // Get user data from the main user endpoint instead of drafting points endpoint
+      final response = await _apiService.get('/api/auth/user/${user.uid}');
       
       if (response.success) {
-        final data = response.data;
-        totalDraftingPoints.value = data['totalPoints'] ?? 50;
-        usedDraftingPoints.value = data['usedPoints'] ?? 0;
-        availableDraftingPoints.value = data['availablePoints'] ?? 50;
-        hasReceivedTeamDraftingPoints.value = data['hasReceivedTeamDraftingPoints'] ?? false;
+        final userData = response.data;
         
-        print('DraftingPointsController: Loaded drafting points - Total: ${totalDraftingPoints.value}, Used: ${usedDraftingPoints.value}, Available: ${availableDraftingPoints.value}');
+        // Update new point system values
+        signupBonus.value = userData['signupBonus'] ?? 0;
+        draftBonus.value = userData['draftBonus'] ?? 0;
+        totalPoints.value = userData['totalPoints'] ?? 0;
+        hasReceivedSignupBonus.value = userData['hasReceivedSignupBonus'] ?? false;
+        hasReceivedDraftBonus.value = userData['hasReceivedDraftBonus'] ?? false;
+        
+        // Update legacy values for compatibility
+        totalDraftingPoints.value = 50; // Fixed budget for team building
+        usedDraftingPoints.value = 0; // Not used in new system
+        availableDraftingPoints.value = 50; // Fixed budget for team building
+        hasReceivedTeamDraftingPoints.value = userData['hasReceivedTeamDraftingPoints'] ?? false;
+        
+        print('DraftingPointsController: Loaded points - Signup: ${signupBonus.value}, Draft: ${draftBonus.value}, Total: ${totalPoints.value}');
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error loading drafting points status: $error');
+      print('DraftingPointsController: Error loading points status: $error');
       errorMessage.value = error.toString();
       
       // Set default values on error
-      totalDraftingPoints.value = 50;
-      usedDraftingPoints.value = 0;
-      availableDraftingPoints.value = 50;
+      _setDefaultValues();
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// Set default values for both new and legacy systems
+  void _setDefaultValues() {
+    signupBonus.value = 0;
+    draftBonus.value = 0;
+    totalPoints.value = 0;
+    hasReceivedSignupBonus.value = false;
+    hasReceivedDraftBonus.value = false;
+    
+    // Legacy values
+    totalDraftingPoints.value = 50;
+    usedDraftingPoints.value = 0;
+    availableDraftingPoints.value = 50;
+    hasReceivedTeamDraftingPoints.value = false;
   }
 
   /// Use drafting points for team building
@@ -293,11 +320,49 @@ class DraftingPointsController extends GetxController {
 
   /// Reset controller state
   void reset() {
-    availableDraftingPoints.value = 0;
-    usedDraftingPoints.value = 0;
-    totalDraftingPoints.value = 50;
+    _setDefaultValues();
     isLoading.value = false;
-    hasReceivedTeamDraftingPoints.value = false;
     errorMessage.value = '';
+  }
+
+  // New methods for the updated point system
+
+  /// Get formatted signup bonus string
+  String get formattedSignupBonus => signupBonus.value.toString();
+
+  /// Get formatted draft bonus string
+  String get formattedDraftBonus => draftBonus.value.toString();
+
+  /// Get formatted total points string
+  String get formattedTotalPoints => totalPoints.value.toString();
+
+  /// Check if user has received signup bonus
+  bool get hasSignupBonus => hasReceivedSignupBonus.value;
+
+  /// Check if user has received draft bonus
+  bool get hasDraftBonus => hasReceivedDraftBonus.value;
+
+  /// Get total available points (signup + draft bonuses)
+  int get totalAvailablePoints => signupBonus.value + draftBonus.value;
+
+  /// Get formatted total available points string
+  String get formattedTotalAvailablePoints => totalAvailablePoints.toString();
+
+  /// Get points breakdown for display
+  Map<String, int> get pointsBreakdown => {
+    'signupBonus': signupBonus.value,
+    'draftBonus': draftBonus.value,
+    'totalPoints': totalPoints.value,
+  };
+
+  /// Get points status message
+  String get pointsStatus {
+    if (hasReceivedSignupBonus.value && hasReceivedDraftBonus.value) {
+      return 'All Bonuses Received';
+    } else if (hasReceivedSignupBonus.value) {
+      return 'Signup Bonus Received - Draft Team for More Points!';
+    } else {
+      return 'Welcome! Complete signup for bonus points.';
+    }
   }
 }
