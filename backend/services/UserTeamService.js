@@ -77,6 +77,13 @@ class UserTeamService {
       console.log('[DEBUG] UserTeamService: Document reference path:', docRef.path);
       console.log('[DEBUG] UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
       
+      // Check if user has already received draft bonus BEFORE transaction
+      const userDoc = await this.db.collection('users').doc(userId).get();
+      const userData = userDoc.exists ? userDoc.data() : null;
+      const hasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
+      
+      console.log(`🔍 User ${userId} hasReceivedDraftBonus: ${hasReceivedDraftBonus}`);
+
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
         const doc = await transaction.get(docRef);
@@ -89,15 +96,48 @@ class UserTeamService {
         console.log('[DEBUG] UserTeamService: Setting document with merge:', isUpdate);
         transaction.set(docRef, team, { merge: isUpdate });
         
+
         // Award draft bonus points if this is a new team creation
         if (!isUpdate) {
-          console.log('[BONUS] Awarding draft bonus points for new team creation');
+          console.log('[BONUS] Awarding draft bonus points for new team creation
+        // Award draft bonus points only if user hasn't received them yet
+        if (!hasReceivedDraftBonus) {
+          console.log('[BONUS] Awarding draft bonus points for first team creation');
+
           await this.awardDraftBonusPoints(userId, transaction);
+        } else {
+          console.log('ℹ️ User has already received draft bonus points, skipping award');
         }
       });
 
       console.log(`[SUCCESS] General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
       console.log(`[SUCCESS] Firebase path: userTeams/${userId}`);
+      
+      // Send notification for draft bonus only if user hasn't received it yet
+      if (!hasReceivedDraftBonus) {
+        try {
+          console.log(`📱 Sending draft bonus notification to user ${userId}`);
+          const FCMService = require('./FCMService');
+          const fcmService = new FCMService();
+          
+          await fcmService.sendNotificationToUserId(
+            userId,
+            '🏆 Team Creation Bonus!',
+            'Amazing! You\'ve earned 20 points for creating your first fantasy team!',
+            {
+              type: 'draft_bonus',
+              points: '20',
+              timestamp: Date.now().toString()
+            }
+          );
+          console.log(`✅ Draft bonus notification sent to user ${userId}`);
+        } catch (notificationError) {
+          console.error(`❌ Failed to send draft bonus notification to user ${userId}:`, notificationError);
+          // Don't throw error - notification failure shouldn't break team saving
+        }
+      } else {
+        console.log(`ℹ️ User ${userId} has already received draft bonus, skipping notification`);
+      }
       
       // Return the saved team data
       const savedTeam = await this.getGeneralFantasyTeam(userId);

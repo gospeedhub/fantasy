@@ -157,6 +157,11 @@ class FCMService extends GetxController {
     }
   }
 
+  /// Public method to store FCM token in Firestore (for external use)
+  Future<void> storeTokenInFirestore(String token) async {
+    await _storeTokenInFirestore(token);
+  }
+
   void _setupMessageHandlers() {
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {

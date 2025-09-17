@@ -14,14 +14,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
 class TeamController extends GetxController {
-  static const String _storageKey = 'fantasy_team_selected_players_v3';
-  static const String _formationStorageKey = 'fantasy_team_formation_v2';
-  static const String _coachStorageKey = 'fantasy_team_coach_v1';
-  static const String _teamNameStorageKey = 'fantasy_team_name_v1';
-  
+  // Base storage keys - will be combined with user ID
+  static const String _baseStorageKey = 'fantasy_team_selected_players_v4';
+  static const String _baseFormationStorageKey = 'fantasy_team_formation_v3';
+  static const String _baseCoachStorageKey = 'fantasy_team_coach_v2';
+  static const String _baseTeamNameStorageKey = 'fantasy_team_name_v2';
+
+  // Current user-specific storage keys
+  String _storageKey = '';
+  String _formationStorageKey = '';
+  String _coachStorageKey = '';
+  String _teamNameStorageKey = '';
+
   // Budget system (50 points for all team building)
   static const int totalBudget = ScoringSystem.leagueBudget;
-  
+
   // League mode tracking (now always true since we use 50-point system)
   final RxBool isLeagueMode = true.obs;
 
@@ -35,22 +42,28 @@ class TeamController extends GetxController {
   final RxBool hasTeam = false.obs; // Observable for team existence state
   final Rx<DraftTeam?> currentDraftTeam = Rx<DraftTeam?>(null);
   final RxBool hasDraftTeam = false.obs; // Observable for draft team existence
-  final Rx<Map<String, dynamic>?> draftTeamInfo = Rx<Map<String, dynamic>?>(null); // Reactive draft team info
-  final Rx<String?> selectedTeamId = Rx<String?>(null); // Track which team is being drafted from
-  
+  final Rx<Map<String, dynamic>?> draftTeamInfo = Rx<Map<String, dynamic>?>(
+    null,
+  ); // Reactive draft team info
+  final Rx<String?> selectedTeamId = Rx<String?>(
+    null,
+  ); // Track which team is being drafted from
+
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
-  
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
-    return selected.fold(0, (sum, p) => sum + ScoringSystem.getPlayerCost(p.position));
+    return selected.fold(
+      0,
+      (sum, p) => sum + ScoringSystem.getPlayerCost(p.position),
+    );
   }
-  
+
   int get remainingBudget {
     return (totalBudget - usedBudget).clamp(0, totalBudget);
   }
-  
+
   double get usedBudgetPercent {
     return (usedBudget / totalBudget).clamp(0.0, 1.0);
   }
@@ -59,15 +72,18 @@ class TeamController extends GetxController {
   String get budgetStatus {
     if (remainingBudget == 0) return 'Points Budget Full';
     if (selected.length >= ScoringSystem.maxTeamSize) return 'Starting XI Full';
-    if (selected.length + substitutes.length >= ScoringSystem.totalMaxTeamSize) return 'Team Full';
+    if (selected.length + substitutes.length >= ScoringSystem.totalMaxTeamSize)
+      return 'Team Full';
     if (usedBudgetPercent >= 0.9) return 'Points Budget Critical';
     if (usedBudgetPercent >= 0.7) return 'Points Budget High';
     return 'Points Budget Healthy';
   }
 
   Color get budgetStatusColor {
-    if (remainingBudget == 0 || selected.length >= ScoringSystem.maxTeamSize) return Colors.red;
-    if (selected.length + substitutes.length >= ScoringSystem.totalMaxTeamSize) return Colors.red;
+    if (remainingBudget == 0 || selected.length >= ScoringSystem.maxTeamSize)
+      return Colors.red;
+    if (selected.length + substitutes.length >= ScoringSystem.totalMaxTeamSize)
+      return Colors.red;
     if (usedBudgetPercent >= 0.9) return Colors.orange;
     if (usedBudgetPercent >= 0.7) return Colors.yellow;
     return Colors.green;
@@ -79,7 +95,7 @@ class TeamController extends GetxController {
     final defCount = selected.where((p) => p.position == 'DEF').length;
     final midCount = selected.where((p) => p.position == 'MID').length;
     final fwdCount = selected.where((p) => p.position == 'FWD').length;
-    
+
     return ScoringSystem.isValidFormation(
       goalkeeperCount: gkCount,
       defenderCount: defCount,
@@ -90,11 +106,11 @@ class TeamController extends GetxController {
 
   String get formationDisplay {
     if (!isValidFormation) return 'Invalid Formation';
-    
+
     final defCount = selected.where((p) => p.position == 'DEF').length;
     final midCount = selected.where((p) => p.position == 'MID').length;
     final fwdCount = selected.where((p) => p.position == 'FWD').length;
-    
+
     return ScoringSystem.getFormationDisplay(
       defenderCount: defCount,
       midfielderCount: midCount,
@@ -103,9 +119,10 @@ class TeamController extends GetxController {
   }
 
   // Team statistics
-  double get averagePlayerPoints => selected.isEmpty ? 0.0 : usedBudget / selected.length;
+  double get averagePlayerPoints =>
+      selected.isEmpty ? 0.0 : usedBudget / selected.length;
   int get totalTeamPoints => usedBudget;
-  
+
   // Points tier distribution
   Map<String, int> get pointsTierDistribution {
     final distribution = <String, int>{};
@@ -119,21 +136,59 @@ class TeamController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    
+
+    // Initialize user-specific storage keys
+    _initializeUserSpecificKeys();
+
     _restoreFromStorage();
     _restoreFormationFromStorage();
     _restoreCoachFromStorage();
     _restoreTeamNameFromStorage();
-    
+
     // Initialize team state
     _initializeTeamState();
-    
+
     // Persist on every change
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
     ever<List<PremierLeaguePlayer>>(substitutes, (_) => _persistToStorage());
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
     ever<Coach?>(selectedCoach, (_) => _persistCoachToStorage());
     ever<String>(teamName, (_) => _persistTeamNameToStorage());
+  }
+
+  /// Initialize user-specific storage keys based on current user
+  void _initializeUserSpecificKeys() {
+    try {
+      final currentUserId = _getCurrentUserId();
+      if (currentUserId.isNotEmpty) {
+        _storageKey = '${_baseStorageKey}_$currentUserId';
+        _formationStorageKey = '${_baseFormationStorageKey}_$currentUserId';
+        _coachStorageKey = '${_baseCoachStorageKey}_$currentUserId';
+        _teamNameStorageKey = '${_baseTeamNameStorageKey}_$currentUserId';
+
+        print(
+          '🔑 TeamController: Initialized user-specific storage keys for user: $currentUserId',
+        );
+        print(
+          '🔑 Storage keys: $_storageKey, $_formationStorageKey, $_coachStorageKey, $_teamNameStorageKey',
+        );
+      } else {
+        // Fallback to base keys if no user ID (shouldn't happen in normal flow)
+        _storageKey = _baseStorageKey;
+        _formationStorageKey = _baseFormationStorageKey;
+        _coachStorageKey = _baseCoachStorageKey;
+        _teamNameStorageKey = _baseTeamNameStorageKey;
+
+        print('⚠️ TeamController: No user ID found, using base storage keys');
+      }
+    } catch (e) {
+      print('❌ TeamController: Error initializing user-specific keys: $e');
+      // Fallback to base keys
+      _storageKey = _baseStorageKey;
+      _formationStorageKey = _baseFormationStorageKey;
+      _coachStorageKey = _baseCoachStorageKey;
+      _teamNameStorageKey = _baseTeamNameStorageKey;
+    }
   }
 
   // Initialize team state on startup
@@ -152,15 +207,16 @@ class TeamController extends GetxController {
       // For general team building, allow mixed teams
       return true;
     }
-    
+
     // Check if all selected players are from the same team
     for (final player in selected) {
-      if (player.teamId != expectedTeamId) {
+      if (player.teamId != expectedTeamId) 
         debugPrint('[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+
         return false;
       }
     }
-    
+
     // Check substitutes as well
     for (final player in substitutes) {
       if (player.teamId != expectedTeamId) {
@@ -170,35 +226,38 @@ class TeamController extends GetxController {
     }
     
     debugPrint('[SUCCESS] TeamController: Team integrity validated - all players from team $expectedTeamId');
+
     return true;
   }
 
   // Get the team ID of the current team (returns null if mixed teams)
   String? getCurrentTeamId() {
     if (selected.isEmpty) return null;
-    
+
     final firstTeamId = selected.first.teamId;
-    
+
     // Check if all players are from the same team
     for (final player in selected) {
       if (player.teamId != firstTeamId) {
         return null; // Mixed teams
       }
     }
-    
+
     // Check substitutes as well
     for (final player in substitutes) {
       if (player.teamId != firstTeamId) {
         return null; // Mixed teams
       }
     }
-    
+
     return firstTeamId;
   }
 
   bool isInTeam(String playerId) => selected.any((p) => p.id == playerId);
-  bool isInSubstitutes(String playerId) => substitutes.any((p) => p.id == playerId);
-  bool isInAnyTeam(String playerId) => isInTeam(playerId) || isInSubstitutes(playerId);
+  bool isInSubstitutes(String playerId) =>
+      substitutes.any((p) => p.id == playerId);
+  bool isInAnyTeam(String playerId) =>
+      isInTeam(playerId) || isInSubstitutes(playerId);
 
   Future<void> addPlayer(PremierLeaguePlayer player) async {
     // Prevent concurrent player operations
@@ -206,20 +265,95 @@ class TeamController extends GetxController {
       print('TeamController: Player operation already in progress');
       return;
     }
-    
+
     isPlayerOperationLoading.value = true;
-    
+
     try {
-    // Check if in view mode
-    if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode', 
-        'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
-      );
-      return;
-    }
+      // Check if in view mode
+      if (isViewMode.value) {
+        Get.snackbar(
+          'View Mode',
+          'You can only view your team during non-drafting periods.',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
+
+      // Check team integrity - prevent adding players from different teams
+      final currentTeamId = getCurrentTeamId();
+      if (currentTeamId != null && player.teamId != currentTeamId) {
+        Get.snackbar(
+          'Different Team Player',
+          'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4),
+        );
+        debugPrint(
+          '❌ TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId',
+        );
+        return;
+      }
+
+      // Check if we already have 11 players in starting XI
+      if (selected.length >= ScoringSystem.maxTeamSize) {
+        Get.snackbar(
+          'Starting XI Full',
+          'You can only have ${ScoringSystem.maxTeamSize} players in your starting lineup.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      // Check budget (hardcoded 50-point system)
+      final playerCost = ScoringSystem.getPlayerCost(player.position);
+
+      if (remainingBudget < playerCost) {
+        Get.snackbar(
+          'Insufficient Budget',
+          'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4),
+        );
+        return;
+      }
+
+      // Check position limits
+      if (!_canAddPlayerToPosition(player.position)) {
+        Get.snackbar(
+          'Position Limit',
+          'Cannot add more ${player.positionDisplay}s to your team.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      // Add player
+      selected.add(player);
+
+      // Enhanced snackbar showing remaining positions and budget
+      String message =
+          '${player.name} (${playerCost} points) added to your starting XI!';
+
+      if (selectedFormation.value != null) {
+        final remaining = remainingPositions;
+        final remainingList = remaining.entries
+            .where((entry) => entry.value > 0)
+            .map((entry) => '${entry.value} ${entry.key}')
+            .join(', ');
+        if (remainingList.isNotEmpty) {
+          message += '\nRemaining positions: $remainingList';
+        }
+      }
+
+      message += '\nBudget remaining: $remainingBudget points';
+
 
     if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
     
@@ -264,47 +398,19 @@ class TeamController extends GetxController {
     
     // Check position limits
     if (!_canAddPlayerToPosition(player.position)) {
+
       Get.snackbar(
-        'Position Limit', 
-        'Cannot add more ${player.positionDisplay}s to your team.',
-        backgroundColor: Colors.red,
+        'Player Added',
+        message,
+        duration: const Duration(milliseconds: 2000),
+        backgroundColor: Colors.green,
         colorText: Colors.white,
       );
-      return;
-    }
-    
-    // Add player
-    selected.add(player);
-    
-    // Enhanced snackbar showing remaining positions and budget
-    String message = '${player.name} (${playerCost} points) added to your starting XI!';
-    
-    if (selectedFormation.value != null) {
-      final remaining = remainingPositions;
-      final remainingList = remaining.entries
-          .where((entry) => entry.value > 0)
-          .map((entry) => '${entry.value} ${entry.key}')
-          .join(', ');
-      if (remainingList.isNotEmpty) {
-        message += '\nRemaining positions: $remainingList';
+
+      // Update reactive draft team info if we have a draft team
+      if (hasDraftTeam.value) {
+        _updateDraftTeamInfo();
       }
-    }
-    
-    message += '\nBudget remaining: $remainingBudget points';
-    
-    Get.snackbar(
-      'Player Added', 
-      message,
-      duration: const Duration(milliseconds: 2000),
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-    );
-    
-    // Update reactive draft team info if we have a draft team
-    if (hasDraftTeam.value) {
-      _updateDraftTeamInfo();
-    }
-    
     } catch (error) {
       print('TeamController: Error adding player: $error');
       Get.snackbar(
@@ -322,7 +428,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -332,18 +438,18 @@ class TeamController extends GetxController {
 
     final player = selected.firstWhere((p) => p.id == playerId);
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    
+
     // Remove player (budget is automatically recalculated)
     selected.removeWhere((p) => p.id == playerId);
-    
+
     Get.snackbar(
-      'Player Removed', 
-      '${player.name} (${playerCost} points) removed from your starting XI.\nBudget remaining: $remainingBudget points.', 
+      'Player Removed',
+      '${player.name} (${playerCost} points) removed from your starting XI.\nBudget remaining: $remainingBudget points.',
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
-    
+
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
       _updateDraftTeamInfo();
@@ -354,7 +460,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -363,21 +469,21 @@ class TeamController extends GetxController {
     }
 
     if (isInAnyTeam(player.id)) return;
-    
+
     // Check if we already have max substitutes
     if (substitutes.length >= ScoringSystem.maxSubstitutes) {
       Get.snackbar(
-        'Substitutes Full', 
+        'Substitutes Full',
         'You can only have ${ScoringSystem.maxSubstitutes} substitute players.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
       return;
     }
-    
+
     // Check budget (hardcoded 50-point system)
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    
+
     if (remainingBudget < playerCost) {
       Get.snackbar(
         'Insufficient Budget',
@@ -388,16 +494,16 @@ class TeamController extends GetxController {
       );
       return;
     }
-    
+
     substitutes.add(player);
     Get.snackbar(
-      'Substitute Added', 
-      '${player.name} (${playerCost} points) added to your substitutes!\nBudget remaining: $remainingBudget points', 
+      'Substitute Added',
+      '${player.name} (${playerCost} points) added to your substitutes!\nBudget remaining: $remainingBudget points',
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
-    
+
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
       _updateDraftTeamInfo();
@@ -408,7 +514,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -418,18 +524,18 @@ class TeamController extends GetxController {
 
     final player = substitutes.firstWhere((p) => p.id == playerId);
     final playerCost = ScoringSystem.getPlayerCost(player.position);
-    
+
     // Remove substitute (budget is automatically recalculated)
     substitutes.removeWhere((p) => p.id == playerId);
-    
+
     Get.snackbar(
-      'Substitute Removed', 
-      '${player.name} (${playerCost} points) removed from your substitutes.\nBudget remaining: $remainingBudget points.', 
+      'Substitute Removed',
+      '${player.name} (${playerCost} points) removed from your substitutes.\nBudget remaining: $remainingBudget points.',
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.blue,
       colorText: Colors.white,
     );
-    
+
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
       _updateDraftTeamInfo();
@@ -441,7 +547,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -452,7 +558,7 @@ class TeamController extends GetxController {
     if (toStartingXI) {
       // Move from substitutes to starting XI
       final player = substitutes.firstWhere((p) => p.id == playerId);
-      
+
       // Check if we can add to starting XI (formation constraints)
       if (!canAddPlayerToPosition(player.position)) {
         Get.snackbar(
@@ -464,11 +570,11 @@ class TeamController extends GetxController {
         );
         return;
       }
-      
+
       // Remove from substitutes and add to starting XI
       substitutes.removeWhere((p) => p.id == playerId);
       selected.add(player);
-      
+
       Get.snackbar(
         'Player Promoted',
         '${player.name} moved from substitutes to starting XI!',
@@ -479,11 +585,11 @@ class TeamController extends GetxController {
     } else {
       // Move from starting XI to substitutes
       final player = selected.firstWhere((p) => p.id == playerId);
-      
+
       // Remove from starting XI and add to substitutes
       selected.removeWhere((p) => p.id == playerId);
       substitutes.add(player);
-      
+
       Get.snackbar(
         'Player Demoted',
         '${player.name} moved from starting XI to substitutes!',
@@ -495,11 +601,14 @@ class TeamController extends GetxController {
   }
 
   /// Perform a substitution: swap a starting XI player with a substitute
-  void performSubstitution(String startingXIPlayerId, String substitutePlayerId) {
+  void performSubstitution(
+    String startingXIPlayerId,
+    String substitutePlayerId,
+  ) {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -507,9 +616,13 @@ class TeamController extends GetxController {
       return;
     }
 
-    final startingXIPlayer = selected.firstWhere((p) => p.id == startingXIPlayerId);
-    final substitutePlayer = substitutes.firstWhere((p) => p.id == substitutePlayerId);
-    
+    final startingXIPlayer = selected.firstWhere(
+      (p) => p.id == startingXIPlayerId,
+    );
+    final substitutePlayer = substitutes.firstWhere(
+      (p) => p.id == substitutePlayerId,
+    );
+
     // Check if positions are compatible
     if (startingXIPlayer.position != substitutePlayer.position) {
       Get.snackbar(
@@ -521,14 +634,14 @@ class TeamController extends GetxController {
       );
       return;
     }
-    
+
     // Perform the swap
     selected.removeWhere((p) => p.id == startingXIPlayerId);
     substitutes.removeWhere((p) => p.id == substitutePlayerId);
-    
+
     selected.add(substitutePlayer);
     substitutes.add(startingXIPlayer);
-    
+
     Get.snackbar(
       'Substitution Made',
       '${substitutePlayer.name} ↔ ${startingXIPlayer.name}',
@@ -540,10 +653,10 @@ class TeamController extends GetxController {
 
   // Add a flag to prevent concurrent clear operations
   bool _isClearingTeam = false;
-  
+
   // Loading state for UI
   final RxBool isLoading = false.obs;
-  
+
   // Loading state for player operations to prevent race conditions
   final RxBool isPlayerOperationLoading = false.obs;
 
@@ -551,48 +664,49 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
       );
       return;
     }
-    
+
     // Prevent concurrent clear operations
     if (_isClearingTeam) {
       print('TeamController: Clear team operation already in progress');
       return;
     }
-    
+
     _isClearingTeam = true;
     isLoading.value = true;
-    
+
     try {
       // Calculate total budget used before clearing
       final totalBudgetUsed = usedBudget;
       final playerCount = selected.length + substitutes.length;
-      
-      print('TeamController: Starting to clear $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)');
+
+      print(
+        'TeamController: Starting to clear $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)',
+      );
       print('TeamController: Total budget used: $totalBudgetUsed points');
-      
+
       // Clear the team (both starting XI and substitutes)
       selected.clear();
       substitutes.clear();
       print('TeamController: Team cleared successfully');
-      
+
       Get.snackbar(
-        'Team Cleared', 
+        'Team Cleared',
         'All players removed. Budget reset to $totalBudget points.',
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 2),
       );
-      
     } catch (error) {
       print('TeamController: Error clearing team: $error');
       Get.snackbar(
-        'Error', 
+        'Error',
         'Failed to clear team: $error',
         backgroundColor: Colors.red,
         colorText: Colors.white,
@@ -609,7 +723,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -620,9 +734,11 @@ class TeamController extends GetxController {
     // Calculate total budget used before clearing
     final totalBudgetUsed = usedBudget;
     final playerCount = selected.length + substitutes.length;
-    
+
     if (playerCount > 0) {
-      print('TeamController: Clearing $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes) in clearAllTeamData');
+      print(
+        'TeamController: Clearing $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes) in clearAllTeamData',
+      );
       print('TeamController: Total budget used: $totalBudgetUsed points');
     }
 
@@ -648,13 +764,13 @@ class TeamController extends GetxController {
     selectedFormation.value = null;
     selectedCoach.value = null;
     teamName.value = 'My Team';
-    
+
     // Clear storage
     _box.remove(_storageKey);
     _box.remove(_formationStorageKey);
     _box.remove(_coachStorageKey);
     _box.remove(_teamNameStorageKey);
-    
+
     print('Team data cleared successfully');
   }
 
@@ -662,27 +778,27 @@ class TeamController extends GetxController {
   void setTeamName(String name) {
     if (name.trim().isEmpty) {
       Get.snackbar(
-        'Invalid Name', 
+        'Invalid Name',
         'Team name cannot be empty.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
       return;
     }
-    
+
     if (name.length > 30) {
       Get.snackbar(
-        'Name Too Long', 
+        'Name Too Long',
         'Team name must be 30 characters or less.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
       return;
     }
-    
+
     teamName.value = name.trim();
     Get.snackbar(
-      'Team Named', 
+      'Team Named',
       'Team name updated to: ${teamName.value}',
       duration: const Duration(milliseconds: 1500),
       backgroundColor: Colors.green,
@@ -695,7 +811,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -713,7 +829,7 @@ class TeamController extends GetxController {
     // Check if in view mode
     if (isViewMode.value) {
       Get.snackbar(
-        'View Mode', 
+        'View Mode',
         'You can only view your team during non-drafting periods.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
@@ -730,19 +846,22 @@ class TeamController extends GetxController {
   Map<String, int> get remainingPositions {
     final formation = effectiveFormation;
     final current = <String, int>{};
-    
+
     for (final player in selected) {
       current[player.position] = (current[player.position] ?? 0) + 1;
     }
-    
+
     final remaining = <String, int>{};
     for (final entry in formation.positions.entries) {
-      final remainingCount = (entry.value - (current[entry.key] ?? 0)).clamp(0, entry.value);
+      final remainingCount = (entry.value - (current[entry.key] ?? 0)).clamp(
+        0,
+        entry.value,
+      );
       if (remainingCount > 0) {
         remaining[entry.key] = remainingCount;
       }
     }
-    
+
     return remaining;
   }
 
@@ -750,17 +869,17 @@ class TeamController extends GetxController {
   Map<String, int> get filledPositions {
     final formation = effectiveFormation;
     final current = <String, int>{};
-    
+
     for (final player in selected) {
       current[player.position] = (current[player.position] ?? 0) + 1;
     }
-    
+
     final filled = <String, int>{};
     for (final entry in formation.positions.entries) {
       final filledCount = (current[entry.key] ?? 0).clamp(0, entry.value);
       filled[entry.key] = filledCount;
     }
-    
+
     return filled;
   }
 
@@ -769,12 +888,12 @@ class TeamController extends GetxController {
     final formation = effectiveFormation;
     int totalRequired = 0;
     int totalFilled = 0;
-    
+
     for (final entry in formation.positions.entries) {
       totalRequired += entry.value;
       totalFilled += selected.where((p) => p.position == entry.key).length;
     }
-    
+
     return totalRequired > 0 ? totalFilled / totalRequired : 0.0;
   }
 
@@ -782,24 +901,29 @@ class TeamController extends GetxController {
   bool get isFormationComplete {
     final formation = effectiveFormation;
     for (final entry in formation.positions.entries) {
-      final currentCount = selected.where((p) => p.position == entry.key).length;
+      final currentCount = selected
+          .where((p) => p.position == entry.key)
+          .length;
       if (currentCount != entry.value) return false;
     }
-    
+
     return true;
   }
 
   // Get formation validation message
   String get formationValidationMessage {
-    if (selectedFormation.value == null) return 'Default formation (4-4-2) applied automatically';
-    
+    if (selectedFormation.value == null)
+      return 'Default formation (4-4-2) applied automatically';
+
     if (isFormationComplete) return 'Formation complete! Your team is ready.';
-    
+
     final formation = selectedFormation.value!;
     final issues = <String>[];
-    
+
     for (final entry in formation.positions.entries) {
-      final currentCount = selected.where((p) => p.position == entry.key).length;
+      final currentCount = selected
+          .where((p) => p.position == entry.key)
+          .length;
       if (currentCount < entry.value) {
         final needed = entry.value - currentCount;
         issues.add('Need $needed more ${entry.key}${needed > 1 ? 's' : ''}');
@@ -808,7 +932,7 @@ class TeamController extends GetxController {
         issues.add('Too many ${entry.key}s (remove $excess)');
       }
     }
-    
+
     if (issues.isEmpty) return 'Formation complete!';
     return issues.join(', ');
   }
@@ -839,7 +963,7 @@ class TeamController extends GetxController {
     final formation = effectiveFormation;
     final currentCount = selected.where((p) => p.position == position).length;
     final maxCount = formation.positions[position] ?? 0;
-    
+
     return currentCount < maxCount;
   }
 
@@ -848,7 +972,7 @@ class TeamController extends GetxController {
     final formation = effectiveFormation;
     final currentCount = selected.where((p) => p.position == position).length;
     final maxCount = formation.positions[position] ?? 0;
-    
+
     return currentCount < maxCount;
   }
 
@@ -864,10 +988,11 @@ class TeamController extends GetxController {
   int get startingXISize => selected.length;
   int get substitutesSize => substitutes.length;
   int get totalTeamSize => selected.length + substitutes.length;
-  
+
   // Check if team is full
   bool get isStartingXIFull => selected.length >= ScoringSystem.maxTeamSize;
-  bool get isSubstitutesFull => substitutes.length >= ScoringSystem.maxSubstitutes;
+  bool get isSubstitutesFull =>
+      substitutes.length >= ScoringSystem.maxSubstitutes;
   bool get isTeamFull => totalTeamSize >= ScoringSystem.totalMaxTeamSize;
 
   // Get budget breakdown
@@ -890,7 +1015,7 @@ class TeamController extends GetxController {
       'isLeagueMode': true,
     };
   }
-  
+
   // Save general fantasy team (without league ID)
   Future<bool> saveGeneralFantasyTeam() async {
     try {
@@ -915,7 +1040,7 @@ class TeamController extends GetxController {
 
       final userId = _getCurrentUserId();
       print('🔍 TeamController: Creating team data with userId: $userId');
-      
+
       final teamData = UserTeam(
         userId: userId, // Get actual user ID from auth service
         leagueId: null, // null for general fantasy team
@@ -930,27 +1055,29 @@ class TeamController extends GetxController {
         lastUpdatedAt: DateTime.now(),
         isComplete: isFormationComplete,
       );
-      
+
       print('🔍 TeamController: Team data created:');
       print('🔍 TeamController: - userId: ${teamData.userId}');
       print('🔍 TeamController: - teamName: ${teamData.teamName}');
-      print('🔍 TeamController: - selectedPlayers: ${teamData.selectedPlayers.length}');
-      
+      print(
+        '🔍 TeamController: - selectedPlayers: ${teamData.selectedPlayers.length}',
+      );
+
       final teamJson = teamData.toJson();
       print('🔍 TeamController: Team JSON userId: ${teamJson['userId']}');
-      
+
       final savedTeamData = await _apiService.saveGeneralFantasyTeam(teamJson);
       print('Save result: ${savedTeamData.toString()}');
-      
+
       if (savedTeamData.isNotEmpty) {
         final savedTeam = UserTeam.fromJson(savedTeamData);
         currentSavedTeam.value = savedTeam;
         isViewMode.value = true; // Set to view mode after saving
         hasTeam.value = true; // Update team state
-        
+
         // Clear draft team since we now have a saved team
         await _clearDraftTeamState();
-        
+
         // Don't show snackbar here - let the calling screen handle it
         return true;
       } else {
@@ -968,7 +1095,7 @@ class TeamController extends GetxController {
   Future<bool> loadGeneralFantasyTeam() async {
     try {
       final existingTeamData = await _apiService.getGeneralFantasyTeam();
-      
+
       if (existingTeamData.isNotEmpty) {
         final existingTeam = UserTeam.fromJson(existingTeamData);
         // Load team data into controller
@@ -976,7 +1103,7 @@ class TeamController extends GetxController {
         selectedFormation.value = existingTeam.formation;
         selected.clear();
         substitutes.clear();
-        
+
         // Load selected players
         for (final playerId in existingTeam.selectedPlayers) {
           try {
@@ -987,7 +1114,7 @@ class TeamController extends GetxController {
             print('Could not load player $playerId: $e');
           }
         }
-        
+
         // Load substitutes
         for (final playerId in existingTeam.substitutes) {
           try {
@@ -998,12 +1125,12 @@ class TeamController extends GetxController {
             print('Could not load player $playerId: $e');
           }
         }
-        
+
         // Set current saved team
         currentSavedTeam.value = existingTeam;
         isViewMode.value = existingTeam.isComplete;
         hasTeam.value = true; // Update team state
-        
+
         return true;
       } else {
         currentSavedTeam.value = null;
@@ -1019,10 +1146,13 @@ class TeamController extends GetxController {
 
   // Delete general fantasy team
   Future<bool> deleteGeneralFantasyTeam() async {
+    // Set loading state at the start
+    isLoading.value = true;
+
     try {
       if (currentSavedTeam.value == null) {
         Get.snackbar(
-          'No Team', 
+          'No Team',
           'No general fantasy team to delete.',
           backgroundColor: Colors.orange,
           colorText: Colors.white,
@@ -1033,28 +1163,44 @@ class TeamController extends GetxController {
       // Calculate total budget used before deletion
       final totalBudgetUsed = usedBudget;
       final playerCount = selected.length + substitutes.length;
-      
+
       if (playerCount > 0) {
-        print('TeamController: Deleting team with $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)');
+        print(
+          'TeamController: Deleting team with $playerCount players (${selected.length} starting XI + ${substitutes.length} substitutes)',
+        );
         print('TeamController: Total budget used: $totalBudgetUsed points');
       }
 
       await _apiService.deleteGeneralFantasyTeam();
-      
+
       // Always clear the team data after deletion attempt
       currentSavedTeam.value = null;
       isViewMode.value = false;
       hasTeam.value = false; // Update team state
       forceClearAllTeamData(); // Force clear regardless of view mode
-      
+
       // Reset to draft state - clear any existing draft and allow new drafting
       await _resetToDraftState();
+
       
       print('[SUCCESS] TeamController: General fantasy team deleted successfully');
       return true;
     } catch (e) {
       print('[ERROR] TeamController: Failed to delete general fantasy team: $e');
+      return true;
+    } catch (e) {
+     
+      Get.snackbar(
+        'Error',
+        'Failed to delete team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+
       return false;
+    } finally {
+      // Always clear loading state
+      isLoading.value = false;
     }
   }
 
@@ -1062,8 +1208,10 @@ class TeamController extends GetxController {
   void toggleViewMode() {
     isViewMode.value = !isViewMode.value;
     Get.snackbar(
-      isViewMode.value ? 'View Mode' : 'Edit Mode', 
-      isViewMode.value ? 'Team is now in view-only mode' : 'Team is now in edit mode',
+      isViewMode.value ? 'View Mode' : 'Edit Mode',
+      isViewMode.value
+          ? 'Team is now in view-only mode'
+          : 'Team is now in edit mode',
       backgroundColor: isViewMode.value ? Colors.orange : Colors.green,
       colorText: Colors.white,
     );
@@ -1091,19 +1239,33 @@ class TeamController extends GetxController {
     final raw = _box.read(_storageKey);
     if (raw is String && raw.isNotEmpty) {
       try {
-        final Map<String, dynamic> data = jsonDecode(raw) as Map<String, dynamic>;
-        
+        final Map<String, dynamic> data =
+            jsonDecode(raw) as Map<String, dynamic>;
+
         // Restore selected players
         if (data['selected'] != null) {
           final List<dynamic> selectedList = data['selected'] as List<dynamic>;
-          final players = selectedList.map((e) => PremierLeaguePlayer.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+          final players = selectedList
+              .map(
+                (e) => PremierLeaguePlayer.fromJson(
+                  Map<String, dynamic>.from(e as Map),
+                ),
+              )
+              .toList();
           selected.assignAll(players);
         }
-        
+
         // Restore substitutes
         if (data['substitutes'] != null) {
-          final List<dynamic> substitutesList = data['substitutes'] as List<dynamic>;
-          final subPlayers = substitutesList.map((e) => PremierLeaguePlayer.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+          final List<dynamic> substitutesList =
+              data['substitutes'] as List<dynamic>;
+          final subPlayers = substitutesList
+              .map(
+                (e) => PremierLeaguePlayer.fromJson(
+                  Map<String, dynamic>.from(e as Map),
+                ),
+              )
+              .toList();
           substitutes.assignAll(subPlayers);
         }
       } catch (_) {
@@ -1123,7 +1285,8 @@ class TeamController extends GetxController {
     final raw = _box.read(_formationStorageKey);
     if (raw is String && raw.isNotEmpty) {
       try {
-        final Map<String, dynamic> data = jsonDecode(raw) as Map<String, dynamic>;
+        final Map<String, dynamic> data =
+            jsonDecode(raw) as Map<String, dynamic>;
         final formation = Formation.fromJson(data);
         selectedFormation.value = formation;
       } catch (_) {
@@ -1143,7 +1306,8 @@ class TeamController extends GetxController {
     final raw = _box.read(_coachStorageKey);
     if (raw is String && raw.isNotEmpty) {
       try {
-        final Map<String, dynamic> data = jsonDecode(raw) as Map<String, dynamic>;
+        final Map<String, dynamic> data =
+            jsonDecode(raw) as Map<String, dynamic>;
         final coach = Coach.fromJson(data);
         selectedCoach.value = coach;
       } catch (_) {
@@ -1167,7 +1331,7 @@ class TeamController extends GetxController {
   void clearAllData() {
     try {
       print('🧹 TeamController: Clearing all team data...');
-      
+
       // Clear all reactive variables
       selected.clear();
       substitutes.clear();
@@ -1176,16 +1340,76 @@ class TeamController extends GetxController {
       teamName.value = 'My Team';
       isViewMode.value = false;
       currentSavedTeam.value = null;
-      
-      // Clear local storage
-      _box.remove(_storageKey);
-      _box.remove(_formationStorageKey);
-      _box.remove(_coachStorageKey);
-      _box.remove(_teamNameStorageKey);
-      
-      print('[SUCCESS] TeamController: All team data cleared');
+
+      hasTeam.value = false;
+      currentDraftTeam.value = null;
+      hasDraftTeam.value = false;
+      draftTeamInfo.value = null;
+      selectedTeamId.value = null;
+
+      // Clear user-specific local storage
+      if (_storageKey.isNotEmpty) {
+        _box.remove(_storageKey);
+        _box.remove(_formationStorageKey);
+        _box.remove(_coachStorageKey);
+        _box.remove(_teamNameStorageKey);
+      }
+
+      // Also clear any old global storage keys to prevent data leakage
+      _clearOldGlobalStorageKeys();
+
+     print('[SUCCESS] TeamController: All team data cleared');
+
     } catch (e) {
       print('[ERROR] TeamController: Error clearing data: $e');
+    }
+  }
+
+  /// Clear old global storage keys to prevent data leakage between users
+  void _clearOldGlobalStorageKeys() {
+    try {
+      print('🧹 TeamController: Clearing old global storage keys...');
+
+      // Clear old global keys that don't have user ID
+      _box.remove('fantasy_team_selected_players_v3');
+      _box.remove('fantasy_team_formation_v2');
+      _box.remove('fantasy_team_coach_v1');
+      _box.remove('fantasy_team_name_v1');
+
+      // Clear any other potential global keys
+      _box.remove('fantasy_team_selected_players_v2');
+      _box.remove('fantasy_team_selected_players_v1');
+      _box.remove('fantasy_team_formation_v1');
+
+      print('✅ TeamController: Old global storage keys cleared');
+    } catch (e) {
+      print('❌ TeamController: Error clearing old global keys: $e');
+    }
+  }
+
+  /// Reinitialize controller for new user (called when user logs in)
+  void reinitializeForNewUser() {
+    try {
+      print('🔄 TeamController: Reinitializing for new user...');
+
+      // Clear current state
+      clearAllData();
+
+      // Reinitialize user-specific keys
+      _initializeUserSpecificKeys();
+
+      // Restore data for the new user
+      _restoreFromStorage();
+      _restoreFormationFromStorage();
+      _restoreCoachFromStorage();
+      _restoreTeamNameFromStorage();
+
+      // Initialize team state for new user
+      _initializeTeamState();
+
+      print('✅ TeamController: Reinitialized for new user');
+    } catch (e) {
+      print('❌ TeamController: Error reinitializing for new user: $e');
     }
   }
 
@@ -1195,18 +1419,20 @@ class TeamController extends GetxController {
       print('🔍 TeamController: Attempting to get current user ID...');
       final authService = Get.find<AuthService>();
       print('🔍 TeamController: AuthService found: true');
-      
+
       final currentUser = authService.currentUser;
       print('🔍 TeamController: Current user: ${currentUser?.email ?? 'null'}');
       print('🔍 TeamController: User UID: ${currentUser?.uid ?? 'null'}');
       print('🔍 TeamController: Is signed in: ${authService.isSignedIn}');
-      
+
       if (currentUser != null) {
         final userId = currentUser.uid;
         print('[SUCCESS] TeamController: Using authenticated user ID: $userId');
         return userId;
       } else {
-        print('⚠️ TeamController: No authenticated user found, using fallback ID');
+        print(
+          '⚠️ TeamController: No authenticated user found, using fallback ID',
+        );
         return 'current_user_id'; // Fallback for development/testing
       }
     } catch (e) {
@@ -1230,14 +1456,16 @@ class TeamController extends GetxController {
           hasDraftTeam.value = true;
           selectedTeamId.value = draftTeam.teamId;
         });
-        
+
         // Restore team state from draft
         await _restoreFromDraftTeam(draftTeam);
-        
+
         // Update reactive draft team info
         await _updateDraftTeamInfo();
+
         
         print('[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}');
+
       } else {
         // Fallback to local storage
         final localDraftTeam = await DraftTeamService.loadDraftTeam();
@@ -1248,14 +1476,16 @@ class TeamController extends GetxController {
             hasDraftTeam.value = true;
             selectedTeamId.value = localDraftTeam.teamId;
           });
-          
+
           // Restore team state from draft
           await _restoreFromDraftTeam(localDraftTeam);
-          
+
           // Update reactive draft team info
           await _updateDraftTeamInfo();
+
           
           print('[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}');
+
         } else {
           // Defer reactive updates to avoid build phase conflicts
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1291,17 +1521,19 @@ class TeamController extends GetxController {
 
       // Save to Firebase first
       await _saveDraftTeamToFirebase(draftTeam);
-      
+
       // Also save to local storage as backup
       await DraftTeamService.saveDraftTeam(draftTeam);
-      
+
       currentDraftTeam.value = draftTeam;
       hasDraftTeam.value = true;
-      
+
       // Update reactive draft team info immediately
       await _updateDraftTeamInfo();
+
       
       print('[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}');
+
     } catch (e) {
       print('[ERROR] Error auto-saving draft team: $e');
     }
@@ -1316,26 +1548,30 @@ class TeamController extends GetxController {
   /// Check if user is switching to a different team and clear state if needed
   Future<bool> handleTeamChange(String newTeamId) async {
     final currentTeamId = selectedTeamId.value;
-    
+
     // If no current team or same team, no change needed
     if (currentTeamId == null || currentTeamId == newTeamId) {
       return false;
     }
-    
+
     // User is switching teams - clear all previous state
+
     print('[REFRESHING] TeamController: User switching from team $currentTeamId to $newTeamId');
     
+ 
     try {
       // Clear draft team from Firebase and local storage
       await clearDraftTeam();
-      
+
       // Clear all team data
       clearTeamForNewSelection();
-      
+
       // Set new team
       setSelectedTeam(newTeamId);
-      
-      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team');
+
+      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team'
+
+     
       return true;
     } catch (e) {
       print('[ERROR] TeamController: Error handling team change: $e');
@@ -1351,22 +1587,24 @@ class TeamController extends GetxController {
         // Restore basic info
         teamName.value = draftTeam.teamName;
         selectedTeamId.value = draftTeam.teamId;
-        
+
         // Restore formation
         if (draftTeam.formation != null) {
           selectedFormation.value = draftTeam.formation;
         }
-        
+
         // Restore coach
         if (draftTeam.coach != null) {
           selectedCoach.value = draftTeam.coach;
         }
       });
-      
+
       // Restore players (this doesn't trigger reactive updates)
       await _restorePlayersFromDraft(draftTeam);
+
       
       print('[SUCCESS] Team state restored from draft');
+
     } catch (e) {
       print('[ERROR] Error restoring from draft team: $e');
     }
@@ -1376,14 +1614,14 @@ class TeamController extends GetxController {
   Future<void> _restorePlayersFromDraft(DraftTeam draftTeam) async {
     try {
       final service = Get.find<PremierLeagueService>();
-      
+
       // Defer reactive updates to avoid build phase conflicts
       WidgetsBinding.instance.addPostFrameCallback((_) {
         // Clear current selections
         selected.clear();
         substitutes.clear();
       });
-      
+
       // Load selected players
       for (final playerId in draftTeam.selectedPlayerIds) {
         try {
@@ -1395,7 +1633,7 @@ class TeamController extends GetxController {
           print('[ERROR] Error loading player $playerId: $e');
         }
       }
-      
+
       // Load substitute players
       for (final playerId in draftTeam.substitutePlayerIds) {
         try {
@@ -1407,8 +1645,11 @@ class TeamController extends GetxController {
           print('[ERROR] Error loading substitute $playerId: $e');
         }
       }
+
       
-      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes');
+      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes')
+
+   
     } catch (e) {
       print('[ERROR] Error restoring players from draft: $e');
     }
@@ -1416,10 +1657,10 @@ class TeamController extends GetxController {
 
   /// Check if current team is complete
   bool _isTeamComplete() {
-    return selected.length == 11 && 
-           selectedFormation.value != null && 
-           selectedCoach.value != null &&
-           remainingBudget >= 0;
+    return selected.length == 11 &&
+        selectedFormation.value != null &&
+        selectedCoach.value != null &&
+        remainingBudget >= 0;
   }
 
   /// Complete draft team and save as final team
@@ -1437,21 +1678,21 @@ class TeamController extends GetxController {
 
       // Save as final team
       final success = await saveGeneralFantasyTeam();
-      
+
       if (success) {
         // Clear draft team
         await DraftTeamService.clearDraftTeam();
         currentDraftTeam.value = null;
         hasDraftTeam.value = false;
         selectedTeamId.value = null;
-        
+
         Get.snackbar(
           'Team Complete',
           'Your fantasy team has been saved successfully!',
           backgroundColor: Colors.green,
           colorText: Colors.white,
         );
-        
+
         return true;
       } else {
         Get.snackbar(
@@ -1479,19 +1720,21 @@ class TeamController extends GetxController {
     try {
       // Clear from Firebase
       await _deleteDraftTeamFromFirebase();
-      
+
       // Clear from local storage
       await DraftTeamService.clearDraftTeam();
-      
+
       currentDraftTeam.value = null;
       hasDraftTeam.value = false;
       selectedTeamId.value = null;
       draftTeamInfo.value = null; // Clear reactive draft team info
-      
+
       // Clear current team state (this will handle the refund)
       await clearAllTeamData();
+
       
       print('[SUCCESS] Draft team cleared from Firebase and local storage');
+
     } catch (e) {
       print('[ERROR] Error clearing draft team: $e');
     }
@@ -1515,9 +1758,9 @@ class TeamController extends GetxController {
 
   /// Check if user has incomplete draft
   bool get hasIncompleteDraft {
-    return hasDraftTeam.value && 
-           currentDraftTeam.value != null && 
-           !currentDraftTeam.value!.isComplete;
+    return hasDraftTeam.value &&
+        currentDraftTeam.value != null &&
+        !currentDraftTeam.value!.isComplete;
   }
 
   /// Get draft completion percentage
@@ -1575,16 +1818,18 @@ class TeamController extends GetxController {
     try {
       // Clear from Firebase
       await _deleteDraftTeamFromFirebase();
-      
+
       // Clear from local storage
       await DraftTeamService.clearDraftTeam();
-      
+
       // Clear reactive state
       currentDraftTeam.value = null;
       hasDraftTeam.value = false;
       selectedTeamId.value = null;
+
       
       print('[SUCCESS] Draft team state cleared after team save');
+
     } catch (e) {
       print('[ERROR] Error clearing draft team state: $e');
     }
@@ -1595,7 +1840,7 @@ class TeamController extends GetxController {
     try {
       // Clear any existing draft
       await _clearDraftTeamState();
-      
+
       // Reset team building state
       selected.clear();
       substitutes.clear();
@@ -1603,16 +1848,16 @@ class TeamController extends GetxController {
       selectedCoach.value = null;
       teamName.value = 'My Team';
       selectedTeamId.value = null;
-      
+
       // Ensure we're in draft mode
       hasDraftTeam.value = false;
       currentDraftTeam.value = null;
+
       
       print('[SUCCESS] Reset to draft state after team deletion');
+
     } catch (e) {
       print('[ERROR] Error resetting to draft state: $e');
     }
   }
 }
-
-

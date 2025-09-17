@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:async';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
-import 'progressive_state_clear_service.dart'; // Added for optimized logout
+import 'fcm_service.dart'; // Added for FCM token management
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -20,7 +20,8 @@ class AuthService extends GetxController {
   final Rx<User?> user = Rx<User?>(null);
   final RxBool isLoading = false.obs;
   final RxString inviteLink = ''.obs;
-  final RxBool isLoggingOut = false.obs; // Flag to prevent AuthWrapper interference
+  final RxBool isLoggingOut =
+      false.obs; // Flag to prevent AuthWrapper interference
 
   @override
   void onInit() {
@@ -29,11 +30,16 @@ class AuthService extends GetxController {
     // propagate reactively across the app, not just sign-in/out events.
     user.bindStream(_auth.userChanges());
 
-    // Add debug listener
+    // Add debug listener and handle user state changes
     user.listen((user) {
       print(
         'AuthService: User state changed - user: ${user?.email}',
       ); // Debug print
+
+      // Reinitialize controllers when user logs in
+      if (user != null) {
+        _handleUserLogin(user);
+      }
     });
 
     // Pre-warm Google Sign-In service to reduce first-time delay
@@ -52,6 +58,72 @@ class AuthService extends GetxController {
         '⚠️ [AuthService] Google Sign-In pre-warm failed (this is normal): $e',
       );
       // This is expected to fail if user is not signed in, but it initializes the service
+    }
+  }
+
+  // Handle user login - reinitialize controllers for new user
+  Future<void> _handleUserLogin(User user) async {
+    try {
+      print(
+        '🔄 [AuthService] User logged in: ${user.email}, reinitializing controllers...',
+      );
+
+      // Reinitialize controllers for new user
+      await StateClearService.reinitializeForNewUser();
+
+      // Save FCM token to Firebase for logged-in user
+      await _saveFCMTokenForUser(user.uid);
+
+      print(
+        '✅ [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
+      );
+    } catch (e) {
+      print('❌ [AuthService] Error reinitializing controllers for user: $e');
+    }
+  }
+
+  // Save FCM token to Firebase for the logged-in user
+  Future<void> _saveFCMTokenForUser(String userId) async {
+    try {
+      if (Get.isRegistered<FCMService>()) {
+        final fcmService = Get.find<FCMService>();
+
+        // Get current FCM token
+        final currentToken = fcmService.fcmToken.value;
+
+        if (currentToken.isNotEmpty) {
+          print('📱 [AuthService] Saving FCM token for user: $userId');
+
+          // Call the FCM service method to store token in Firestore
+          await fcmService.storeTokenInFirestore(currentToken);
+
+          print(
+            '✅ [AuthService] FCM token saved successfully for user: $userId',
+          );
+        } else {
+          print(
+            '⚠️ [AuthService] No FCM token available to save for user: $userId',
+          );
+
+          // Try to get a new token
+          await fcmService.refreshToken();
+
+          // Try again after getting token
+          final newToken = fcmService.fcmToken.value;
+          if (newToken.isNotEmpty) {
+            await fcmService.storeTokenInFirestore(newToken);
+            print(
+              '✅ [AuthService] FCM token obtained and saved for user: $userId',
+            );
+          }
+        }
+      } else {
+        print(
+          '⚠️ [AuthService] FCMService not registered, skipping FCM token save',
+        );
+      }
+    } catch (e) {
+      print('❌ [AuthService] Error saving FCM token for user $userId: $e');
     }
   }
 
@@ -416,73 +488,79 @@ class AuthService extends GetxController {
   // Sign Out with immediate UI feedback
   Future<void> signOut() async {
     try {
-
       print('🚪 AuthService: Starting optimized sign out process...');
-      
+
       // Set logout flag to prevent AuthWrapper interference
       isLoggingOut.value = true;
-      
+
       // Phase 1: Immediate UI feedback - navigate first
       print('🎨 AuthService: Providing immediate UI feedback...');
       Get.offAllNamed('/auth');
-      
+
       // Phase 2: Clear state progressively in background
       print('🧹 AuthService: Clearing state progressively...');
       Future.microtask(() async {
         try {
-          // Clear UI state immediately
-          ProgressiveStateClearService.clearStateProgressively();
-          
+          // Clear all user state including FCM tokens
+          await StateClearService.clearAllUserState();
+
           // Sign out from Google and Firebase
           await _googleSignIn.signOut();
           await _auth.signOut();
-          
+
           // Wait a moment for auth state to propagate
           await Future.delayed(const Duration(milliseconds: 500));
-          
+
           // Clear logout flag after successful sign out
           isLoggingOut.value = false;
+
           
           print('[SUCCESS] AuthService: Background sign out completed successfully');
+
         } catch (e) {
           print('[ERROR] AuthService: Error in background sign out: $e');
           // If background sign out fails, try immediate clearing as fallback
           try {
-            await ProgressiveStateClearService.clearAllStateImmediately();
+            await StateClearService.clearAllUserState();
             await _googleSignIn.signOut();
             await _auth.signOut();
-            
+
             // Wait a moment for auth state to propagate
             await Future.delayed(const Duration(milliseconds: 500));
-            
+
             // Clear logout flag after fallback sign out
             isLoggingOut.value = false;
+
             
             print('[SUCCESS] AuthService: Fallback sign out completed');
           } catch (fallbackError) {
             print('[ERROR] AuthService: Fallback sign out also failed: $fallbackError');
+
             // Clear logout flag even on failure to prevent stuck state
             isLoggingOut.value = false;
           }
         }
       });
+
       
       print('[SUCCESS] AuthService: Sign out initiated with immediate UI feedback');
 
+
+      print('✅ AuthService: Sign out initiated with immediate UI feedback');
     } catch (e) {
       print('[ERROR] AuthService: Error during sign out initiation: $e');
       // Fallback to immediate clearing if progressive approach fails
       try {
-        await ProgressiveStateClearService.clearAllStateImmediately();
+        await StateClearService.clearAllUserState();
         await _googleSignIn.signOut();
         await _auth.signOut();
-        
+
         // Wait a moment for auth state to propagate
         await Future.delayed(const Duration(milliseconds: 500));
-        
+
         // Clear logout flag after fallback sign out
         isLoggingOut.value = false;
-        
+
         Get.offAllNamed('/auth');
         print('[SUCCESS] AuthService: Fallback sign out completed');
       } catch (fallbackError) {

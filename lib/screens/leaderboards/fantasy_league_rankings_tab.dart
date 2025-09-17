@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/theme.dart';
 import '../../controllers/weekly_performance_controller.dart';
-import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/search_modal_widget.dart';
 import '../../widgets/fantasy_rankings_table.dart';
@@ -40,7 +39,6 @@ class FantasyLeagueRankingsTab extends StatefulWidget {
 class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   final ScrollController _scrollController = ScrollController();
   late final WeeklyPerformanceController _weeklyController;
-  final ApiService _apiService = ApiService();
   final AuthService _authService = Get.find<AuthService>();
 
   List<Map<String, dynamic>> _leaderboard = [];
@@ -53,16 +51,15 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   // Current user info
   String _currentUserId = '';
   String _currentUserName = 'User';
-  int _currentUserScore = 990;
   Map<String, dynamic>? _currentUserDetails;
   bool _showUserDetails = false;
 
   // View type and week selection
   String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
-  int _selectedWeek = 5; // Default to current week (week 5)
-  List<int> _availableWeeks = [
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
-  ]; // Available weeks
+
+  int _selectedWeek = 1; // Will be set dynamically from API
+  List<int> _availableWeeks = []; // Will be populated from API
+
 
   // Separate loading state for table content only
   bool _isLoadingTableContent = false;
@@ -135,14 +132,17 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   }
 
   Future<void> _loadAvailableWeeks() async {
+
     // Update available weeks from controller (only weeks with standings)
     debugPrint(
       '🎯 FantasyLeagueRankingsTab: Loading available weeks with standings',
     );
     try {
+
     await _weeklyController.loadAvailableGameweeks();
       setState(() {
         _availableWeeks = _weeklyController.availableGameweeks.toList();
+
         if (_availableWeeks.isNotEmpty) {
           _selectedWeek = _availableWeeks.last; // Use the latest available week
           debugPrint(
@@ -155,14 +155,16 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         debugPrint(
           '[STATUS] Current gameweek: ${_weeklyController.currentGameweek.value}',
         );
+
       });
     } catch (e) {
       debugPrint('[ERROR] Error loading available weeks: $e');
       setState(() {
-        _availableWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        _selectedWeek =
-            5; // Default to current week (week 5) even if no standings
-        debugPrint('⚠️ No weeks with standings data found');
+
+        _availableWeeks = [];
+        _selectedWeek = 1; // Default to first week if no API data
+        print('⚠️ No weeks with standings data found, using default week 1');
+
       });
     }
   }
@@ -227,7 +229,12 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
           if (_weeklyController.weeklyStandings.isNotEmpty) {
           setState(() {
+
               _leaderboard = _weeklyController.weeklyStandings.toList();
+          
+
+            // Show only top 20 users in their natural order (no current user filtering)
+
             _top20Leaderboard = _leaderboard.take(20).toList();
               _filteredLeaderboard = _reorderLeaderboardWithCurrentUserFirst(
                 _top20Leaderboard,
@@ -297,127 +304,73 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   }
 
 
-  void _loadMockLeaderboard() {
-    // Check if current week has data
-    if (_selectedViewType == 'weekly' && !_hasWeekData(_selectedWeek)) {
-      setState(() {
-        _errorMessage = 'No data available for Week $_selectedWeek';
-        _leaderboard = [];
-        _top20Leaderboard = [];
-        _filteredLeaderboard = [];
-        _isLoadingTableContent = false;
-        _isLoading = false; // Clear initial loading state
-      });
-      return;
-    }
+  Future<void> _loadSeasonalRankings() async {
+    try {
+      print('🏆 Loading seasonal rankings from API...');
 
-    // Generate mock data based on view type and week
-    List<Map<String, dynamic>> mockData;
+      // Call the API to get seasonal rankings
+      final response = await _weeklyController.getSeasonalRankings();
 
-    if (_selectedViewType == 'weekly') {
-      mockData = _generateWeeklyMockData(_selectedWeek);
-    } else {
-      mockData = _generateSeasonalMockData();
-    }
+      if (response.success && response.data != null) {
+        final backendResponse = response.data;
+        print('🔍 Debug - Full response data: $backendResponse');
+        print('🔍 Debug - Response data type: ${backendResponse.runtimeType}');
+        print('🔍 Debug - Backend response keys: ${backendResponse.keys}');
 
-    setState(() {
-      _leaderboard = mockData;
-
-      // Find current user and move them to first position
-      _top20Leaderboard = _leaderboard.take(20).toList();
-      _filteredLeaderboard = _reorderLeaderboardWithCurrentUserFirst(
-        _top20Leaderboard,
-      );
-      _errorMessage = '';
-
-      final hasCurrentUser = _filteredLeaderboard.any(
-        (player) => player['userId'] == _currentUserId,
-      );
-      debugPrint('🎯 Current user in filtered leaderboard: $hasCurrentUser');
-      if (hasCurrentUser) {
-        debugPrint(
-          '🎯 Current user position: ${_filteredLeaderboard.first['name']}',
+        // The backend response has nested structure: {success: true, data: {...}, message: "..."}
+        final rankingsData = backendResponse['data'];
+        print('🔍 Debug - RankingsData: $rankingsData');
+        print('🔍 Debug - RankingsData keys: ${rankingsData?.keys}');
+        print(
+          '🔍 Debug - RankingsData contains rankings: ${rankingsData?.containsKey('rankings')}',
         );
-      }
-    });
-  }
 
-  List<Map<String, dynamic>> _generateSeasonalMockData() {
-    // Mock data for seasonal view - 30 users for better testing
-    return [
-      {
-        "rank": 1,
-        "name": "FantasyMaster",
-        "team": "Manchester City",
-        "rating": 1250,
-        "image": "https://via.placeholder.com/40",
-        "userId": "user1",
-        "userDisplayName": "FantasyMaster",
-        "teamName": "Manchester City",
-        "totalPoints": 1250,
-        "averagePoints": 250.0,
-      },
-      {
-        "rank": 2,
-        "name": "GoalGetter",
-        "team": "Arsenal",
-        "rating": 1180,
-        "image": "https://via.placeholder.com/40",
-        "userId": "user2",
-        "userDisplayName": "GoalGetter",
-        "teamName": "Arsenal",
-        "totalPoints": 1180,
-        "averagePoints": 236.0,
-      },
-      {
-        "rank": 3,
-        "name": "PointHunter",
-        "team": "Liverpool",
-        "rating": 1120,
-        "image": "https://via.placeholder.com/40",
-        "userId": "user3",
-        "userDisplayName": "PointHunter",
-        "teamName": "Liverpool",
-        "totalPoints": 1120,
-        "averagePoints": 224.0,
-      },
-      // Add more mock data...
-    ];
-  }
+        final rankings = rankingsData?['rankings'] as List<dynamic>? ?? [];
+        print('🔍 Debug - Rankings array: $rankings');
+        print('🔍 Debug - Rankings length: ${rankings.length}');
+        print('🔍 Debug - Rankings type: ${rankings.runtimeType}');
 
-  List<Map<String, dynamic>> _generateWeeklyMockData(int week) {
-    // Generate different mock data for each week
-    final baseNames = [
-      "FantasyMaster", "GoalGetter", "PointHunter", "TeamBuilder", "ScoreKing",
-      "LeagueLeader", "Champion", "Winner", "TopPlayer", "EliteManager",
-    ];
+        print('📊 Seasonal rankings loaded: ${rankings.length} participants');
 
-    final baseTeams = [
-      "Manchester City", "Arsenal", "Liverpool", "Chelsea", "Tottenham",
-      "Manchester United", "Newcastle", "Brighton", "West Ham", "Aston Villa",
-    ];
-
-    List<Map<String, dynamic>> weeklyData = [];
-
-    for (int i = 0; i < 20; i++) {
-      final nameIndex = i % baseNames.length;
-      final teamIndex = i % baseTeams.length;
-      final rating = 1200 - (i * 25) + (week * 10); // Vary by week
-      
-        weeklyData.add({
-        "rank": i + 1,
-          "name": baseNames[nameIndex],
-          "team": baseTeams[teamIndex],
-          "rating": rating,
-          "image": "https://via.placeholder.com/40",
-        "userId": "user$i",
-        "userDisplayName": baseNames[nameIndex],
-        "teamName": baseTeams[teamIndex],
-        "totalPoints": rating,
+        setState(() {
+          _leaderboard = rankings
+              .map(
+                (ranking) => {
+                  'rank': ranking['rank'],
+                  'name': ranking['userDisplayName'] ?? 'Unknown User',
+                  'team': ranking['teamName'] ?? 'Unknown Team',
+                  'rating': ranking['totalSeasonPoints'] ?? 0,
+                  'image': 'https://via.placeholder.com/40',
+                  'userId': ranking['userId'],
+                  'userDisplayName':
+                      ranking['userDisplayName'] ?? 'Unknown User',
+                  'gameweeksPlayed': ranking['gameweeksPlayed'] ?? 0,
+                  'averagePoints': ranking['averagePoints'] ?? 0.0,
+                },
+              )
+              .toList();
+          // Show only top 20 users in their natural order (no current user filtering)
+          _top20Leaderboard = _leaderboard.take(20).toList();
+          _filteredLeaderboard = List.from(_top20Leaderboard);
+          _errorMessage = '';
         });
-    }
 
-    return weeklyData;
+        print('✅ Seasonal rankings processed: ${_leaderboard.length} teams');
+      } else {
+        print('❌ Failed to load seasonal rankings: ${response.message}');
+        setState(() {
+          _errorMessage =
+              'Failed to load seasonal rankings: ${response.message}';
+        });
+      }
+    } catch (e) {
+      print('❌ Error loading seasonal rankings: $e');
+      setState(() {
+        _errorMessage = 'Failed to load seasonal rankings: $e';
+      });
+      // Fallback to mock data
+
+    }
   }
 
   void _filterLeaderboard() {
@@ -466,23 +419,23 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _showUserDetails = true;
         });
       } else {
-        // User not found
-        setState(() {
-          _currentUserDetails = {
-            "name": query,
-            "team": "Not Found",
-            "rank": "--",
-            "rating": "--",
-              "noData": true,
-              "notFound": true,
-            };
-            _showUserDetails = true;
-            _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
-        });
-          }
-    } finally {
-      setState(() {
-        _isLoadingTableContent = false;
+
+        // No matches found in leaderboard - show "User not found" message
+        _currentUserDetails = {
+          "rank": 0,
+          "name": "User not found",
+          "team": _selectedViewType == 'weekly'
+              ? "Not ranked this week"
+              : "Not in rankings",
+          "rating": 0,
+          "image": "https://via.placeholder.com/40",
+          "noData": true,
+          "notFound": true, // Flag to identify not found user
+        };
+        _showUserDetails = true;
+        _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
+      }
+
     });
     }
   }
@@ -508,6 +461,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     if (rating >= 800) return Colors.orange;
     return Colors.red;
   }
+
 
   void _scrollToMyPosition() async {
     debugPrint('Scrolling to position for user: $_currentUserName');
@@ -587,22 +541,23 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
   // Public method to show search modal (called from parent)
   void showSearchModal() {
-      setState(() {
-        _showSearchModal = true;
-      });
-    }
+    setState(() {
+      _showSearchModal = true;
+    });
+  }
 
   void _hideSearchModal() {
-      setState(() {
-        _showSearchModal = false;
-      });
-    }
+    setState(() {
+      _showSearchModal = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-      if (_isLoading) {
-        return const Center(child: CircularProgressIndicator());
-      }
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
 
       return Stack(
         children: [
@@ -714,4 +669,5 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         }
       }
     }
+
 }

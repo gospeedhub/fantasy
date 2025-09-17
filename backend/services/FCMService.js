@@ -194,22 +194,46 @@ class FCMService {
    * @param {string} title - Notification title
    * @param {string} body - Notification body
    * @param {object} data - Additional data payload
+   * @param {number} maxRetries - Maximum number of retries (default: 3)
+   * @param {number} retryDelay - Delay between retries in ms (default: 1000)
    */
-  async sendNotificationToUserId(userId, title, body, data = {}) {
-    try {
-      console.log(`📱 FCMService: Looking up FCM token for user: ${userId}`);
-      
-      // Get user's FCM token from Firestore
-      const userDoc = await this.db.collection('users').doc(userId).get();
-      if (!userDoc.exists) {
-        throw new Error('User not found');
-      }
-      
-      const userData = userDoc.data();
-      const fcmToken = userData.fcmToken;
-      
-      if (!fcmToken) {
-        throw new Error('User has no FCM token');
+  async sendNotificationToUserId(userId, title, body, data = {}, maxRetries = 3, retryDelay = 1000) {
+    let lastError = null;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`📱 FCMService: Looking up FCM token for user: ${userId} (attempt ${attempt}/${maxRetries})`);
+        
+        // Get user's FCM token from Firestore
+        const userDoc = await this.db.collection('users').doc(userId).get();
+        if (!userDoc.exists) {
+          throw new Error('User not found');
+        }
+        
+        const userData = userDoc.data();
+        const fcmToken = userData.fcmToken;
+        
+        if (!fcmToken) {
+          if (attempt < maxRetries) {
+            console.log(`⚠️ FCMService: User ${userId} has no FCM token yet, retrying in ${retryDelay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            continue;
+          } else {
+            throw new Error('User has no FCM token after all retries');
+          }
+        }
+        
+        console.log(`✅ FCMService: Found FCM token for user ${userId}, sending notification...`);
+        return await this.sendNotificationToUser(fcmToken, title, body, data);
+        
+      } catch (error) {
+        lastError = error;
+        console.error(`❌ FCMService: Attempt ${attempt} failed for user ID ${userId}:`, error.message);
+        
+        if (attempt < maxRetries) {
+          console.log(`🔄 FCMService: Retrying in ${retryDelay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, retryDelay));
+        }
       }
       
       return await this.sendNotificationToUser(fcmToken, title, body, data);
@@ -220,7 +244,15 @@ class FCMService {
         error: error.message,
         message: 'Failed to send notification to user'
       };
+
     }
+    
+    console.error(`❌ FCMService: All attempts failed for user ID ${userId}`);
+    return {
+      success: false,
+      error: lastError.message,
+      message: 'Failed to send notification to user after all retries'
+    };
   }
 
   /**
