@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,7 +10,8 @@ import '../../controllers/points_controller.dart';
 import '../../controllers/referral_controller.dart';
 import '../../controllers/fixtures_controller.dart';
 import '../../controllers/drafting_points_controller.dart';
-import '../../services/smart_invite_service.dart';
+import '../../controllers/scoring_controller.dart';
+import '../../controllers/weekly_performance_controller.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
@@ -52,18 +52,30 @@ class _HomeScreenState extends State<HomeScreen> {
       Get.put(FixturesController(), permanent: true);
     }
 
+    // Initialize WeeklyPerformanceController for current week and rank data
+    if (!Get.isRegistered<WeeklyPerformanceController>()) {
+      Get.put(WeeklyPerformanceController(), permanent: true);
+    }
+
     // Ensure controllers are initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _safeFind<ReferralController>()?.loadReferralStats();
       _safeFind<DraftingPointsController>()?.loadDraftingPointsStatus();
+
+      // Initialize WeeklyPerformanceController for current week and rank data
+      final weeklyController = _safeFind<WeeklyPerformanceController>();
+      if (weeklyController != null) {
+        weeklyController.loadAvailableGameweeks();
+        weeklyController.loadCurrentGameweek();
+      }
     });
   }
 
   void _startAutoSlide() {
-    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       _currentPage = (_currentPage + 1) % 3;
       _carouselController.nextPage(
-        duration: const Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 900),
         curve: Curves.easeInOut,
       );
     });
@@ -233,16 +245,16 @@ class _HomeScreenState extends State<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              // ============== TOP: Dynamic Welcome Section ==============
-              _buildDynamicWelcomeSection(context, hasTeam),
-              const SizedBox(height: 20),
-
-              // ============== Points + Invite Section ==============
+              // ============== TOP: Points + Invite Section ==============
               _buildPointsInviteSection(
                 context,
                 referralController,
                 pointsCtrl!,
               ),
+              const SizedBox(height: 20),
+
+              // ============== Dynamic Welcome Section ==============
+              _buildDynamicWelcomeSection(context, hasTeam),
               const SizedBox(height: 20),
 
               // ============== Your Team ==============
@@ -278,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
         CarouselSlider(
           carouselController: _carouselController,
           options: CarouselOptions(
-            height: 160, // Card height
+            height: 170, // Card height
 
             autoPlay: false, // We'll handle auto-play manually
             enlargeCenterPage: true, // Make center card bigger
@@ -324,9 +336,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildWelcomeCard(BuildContext context, bool hasTeam, int index) {
     final cards = [
-      _buildSeasonCard(context),
-      _buildTeamsCard(context),
-      _buildMatchesCard(context),
+      _buildRewardsCard(context),
+      _buildPointsCard(context),
+      _buildPrizesCard(context),
     ];
 
     return Container(
@@ -354,338 +366,213 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _handleWelcomeCardTap(BuildContext context, int index) {
     switch (index) {
-      case 0: // Season card
+      case 0: // Rewards card
         Get.toNamed('/leaderboards');
         break;
-      case 1: // Teams card
+      case 1: // Points card
         Get.to(() => const PremierLeagueTeamsScreen());
         break;
-      case 2: // Matches card
+      case 2: // Prizes card
         _showAllFixtures(context);
         break;
     }
   }
 
-  Widget _buildSeasonCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('lib/assets/images/Onscreen/premmier.jpg'),
-          fit: BoxFit.cover,
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Dark overlay for better text visibility
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withOpacity(0.3),
-                  Colors.black.withOpacity(0.6),
-                ],
-              ),
+  // Reusable FantasyCard widget inspired by event/ticketing apps
+  Widget FantasyCard({
+    required String bgImage,
+    required String title,
+    required String subtitle,
+    required String location,
+    required String dateRange,
+
+    required Color accentColor,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        Get.snackbar(
+          '✨ Feature Coming Soon!',
+          'This exciting feature is in development. Stay tuned!',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
-          ),
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Logo and Title Row
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      'lib/assets/svgs/premierlogo.svg',
-                      width: 32,
-                      height: 32,
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                      placeholderBuilder: (context) => const Icon(
-                        Icons.sports_soccer,
-                        color: Colors.white,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'PREMIER LEAGUE',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // Subtitle
-                Text(
-                  'SEASON 2025/26',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              // Background Image
+              Container(
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage(bgImage),
+                    fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 8),
-                // Action Button aligned to the right
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+              ),
+              // Dark Gradient Overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.2),
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
+                ),
+              ),
+              // Floating Action Button (Top Right)
+
+              // Main Content
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextButton.icon(
-                      onPressed: () => _handleWelcomeCardTap(context, 0),
-                      icon: const Icon(
-                        Icons.arrow_forward,
-                        color: Color(0xFFFFD700), // Gold color for visibility
-                        size: 14,
-                      ),
-                      label: Text(
-                        'STANDINGS',
-                        style: GoogleFonts.poppins(
-                          color: const Color(
-                            0xFFFFD700,
-                          ), // Gold color for visibility
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                    // Main Title with Icon
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              height: 1.2,
+                            ),
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Subtitle
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
                       ),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                    ),
+                    const Spacer(),
+                    // Details Row
+                    Row(
+                      children: [
+                        // Location Info
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.location_on,
+                                color: accentColor,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  location,
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        backgroundColor: Colors.white.withOpacity(0.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        const SizedBox(width: 16),
+                        // Date/Season Info
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.schedule,
+                                color: accentColor,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  dateRange,
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildTeamsCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('lib/assets/images/Onscreen/teams.jpg'),
-          fit: BoxFit.cover,
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Dark overlay for better text visibility
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withOpacity(0.3),
-                  Colors.black.withOpacity(0.6),
-                ],
-              ),
-            ),
-          ),
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon and Title Row
-                Row(
-                  children: [
-                    const Icon(Icons.groups, color: Colors.white, size: 32),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '20 TEAMS',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // Subtitle
-                Text(
-                  'COMPETING FOR GLORY',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Action Button aligned to the right
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => _handleWelcomeCardTap(context, 1),
-                      icon: const Icon(
-                        Icons.arrow_forward,
-                        color: Color(0xFF00FF88), // Bright green for visibility
-                        size: 14,
-                      ),
-                      label: Text(
-                        'VIEW TEAMS',
-                        style: GoogleFonts.poppins(
-                          color: const Color(
-                            0xFF00FF88,
-                          ), // Bright green for visibility
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        backgroundColor: Colors.white.withOpacity(0.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  // Card 1: Rewards & Welcome
+  Widget _buildRewardsCard(BuildContext context) {
+    return FantasyCard(
+      bgImage: 'lib/assets/images/Onscreen/premmier.jpg',
+      title: "Welcome to the Challenge!🏆",
+      subtitle:
+          "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
+      location: "Fantasy League",
+      dateRange: "Season 2025/26",
+
+      accentColor: const Color(0xFFFFD700), // Gold
     );
   }
 
-  Widget _buildMatchesCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        image: const DecorationImage(
-          image: AssetImage('lib/assets/images/Onscreen/matches.jpg'),
-          fit: BoxFit.cover,
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Dark overlay for better text visibility
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withOpacity(0.3),
-                  Colors.black.withOpacity(0.6),
-                ],
-              ),
-            ),
-          ),
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon and Title Row
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.sports_soccer,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '380 MATCHES',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // Subtitle
-                Text(
-                  'THRILLING SEASON AHEAD',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Action Button aligned to the right
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => _handleWelcomeCardTap(context, 2),
-                      icon: const Icon(
-                        Icons.arrow_forward,
-                        color: Color(0xFFFF6B35), // Orange color for visibility
-                        size: 14,
-                      ),
-                      label: Text(
-                        'VIEW FIXTURES',
-                        style: GoogleFonts.poppins(
-                          color: const Color(
-                            0xFFFF6B35,
-                          ), // Orange color for visibility
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        backgroundColor: Colors.white.withOpacity(0.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  // Card 2: Points & Engagement
+  Widget _buildPointsCard(BuildContext context) {
+    return FantasyCard(
+      bgImage: 'lib/assets/images/Onscreen/teams.jpg',
+      title: "Score Big, Rise Higher! ⚽🔥",
+      subtitle: "Predict matches, invite friends & collect points.",
+      location: "20 Teams Competing",
+      dateRange: "Weekly Fixtures",
+
+      accentColor: const Color(0xFF00FF88), // Bright green
+    );
+  }
+
+  // Card 3: Prizes & Leaderboards
+  Widget _buildPrizesCard(BuildContext context) {
+    return FantasyCard(
+      bgImage: 'lib/assets/images/Onscreen/matches.jpg',
+      title: "Real Prizes Await 🎁",
+      subtitle: "Compete for weekly & seasonal grand prizes.",
+      location: "Global Leaderboard",
+      dateRange: "Every Game Week",
+
+      accentColor: const Color(0xFFFF6B35), // Orange
     );
   }
 
@@ -698,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
     PointsController pointsCtrl,
   ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -717,267 +604,287 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          // Points Section
-          Expanded(
-            child: GestureDetector(
-              onTap: () => Get.toNamed('/points-analysis'),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.sports_soccer,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Your Points',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      const SizedBox(height: 2),
-                      _buildPointsValue(referralController, pointsCtrl),
-                    ],
-                  ),
-                  const Spacer(),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    color: Colors.white70,
-                    size: 16,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Invite Button
-          if (referralController != null)
-            Obx(() {
-              final stats = referralController.stats.value;
-              final inviteCode = (stats?.inviteCode ?? '').trim().isNotEmpty
-                  ? stats!.inviteCode
-                  : null;
-
-              return ElevatedButton.icon(
-                onPressed: inviteCode == null
-                    ? null
-                    : () => _showInviteOptions(context, inviteCode),
-                icon: const Icon(Icons.share, size: 16),
-                label: const Text('Invite', style: TextStyle(fontSize: 12)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppTheme.primaryColor,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
+      child: _buildPointsCardGrid(context, referralController, pointsCtrl),
     );
   }
 
-  Widget _buildPointsValue(
+  Widget _buildPointsCardGrid(
+    BuildContext context,
     ReferralController? referralController,
     PointsController pointsCtrl,
   ) {
     return Obx(() {
-      final draftingController = _safeFind<DraftingPointsController>();
-      
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Referral Points (existing)
-          if (referralController != null) ...[
-            Builder(
-              builder: (context) {
-                final stats = referralController.stats.value;
-                if (stats == null) {
-                  return const Text(
-                    'Loading...',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  );
-                }
-                return Text(
-                  referralController.formattedTotalPoints,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                );
-              },
-            ),
-          ] else ...[
-            Builder(
-              builder: (context) {
-                final total = pointsCtrl.totalPoints.value;
-                return Text(
-                  '$total',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                );
-              },
-            ),
-          ],
-          const SizedBox(height: 4),
-          // Total Points Display (simplified)
-          if (draftingController != null) ...[
-            Text(
-              '${draftingController.totalPoints.value} total points',
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+          // Top row: Your Points and Total Points side by side
+          Row(
+            children: [
+              // Your Points
+              Expanded(
+                child: _buildPointsGridItem(
+                  label: 'Your Points',
+                  value: _getUserPoints(referralController, pointsCtrl),
+                  isLarge: true,
+                ),
               ),
-            ),
-          ] else ...[
-            const Text(
-              'Loading points...',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+              const SizedBox(width: 16),
+              // Total Points
+              Expanded(
+                child: _buildPointsGridItem(
+                  label: 'Total Points',
+                  value: _getTotalPoints(referralController, pointsCtrl),
+                  isLarge: true,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Line separator
+          Container(height: 1, color: Colors.white.withOpacity(0.3)),
+          const SizedBox(height: 16),
+          // Bottom row: Rank, Current Week, and View More button
+          Row(
+            children: [
+              // Rank
+              Expanded(
+                child: _buildPointsGridItem(
+                  label: 'Rank',
+                  value: _getUserRank(referralController),
+                  isLarge: false,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // Current Week
+              Expanded(
+                child: _buildPointsGridItem(
+                  label: 'Current Week',
+                  value: _getCurrentWeek(),
+                  isLarge: false,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // View More Button
+              _buildViewMoreButton(),
+            ],
+          ),
         ],
       );
     });
   }
 
-  void _showInviteOptions(BuildContext context, String inviteCode) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+  Widget _buildPointsGridItem({
+    required String label,
+    required String value,
+    required bool isLarge,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: Colors.white70,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: isLarge ? 24 : 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildViewMoreButton() {
+    return GestureDetector(
+      onTap: () => Get.toNamed('/points-analysis'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
             Text(
-              'Share Invite Code',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!),
-              ),
-              child: Text(
-                inviteCode,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
+              'View More',
+              style: GoogleFonts.poppins(
+                color: AppTheme.primaryColor,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      Clipboard.setData(ClipboardData(text: inviteCode));
-                      Get.snackbar(
-                        'Copied',
-                        'Invite code copied to clipboard',
-                        snackPosition: SnackPosition.BOTTOM,
-                      );
-                    },
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copy'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      Navigator.pop(context);
-                      try {
-                        final smartInvite = Get.find<SmartInviteService>();
-                        final auth = Get.find<AuthService>();
-                        final user = auth.currentUser;
-                        if (user != null) {
-                          await smartInvite.shareSmartInviteLink(
-                            referrerId: user.uid,
-                            inviteCode: inviteCode,
-                            customMessage: 'Join me on Fantasy League!',
-                          );
-                        } else {
-                          Get.snackbar(
-                            'Error',
-                            'User not available for sharing',
-                          );
-                        }
-                      } catch (e) {
-                        Get.snackbar(
-                          'Error',
-                          'Failed to share invite code: $e',
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accentColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_forward, color: AppTheme.primaryColor, size: 16),
           ],
         ),
       ),
     );
+  }
+
+  String _getUserPoints(
+    ReferralController? referralController,
+    PointsController pointsCtrl,
+  ) {
+    if (referralController != null) {
+      final stats = referralController.stats.value;
+      if (stats != null) {
+        return '${stats.totalPoints}';
+      }
+    }
+    return '${pointsCtrl.totalPoints.value}';
+  }
+
+  String _getTotalPoints(
+    ReferralController? referralController,
+    PointsController pointsCtrl,
+  ) {
+    final draftingController = _safeFind<DraftingPointsController>();
+    if (draftingController != null) {
+      return '${draftingController.totalPoints.value}';
+    }
+    return '1,234'; // Fallback value as shown in image
+  }
+
+  String _getUserRank(ReferralController? referralController) {
+    // Try to get rank from WeeklyPerformanceController (same as fantasy rankings)
+    final weeklyController = _safeFind<WeeklyPerformanceController>();
+    if (weeklyController != null &&
+        weeklyController.weeklyStandings.isNotEmpty) {
+      final authService = Get.find<AuthService>();
+      final currentUser = authService.currentUser;
+
+      if (currentUser != null) {
+        // Find user's rank in weekly standings (same logic as fantasy rankings)
+        for (final standing in weeklyController.weeklyStandings) {
+          if (standing['userId'] == currentUser.uid) {
+            final rank = standing['rank'] ?? 0;
+            if (rank > 0) {
+              return '${rank}${_getOrdinalSuffix(rank)}';
+            }
+          }
+        }
+        // User not found in weekly standings - not ranked yet
+        return '--';
+      }
+    }
+
+    // Try to get rank from scoring controller leaderboard
+    final scoringController = _safeFind<ScoringController>();
+    if (scoringController != null && scoringController.leaderboard.isNotEmpty) {
+      final authService = Get.find<AuthService>();
+      final currentUser = authService.currentUser;
+
+      if (currentUser != null) {
+        // Find user's position in leaderboard
+        for (int i = 0; i < scoringController.leaderboard.length; i++) {
+          final entry = scoringController.leaderboard[i];
+          if (entry['userId'] == currentUser.uid ||
+              entry['userEmail'] == currentUser.email) {
+            return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+          }
+        }
+        // User not found in leaderboard - not ranked yet
+        return '--';
+      }
+    }
+
+    // Fallback to referral-based ranking if available
+    if (referralController != null) {
+      final stats = referralController.stats.value;
+      if (stats != null && stats.referralLevel > 0) {
+        return '${stats.referralLevel}${_getOrdinalSuffix(stats.referralLevel)}';
+      }
+    }
+
+    // If no standings data is available yet, show --
+    if (weeklyController != null && weeklyController.weeklyStandings.isEmpty) {
+      return '--';
+    }
+
+    return '--'; // Show -- if not ranked yet
+  }
+
+  String _getCurrentWeek() {
+    // Use the same logic as fantasy ranking system
+    final weeklyController = _safeFind<WeeklyPerformanceController>();
+    if (weeklyController != null &&
+        weeklyController.availableGameweeks.isNotEmpty) {
+      // Use the latest available gameweek (same as fantasy rankings)
+      final currentWeek = weeklyController.availableGameweeks.last;
+      return 'Week $currentWeek';
+    }
+
+    // Fallback to currentGameweek from API
+    if (weeklyController != null &&
+        weeklyController.currentGameweek.value > 0) {
+      return 'Week ${weeklyController.currentGameweek.value}';
+    }
+
+    // Fallback to fixtures controller
+    final fixturesController = _safeFind<FixturesController>();
+    if (fixturesController != null &&
+        fixturesController.currentGameweek.value > 0) {
+      return 'Week ${fixturesController.currentGameweek.value}';
+    }
+
+    // Calculate current week based on actual date as final fallback
+    final calculatedWeek = _calculateCurrentWeekFromDate();
+    if (calculatedWeek > 0) {
+      return 'Week $calculatedWeek';
+    }
+
+    return 'Week 12'; // Fallback value as shown in image
+  }
+
+  /// Calculate current week based on Premier League 2025/26 season dates
+  int _calculateCurrentWeekFromDate() {
+    try {
+      // Premier League 2025/26 season configuration
+      final seasonStart = DateTime(2025, 8, 15); // August 15, 2025
+      final now = DateTime.now();
+
+      // If we're before the season starts, return 1
+      if (now.isBefore(seasonStart)) {
+        return 1;
+      }
+
+      // Calculate weeks since season start
+      final daysSinceStart = now.difference(seasonStart).inDays;
+      final weeksSinceStart = (daysSinceStart / 7).floor();
+      final currentWeek = (weeksSinceStart + 1).clamp(
+        1,
+        38,
+      ); // Premier League has 38 gameweeks
+
+      return currentWeek;
+    } catch (e) {
+      print('Error calculating current week from date: $e');
+      return 0;
+    }
+  }
+
+  String _getOrdinalSuffix(int number) {
+    if (number >= 11 && number <= 13) {
+      return 'th';
+    }
+    switch (number % 10) {
+      case 1:
+        return 'st';
+      case 2:
+        return 'nd';
+      case 3:
+        return 'rd';
+      default:
+        return 'th';
+    }
   }
 
   // -------------------------------------------------------------
