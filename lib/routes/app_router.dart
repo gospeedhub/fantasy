@@ -14,6 +14,7 @@ import '../screens/premier_league/team_details_screen.dart';
 import '../screens/premier_league/player_details_screen.dart';
 import '../screens/premier_league/league_table_screen.dart';
 import '../screens/leaderboards/leaderboards_screen.dart';
+import '../screens/leaderboards/all_weeks_rankings_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/auth_wrapper.dart';
 
@@ -67,6 +68,7 @@ class AppRoutes {
   static const teamManagement = '/team-management';
   static const leagueTable = '/league-table';
   static const leaderboards = '/leaderboards';
+  static const allWeeksRankings = '/all-weeks-rankings';
 
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';
@@ -149,6 +151,12 @@ class AppRoutes {
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),
     GetPage(name: leagueTable, page: () => const LeagueTableScreen()),
     GetPage(name: leaderboards, page: () => const LeaderboardsScreen()),
+    GetPage(
+      name: allWeeksRankings,
+      page: () => const AllWeeksRankingsScreen(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
     GetPage(name: teamPerformance, page: () => const TeamPerformanceScreen()),
     GetPage(name: pointsAnalysis, page: () => const PointsAnalysisScreen()),
   ];

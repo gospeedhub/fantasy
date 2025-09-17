@@ -25,15 +25,16 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
 
     _initializeAutoRefresh();
   }
-  
+
   void _initializeAutoRefresh() {
     try {
       Get.put(AutoRefreshController(), permanent: true);
       debugPrint('✅ LeaderboardsScreen: AutoRefreshController initialized');
     } catch (e) {
-      debugPrint('❌ LeaderboardsScreen: Failed to initialize AutoRefreshController: $e');
+      debugPrint(
+        '❌ LeaderboardsScreen: Failed to initialize AutoRefreshController: $e',
+      );
     }
-
 
     // Listen to tab changes to update app bar
     _tabController.addListener(() {
@@ -41,7 +42,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
         // This will trigger a rebuild of the app bar
       });
     });
-
   }
 
   @override
@@ -49,7 +49,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     _tabController.dispose();
     super.dispose();
   }
-
 
   void _openSearchModal() {
     // This method is only called when search icon is visible (Fantasy Rankings tab)
@@ -131,8 +130,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
-
-
       iconTheme: const IconThemeData(color: Colors.white),
       actions: [
         // Only show search icon when on Fantasy Rankings tab
@@ -142,13 +139,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
             icon: const Icon(Icons.search, color: Colors.white),
             tooltip: 'Search Rankings',
           ),
-        // IconButton(
-        //   onPressed: _refreshCurrentTab,
-        //   icon: const Icon(Icons.refresh, color: Colors.white),
-        //   tooltip: 'Refresh',
-        // ),
       ],
-
     );
   }
 }
