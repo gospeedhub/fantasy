@@ -9,6 +9,7 @@ import '../services/referral_service.dart';
 import '../services/profile_picture_service.dart';
 import '../services/smart_invite_service.dart';
 import '../services/premier_league_service.dart';
+import '../services/fcm_service.dart';
 import '../services/app_launch_service.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
@@ -25,6 +26,9 @@ class StateClearService {
 
       // Clear all services
       await _clearServices();
+
+      // Clear FCM token
+      await _clearFCMToken();
 
       // Clear local storage
       await _clearLocalStorage();
@@ -207,6 +211,23 @@ class StateClearService {
       print('✅ Local storage cleared');
     } catch (e) {
       print('❌ StateClearService: Error clearing local storage: $e');
+    }
+  }
+
+  /// Clear FCM token from Firestore and local storage
+  static Future<void> _clearFCMToken() async {
+    try {
+      print('🧹 StateClearService: Clearing FCM token...');
+
+      if (Get.isRegistered<FCMService>()) {
+        final fcmService = Get.find<FCMService>();
+        await fcmService.clearToken();
+        print('✅ FCM token cleared');
+      } else {
+        print('⚠️ FCMService not registered, skipping FCM token clearing');
+      }
+    } catch (e) {
+      print('❌ StateClearService: Error clearing FCM token: $e');
     }
   }
 

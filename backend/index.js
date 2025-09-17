@@ -2576,4 +2576,122 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  POST /api/fcm/test/send-to-user/:userId');
   console.log('  GET  /api/fcm/stats');
 
+  // Initialize Draft Reminder Service
+  console.log('\n🕐 Initializing Draft Reminder Service...');
+  const DraftReminderService = require('./services/DraftReminderService');
+  const draftReminderService = new DraftReminderService();
+
+  // Set up cron job for draft reminders (every 1 minute for testing)
+  const cron = require('node-cron');
+  
+  // Schedule reminder check every 1 minute (for testing)
+  cron.schedule('*/1 * * * *', async () => {
+    console.log('🕐 [CRON] Running scheduled draft reminder check...');
+    try {
+      await draftReminderService.checkIncompleteDrafts();
+    } catch (error) {
+      console.error('❌ [CRON] Error in scheduled draft reminder check:', error);
+    }
+  });
+
+  // Schedule cleanup of old drafts (daily at 2 AM)
+  cron.schedule('0 2 * * *', async () => {
+    console.log('🧹 [CRON] Running daily cleanup of old drafts...');
+    try {
+      await draftReminderService.cleanupOldDrafts();
+    } catch (error) {
+      console.error('❌ [CRON] Error in daily cleanup:', error);
+    }
+  });
+
+  console.log('✅ Draft Reminder Service initialized');
+  console.log('   📅 Reminder checks: Every 1 minute (testing)');
+  console.log('   🧹 Cleanup: Daily at 2:00 AM');
+
+  // Draft Reminder API Endpoints
+  console.log('\n Draft Reminder Endpoints:');
+  console.log('  POST /api/draft-reminders/test');
+  console.log('  GET  /api/draft-reminders/stats');
+  console.log('  POST /api/draft-reminders/cleanup');
+
+});
+
+// ==================== DRAFT REMINDER API ENDPOINTS ====================
+
+// Test draft reminder check (manual trigger)
+app.post('/api/draft-reminders/test', authenticateUser, async (req, res) => {
+  try {
+    console.log('[DRAFT REMINDERS] Manual test trigger requested');
+    
+    const DraftReminderService = require('./services/DraftReminderService');
+    const draftReminderService = new DraftReminderService();
+    
+    await draftReminderService.testReminderCheck();
+    
+    res.json({
+      success: true,
+      message: 'Draft reminder test completed successfully',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[DRAFT REMINDERS] Error in test endpoint:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to run draft reminder test: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+// Get draft reminder statistics
+app.get('/api/draft-reminders/stats', authenticateUser, async (req, res) => {
+  try {
+    console.log('[DRAFT REMINDERS] Stats request received');
+    
+    const DraftReminderService = require('./services/DraftReminderService');
+    const draftReminderService = new DraftReminderService();
+    
+    const stats = await draftReminderService.getReminderStats();
+    
+    res.json({
+      success: true,
+      data: stats,
+      message: 'Draft reminder statistics retrieved successfully'
+    });
+  } catch (error) {
+    console.error('[DRAFT REMINDERS] Error getting stats:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get draft reminder stats: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+// Manual cleanup of old drafts
+app.post('/api/draft-reminders/cleanup', authenticateUser, async (req, res) => {
+  try {
+    console.log('[DRAFT REMINDERS] Manual cleanup requested');
+    
+    const DraftReminderService = require('./services/DraftReminderService');
+    const draftReminderService = new DraftReminderService();
+    
+    await draftReminderService.cleanupOldDrafts();
+    
+    res.json({
+      success: true,
+      message: 'Draft cleanup completed successfully',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[DRAFT REMINDERS] Error in cleanup endpoint:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to run draft cleanup: ' + error.message,
+      type: 'server_error'
+    });
+  }
 });

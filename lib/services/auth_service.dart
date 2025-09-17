@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:async';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
-import 'progressive_state_clear_service.dart'; // Added for optimized logout
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -439,8 +438,8 @@ class AuthService extends GetxController {
       print('🧹 AuthService: Clearing state progressively...');
       Future.microtask(() async {
         try {
-          // Clear UI state immediately
-          ProgressiveStateClearService.clearStateProgressively();
+          // Clear all user state including FCM tokens
+          await StateClearService.clearAllUserState();
 
           // Sign out from Google and Firebase
           await _googleSignIn.signOut();
@@ -457,7 +456,7 @@ class AuthService extends GetxController {
           print('❌ AuthService: Error in background sign out: $e');
           // If background sign out fails, try immediate clearing as fallback
           try {
-            await ProgressiveStateClearService.clearAllStateImmediately();
+            await StateClearService.clearAllUserState();
             await _googleSignIn.signOut();
             await _auth.signOut();
 
@@ -483,7 +482,7 @@ class AuthService extends GetxController {
       print('❌ AuthService: Error during sign out initiation: $e');
       // Fallback to immediate clearing if progressive approach fails
       try {
-        await ProgressiveStateClearService.clearAllStateImmediately();
+        await StateClearService.clearAllUserState();
         await _googleSignIn.signOut();
         await _auth.signOut();
 
