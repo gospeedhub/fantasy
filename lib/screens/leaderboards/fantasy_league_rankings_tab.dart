@@ -51,25 +51,13 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   // Current user info
   String _currentUserId = '';
   String _currentUserName = 'User';
-  int _currentUserScore = 990;
   Map<String, dynamic>? _currentUserDetails;
   bool _showUserDetails = false;
 
   // View type and week selection
   String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
-  int _selectedWeek = 5; // Default to current week (week 5)
-  List<int> _availableWeeks = [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-  ]; // Available weeks
+  int _selectedWeek = 1; // Will be set dynamically from API
+  List<int> _availableWeeks = []; // Will be populated from API
 
   // Separate loading state for table content only
   bool _isLoadingTableContent = false;
@@ -184,9 +172,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     } else {
       setState(() {
         _availableWeeks = [];
-        _selectedWeek =
-            5; // Default to current week (week 5) even if no standings
-        print('⚠️ No weeks with standings data found, using default week 5');
+        _selectedWeek = 1; // Default to first week if no API data
+        print('⚠️ No weeks with standings data found, using default week 1');
       });
     }
   }
@@ -333,7 +320,6 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       setState(() {
         _errorMessage = 'Failed to load leaderboard: $e';
       });
-      _loadMockLeaderboard();
     } finally {
       setState(() {
         _isLoadingTableContent = false;
@@ -400,8 +386,6 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           _errorMessage =
               'Failed to load seasonal rankings: ${response.message}';
         });
-        // Fallback to mock data
-        _loadMockLeaderboard();
       }
     } catch (e) {
       print('❌ Error loading seasonal rankings: $e');
@@ -409,374 +393,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _errorMessage = 'Failed to load seasonal rankings: $e';
       });
       // Fallback to mock data
-      _loadMockLeaderboard();
     }
-  }
-
-  void _loadMockLeaderboard() {
-    // Check if current week has data
-    if (_selectedViewType == 'weekly' && !_hasWeekData(_selectedWeek)) {
-      setState(() {
-        _leaderboard = [];
-        _top20Leaderboard = [];
-        _filteredLeaderboard = [];
-        _isLoadingTableContent = false;
-        _isLoading = false; // Clear initial loading state
-      });
-      return;
-    }
-
-    // Generate mock data based on view type and week
-    List<Map<String, dynamic>> mockData;
-
-    if (_selectedViewType == 'weekly') {
-      mockData = _generateWeeklyMockData(_selectedWeek);
-    } else {
-      mockData = _generateSeasonalMockData();
-    }
-
-    setState(() {
-      _leaderboard = mockData;
-
-      // Show only top 20 users in their natural order (no current user filtering)
-      _top20Leaderboard = _leaderboard.take(20).toList();
-      _filteredLeaderboard = List.from(_top20Leaderboard);
-      _isLoadingTableContent = false;
-      _isLoading = false; // Clear initial loading state
-    });
-  }
-
-  List<Map<String, dynamic>> _generateSeasonalMockData() {
-    // Mock data for seasonal view - 30 users for better testing
-    return [
-      {
-        "rank": 1,
-        "name": "FantasyMaster",
-        "team": "Liverpool",
-        "rating": 1250,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 2,
-        "name": "GoalGetter",
-        "team": "Arsenal",
-        "rating": 1180,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 3,
-        "name": "TeamBuilder",
-        "team": "Aston Villa",
-        "rating": 1150,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 4,
-        "name": "SoccerFan",
-        "team": "Barnsley",
-        "rating": 1100,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 5,
-        "name": "LeagueLegend",
-        "team": "Birmingham City",
-        "rating": 1080,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 6,
-        "name": "Champion",
-        "team": "Blackpool",
-        "rating": 1050,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 7,
-        "name": "TopScorer",
-        "team": "Bournemouth",
-        "rating": 1020,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 8,
-        "name": "ProManager",
-        "team": "Fulham",
-        "rating": 950,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 9,
-        "name": "ElitePlayer",
-        "team": "Huddersfield Town",
-        "rating": 920,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 10,
-        "name": "Alex Johnson",
-        "team": "Manchester United",
-        "rating": 900,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 11,
-        "name": "Sarah Williams",
-        "team": "Chelsea",
-        "rating": 880,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 12,
-        "name": "Michael Brown",
-        "team": "Tottenham",
-        "rating": 860,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 13,
-        "name": "Emma Davis",
-        "team": "Manchester City",
-        "rating": 840,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 14,
-        "name": "James Wilson",
-        "team": "Leicester City",
-        "rating": 820,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 15,
-        "name": "Lisa Anderson",
-        "team": "West Ham",
-        "rating": 800,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 16,
-        "name": "David Taylor",
-        "team": "Newcastle",
-        "rating": 780,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 17,
-        "name": "Jennifer Martinez",
-        "team": "Brighton",
-        "rating": 760,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 18,
-        "name": "Robert Garcia",
-        "team": "Crystal Palace",
-        "rating": 740,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 19,
-        "name": "Maria Rodriguez",
-        "team": "Everton",
-        "rating": 720,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 20,
-        "name": "Christopher Lee",
-        "team": "Wolves",
-        "rating": 700,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 21,
-        "name": "Christopher Lee",
-        "team": "Wolves",
-        "rating": 700,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 22,
-        "name": "Amanda White",
-        "team": "Burnley",
-        "rating": 680,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 23,
-        "name": "Daniel Clark",
-        "team": "Sheffield United",
-        "rating": 660,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 24,
-        "name": "Jessica Hall",
-        "team": "Nottingham Forest",
-        "rating": 640,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 25,
-        "name": _currentUserName.isEmpty
-            ? "Unable to fetch"
-            : _currentUserName, // Current user at rank 25 (not in top 20)
-        "team": "Fantasy Team",
-        "rating": _currentUserScore,
-        "image": "https://via.placeholder.com/40",
-        "userId": _currentUserId.isEmpty ? "" : _currentUserId,
-        "userDisplayName": _currentUserName.isEmpty
-            ? "Unable to fetch"
-            : _currentUserName,
-      },
-      {
-        "rank": 26,
-        "name": "Ashley Walker",
-        "team": "Ipswich Town",
-        "rating": 600,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 27,
-        "name": "Joshua Allen",
-        "team": "Southampton",
-        "rating": 580,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 28,
-        "name": "Stephanie Young",
-        "team": "Leeds United",
-        "rating": 560,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 29,
-        "name": "Andrew King",
-        "team": "Cardiff City",
-        "rating": 540,
-        "image": "https://via.placeholder.com/40",
-      },
-      {
-        "rank": 30,
-        "name": "Nicole Wright",
-        "team": "Swansea City",
-        "rating": 520,
-        "image": "https://via.placeholder.com/40",
-      },
-    ];
-  }
-
-  List<Map<String, dynamic>> _generateWeeklyMockData(int week) {
-    // Generate different mock data for each week
-    final baseNames = [
-      "FantasyMaster",
-      "GoalGetter",
-      "TeamBuilder",
-      "SoccerFan",
-      "LeagueLegend",
-      "Champion",
-      "TopScorer",
-      "ProManager",
-      "ElitePlayer",
-      "Alex Johnson",
-      "Sarah Williams",
-      "Michael Brown",
-      "Emma Davis",
-      "James Wilson",
-      "Lisa Anderson",
-      "David Taylor",
-      "Jennifer Martinez",
-      "Robert Garcia",
-      "Maria Rodriguez",
-      "Christopher Lee",
-      "Amanda White",
-      "Daniel Clark",
-      "Jessica Hall",
-      "Matthew Lewis",
-      "Ashley Walker",
-      "Joshua Allen",
-      "Stephanie Young",
-      "Andrew King",
-      "Nicole Wright",
-      "Manager",
-    ];
-
-    final baseTeams = [
-      "Liverpool",
-      "Arsenal",
-      "Aston Villa",
-      "Barnsley",
-      "Birmingham City",
-      "Blackpool",
-      "Bournemouth",
-      "Fulham",
-      "Huddersfield Town",
-      "Manchester United",
-      "Chelsea",
-      "Tottenham",
-      "Manchester City",
-      "Leicester City",
-      "West Ham",
-      "Newcastle",
-      "Brighton",
-      "Crystal Palace",
-      "Everton",
-      "Wolves",
-      "Burnley",
-      "Sheffield United",
-      "Nottingham Forest",
-      "Luton Town",
-      "Ipswich Town",
-      "Southampton",
-      "Leeds United",
-      "Cardiff City",
-      "Swansea City",
-      "Fantasy Team",
-    ];
-
-    // Create different rankings for each week
-    List<Map<String, dynamic>> weeklyData = [];
-
-    for (int i = 0; i < 30; i++) {
-      // Shuffle rankings based on week to create different weekly results
-      int rank = i + 1;
-      int nameIndex = (i + week * 3) % baseNames.length;
-      int teamIndex = (i + week * 2) % baseTeams.length;
-
-      // Adjust ratings based on week (some variation)
-      int baseRating = 1250 - (i * 25);
-      int weekVariation = (week - 1) * 10; // Small variation per week
-      int rating = (baseRating + weekVariation).clamp(400, 1300);
-
-      // Add current user at a specific rank (around rank 15-20)
-      if (i == 15) {
-        weeklyData.add({
-          "rank": rank,
-          "name": _currentUserName.isEmpty
-              ? "Unable to fetch"
-              : _currentUserName,
-          "team": "Fantasy Team",
-          "rating": _getUserRatingForCurrentContext(),
-          "image": "https://via.placeholder.com/40",
-          "userId": _currentUserId.isEmpty ? "" : _currentUserId,
-          "userDisplayName": _currentUserName.isEmpty
-              ? "Unable to fetch"
-              : _currentUserName,
-        });
-      } else {
-        weeklyData.add({
-          "rank": rank,
-          "name": baseNames[nameIndex],
-          "team": baseTeams[teamIndex],
-          "rating": rating,
-          "image": "https://via.placeholder.com/40",
-        });
-      }
-    }
-
-    return weeklyData;
   }
 
   void _filterLeaderboard() {
@@ -1565,37 +1182,5 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           ),
       ],
     );
-  }
-
-  // Helper method to check if week has data
-  bool _hasWeekData(int week) {
-    // For demo purposes, weeks 1-6 have data, weeks 7+ show "no data available"
-    return week <= 6;
-  }
-
-  // Get user's rating based on current context (seasonal or weekly)
-  int _getUserRatingForCurrentContext() {
-    if (_selectedViewType == 'seasonal') {
-      // Seasonal rating - base rating
-      return _currentUserScore;
-    } else {
-      // Weekly rating - different rating for each week
-      switch (_selectedWeek) {
-        case 1:
-          return 1050; // Week 1: 1050 points
-        case 2:
-          return 980; // Week 2: 980 points
-        case 3:
-          return 1120; // Week 3: 1120 points
-        case 4:
-          return 950; // Week 4: 950 points
-        case 5:
-          return 1180; // Week 5: 1180 points
-        case 6:
-          return 920; // Week 6: 920 points
-        default:
-          return _currentUserScore; // Default rating
-      }
-    }
   }
 }

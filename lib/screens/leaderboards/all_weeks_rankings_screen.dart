@@ -34,8 +34,8 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
   bool _showUserDetails = false;
 
   // Week selection
-  int _selectedWeek = 5; // Default to current week
-  List<int> _availableWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  int _selectedWeek = 1; // Default to first week
+  List<int> _availableWeeks = []; // Will be populated from API
   bool _isLoadingTableContent = false;
 
   // Search modal state
@@ -68,18 +68,17 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       }
     }
 
-    // Listen to controller changes for auto-refresh
-    _weeklyController.addListener(_onControllerDataChanged);
-
     _getCurrentUserInfo();
-    _loadAvailableWeeks();
 
-    // Load leaderboard with error handling
+    // Load leaderboard immediately with Week 1
     try {
       _loadLeaderboard();
     } catch (e) {
       print('❌ AllWeeksRankingsScreen: Error in _loadLeaderboard: $e');
     }
+
+    // Load available weeks in background
+    _loadAvailableWeeks();
 
     // Set loading to false after a short delay to show the UI immediately
     Future.delayed(const Duration(milliseconds: 100), () {
@@ -121,15 +120,6 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
     });
   }
 
-  /// Handle controller data changes for auto-refresh
-  void _onControllerDataChanged() {
-    if (mounted) {
-      setState(() {
-        // Trigger UI update when controller data changes
-      });
-    }
-  }
-
   Future<void> _loadAvailableWeeks() async {
     // Load all available weeks
     print('🎯 AllWeeksRankingsScreen: Loading all available weeks');
@@ -139,10 +129,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       setState(() {
         _availableWeeks = _weeklyController.availableGameweeks.toList();
 
-        // Set selected week to latest available gameweek (current week)
+        // Set selected week to first week by default
         if (_availableWeeks.isNotEmpty) {
-          _selectedWeek = _availableWeeks.last; // Use the latest available week
-          print('📊 Set selected week to current gameweek: $_selectedWeek');
+          _selectedWeek = 1; // Always default to week 1
+          print('📊 Set selected week to first week: $_selectedWeek');
         }
 
         print('📊 Available weeks: $_availableWeeks');
@@ -150,16 +140,15 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       });
     } else {
       setState(() {
-        _availableWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        _selectedWeek = 5; // Default to current week (week 5)
-        print('⚠️ No weeks with standings data found, using default weeks');
+        _availableWeeks = []; // Empty array if no API data
+        _selectedWeek = 1; // Default to first week
+        print('⚠️ No weeks with standings data found, using empty weeks array');
       });
     }
   }
 
   @override
   void dispose() {
-    _weeklyController.removeListener(_onControllerDataChanged);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -284,134 +273,12 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       setState(() {
         _errorMessage = 'Failed to load leaderboard: $e';
       });
-      _loadMockLeaderboard();
     } finally {
       setState(() {
         _isLoadingTableContent = false;
         _isLoading = false;
       });
     }
-  }
-
-  void _loadMockLeaderboard() {
-    // Check if current week has data
-    if (!_hasWeekData(_selectedWeek)) {
-      setState(() {
-        _leaderboard = [];
-        _top20Leaderboard = [];
-        _filteredLeaderboard = [];
-        _isLoadingTableContent = false;
-        _isLoading = false; // Clear initial loading state
-      });
-      return;
-    }
-
-    // Generate mock data for the selected week
-    final mockData = _generateWeeklyMockData(_selectedWeek);
-
-    setState(() {
-      _leaderboard = mockData;
-
-      // Show only top 20 users in their natural order (no current user filtering)
-      _top20Leaderboard = _leaderboard.take(20).toList();
-      _filteredLeaderboard = List.from(_top20Leaderboard);
-      _isLoadingTableContent = false;
-      _isLoading = false; // Clear initial loading state
-    });
-  }
-
-  List<Map<String, dynamic>> _generateWeeklyMockData(int week) {
-    // Generate different mock data for each week
-    final baseNames = [
-      "FantasyMaster",
-      "GoalGetter",
-      "TeamBuilder",
-      "SoccerFan",
-      "LeagueLegend",
-      "Champion",
-      "TopScorer",
-      "ProManager",
-      "ElitePlayer",
-      "Alex Johnson",
-      "Sarah Williams",
-      "Michael Brown",
-      "Emma Davis",
-      "James Wilson",
-      "Lisa Anderson",
-      "David Taylor",
-      "Jennifer Martinez",
-      "Robert Garcia",
-      "Maria Rodriguez",
-      "Christopher Lee",
-      "Amanda White",
-      "Daniel Clark",
-      "Jessica Hall",
-      "Matthew Lewis",
-      "Ashley Walker",
-      "Joshua Allen",
-      "Stephanie Young",
-      "Andrew King",
-      "Nicole Wright",
-      "Manager",
-    ];
-
-    final baseTeams = [
-      "Liverpool",
-      "Arsenal",
-      "Aston Villa",
-      "Barnsley",
-      "Birmingham City",
-      "Blackpool",
-      "Bournemouth",
-      "Fulham",
-      "Huddersfield Town",
-      "Manchester United",
-      "Chelsea",
-      "Tottenham",
-      "Manchester City",
-      "Leicester City",
-      "West Ham",
-      "Newcastle",
-      "Brighton",
-      "Crystal Palace",
-      "Everton",
-      "Wolves",
-      "Burnley",
-      "Sheffield United",
-      "Nottingham Forest",
-      "Luton Town",
-      "Ipswich Town",
-      "Southampton",
-      "Leeds United",
-      "Cardiff City",
-      "Swansea City",
-      "Fantasy Team",
-    ];
-
-    // Create different rankings for each week
-    List<Map<String, dynamic>> weeklyData = [];
-
-    for (int i = 0; i < 30; i++) {
-      // Shuffle rankings based on week to create different weekly results
-      int rank = i + 1;
-      int nameIndex = (i + week * 3) % baseNames.length;
-      int teamIndex = (i + week * 2) % baseTeams.length;
-
-      // Adjust ratings based on week (some variation)
-      int baseRating = 1250 - (i * 25);
-      int weekVariation = (week - 1) * 10; // Small variation per week
-      int rating = (baseRating + weekVariation).clamp(400, 1300);
-
-      weeklyData.add({
-        "rank": rank,
-        "name": baseNames[nameIndex],
-        "team": baseTeams[teamIndex],
-        "rating": rating,
-        "image": "https://via.placeholder.com/40",
-      });
-    }
-
-    return weeklyData;
   }
 
   void _filterLeaderboard() {
@@ -518,10 +385,6 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
   }
 
   // Helper method to check if week has data
-  bool _hasWeekData(int week) {
-    // For demo purposes, weeks 1-6 have data, weeks 7+ show "no data available"
-    return week <= 6;
-  }
 
   @override
   Widget build(BuildContext context) {

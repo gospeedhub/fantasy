@@ -245,16 +245,16 @@ class _HomeScreenState extends State<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              // ============== TOP: Dynamic Welcome Section ==============
-              _buildDynamicWelcomeSection(context, hasTeam),
-              const SizedBox(height: 20),
-
-              // ============== Points + Invite Section ==============
+              // ============== TOP: Points + Invite Section ==============
               _buildPointsInviteSection(
                 context,
                 referralController,
                 pointsCtrl!,
               ),
+              const SizedBox(height: 20),
+
+              // ============== Dynamic Welcome Section ==============
+              _buildDynamicWelcomeSection(context, hasTeam),
               const SizedBox(height: 20),
 
               // ============== Your Team ==============
@@ -540,8 +540,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildRewardsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/premmier.jpg',
-      title: "Welcome to the Challenge 🏆",
-      subtitle: "Earn points, climb the ranks & unlock exciting rewards.",
+      title: "Welcome to the Challenge!🏆",
+      subtitle:
+          "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
       location: "Fantasy League",
       dateRange: "Season 2025/26",
 
