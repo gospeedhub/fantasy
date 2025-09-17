@@ -533,6 +533,33 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       console.log(`Committing batch for user ${userId}`);
       await batch.commit();
       console.log(`Successfully committed batch for user ${userId}`);
+
+      // Send notification for signup bonus if awarded
+      if (signupBonusAwarded) {
+        try {
+          console.log(`📱 Sending signup bonus notification to user ${userId}`);
+          const FCMService = require('./services/FCMService');
+          const fcmService = new FCMService();
+          
+          // Use retry mechanism to handle FCM token timing issues
+          await fcmService.sendNotificationToUserId(
+            userId,
+            '🎉 Welcome Bonus Earned!',
+            'Congratulations! You\'ve earned 30 points for joining Fantasy League!',
+            {
+              type: 'signup_bonus',
+              points: '30',
+              timestamp: Date.now().toString()
+            },
+            5, // maxRetries: 5 attempts
+            2000 // retryDelay: 2 seconds between retries
+          );
+          console.log(`✅ Signup bonus notification sent to user ${userId}`);
+        } catch (notificationError) {
+          console.error(`❌ Failed to send signup bonus notification to user ${userId}:`, notificationError);
+          // Don't throw error - notification failure shouldn't break signup
+        }
+      }
     } catch (batchError) {
       console.error(`Batch operation failed for user ${userId}:`, batchError);
       throw new Error(`Failed to save user data: ${batchError.message}`);

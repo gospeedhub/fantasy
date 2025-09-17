@@ -20,7 +20,8 @@ class AuthService extends GetxController {
   final Rx<User?> user = Rx<User?>(null);
   final RxBool isLoading = false.obs;
   final RxString inviteLink = ''.obs;
-  final RxBool isLoggingOut = false.obs; // Flag to prevent AuthWrapper interference
+  final RxBool isLoggingOut =
+      false.obs; // Flag to prevent AuthWrapper interference
 
   @override
   void onInit() {
@@ -29,11 +30,16 @@ class AuthService extends GetxController {
     // propagate reactively across the app, not just sign-in/out events.
     user.bindStream(_auth.userChanges());
 
-    // Add debug listener
+    // Add debug listener and handle user state changes
     user.listen((user) {
       print(
         'AuthService: User state changed - user: ${user?.email}',
       ); // Debug print
+
+      // Reinitialize controllers when user logs in
+      if (user != null) {
+        _handleUserLogin(user);
+      }
     });
 
     // Pre-warm Google Sign-In service to reduce first-time delay
@@ -52,6 +58,24 @@ class AuthService extends GetxController {
         '⚠️ [AuthService] Google Sign-In pre-warm failed (this is normal): $e',
       );
       // This is expected to fail if user is not signed in, but it initializes the service
+    }
+  }
+
+  // Handle user login - reinitialize controllers for new user
+  Future<void> _handleUserLogin(User user) async {
+    try {
+      print(
+        '🔄 [AuthService] User logged in: ${user.email}, reinitializing controllers...',
+      );
+
+      // Reinitialize controllers for new user
+      await StateClearService.reinitializeForNewUser();
+
+      print(
+        '✅ [AuthService] Controllers reinitialized for user: ${user.email}',
+      );
+    } catch (e) {
+      print('❌ [AuthService] Error reinitializing controllers for user: $e');
     }
   }
 
@@ -402,33 +426,32 @@ class AuthService extends GetxController {
   // Sign Out with immediate UI feedback
   Future<void> signOut() async {
     try {
-
       print('🚪 AuthService: Starting optimized sign out process...');
-      
+
       // Set logout flag to prevent AuthWrapper interference
       isLoggingOut.value = true;
-      
+
       // Phase 1: Immediate UI feedback - navigate first
       print('🎨 AuthService: Providing immediate UI feedback...');
       Get.offAllNamed('/auth');
-      
+
       // Phase 2: Clear state progressively in background
       print('🧹 AuthService: Clearing state progressively...');
       Future.microtask(() async {
         try {
           // Clear UI state immediately
           ProgressiveStateClearService.clearStateProgressively();
-          
+
           // Sign out from Google and Firebase
           await _googleSignIn.signOut();
           await _auth.signOut();
-          
+
           // Wait a moment for auth state to propagate
           await Future.delayed(const Duration(milliseconds: 500));
-          
+
           // Clear logout flag after successful sign out
           isLoggingOut.value = false;
-          
+
           print('✅ AuthService: Background sign out completed successfully');
         } catch (e) {
           print('❌ AuthService: Error in background sign out: $e');
@@ -437,24 +460,25 @@ class AuthService extends GetxController {
             await ProgressiveStateClearService.clearAllStateImmediately();
             await _googleSignIn.signOut();
             await _auth.signOut();
-            
+
             // Wait a moment for auth state to propagate
             await Future.delayed(const Duration(milliseconds: 500));
-            
+
             // Clear logout flag after fallback sign out
             isLoggingOut.value = false;
-            
+
             print('✅ AuthService: Fallback sign out completed');
           } catch (fallbackError) {
-            print('❌ AuthService: Fallback sign out also failed: $fallbackError');
+            print(
+              '❌ AuthService: Fallback sign out also failed: $fallbackError',
+            );
             // Clear logout flag even on failure to prevent stuck state
             isLoggingOut.value = false;
           }
         }
       });
-      
-      print('✅ AuthService: Sign out initiated with immediate UI feedback');
 
+      print('✅ AuthService: Sign out initiated with immediate UI feedback');
     } catch (e) {
       print('❌ AuthService: Error during sign out initiation: $e');
       // Fallback to immediate clearing if progressive approach fails
@@ -462,13 +486,13 @@ class AuthService extends GetxController {
         await ProgressiveStateClearService.clearAllStateImmediately();
         await _googleSignIn.signOut();
         await _auth.signOut();
-        
+
         // Wait a moment for auth state to propagate
         await Future.delayed(const Duration(milliseconds: 500));
-        
+
         // Clear logout flag after fallback sign out
         isLoggingOut.value = false;
-        
+
         Get.offAllNamed('/auth');
         print('✅ AuthService: Fallback sign out completed');
       } catch (fallbackError) {

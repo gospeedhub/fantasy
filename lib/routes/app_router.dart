@@ -35,7 +35,6 @@ import '../screens/team_performance/team_performance_screen.dart';
 import '../screens/main/main_screen.dart';
 import '../screens/points/points_analysis_screen.dart';
 
-
 class AppRoutes {
   static const splash = '/';
   static const onboarding = '/onboarding';
@@ -73,7 +72,6 @@ class AppRoutes {
   static const pointsAnalysis = '/points-analysis';
 
   static const main = '/main';
-
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
