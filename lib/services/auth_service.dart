@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:async';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
+import 'fcm_service.dart'; // Added for FCM token management
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -70,11 +71,59 @@ class AuthService extends GetxController {
       // Reinitialize controllers for new user
       await StateClearService.reinitializeForNewUser();
 
+      // Save FCM token to Firebase for logged-in user
+      await _saveFCMTokenForUser(user.uid);
+
       print(
-        '✅ [AuthService] Controllers reinitialized for user: ${user.email}',
+        '✅ [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
       );
     } catch (e) {
       print('❌ [AuthService] Error reinitializing controllers for user: $e');
+    }
+  }
+
+  // Save FCM token to Firebase for the logged-in user
+  Future<void> _saveFCMTokenForUser(String userId) async {
+    try {
+      if (Get.isRegistered<FCMService>()) {
+        final fcmService = Get.find<FCMService>();
+
+        // Get current FCM token
+        final currentToken = fcmService.fcmToken.value;
+
+        if (currentToken.isNotEmpty) {
+          print('📱 [AuthService] Saving FCM token for user: $userId');
+
+          // Call the FCM service method to store token in Firestore
+          await fcmService.storeTokenInFirestore(currentToken);
+
+          print(
+            '✅ [AuthService] FCM token saved successfully for user: $userId',
+          );
+        } else {
+          print(
+            '⚠️ [AuthService] No FCM token available to save for user: $userId',
+          );
+
+          // Try to get a new token
+          await fcmService.refreshToken();
+
+          // Try again after getting token
+          final newToken = fcmService.fcmToken.value;
+          if (newToken.isNotEmpty) {
+            await fcmService.storeTokenInFirestore(newToken);
+            print(
+              '✅ [AuthService] FCM token obtained and saved for user: $userId',
+            );
+          }
+        }
+      } else {
+        print(
+          '⚠️ [AuthService] FCMService not registered, skipping FCM token save',
+        );
+      }
+    } catch (e) {
+      print('❌ [AuthService] Error saving FCM token for user $userId: $e');
     }
   }
 
