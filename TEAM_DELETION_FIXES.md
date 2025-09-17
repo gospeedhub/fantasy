@@ -34,17 +34,17 @@ The issue was caused by multiple problems in the team deletion and loading flow:
 /// Delete user's team from league
 Future<void> deleteUserTeam(String leagueId) async {
   try {
-    print('🔄 ApiService: Deleting team from league $leagueId');
+    print('[REFRESHING] ApiService: Deleting team from league $leagueId');
     final data = await _delete('$_leagueBaseUrl/$leagueId/team');
     
     if (data['success'] == true) {
-      print('✅ ApiService: Team deleted successfully');
+      print('[SUCCESS] ApiService: Team deleted successfully');
     } else {
-      print('❌ ApiService: Team deletion failed: ${data['error']}');
+      print('[ERROR] ApiService: Team deletion failed: ${data['error']}');
       throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
     }
   } catch (e) {
-    print('❌ ApiService: Error deleting team: $e');
+    print('[ERROR] ApiService: Error deleting team: $e');
     rethrow;
   }
 }
@@ -52,18 +52,18 @@ Future<void> deleteUserTeam(String leagueId) async {
 /// Get user's team in league
 Future<UserTeam> getLeagueTeam(String leagueId) async {
   try {
-    print('🔄 ApiService: Getting team for league $leagueId');
+    print('[REFRESHING] ApiService: Getting team for league $leagueId');
     final data = await _get('$_leagueBaseUrl/$leagueId/team');
     
     if (data['success'] == true) {
-      print('✅ ApiService: Team retrieved successfully');
+      print('[SUCCESS] ApiService: Team retrieved successfully');
       return UserTeam.fromJson(data['data']);
     } else {
-      print('❌ ApiService: Failed to get team: ${data['error']}');
+      print('[ERROR] ApiService: Failed to get team: ${data['error']}');
       throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
     }
   } catch (e) {
-    print('❌ ApiService: Error getting team: $e');
+    print('[ERROR] ApiService: Error getting team: $e');
     rethrow;
   }
 }
@@ -83,12 +83,12 @@ Future<UserTeam> getLeagueTeam(String leagueId) async {
 // Get user team in league (alias for getLeagueTeam)
 Future<UserTeam?> getUserTeam(String leagueId) async {
   try {
-    print('🔄 LeagueService: Getting user team for league $leagueId');
+    print('[REFRESHING] LeagueService: Getting user team for league $leagueId');
     final team = await _apiService.getLeagueTeam(leagueId);
-    print('✅ LeagueService: Team retrieved successfully');
+    print('[SUCCESS] LeagueService: Team retrieved successfully');
     return team;
   } catch (e) {
-    print('❌ LeagueService: Failed to get user team: $e');
+    print('[ERROR] LeagueService: Failed to get user team: $e');
     // If it's a 404 error (team not found), return null instead of throwing
     if (e.toString().contains('404') || e.toString().contains('not found')) {
       print('ℹ️ LeagueService: Team not found for league $leagueId');
@@ -101,12 +101,12 @@ Future<UserTeam?> getUserTeam(String leagueId) async {
 // Delete user team from league
 Future<bool> deleteUserTeam(String leagueId) async {
   try {
-    print('🔄 LeagueService: Deleting team from league $leagueId');
+    print('[REFRESHING] LeagueService: Deleting team from league $leagueId');
     await _apiService.deleteUserTeam(leagueId);
-    print('✅ LeagueService: Team deleted successfully');
+    print('[SUCCESS] LeagueService: Team deleted successfully');
     return true;
   } catch (e) {
-    print('❌ LeagueService: Failed to delete team: $e');
+    print('[ERROR] LeagueService: Failed to delete team: $e');
     return false;
   }
 }
@@ -126,18 +126,18 @@ Future<bool> deleteUserTeam(String leagueId) async {
 // Load team for current league
 Future<void> loadLeagueTeam(String leagueId) async {
   try {
-    print('🔄 LeagueController: Loading team for league $leagueId');
+    print('[REFRESHING] LeagueController: Loading team for league $leagueId');
     final team = await _leagueService.getUserTeam(leagueId);
     
     if (team != null) {
-      print('✅ LeagueController: Team loaded successfully: "${team.teamName}"');
+      print('[SUCCESS] LeagueController: Team loaded successfully: "${team.teamName}"');
       currentTeam.value = team;
     } else {
       print('ℹ️ LeagueController: No team found for league $leagueId');
       currentTeam.value = null;
     }
   } catch (e) {
-    print('❌ LeagueController: Failed to load team: $e');
+    print('[ERROR] LeagueController: Failed to load team: $e');
     // If there's an error (like 404), set team to null
     currentTeam.value = null;
   }
@@ -159,12 +159,12 @@ Future<void> loadLeagueTeam(String leagueId) async {
 Future<bool> deleteTeamFromFirestore(String leagueId) async {
   try {
     if (currentSavedTeam.value == null) {
-      print('❌ TeamController: No team to delete');
+      print('[ERROR] TeamController: No team to delete');
       // ... error handling ...
       return false;
     }
 
-    print('🔄 TeamController: Deleting team "${teamName.value}" from league $leagueId');
+    print('[REFRESHING] TeamController: Deleting team "${teamName.value}" from league $leagueId');
     final success = await _leagueService.deleteUserTeam(leagueId);
     
     if (success) {
@@ -177,17 +177,17 @@ Future<bool> deleteTeamFromFirestore(String leagueId) async {
       try {
         final leagueController = Get.find<LeagueController>();
         leagueController.currentTeam.value = null;
-        print('✅ TeamController: Cleared league controller team state');
+        print('[SUCCESS] TeamController: Cleared league controller team state');
       } catch (e) {
         print('⚠️ TeamController: Could not clear league controller state: $e');
       }
       
-      print('✅ TeamController: Team deleted successfully');
+      print('[SUCCESS] TeamController: Team deleted successfully');
       // ... success message ...
       return true;
     }
   } catch (e) {
-    print('❌ TeamController: Error deleting team: $e');
+    print('[ERROR] TeamController: Error deleting team: $e');
     // ... error handling ...
     return false;
   }
@@ -196,13 +196,13 @@ Future<bool> deleteTeamFromFirestore(String leagueId) async {
 // Load team for specific league
 Future<void> loadLeagueTeam(String leagueId) async {
   try {
-    print('🔄 TeamController: Loading team for league $leagueId');
+    print('[REFRESHING] TeamController: Loading team for league $leagueId');
     final leagueController = Get.find<LeagueController>();
     await leagueController.loadLeagueTeam(leagueId);
     
     final existingTeam = leagueController.currentTeam.value;
     if (existingTeam != null) {
-      print('✅ TeamController: Found existing team "${existingTeam.teamName}" for league $leagueId');
+      print('[SUCCESS] TeamController: Found existing team "${existingTeam.teamName}" for league $leagueId');
       // ... load team data ...
     } else {
       print('ℹ️ TeamController: No existing team found for league $leagueId - clearing data');
@@ -211,7 +211,7 @@ Future<void> loadLeagueTeam(String leagueId) async {
       isViewMode.value = false;
     }
   } catch (e) {
-    print('❌ TeamController: Error loading league team: $e');
+    print('[ERROR] TeamController: Error loading league team: $e');
     clearAllTeamData();
     currentSavedTeam.value = null;
     isViewMode.value = false;
@@ -251,19 +251,19 @@ Future<void> loadLeagueTeam(String leagueId) async {
 ## Debugging
 
 The enhanced logging will help identify issues:
-- `🔄 TeamController: Deleting team "[name]" from league [leagueId]`
-- `🔄 LeagueService: Deleting team from league [leagueId]`
-- `🔄 ApiService: Deleting team from league [leagueId]`
-- `✅ ApiService: Team deleted successfully`
-- `✅ LeagueService: Team deleted successfully`
-- `✅ TeamController: Cleared league controller team state`
-- `✅ TeamController: Team deleted successfully`
+- `[REFRESHING] TeamController: Deleting team "[name]" from league [leagueId]`
+- `[REFRESHING] LeagueService: Deleting team from league [leagueId]`
+- `[REFRESHING] ApiService: Deleting team from league [leagueId]`
+- `[SUCCESS] ApiService: Team deleted successfully`
+- `[SUCCESS] LeagueService: Team deleted successfully`
+- `[SUCCESS] TeamController: Cleared league controller team state`
+- `[SUCCESS] TeamController: Team deleted successfully`
 
 When loading after deletion:
-- `🔄 TeamController: Loading team for league [leagueId]`
-- `🔄 LeagueController: Loading team for league [leagueId]`
-- `🔄 LeagueService: Getting user team for league [leagueId]`
-- `🔄 ApiService: Getting team for league [leagueId]`
+- `[REFRESHING] TeamController: Loading team for league [leagueId]`
+- `[REFRESHING] LeagueController: Loading team for league [leagueId]`
+- `[REFRESHING] LeagueService: Getting user team for league [leagueId]`
+- `[REFRESHING] ApiService: Getting team for league [leagueId]`
 - `ℹ️ LeagueService: Team not found for league [leagueId]`
 - `ℹ️ LeagueController: No team found for league [leagueId]`
 - `ℹ️ TeamController: No existing team found for league [leagueId] - clearing data`

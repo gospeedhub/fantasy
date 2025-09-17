@@ -41,7 +41,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       _teamController = Get.find<TeamController>();
       _service = Get.find<PremierLeagueService>();
     } catch (e) {
-      print('❌ Error initializing controllers: $e');
+      print('[ERROR] Error initializing controllers: $e');
       // Handle the case where controllers are not available
       Get.snackbar(
         'Error',
@@ -84,7 +84,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             teamData.substitutes,
           );
           print(
-            '✅ Team loaded from Firebase: ${_selectedPlayers.length} selected, ${_substitutes.length} substitutes',
+            '[SUCCESS] Team loaded from Firebase: ${_selectedPlayers.length} selected, ${_substitutes.length} substitutes',
           );
         } else {
           // Use current controller state as fallback
@@ -113,7 +113,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       setState(() {
         _isLoading = false;
       });
-      print('❌ Error loading team data: $e');
+      print('[ERROR] Error loading team data: $e');
       Get.snackbar(
         'Error',
         'Failed to load team data: $e',
@@ -145,7 +145,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         _substitutes = substitutes;
       });
     } catch (e) {
-      print('❌ Error loading players with stats: $e');
+      print('[ERROR] Error loading players with stats: $e');
       // Fallback to basic player data
       final selectedPlayers = <PremierLeaguePlayer>[];
       final substitutes = <PremierLeaguePlayer>[];
@@ -155,7 +155,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           final player = await _service.getPlayerDetails(playerId);
           selectedPlayers.add(player);
         } catch (e) {
-          print('❌ Error loading player $playerId: $e');
+          print('[ERROR] Error loading player $playerId: $e');
         }
       }
 
@@ -164,7 +164,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           final player = await _service.getPlayerDetails(playerId);
           substitutes.add(player);
         } catch (e) {
-          print('❌ Error loading substitute $playerId: $e');
+          print('[ERROR] Error loading substitute $playerId: $e');
         }
       }
 
@@ -339,7 +339,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   );
                 }
               } catch (e) {
-                print('❌ Error accessing controllers: $e');
+                print('[ERROR] Error accessing controllers: $e');
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -34,7 +34,7 @@ class _PredictionsScreenState extends State<PredictionsScreen>
           _predictionController.getPredictionStats(),
         ]);
       } catch (e) {
-        debugPrint("❌ PredictionsScreen init load error: $e");
+        debugPrint("[ERROR] PredictionsScreen init load error: $e");
       }
     });
   }

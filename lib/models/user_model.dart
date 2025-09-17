@@ -96,7 +96,7 @@ class UserModel {
       email: map['email'] ?? '',
       displayName: map['displayName'],
       photoURL: map['photoURL'],
-      createdAt: DateTime.parse(map['createdAt']),
+      createdAt: _parseDateTime(map['createdAt']) ?? DateTime.now(),
       inviteCode: map['inviteCode'],
       inviteLink: map['inviteLink'],
       totalPoints: map['totalPoints'] ?? 0,
@@ -104,7 +104,7 @@ class UserModel {
       referredBy: map['referredBy'],
       referralLevel: map['referralLevel'] ?? 0,
       hasReceivedTeamDraftingPoints: map['hasReceivedTeamDraftingPoints'] ?? false,
-      updatedAt: map['updatedAt'] != null ? DateTime.parse(map['updatedAt']) : null,
+      updatedAt: _parseDateTime(map['updatedAt']),
       draftingPoints: map['draftingPoints'] ?? 0,
       usedDraftingPoints: map['usedDraftingPoints'] ?? 0,
       signupBonus: map['signupBonus'] ?? 0,
@@ -113,8 +113,36 @@ class UserModel {
       hasReceivedDraftBonus: map['hasReceivedDraftBonus'] ?? false,
       teamPoints: map['teamPoints'] ?? 0,
       seasonTeamPoints: map['seasonTeamPoints'] ?? 0,
-      lastTeamPointsUpdate: map['lastTeamPointsUpdate'] != null ? DateTime.parse(map['lastTeamPointsUpdate']) : null,
+      lastTeamPointsUpdate: _parseDateTime(map['lastTeamPointsUpdate']),
     );
+  }
+
+  /// Helper method to parse DateTime from various formats
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    
+    if (value is DateTime) {
+      return value;
+    }
+    
+    if (value is String) {
+      try {
+        return DateTime.parse(value);
+      } catch (e) {
+        return null;
+      }
+    }
+    
+    // Handle Firestore Timestamp
+    if (value.runtimeType.toString().contains('Timestamp')) {
+      try {
+        return value.toDate();
+      } catch (e) {
+        return null;
+      }
+    }
+    
+    return null;
   }
 
   UserModel copyWith({

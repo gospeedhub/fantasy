@@ -259,9 +259,9 @@ class ScoringController extends GetxController {
       playerStatistics.clear();
       leaderboard.clear();
       
-      print('✅ ScoringController: All scoring data cleared');
+      print('[SUCCESS] ScoringController: All scoring data cleared');
     } catch (e) {
-      print('❌ ScoringController: Error clearing data: $e');
+      print('[ERROR] ScoringController: Error clearing data: $e');
     }
   }
 }

@@ -1,6 +1,6 @@
 # Mock Endpoints Implementation: Formations & Coaches
 
-## ✅ **Implementation Complete**
+## [SUCCESS] **Implementation Complete**
 
 I have successfully added the missing mock endpoints for formations and coaches to the backend. Here's what was implemented:
 
@@ -102,7 +102,7 @@ app.get('/api/mock/formations', async (req, res) => {
     console.log(`🎮 [MOCK DATA] Successfully fetched ${formations.length} formations`);
     res.json(formations);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching formations:', error);
+    console.error('[ERROR] [MOCK DATA] Error fetching formations:', error);
     res.status(500).json({ error: 'Failed to fetch formations' });
   }
 });
@@ -115,7 +115,7 @@ app.get('/api/mock/coaches', async (req, res) => {
     console.log(`🎮 [MOCK DATA] Successfully fetched ${coaches.length} coaches`);
     res.json(coaches);
   } catch (error) {
-    console.error('❌ [MOCK DATA] Error fetching coaches:', error);
+    console.error('[ERROR] [MOCK DATA] Error fetching coaches:', error);
     res.status(500).json({ error: 'Failed to fetch coaches' });
   }
 });
@@ -127,14 +127,14 @@ app.get('/api/mock/coaches', async (req, res) => {
 const files = [
   'players.json',
   'teams.json',
-  'formations.json',  // ✅ Added
-  'coaches.json',     // ✅ Added
+  'formations.json',  // [SUCCESS] Added
+  'coaches.json',     // [SUCCESS] Added
   'fixtures.json',
   // ... other files
 ];
 ```
 
-## 📊 **Data Source**
+## [STATUS] **Data Source**
 
 Both endpoints use the existing mock data files:
 
@@ -179,9 +179,9 @@ Both endpoints include comprehensive logging:
 - **Success logging**: Shows number of items returned
 - **Error logging**: Shows detailed error information
 
-## ✅ **Status**
+## [SUCCESS] **Status**
 
-**Implementation Status**: ✅ **COMPLETE**
+**Implementation Status**: [SUCCESS] **COMPLETE**
 
 - [x] MockDataService methods added
 - [x] Backend endpoints implemented

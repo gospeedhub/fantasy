@@ -46,10 +46,10 @@ class TeamDeletionTester {
       // Create related test data
       await this.createRelatedTestData();
       
-      console.log(`✅ Test team created: ${this.testUserId}`);
+      console.log(`[SUCCESS] Test team created: ${this.testUserId}`);
       return testTeam;
     } catch (error) {
-      console.error('❌ Error creating test team:', error);
+      console.error('[ERROR] Error creating test team:', error);
       throw error;
     }
   }
@@ -59,7 +59,7 @@ class TeamDeletionTester {
    */
   async createRelatedTestData() {
     try {
-      console.log(`📊 Creating related test data for user: ${this.testUserId}`);
+      console.log(`[DATA] Creating related test data for user: ${this.testUserId}`);
       
       // Create team score
       await db.collection('teamScores').add({
@@ -108,9 +108,9 @@ class TeamDeletionTester {
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      console.log(`✅ Related test data created for user: ${this.testUserId}`);
+      console.log(`[SUCCESS] Related test data created for user: ${this.testUserId}`);
     } catch (error) {
-      console.error('❌ Error creating related test data:', error);
+      console.error('[ERROR] Error creating related test data:', error);
       throw error;
     }
   }
@@ -126,14 +126,14 @@ class TeamDeletionTester {
       const testTeam = await this.createTestTeam();
       
       // Step 2: Start data change listener
-      console.log('👂 Starting data change listener...');
+      console.log('[STARTING] Starting data change listener...');
       this.dataChangeListener.start();
       
       // Step 3: Wait a moment for listener to initialize
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       // Step 4: Delete the team (this should trigger the automation)
-      console.log(`🗑️ Deleting team: ${this.testUserId}`);
+      console.log(`[DELETE] Deleting team: ${this.testUserId}`);
       await db.collection('userTeams').doc(this.testUserId).delete();
       
       // Step 5: Wait for automation to process
@@ -143,10 +143,10 @@ class TeamDeletionTester {
       // Step 6: Verify cleanup
       await this.verifyCleanup();
       
-      console.log('\n✅ Team deletion test completed successfully!');
+      console.log('\n[SUCCESS] Team deletion test completed successfully!');
       
     } catch (error) {
-      console.error('\n❌ Team deletion test failed:', error);
+      console.error('\n[ERROR] Team deletion test failed:', error);
       throw error;
     } finally {
       // Clean up test data
@@ -162,7 +162,7 @@ class TeamDeletionTester {
    */
   async verifyCleanup() {
     try {
-      console.log('🔍 Verifying cleanup...');
+      console.log('[VERIFY] Verifying cleanup...');
       
       // Check team scores
       const teamScoresSnapshot = await db
@@ -170,7 +170,7 @@ class TeamDeletionTester {
         .where('userId', '==', this.testUserId)
         .get();
       
-      console.log(`📊 Team scores remaining: ${teamScoresSnapshot.size} (should be 0)`);
+      console.log(`[DATA] Team scores remaining: ${teamScoresSnapshot.size} (should be 0)`);
       
       // Check user season totals
       const seasonTotalsSnapshot = await db
@@ -178,7 +178,7 @@ class TeamDeletionTester {
         .where('userId', '==', this.testUserId)
         .get();
       
-      console.log(`📊 Season totals remaining: ${seasonTotalsSnapshot.size} (should be 0)`);
+      console.log(`[DATA] Season totals remaining: ${seasonTotalsSnapshot.size} (should be 0)`);
       
       // Check user weekly performance
       const weeklyPerformanceSnapshot = await db
@@ -186,7 +186,7 @@ class TeamDeletionTester {
         .where('userId', '==', this.testUserId)
         .get();
       
-      console.log(`📊 Weekly performance remaining: ${weeklyPerformanceSnapshot.size} (should be 0)`);
+      console.log(`[DATA] Weekly performance remaining: ${weeklyPerformanceSnapshot.size} (should be 0)`);
       
       // Check gameweek standings
       const standingsSnapshot = await db
@@ -205,7 +205,7 @@ class TeamDeletionTester {
         }
       }
       
-      console.log(`📊 Gameweek standings updated: ${standingsUpdated} (should be true)`);
+      console.log(`[DATA] Gameweek standings updated: ${standingsUpdated} (should be true)`);
       
       // Check team performance history
       const performanceHistorySnapshot = await db
@@ -213,7 +213,7 @@ class TeamDeletionTester {
         .where('userId', '==', this.testUserId)
         .get();
       
-      console.log(`📊 Performance history remaining: ${performanceHistorySnapshot.size} (should be 0)`);
+      console.log(`[DATA] Performance history remaining: ${performanceHistorySnapshot.size} (should be 0)`);
       
       // Check automation logs
       const automationLogsSnapshot = await db
@@ -221,12 +221,12 @@ class TeamDeletionTester {
         .where('data.userId', '==', this.testUserId)
         .get();
       
-      console.log(`📊 Automation logs remaining: ${automationLogsSnapshot.size} (should be 0)`);
+      console.log(`[DATA] Automation logs remaining: ${automationLogsSnapshot.size} (should be 0)`);
       
-      console.log('✅ Cleanup verification completed');
+      console.log('[SUCCESS] Cleanup verification completed');
       
     } catch (error) {
-      console.error('❌ Error verifying cleanup:', error);
+      console.error('[ERROR] Error verifying cleanup:', error);
       throw error;
     }
   }
@@ -260,13 +260,13 @@ class TeamDeletionTester {
         
         if (snapshot.docs.length > 0) {
           await batch.commit();
-          console.log(`✅ Cleaned up ${snapshot.docs.length} documents from ${collectionName}`);
+          console.log(`[SUCCESS] Cleaned up ${snapshot.docs.length} documents from ${collectionName}`);
         }
       }
       
-      console.log('✅ Test data cleanup completed');
+      console.log('[SUCCESS] Test data cleanup completed');
     } catch (error) {
-      console.error('❌ Error cleaning up test data:', error);
+      console.error('[ERROR] Error cleaning up test data:', error);
     }
   }
 
@@ -286,15 +286,15 @@ class TeamDeletionTester {
         { userId: this.testUserId, teamName: 'Test Team' }
       );
       
-      console.log('📊 Manual cleanup results:', cleanupResults);
+      console.log('[DATA] Manual cleanup results:', cleanupResults);
       
       // Verify cleanup
       await this.verifyCleanup();
       
-      console.log('✅ Manual cleanup test completed');
+      console.log('[SUCCESS] Manual cleanup test completed');
       
     } catch (error) {
-      console.error('❌ Manual cleanup test failed:', error);
+      console.error('[ERROR] Manual cleanup test failed:', error);
       throw error;
     } finally {
       await this.cleanupTestData();
@@ -308,7 +308,7 @@ if (require.main === module) {
   
   async function runTests() {
     try {
-      console.log('🚀 Starting Team Deletion Tests...\n');
+      console.log('[STARTUP] Starting Team Deletion Tests...\n');
       
       // Test 1: Manual cleanup
       await tester.testManualCleanup();
@@ -318,7 +318,7 @@ if (require.main === module) {
       // Test 2: Automated deletion detection
       await tester.testTeamDeletion();
       
-      console.log('\n🎉 All team deletion tests completed successfully!');
+      console.log('\n[SUCCESS] All team deletion tests completed successfully!');
       
     } catch (error) {
       console.error('\n💥 Test suite failed:', error);

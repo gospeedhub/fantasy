@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../controllers/auto_refresh_controller.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
 
@@ -23,6 +21,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
+
     _initializeAutoRefresh();
   }
 
@@ -35,6 +34,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
         '❌ LeaderboardsScreen: Failed to initialize AutoRefreshController: $e',
       );
     }
+
 
     // Listen to tab changes to update app bar
     _tabController.addListener(() {

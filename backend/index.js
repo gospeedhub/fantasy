@@ -612,7 +612,7 @@ app.put('/api/auth/update-display-name', authenticateUser, async (req, res) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    console.log(`✅ Updated display name for user ${userId}: ${displayName}`);
+    console.log(`[SUCCESS] Updated display name for user ${userId}: ${displayName}`);
 
     res.json({
       success: true,
@@ -1184,6 +1184,10 @@ app.use('/api/automation', automationRoutes);
 const automationTestRoutes = require('./routes/automation-test');
 app.use('/api/automation-test', automationTestRoutes);
 
+// API-Football integration endpoints (NO AUTH REQUIRED)
+const apiFootballRoutes = require('./routes/api-football');
+app.use('/api/api-football', apiFootballRoutes);
+
 // Intelligent automation features are now integrated into the existing automation routes
 
 // Initialize Automation Service
@@ -1302,17 +1306,65 @@ app.get('/api/premier-league/players/:playerId/stats', async (req, res) => {
   }
 });
 
-// Get player details with statistics
+// Get player details with statistics (with API-Football fallback)
 app.get('/api/premier-league/players/:playerId', async (req, res) => {
+  const { playerId } = req.params;
+  const { teamName } = req.query; // Get team name from query parameters
   try {
-    const { playerId } = req.params;
-    console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}`);
-    const playerDetails = await premierLeagueService.getPlayerDetails(playerId);
-    console.log(`[PREMIER LEAGUE] Successfully fetched player details for ${playerId}`);
-    res.json({ success: true, data: playerDetails });
+    console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}${teamName ? ` (Team: ${teamName})` : ''}`);
+    const playerDetails = await premierLeagueService.getPlayerDetails(playerId, teamName);
+    
+    // Check if the response contains an error
+    if (playerDetails.error) {
+      console.log(`[PREMIER LEAGUE] Player ${playerId} not found: ${playerDetails.error}`);
+      res.status(404).json({ 
+        success: false, 
+        error: playerDetails.error,
+        data: playerDetails // Still return the structured data for debugging
+      });
+    } else {
+      console.log(`[PREMIER LEAGUE] Successfully fetched player details for ${playerId}: ${playerDetails.name}`);
+      res.json({ success: true, data: playerDetails });
+    }
   } catch (error) {
-    console.error(` [PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
-    res.status(404).json({ error: 'Player not found' });
+    console.error(`[PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
+    res.status(500).json({ 
+      success: false,
+      error: `Server error while fetching player ${playerId}: ${error.message}` 
+    });
+  }
+});
+
+// Get team players with API-Football fallback (bulk operation)
+app.get('/api/premier-league/teams/:teamId/players-bulk', async (req, res) => {
+  try {
+    const { teamId } = req.params;
+    console.log(`[PREMIER LEAGUE] Fetching bulk players for team ID: ${teamId}`);
+    const players = await premierLeagueService.fetchTeamPlayersFromApiFootball(teamId);
+    console.log(`[PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
+    res.json({ 
+      success: true, 
+      data: players,
+      source: 'api-football',
+      cached: true
+    });
+  } catch (error) {
+    console.error(`[PREMIER LEAGUE] Error fetching bulk players for team ${req.params.teamId}:`, error);
+    res.status(500).json({ error: 'Failed to fetch team players from API-Football' });
+  }
+});
+
+// Get API-Football usage statistics
+app.get('/api/premier-league/api-usage', async (req, res) => {
+  try {
+    const usageStats = premierLeagueService.apiFootballService.getUsageStats();
+    res.json({ 
+      success: true, 
+      data: usageStats
+    });
+  } catch (error) {
+    console.error(`[PREMIER LEAGUE] Error fetching API usage stats:`, error);
+    res.status(500).json({ error: 'Failed to fetch API usage statistics' });
   }
 });
 
@@ -1679,6 +1731,183 @@ app.get('/api/mock/league-table', async (req, res) => {
   }
 });
 
+// Firebase Standings endpoints
+// Initialize standings in Firebase
+app.post('/api/standings/initialize', async (req, res) => {
+  try {
+    console.log('[FIREBASE] Initializing standings in Firebase...');
+    const result = await mockDataService.initializeFirebaseStandings();
+    
+    res.json({
+      success: true,
+      message: result.message,
+      teams: result.teams
+    });
+  } catch (error) {
+    console.error('[FIREBASE] Error initializing standings:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to initialize standings in Firebase'
+    });
+  }
+});
+
+// Get standings from Firebase
+app.get('/api/standings/firebase', async (req, res) => {
+  try {
+    const standings = await mockDataService.getFirebaseStandings();
+    
+    res.json({
+      success: true,
+      data: standings,
+      totalTeams: standings.length
+    });
+  } catch (error) {
+    console.error('[FIREBASE] Error fetching Firebase standings:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch standings from Firebase'
+    });
+  }
+});
+
+// Update standings in Firebase
+app.post('/api/standings/update', async (req, res) => {
+  try {
+    const { updates } = req.body;
+    
+    if (!updates || !Array.isArray(updates)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Updates array is required'
+      });
+    }
+    
+    console.log('[FIREBASE] Updating standings with', updates.length, 'changes...');
+    const result = await mockDataService.updateFirebaseStandings(updates);
+    
+    res.json({
+      success: true,
+      message: result.message,
+      changes: result.changes
+    });
+  } catch (error) {
+    console.error('[FIREBASE] Error updating standings:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update standings in Firebase'
+    });
+  }
+});
+
+// Simulate standings changes (for testing)
+app.post('/api/standings/simulate', async (req, res) => {
+  try {
+    const { numChanges = 3 } = req.body;
+    
+    // Team strength ratings (based on current Premier League standings and squad quality)
+    const teamStrengths = {
+      13: 95,  // Manchester City - Champions
+      1: 88,   // Arsenal - Title challengers
+      12: 87,  // Liverpool - Title challengers
+      18: 82,  // Tottenham - Top 4 contenders
+      2: 78,   // Aston Villa - European contenders
+      6: 76,   // Chelsea - European contenders
+      5: 74,   // Brighton - Mid-table quality
+      15: 72,  // Newcastle - Mid-table quality
+      7: 70,   // Crystal Palace - Mid-table
+      9: 68,   // Fulham - Mid-table
+      8: 66,   // Everton - Lower mid-table
+      11: 64,  // Leicester - Lower mid-table
+      3: 62,   // Bournemouth - Lower mid-table
+      4: 60,   // Brentford - Lower mid-table
+      19: 58,  // West Ham - Relegation battlers
+      16: 56,  // Nottingham Forest - Relegation battlers
+      14: 54,  // Manchester United - Struggling
+      17: 52,  // Southampton - Relegation battlers
+      20: 50   // Wolves - Relegation battlers
+    };
+    
+    // Generate realistic changes based on team strength and current form
+    const updates = [];
+    const teamIds = Array.from({length: 20}, (_, i) => i + 1);
+    
+    for (let i = 0; i < numChanges; i++) {
+      // Weight team selection based on strength (stronger teams more likely to be involved)
+      const weightedTeamIds = [];
+      teamIds.forEach(id => {
+        const strength = teamStrengths[id] || 50;
+        const weight = Math.max(1, Math.floor(strength / 10)); // Weight 1-10
+        for (let j = 0; j < weight; j++) {
+          weightedTeamIds.push(id);
+        }
+      });
+      
+      const teamId = weightedTeamIds[Math.floor(Math.random() * weightedTeamIds.length)];
+      const teamStrength = teamStrengths[teamId] || 50;
+      
+      // Determine change type based on realistic scenarios
+      const changeTypes = ['goal_scored', 'goal_conceded', 'match_completed'];
+      const changeType = changeTypes[Math.floor(Math.random() * changeTypes.length)];
+      
+      let update = {
+        teamId: teamId,
+        type: changeType
+      };
+      
+      if (changeType === 'match_completed') {
+        // More realistic match outcomes based on team strength
+        let winChance, drawChance, lossChance;
+        
+        if (teamStrength >= 85) {
+          // Top teams: 60% win, 25% draw, 15% loss
+          winChance = 0.6; drawChance = 0.25; lossChance = 0.15;
+        } else if (teamStrength >= 75) {
+          // Good teams: 45% win, 30% draw, 25% loss
+          winChance = 0.45; drawChance = 0.30; lossChance = 0.25;
+        } else if (teamStrength >= 65) {
+          // Mid-table: 35% win, 35% draw, 30% loss
+          winChance = 0.35; drawChance = 0.35; lossChance = 0.30;
+        } else {
+          // Lower teams: 25% win, 30% draw, 45% loss
+          winChance = 0.25; drawChance = 0.30; lossChance = 0.45;
+        }
+        
+        const random = Math.random();
+        if (random < winChance) {
+          update.result = 'win';
+        } else if (random < winChance + drawChance) {
+          update.result = 'draw';
+        } else {
+          update.result = 'loss';
+        }
+      } else if (changeType === 'goal_scored') {
+        // Stronger teams more likely to score
+        if (teamStrength >= 80 && Math.random() < 0.3) {
+          update.goals = 2; // Strong teams sometimes score multiple goals
+        }
+      }
+      
+      updates.push(update);
+    }
+    
+    const result = await mockDataService.updateFirebaseStandings(updates);
+    
+    res.json({
+      success: true,
+      message: `Simulated ${updates.length} realistic changes`,
+      updates: updates,
+      result: result
+    });
+  } catch (error) {
+    console.error('[FIREBASE] Error simulating standings changes:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to simulate standings changes'
+    });
+  }
+});
+
 // Helper function to generate form string
 function generateFormString(points, won, drawn, lost) {
   const totalMatches = won + drawn + lost;
@@ -1824,7 +2053,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
     const savedTeam = await userTeamService.saveGeneralFantasyTeam(userId, teamData);
     
     console.log('Fantasy team saved successfully for user:', userId);
-    console.log('📊 Saved team data:', JSON.stringify(savedTeam, null, 2));
+    console.log('[DATA] Saved team data:', JSON.stringify(savedTeam, null, 2));
     
     // Serialize Firestore data for API response
     const serializedTeam = serializeFirestoreData(savedTeam);
@@ -1866,7 +2095,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
 
 app.get('/api/leagues/fantasy-team', async (req, res) => {
   try {
-    console.log('🚀 Fantasy team fetch request received');
+    console.log('[REQUEST] Fantasy team fetch request received');
     console.log('🔐 Headers:', JSON.stringify(req.headers, null, 2));
     console.log('📋 Query params:', JSON.stringify(req.query, null, 2));
     
@@ -1883,7 +2112,7 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
     
     const fantasyTeam = await userTeamService.getGeneralFantasyTeam(userId);
     
-    console.log('📊 Team fetch result:', fantasyTeam ? 'Team found' : 'No team found');
+    console.log('[RESULT] Team fetch result:', fantasyTeam ? 'Team found' : 'No team found');
     
     // Serialize Firestore data for API response
     const serializedTeam = fantasyTeam ? serializeFirestoreData(fantasyTeam) : null;
@@ -1909,7 +2138,7 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
 
 app.delete('/api/leagues/fantasy-team', async (req, res) => {
   try {
-    console.log('🚀 Fantasy team delete request received');
+    console.log('[REQUEST] Fantasy team delete request received');
     
     // Get user ID from query params or headers
     const userId = req.query.userId || req.headers['user-id'] || 'current_user_id';
@@ -2476,20 +2705,20 @@ app.get('/api/fcm/stats', async (req, res) => {
 const PORT = appConfig.port;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n${'='.repeat(60)}`);
-  console.log(`🚀 Fantasy League Backend Server Started Successfully!`);
+  console.log(`[STARTUP] Fantasy League Backend Server Started Successfully!`);
   console.log(`${'='.repeat(60)}`);
   
   // Log configuration
   appConfig.logConfiguration();
   
   console.log(`📡 Port: ${PORT}`);
-  console.log(`🔥 Firebase: ${db ? 'Connected' : ' Disconnected'}`);
-  console.log(`🎮 Mock Data Service: Available`);
-  console.log(`🏆 Premier League Service: Available`);
-  console.log(`📱 FCM Service: Available`);
+  console.log(`[FIREBASE] Status: ${db ? 'Connected' : 'Disconnected'}`);
+  console.log(`[SERVICE] Mock Data Service: Available`);
+  console.log(`[SERVICE] Premier League Service: Available`);
+  console.log(`[SERVICE] FCM Service: Available`);
   console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
-  console.log(`📱 API Base URL: http://0.0.0.0:${PORT}/api`);
-  console.log(`📊 API Logging: Enabled (all requests will be logged)`);
+  console.log(`[API] Base URL: http://0.0.0.0:${PORT}/api`);
+  console.log(`[LOGGING] API Logging: Enabled (all requests will be logged)`);
   console.log(`${'='.repeat(60)}\n`);
   console.log('\n Available Endpoints:');
   console.log('  GET  /');

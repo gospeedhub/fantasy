@@ -50,18 +50,18 @@ Future<void> _loadTeamData() async {
     final arguments = Get.arguments;
     if (arguments is UserTeam) {
       _passedTeam = arguments;
-      print('🔄 TeamPreview: Loading passed team data: "${_passedTeam!.teamName}"');
+      print('[REFRESHING] TeamPreview: Loading passed team data: "${_passedTeam!.teamName}"');
       
       // Load the team data into the TeamController
       final teamController = Get.find<TeamController>();
       await _loadTeamIntoController(teamController, _passedTeam!);
       
-      print('✅ TeamPreview: Team data loaded successfully');
+      print('[SUCCESS] TeamPreview: Team data loaded successfully');
     } else {
       print('ℹ️ TeamPreview: No team data passed, using current TeamController state');
     }
   } catch (e) {
-    print('❌ TeamPreview: Error loading team data: $e');
+    print('[ERROR] TeamPreview: Error loading team data: $e');
   } finally {
     setState(() {
       _isLoading = false;
@@ -112,9 +112,9 @@ Future<void> _loadTeamIntoController(TeamController teamController, UserTeam tea
     // Set view mode if team is complete
     teamController.isViewMode.value = team.isComplete;
     
-    print('✅ TeamPreview: Team loaded into controller - ${teamController.selected.length} selected, ${teamController.substitutes.length} substitutes');
+    print('[SUCCESS] TeamPreview: Team loaded into controller - ${teamController.selected.length} selected, ${teamController.substitutes.length} substitutes');
   } catch (e) {
-    print('❌ TeamPreview: Error loading team into controller: $e');
+    print('[ERROR] TeamPreview: Error loading team into controller: $e');
   }
 }
 ```
@@ -177,9 +177,9 @@ import '../../services/premier_league_service.dart';
 ## Debugging
 
 The enhanced logging will help identify issues:
-- `🔄 TeamPreview: Loading passed team data: "[team name]"`
-- `✅ TeamPreview: Team data loaded successfully`
-- `✅ TeamPreview: Team loaded into controller - [X] selected, [Y] substitutes`
+- `[REFRESHING] TeamPreview: Loading passed team data: "[team name]"`
+- `[SUCCESS] TeamPreview: Team data loaded successfully`
+- `[SUCCESS] TeamPreview: Team loaded into controller - [X] selected, [Y] substitutes`
 - `ℹ️ TeamPreview: No team data passed, using current TeamController state`
 
 The team preview should now correctly display team players when accessed from league details!

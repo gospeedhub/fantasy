@@ -29,7 +29,7 @@ class MonitoringService {
     // Start alert monitoring
     this.startAlertMonitoring();
     
-    console.log('✅ MonitoringService: Monitoring system initialized');
+    console.log('[SUCCESS] MonitoringService: Monitoring system initialized');
   }
 
   /**
@@ -53,7 +53,7 @@ class MonitoringService {
       this.collectMetrics();
     }, 60000);
     
-    console.log('📊 Metrics collection started (every 60 seconds)');
+    console.log('[STATUS] Metrics collection started (every 60 seconds)');
   }
 
   /**
@@ -120,7 +120,7 @@ class MonitoringService {
       
       return healthStatus;
     } catch (error) {
-      console.error('❌ Health check failed:', error);
+      console.error('[ERROR] Health check failed:', error);
       
       // Log critical health check failure
       await this.logCriticalEvent('health_check_failure', {
@@ -313,7 +313,7 @@ class MonitoringService {
    */
   async collectMetrics() {
     try {
-      console.log('📊 Collecting system metrics...');
+      console.log('[STATUS] Collecting system metrics...');
       
       const metrics = {
         timestamp: new Date().toISOString(),
@@ -328,11 +328,11 @@ class MonitoringService {
       // Update internal metrics
       this.updateInternalMetrics(metrics);
       
-      console.log('📊 System metrics collected');
+      console.log('[STATUS] System metrics collected');
       
       return metrics;
     } catch (error) {
-      console.error('❌ Error collecting metrics:', error);
+      console.error('[ERROR] Error collecting metrics:', error);
     }
   }
 
@@ -395,7 +395,7 @@ class MonitoringService {
         timeRange: '1 hour'
       };
     } catch (error) {
-      console.error('❌ Error collecting automation metrics:', error);
+      console.error('[ERROR] Error collecting automation metrics:', error);
       return {
         totalEvents: 0,
         errorEvents: 0,
@@ -443,7 +443,7 @@ class MonitoringService {
         timeRange: '30 minutes'
       };
     } catch (error) {
-      console.error('❌ Error collecting performance metrics:', error);
+      console.error('[ERROR] Error collecting performance metrics:', error);
       return {
         avgProcessingTime: 0,
         maxProcessingTime: 0,
@@ -489,7 +489,7 @@ class MonitoringService {
       
       return alerts;
     } catch (error) {
-      console.error('❌ Error checking alerts:', error);
+      console.error('[ERROR] Error checking alerts:', error);
     }
   }
 
@@ -514,7 +514,7 @@ class MonitoringService {
       
       return null;
     } catch (error) {
-      console.error('❌ Error checking error rate alert:', error);
+      console.error('[ERROR] Error checking error rate alert:', error);
       return null;
     }
   }
@@ -540,7 +540,7 @@ class MonitoringService {
       
       return null;
     } catch (error) {
-      console.error('❌ Error checking processing time alert:', error);
+      console.error('[ERROR] Error checking processing time alert:', error);
       return null;
     }
   }
@@ -574,7 +574,7 @@ class MonitoringService {
       
       return null;
     } catch (error) {
-      console.error('❌ Error checking queue size alert:', error);
+      console.error('[ERROR] Error checking queue size alert:', error);
       return null;
     }
   }
@@ -600,7 +600,7 @@ class MonitoringService {
       
       return null;
     } catch (error) {
-      console.error('❌ Error checking memory usage alert:', error);
+      console.error('[ERROR] Error checking memory usage alert:', error);
       return null;
     }
   }
@@ -624,7 +624,7 @@ class MonitoringService {
       await this.sendNotification(alert);
       
     } catch (error) {
-      console.error('❌ Error processing alert:', error);
+      console.error('[ERROR] Error processing alert:', error);
     }
   }
 
@@ -638,7 +638,7 @@ class MonitoringService {
         .doc(healthStatus.timestamp)
         .set(healthStatus);
     } catch (error) {
-      console.error('❌ Error storing health status:', error);
+      console.error('[ERROR] Error storing health status:', error);
     }
   }
 
@@ -652,7 +652,7 @@ class MonitoringService {
         .doc(metrics.timestamp)
         .set(metrics);
     } catch (error) {
-      console.error('❌ Error storing metrics:', error);
+      console.error('[ERROR] Error storing metrics:', error);
     }
   }
 
@@ -665,7 +665,7 @@ class MonitoringService {
         .collection('alerts')
         .add(alert);
     } catch (error) {
-      console.error('❌ Error storing alert:', error);
+      console.error('[ERROR] Error storing alert:', error);
     }
   }
 
@@ -686,7 +686,7 @@ class MonitoringService {
         .collection('automationLogs')
         .add(logEntry);
     } catch (error) {
-      console.error('❌ Error logging critical event:', error);
+      console.error('[ERROR] Error logging critical event:', error);
     }
   }
 

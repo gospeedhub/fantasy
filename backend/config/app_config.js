@@ -199,9 +199,9 @@ class AppConfig {
     console.log(`   Mock API Base URL: ${this.getMockApiBaseUrl()}`);
     console.log(`   Mock Images API URL: ${this.getMockImagesApiUrl()}`);
     console.log(`   Static Files URL: ${this.getStaticFilesUrl()}`);
-    console.log(`   Firebase Project ID: ${this.firebaseProjectId ? '✅ Set' : '❌ Missing'}`);
-    console.log(`   Google Credentials: ${this.googleApplicationCredentials ? '✅ Set' : '❌ Missing'}`);
-    console.log(`   Premier League API Key: ${this.premierLeagueApiKey ? '✅ Set' : '❌ Missing'}`);
+    console.log(`   Firebase Project ID: ${this.firebaseProjectId ? '[SUCCESS] Set' : '[ERROR] Missing'}`);
+    console.log(`   Google Credentials: ${this.googleApplicationCredentials ? '[SUCCESS] Set' : '[ERROR] Missing'}`);
+    console.log(`   Premier League API Key: ${this.premierLeagueApiKey ? '[SUCCESS] Set' : '[ERROR] Missing'}`);
   }
 }
 

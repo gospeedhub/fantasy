@@ -33,7 +33,7 @@ This document outlines the complete implementation plan for the Fantasy League u
 ## 🏗️ **Architecture Overview**
 
 ### **Current State Analysis**
-- ✅ **Existing Components**:
+- [SUCCESS] **Existing Components**:
   - Team builder system
   - Prediction system (basic)
   - Referral system
@@ -42,7 +42,7 @@ This document outlines the complete implementation plan for the Fantasy League u
   - Scoring system
   - State management (GetX)
 
-- ❌ **Missing Components**:
+- [ERROR] **Missing Components**:
   - League joining flow
   - Team-specific drafting
   - Enhanced prediction system
@@ -270,7 +270,7 @@ This document outlines the complete implementation plan for the Fantasy League u
   - Batch operations
   - Connection pooling
 
-## 📊 **Database Schema Updates**
+## [STATUS] **Database Schema Updates**
 
 ### **New Collections**
 

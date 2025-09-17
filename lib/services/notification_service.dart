@@ -58,9 +58,9 @@ class NotificationService extends GetxController {
       await _createNotificationChannels();
 
       isInitialized.value = true;
-      print('✅ [NotificationService] Notifications initialized successfully');
+      print('[SUCCESS] [NotificationService] Notifications initialized successfully');
     } catch (e) {
-      print('❌ [NotificationService] Error initializing notifications: $e');
+      print('[ERROR] [NotificationService] Error initializing notifications: $e');
     }
   }
 
@@ -90,7 +90,7 @@ class NotificationService extends GetxController {
         '🔔 [NotificationService] Permission granted: ${hasPermission.value}',
       );
     } catch (e) {
-      print('❌ [NotificationService] Error requesting permissions: $e');
+      print('[ERROR] [NotificationService] Error requesting permissions: $e');
     }
   }
 
@@ -140,9 +140,9 @@ class NotificationService extends GetxController {
         ),
       );
 
-      print('✅ [NotificationService] Notification channels created');
+      print('[SUCCESS] [NotificationService] Notification channels created');
     } catch (e) {
-      print('❌ [NotificationService] Error creating notification channels: $e');
+      print('[ERROR] [NotificationService] Error creating notification channels: $e');
     }
   }
 
@@ -155,7 +155,7 @@ class NotificationService extends GetxController {
         // You can add navigation logic here based on the payload
       }
     } catch (e) {
-      print('❌ [NotificationService] Error handling notification tap: $e');
+      print('[ERROR] [NotificationService] Error handling notification tap: $e');
     }
   }
 
@@ -169,7 +169,7 @@ class NotificationService extends GetxController {
         _updateUnreadCount();
       }
     } catch (e) {
-      print('❌ [NotificationService] Error loading notifications: $e');
+      print('[ERROR] [NotificationService] Error loading notifications: $e');
     }
   }
 
@@ -180,7 +180,7 @@ class NotificationService extends GetxController {
           .toList();
       await _box.write(_notificationsKey, notificationsToSave);
     } catch (e) {
-      print('❌ [NotificationService] Error saving notifications: $e');
+      print('[ERROR] [NotificationService] Error saving notifications: $e');
     }
   }
 
@@ -214,10 +214,10 @@ class NotificationService extends GetxController {
       );
 
       print(
-        '✅ [NotificationService] Notification shown: ${notificationData.title}',
+        '[SUCCESS] [NotificationService] Notification shown: ${notificationData.title}',
       );
     } catch (e) {
-      print('❌ [NotificationService] Error showing notification: $e');
+      print('[ERROR] [NotificationService] Error showing notification: $e');
     }
   }
 
@@ -357,7 +357,7 @@ class NotificationService extends GetxController {
         await _saveNotifications();
       }
     } catch (e) {
-      print('❌ [NotificationService] Error marking notification as read: $e');
+      print('[ERROR] [NotificationService] Error marking notification as read: $e');
     }
   }
 
@@ -370,7 +370,7 @@ class NotificationService extends GetxController {
       await _saveNotifications();
     } catch (e) {
       print(
-        '❌ [NotificationService] Error marking all notifications as read: $e',
+        '[ERROR] [NotificationService] Error marking all notifications as read: $e',
       );
     }
   }
@@ -381,7 +381,7 @@ class NotificationService extends GetxController {
       unreadCount.value = 0;
       await _saveNotifications();
     } catch (e) {
-      print('❌ [NotificationService] Error clearing notifications: $e');
+      print('[ERROR] [NotificationService] Error clearing notifications: $e');
     }
   }
 
@@ -391,7 +391,7 @@ class NotificationService extends GetxController {
       _updateUnreadCount();
       await _saveNotifications();
     } catch (e) {
-      print('❌ [NotificationService] Error deleting notification: $e');
+      print('[ERROR] [NotificationService] Error deleting notification: $e');
     }
   }
 

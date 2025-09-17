@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/league_table_model.dart';
 import '../services/api_service.dart';
-import 'auto_refresh_controller.dart';
 
 class LeagueTableController extends GetxController {
   // Get ApiService lazily to avoid initialization order issues
@@ -20,18 +19,6 @@ class LeagueTableController extends GetxController {
   void onInit() {
     super.onInit();
     loadLeagueTable();
-    _registerWithAutoRefresh();
-  }
-  
-  /// Register this controller with AutoRefreshController
-  void _registerWithAutoRefresh() {
-    try {
-      final autoRefreshController = Get.find<AutoRefreshController>();
-      autoRefreshController.leagueTableController = this;
-      debugPrint('✅ LeagueTableController: Registered with AutoRefreshController');
-    } catch (e) {
-      debugPrint('⚠️ LeagueTableController: AutoRefreshController not found: $e');
-    }
   }
 
   /// Load league table data
@@ -40,7 +27,7 @@ class LeagueTableController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
       
-      debugPrint('🔄 LeagueTableController: Loading league table...');
+      debugPrint('[LOADING] LeagueTableController: Loading league table...');
       
       final data = await _apiService.getMockLeagueTable();
       final table = LeagueTable.fromJson(data);
@@ -49,9 +36,9 @@ class LeagueTableController extends GetxController {
       selectedSeason.value = table.season;
       selectedGameweek.value = table.gameweek;
       
-      debugPrint('✅ LeagueTableController: Loaded league table with ${table.entries.length} teams');
+      debugPrint('[SUCCESS] LeagueTableController: Loaded league table with ${table.entries.length} teams');
     } catch (e) {
-      debugPrint('❌ LeagueTableController: Error loading league table: $e');
+      debugPrint('[ERROR] LeagueTableController: Error loading league table: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;

@@ -41,7 +41,7 @@ class GameweekService {
       console.log(`📅 Current gameweek: ${currentGameweek} (Season: ${this.seasonConfig.season}, Start: ${seasonStart.toISOString().split('T')[0]})`);
       return currentGameweek;
     } catch (error) {
-      console.error('❌ Error getting current gameweek:', error);
+      console.error('[ERROR] Error getting current gameweek:', error);
       return 1; // Default to gameweek 1
     }
   }
@@ -55,7 +55,7 @@ class GameweekService {
       const currentGameweek = await this.getCurrentGameweek();
       return Math.min(this.seasonConfig.totalGameweeks, currentGameweek + 1);
     } catch (error) {
-      console.error('❌ Error getting next gameweek:', error);
+      console.error('[ERROR] Error getting next gameweek:', error);
       return 2; // Default to gameweek 2
     }
   }
@@ -69,7 +69,7 @@ class GameweekService {
       const currentGameweek = await this.getCurrentGameweek();
       return Math.max(1, currentGameweek - 1);
     } catch (error) {
-      console.error('❌ Error getting previous gameweek:', error);
+      console.error('[ERROR] Error getting previous gameweek:', error);
       return 1; // Default to gameweek 1
     }
   }
@@ -151,7 +151,7 @@ class GameweekService {
       console.log(`📋 Found ${fixtures.length} fixtures for Gameweek ${gameweek}`);
       return fixtures;
     } catch (error) {
-      console.error('❌ Error getting gameweek fixtures:', error);
+      console.error('[ERROR] Error getting gameweek fixtures:', error);
       return [];
     }
   }
@@ -186,14 +186,14 @@ class GameweekService {
         .get();
       
       if (!playerStatsSnapshot.empty) {
-        console.log(`✅ Gameweek ${gameweek} has player match stats, considering it complete`);
+        console.log(`[SUCCESS] Gameweek ${gameweek} has player match stats, considering it complete`);
         return true;
       }
       
-      console.log(`❌ No fixtures or player stats found for Gameweek ${gameweek}`);
+      console.log(`[ERROR] No fixtures or player stats found for Gameweek ${gameweek}`);
       return false;
     } catch (error) {
-      console.error('❌ Error checking if gameweek is complete:', error);
+      console.error('[ERROR] Error checking if gameweek is complete:', error);
       return false;
     }
   }
@@ -235,7 +235,7 @@ class GameweekService {
 
       return result;
     } catch (error) {
-      console.error('❌ Error triggering weekly calculation:', error);
+      console.error('[ERROR] Error triggering weekly calculation:', error);
       throw error;
     }
   }
@@ -270,7 +270,7 @@ class GameweekService {
 
       return status;
     } catch (error) {
-      console.error('❌ Error getting gameweek status:', error);
+      console.error('[ERROR] Error getting gameweek status:', error);
       throw error;
     }
   }
@@ -320,7 +320,7 @@ class GameweekService {
       console.log(`📅 Found ${schedule.length} gameweeks in ${season} season`);
       return schedule;
     } catch (error) {
-      console.error('❌ Error getting season schedule:', error);
+      console.error('[ERROR] Error getting season schedule:', error);
       return [];
     }
   }
@@ -378,9 +378,9 @@ class GameweekService {
           .set(fixture);
       }
 
-      console.log(`✅ Created ${mockFixtures.length} mock fixtures for Gameweek ${gameweek}`);
+      console.log(`[SUCCESS] Created ${mockFixtures.length} mock fixtures for Gameweek ${gameweek}`);
     } catch (error) {
-      console.error('❌ Error creating mock fixtures:', error);
+      console.error('[ERROR] Error creating mock fixtures:', error);
       throw error;
     }
   }
@@ -428,11 +428,11 @@ class GameweekService {
         
         return availableGameweeks;
       } catch (mockError) {
-        console.error('❌ Error loading mock fixtures:', mockError);
+        console.error('[ERROR] Error loading mock fixtures:', mockError);
         return [];
       }
     } catch (error) {
-      console.error('❌ Error getting available gameweeks:', error);
+      console.error('[ERROR] Error getting available gameweeks:', error);
       return [];
     }
   }
@@ -472,7 +472,7 @@ class GameweekService {
 
       return status;
     } catch (error) {
-      console.error('❌ Error getting gameweek status:', error);
+      console.error('[ERROR] Error getting gameweek status:', error);
       throw error;
     }
   }
@@ -582,10 +582,10 @@ class GameweekService {
 
       await batch.commit();
 
-      console.log(`✅ Created ${mockFixtures.length} realistic mock fixtures for Gameweek ${gameweek}`);
+      console.log(`[SUCCESS] Created ${mockFixtures.length} realistic mock fixtures for Gameweek ${gameweek}`);
       return mockFixtures;
     } catch (error) {
-      console.error('❌ Error creating realistic mock fixtures:', error);
+      console.error('[ERROR] Error creating realistic mock fixtures:', error);
       throw error;
     }
   }
@@ -626,7 +626,7 @@ class GameweekService {
         gameweeksRemaining: totalGameweeks - currentGameweek
       };
     } catch (error) {
-      console.error('❌ Error getting season progress:', error);
+      console.error('[ERROR] Error getting season progress:', error);
       throw error;
     }
   }

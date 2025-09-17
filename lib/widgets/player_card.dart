@@ -294,7 +294,7 @@ class PlayerCard extends StatelessWidget {
         
         // Validate URL format
         if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
-          print('❌ PlayerCard: Invalid URL format - missing protocol: $fullUrl');
+          print('[ERROR] PlayerCard: Invalid URL format - missing protocol: $fullUrl');
           return null;
         }
         
@@ -306,7 +306,7 @@ class PlayerCard extends StatelessWidget {
       
       // Validate fallback URL format
       if (!fallbackUrl.startsWith('http://') && !fallbackUrl.startsWith('https://')) {
-        print('❌ PlayerCard: Invalid fallback URL format - missing protocol: $fallbackUrl');
+        print('[ERROR] PlayerCard: Invalid fallback URL format - missing protocol: $fallbackUrl');
         return null;
       }
       
@@ -319,7 +319,7 @@ class PlayerCard extends StatelessWidget {
       
       // Validate static URL format
       if (!staticUrl.startsWith('http://') && !staticUrl.startsWith('https://')) {
-        print('❌ PlayerCard: Invalid static URL format - missing protocol: $staticUrl');
+        print('[ERROR] PlayerCard: Invalid static URL format - missing protocol: $staticUrl');
         return null;
       }
       

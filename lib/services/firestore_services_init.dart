@@ -21,24 +21,24 @@ class FirestoreServicesInit {
 
       // Initialize Direct Firestore Service
       Get.put(DirectFirestoreService(), permanent: true);
-      print('✅ DirectFirestoreService initialized');
+      print('[SUCCESS] DirectFirestoreService initialized');
 
       // Initialize Data Source Config Service
       Get.put(DataSourceConfigService(), permanent: true);
-      print('✅ DataSourceConfigService initialized');
+      print('[SUCCESS] DataSourceConfigService initialized');
 
       // Initialize Unified Data Service
       Get.put(UnifiedDataService(), permanent: true);
-      print('✅ UnifiedDataService initialized');
+      print('[SUCCESS] UnifiedDataService initialized');
 
       // Initialize Firestore Test Service
       Get.put(FirestoreTestService(), permanent: true);
-      print('✅ FirestoreTestService initialized');
+      print('[SUCCESS] FirestoreTestService initialized');
 
       _initialized = true;
       print('🎉 All Firestore services initialized successfully');
     } catch (e) {
-      print('❌ Error initializing Firestore services: $e');
+      print('[ERROR] Error initializing Firestore services: $e');
       rethrow;
     }
   }
@@ -99,7 +99,7 @@ class FirestoreServicesInit {
       _initialized = false;
       print('🗑️ Firestore services disposed');
     } catch (e) {
-      print('❌ Error disposing Firestore services: $e');
+      print('[ERROR] Error disposing Firestore services: $e');
     }
   }
 }

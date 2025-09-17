@@ -34,9 +34,9 @@ class ProgressiveStateClearService {
       // Phase 4: Clear storage (background)
       Future.microtask(() => _clearStorage());
       
-      print('✅ ProgressiveStateClearService: Progressive clearing initiated');
+      print('[SUCCESS] ProgressiveStateClearService: Progressive clearing initiated');
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error in progressive clearing: $e');
+      print('[ERROR] ProgressiveStateClearService: Error in progressive clearing: $e');
     }
   }
 
@@ -51,7 +51,7 @@ class ProgressiveStateClearService {
         referralController.stats.value = null;
         referralController.transactions.clear();
         referralController.hierarchy.clear();
-        print('✅ ReferralController UI state cleared');
+        print('[SUCCESS] ReferralController UI state cleared');
       }
       
       // Clear PointsController UI state
@@ -60,7 +60,7 @@ class ProgressiveStateClearService {
         pointsController.totalPoints.value = 0;
         pointsController.availableBudget.value = 1000; // Reset to default budget
         pointsController.transactions.clear();
-        print('✅ PointsController UI state cleared');
+        print('[SUCCESS] PointsController UI state cleared');
       }
       
       // Clear TeamController UI state
@@ -72,7 +72,7 @@ class ProgressiveStateClearService {
         teamController.selectedCoach.value = null;
         teamController.teamName.value = 'My Team';
         teamController.currentSavedTeam.value = null;
-        print('✅ TeamController UI state cleared');
+        print('[SUCCESS] TeamController UI state cleared');
       }
       
       
@@ -82,7 +82,7 @@ class ProgressiveStateClearService {
         scoringController.scoringConfig.value = {};
         scoringController.playerStatistics.clear();
         scoringController.leaderboard.clear();
-        print('✅ ScoringController UI state cleared');
+        print('[SUCCESS] ScoringController UI state cleared');
       }
       
       // Clear PredictionController UI state
@@ -93,13 +93,13 @@ class ProgressiveStateClearService {
         predictionController.upcomingMatches.clear();
         predictionController.predictionStats.value = null;
         predictionController.predictionLeaderboard.clear();
-        print('✅ PredictionController UI state cleared');
+        print('[SUCCESS] PredictionController UI state cleared');
       }
       
       
-      print('✅ UI state clearing completed');
+      print('[SUCCESS] UI state clearing completed');
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error clearing UI state: $e');
+      print('[ERROR] ProgressiveStateClearService: Error clearing UI state: $e');
     }
   }
 
@@ -112,7 +112,7 @@ class ProgressiveStateClearService {
       if (Get.isRegistered<TeamController>()) {
         final teamController = Get.find<TeamController>();
         teamController.clearAllData();
-        print('✅ TeamController cleared');
+        print('[SUCCESS] TeamController cleared');
       }
       
       
@@ -120,14 +120,14 @@ class ProgressiveStateClearService {
       if (Get.isRegistered<PointsController>()) {
         final pointsController = Get.find<PointsController>();
         pointsController.clearAllData();
-        print('✅ PointsController cleared');
+        print('[SUCCESS] PointsController cleared');
       }
       
       // Clear ReferralController
       if (Get.isRegistered<ReferralController>()) {
         final referralController = Get.find<ReferralController>();
         referralController.clearAllData();
-        print('✅ ReferralController cleared');
+        print('[SUCCESS] ReferralController cleared');
       }
       
       
@@ -135,19 +135,19 @@ class ProgressiveStateClearService {
       if (Get.isRegistered<ScoringController>()) {
         final scoringController = Get.find<ScoringController>();
         scoringController.clearAllData();
-        print('✅ ScoringController cleared');
+        print('[SUCCESS] ScoringController cleared');
       }
       
       // Clear PredictionController
       if (Get.isRegistered<PredictionController>()) {
         final predictionController = Get.find<PredictionController>();
         predictionController.clearAllData();
-        print('✅ PredictionController cleared');
+        print('[SUCCESS] PredictionController cleared');
       }
       
-      print('✅ Controllers clearing completed');
+      print('[SUCCESS] Controllers clearing completed');
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error clearing controllers: $e');
+      print('[ERROR] ProgressiveStateClearService: Error clearing controllers: $e');
     }
   }
 
@@ -160,34 +160,34 @@ class ProgressiveStateClearService {
       if (Get.isRegistered<ReferralService>()) {
         final referralService = Get.find<ReferralService>();
         referralService.clearAllData();
-        print('✅ ReferralService cleared');
+        print('[SUCCESS] ReferralService cleared');
       }
       
       // Clear ProfilePictureService
       if (Get.isRegistered<ProfilePictureService>()) {
         final profilePictureService = Get.find<ProfilePictureService>();
         profilePictureService.clearAllData();
-        print('✅ ProfilePictureService cleared');
+        print('[SUCCESS] ProfilePictureService cleared');
       }
       
       // Clear SmartInviteService
       if (Get.isRegistered<SmartInviteService>()) {
         final smartInviteService = Get.find<SmartInviteService>();
         smartInviteService.clearAllData();
-        print('✅ SmartInviteService cleared');
+        print('[SUCCESS] SmartInviteService cleared');
       }
       
       // Clear PremierLeagueService
       if (Get.isRegistered<PremierLeagueService>()) {
         final premierLeagueService = Get.find<PremierLeagueService>();
         premierLeagueService.clearAllData();
-        print('✅ PremierLeagueService cleared');
+        print('[SUCCESS] PremierLeagueService cleared');
       }
       
       
-      print('✅ Services clearing completed');
+      print('[SUCCESS] Services clearing completed');
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error clearing services: $e');
+      print('[ERROR] ProgressiveStateClearService: Error clearing services: $e');
     }
   }
 
@@ -250,10 +250,10 @@ class ProgressiveStateClearService {
         }
       }
       
-      print('✅ Storage clearing completed');
+      print('[SUCCESS] Storage clearing completed');
       
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error clearing storage: $e');
+      print('[ERROR] ProgressiveStateClearService: Error clearing storage: $e');
     }
   }
 
@@ -292,9 +292,9 @@ class ProgressiveStateClearService {
       // Clear logout flag
       _clearLogoutFlag();
       
-      print('✅ All state cleared immediately');
+      print('[SUCCESS] All state cleared immediately');
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error in immediate clearing: $e');
+      print('[ERROR] ProgressiveStateClearService: Error in immediate clearing: $e');
     }
   }
 
@@ -304,10 +304,10 @@ class ProgressiveStateClearService {
       if (Get.isRegistered<AuthService>()) {
         final authService = Get.find<AuthService>();
         authService.isLoggingOut.value = false;
-        print('✅ Logout flag cleared');
+        print('[SUCCESS] Logout flag cleared');
       }
     } catch (e) {
-      print('❌ ProgressiveStateClearService: Error clearing logout flag: $e');
+      print('[ERROR] ProgressiveStateClearService: Error clearing logout flag: $e');
     }
   }
 }

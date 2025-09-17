@@ -34,7 +34,7 @@ async function setupFrontendData() {
 
   for (const { file, collection } of essentialCollections) {
     try {
-      console.log(`📊 Loading ${collection} from ${file}...`);
+      console.log(`[STATUS] Loading ${collection} from ${file}...`);
       
       const filePath = path.join(dataPath, file);
       const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -69,27 +69,27 @@ async function setupFrontendData() {
       });
       
       await batch.commit();
-      console.log(`✅ Loaded ${data.length} documents to ${collection}`);
+      console.log(`[SUCCESS] Loaded ${data.length} documents to ${collection}`);
       totalLoaded += data.length;
       
     } catch (error) {
-      console.error(`❌ Error loading ${collection}:`, error.message);
+      console.error(`[ERROR] Error loading ${collection}:`, error.message);
     }
   }
 
   console.log(`\n🎉 Setup completed! Loaded ${totalLoaded} documents total.`);
   console.log('\n📱 Frontend can now fetch data directly from these Firestore collections:');
-  console.log('   ✅ teams - Team information');
-  console.log('   ✅ players - Player data');
-  console.log('   ✅ users - User profiles');
-  console.log('   ✅ formations - Available formations');
-  console.log('   ✅ fixtures - Match fixtures');
-  console.log('   ✅ matches - Match results and upcoming games');
-  console.log('   ✅ standings - League standings');
-  console.log('   ✅ leaderboard - Fantasy leaderboard');
-  console.log('   ✅ userTeams - User fantasy teams');
-  console.log('   ✅ notifications - User notifications');
-  console.log('   ✅ how_to_play - Game instructions');
+  console.log('   [SUCCESS] teams - Team information');
+  console.log('   [SUCCESS] players - Player data');
+  console.log('   [SUCCESS] users - User profiles');
+  console.log('   [SUCCESS] formations - Available formations');
+  console.log('   [SUCCESS] fixtures - Match fixtures');
+  console.log('   [SUCCESS] matches - Match results and upcoming games');
+  console.log('   [SUCCESS] standings - League standings');
+  console.log('   [SUCCESS] leaderboard - Fantasy leaderboard');
+  console.log('   [SUCCESS] userTeams - User fantasy teams');
+  console.log('   [SUCCESS] notifications - User notifications');
+  console.log('   [SUCCESS] how_to_play - Game instructions');
   
   console.log('\n🔧 Next steps:');
   console.log('   1. Update frontend to fetch from Firestore instead of backend API');

@@ -37,7 +37,7 @@ router.get('/status', authenticateUser, requireAdmin, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting automation status:', error);
+    console.error('[ERROR] Error getting automation status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -69,7 +69,7 @@ router.post('/start', authenticateUser, requireAdmin, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error starting automation services:', error);
+    console.error('[ERROR] Error starting automation services:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -97,7 +97,7 @@ router.post('/stop', authenticateUser, requireAdmin, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error stopping automation services:', error);
+    console.error('[ERROR] Error stopping automation services:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -112,7 +112,7 @@ router.post('/stop', authenticateUser, requireAdmin, async (req, res) => {
  */
 router.post('/real-time/enable', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🔄 Enabling real-time processing...');
+    console.log('[REFRESHING] Enabling real-time processing...');
     
     const enabled = automationService.enableRealTimeProcessing();
     
@@ -129,7 +129,7 @@ router.post('/real-time/enable', authenticateUser, requireAdmin, async (req, res
       });
     }
   } catch (error) {
-    console.error('❌ Error enabling real-time processing:', error);
+    console.error('[ERROR] Error enabling real-time processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -144,7 +144,7 @@ router.post('/real-time/enable', authenticateUser, requireAdmin, async (req, res
  */
 router.post('/real-time/disable', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🔄 Disabling real-time processing...');
+    console.log('[REFRESHING] Disabling real-time processing...');
     
     const disabled = automationService.disableRealTimeProcessing();
     
@@ -161,7 +161,7 @@ router.post('/real-time/disable', authenticateUser, requireAdmin, async (req, re
       });
     }
   } catch (error) {
-    console.error('❌ Error disabling real-time processing:', error);
+    console.error('[ERROR] Error disabling real-time processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -185,7 +185,7 @@ router.post('/trigger/player', authenticateUser, requireAdmin, async (req, res) 
       });
     }
     
-    console.log(`🔄 Manually triggering player processing: ${playerId}`);
+    console.log(`[REFRESHING] Manually triggering player processing: ${playerId}`);
     
     const result = await automationService.triggerPlayerProcessing(playerId, matchId, gameweek);
     
@@ -202,7 +202,7 @@ router.post('/trigger/player', authenticateUser, requireAdmin, async (req, res) 
       });
     }
   } catch (error) {
-    console.error('❌ Error triggering player processing:', error);
+    console.error('[ERROR] Error triggering player processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -226,7 +226,7 @@ router.post('/trigger/match', authenticateUser, requireAdmin, async (req, res) =
       });
     }
     
-    console.log(`🔄 Manually triggering match processing: ${matchId}`);
+    console.log(`[REFRESHING] Manually triggering match processing: ${matchId}`);
     
     const result = await automationService.triggerMatchProcessing(matchId, gameweek);
     
@@ -243,7 +243,7 @@ router.post('/trigger/match', authenticateUser, requireAdmin, async (req, res) =
       });
     }
   } catch (error) {
-    console.error('❌ Error triggering match processing:', error);
+    console.error('[ERROR] Error triggering match processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -265,7 +265,7 @@ router.get('/queue/status', authenticateUser, requireAdmin, async (req, res) => 
       data: queueStatus
     });
   } catch (error) {
-    console.error('❌ Error getting queue status:', error);
+    console.error('[ERROR] Error getting queue status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -289,7 +289,7 @@ router.post('/queue/clear', authenticateUser, requireAdmin, async (req, res) => 
       message: 'Processing queues cleared successfully'
     });
   } catch (error) {
-    console.error('❌ Error clearing processing queues:', error);
+    console.error('[ERROR] Error clearing processing queues:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -349,7 +349,7 @@ router.get('/logs', authenticateUser, requireAdmin, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting automation logs:', error);
+    console.error('[ERROR] Error getting automation logs:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -371,7 +371,7 @@ router.get('/health', authenticateUser, requireAdmin, async (req, res) => {
       data: healthStatus
     });
   } catch (error) {
-    console.error('❌ Error getting health status:', error);
+    console.error('[ERROR] Error getting health status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -393,7 +393,7 @@ router.get('/metrics', authenticateUser, requireAdmin, async (req, res) => {
       data: metrics
     });
   } catch (error) {
-    console.error('❌ Error getting metrics:', error);
+    console.error('[ERROR] Error getting metrics:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -436,7 +436,7 @@ router.get('/alerts', authenticateUser, requireAdmin, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting alerts:', error);
+    console.error('[ERROR] Error getting alerts:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -468,7 +468,7 @@ router.post('/config/performance-thresholds', authenticateUser, requireAdmin, as
       data: monitoringService.getMonitoringStatus()
     });
   } catch (error) {
-    console.error('❌ Error updating performance thresholds:', error);
+    console.error('[ERROR] Error updating performance thresholds:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -500,7 +500,7 @@ router.post('/config/error-handling', authenticateUser, requireAdmin, async (req
       data: errorHandlingService.getErrorHandlingStatus()
     });
   } catch (error) {
-    console.error('❌ Error updating error handling configuration:', error);
+    console.error('[ERROR] Error updating error handling configuration:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -525,7 +525,7 @@ router.post('/test/health-check', authenticateUser, requireAdmin, async (req, re
       data: healthStatus
     });
   } catch (error) {
-    console.error('❌ Error performing health check:', error);
+    console.error('[ERROR] Error performing health check:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -540,7 +540,7 @@ router.post('/test/health-check', authenticateUser, requireAdmin, async (req, re
  */
 router.post('/test/metrics-collection', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('📊 Triggering manual metrics collection...');
+    console.log('[STATUS] Triggering manual metrics collection...');
     
     const metrics = await monitoringService.collectMetrics();
     
@@ -550,7 +550,7 @@ router.post('/test/metrics-collection', authenticateUser, requireAdmin, async (r
       data: metrics
     });
   } catch (error) {
-    console.error('❌ Error collecting metrics:', error);
+    console.error('[ERROR] Error collecting metrics:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -578,7 +578,7 @@ router.post('/validate-data', authenticateUser, requireAdmin, async (req, res) =
       message: result.success ? 'Data validation completed' : 'Data validation failed'
     });
   } catch (error) {
-    console.error('❌ Error validating data:', error);
+    console.error('[ERROR] Error validating data:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to validate data'
@@ -601,7 +601,7 @@ router.get('/data-health', authenticateUser, requireAdmin, async (req, res) => {
       message: 'Data health status retrieved successfully'
     });
   } catch (error) {
-    console.error('❌ Error getting data health status:', error);
+    console.error('[ERROR] Error getting data health status:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get data health status'
@@ -625,7 +625,7 @@ router.post('/trigger-health-check', authenticateUser, requireAdmin, async (req,
       message: 'Data health check completed'
     });
   } catch (error) {
-    console.error('❌ Error triggering health check:', error);
+    console.error('[ERROR] Error triggering health check:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to trigger health check'
@@ -659,7 +659,7 @@ router.post('/clear-cache', authenticateUser, requireAdmin, async (req, res) => 
       });
     }
   } catch (error) {
-    console.error('❌ Error clearing cache:', error);
+    console.error('[ERROR] Error clearing cache:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to clear cache'
@@ -686,7 +686,7 @@ router.get('/cache-stats', authenticateUser, requireAdmin, async (req, res) => {
       message: 'Cache statistics retrieved successfully'
     });
   } catch (error) {
-    console.error('❌ Error getting cache stats:', error);
+    console.error('[ERROR] Error getting cache stats:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get cache statistics'

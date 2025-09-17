@@ -106,10 +106,10 @@ class NotificationHandler extends GetxController {
           >()
           ?.createNotificationChannel(predictionChannel);
 
-      print('✅ [NotificationHandler] Notification channels created');
+      print('[SUCCESS] [NotificationHandler] Notification channels created');
     } catch (e) {
       print(
-        '❌ [NotificationHandler] Error setting up notification channels: $e',
+        '[ERROR] [NotificationHandler] Error setting up notification channels: $e',
       );
     }
   }
@@ -168,9 +168,9 @@ class NotificationHandler extends GetxController {
       // Note: You'll need to create a NotificationData object based on your existing model
       // _notificationService.showNotification(notificationData);
 
-      print('✅ [NotificationHandler] FCM notification shown');
+      print('[SUCCESS] [NotificationHandler] FCM notification shown');
     } catch (e) {
-      print('❌ [NotificationHandler] Error showing FCM notification: $e');
+      print('[ERROR] [NotificationHandler] Error showing FCM notification: $e');
     }
   }
 
@@ -423,7 +423,7 @@ class NotificationHandler extends GetxController {
       return userEnabled;
     } catch (e) {
       print(
-        '❌ [NotificationHandler] Error checking notification preference: $e',
+        '[ERROR] [NotificationHandler] Error checking notification preference: $e',
       );
       // Default to showing notifications if we can't check preferences
       return true;

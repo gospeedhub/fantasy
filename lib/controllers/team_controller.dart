@@ -195,9 +195,9 @@ class TeamController extends GetxController {
   Future<void> _initializeTeamState() async {
     try {
       await loadGeneralFantasyTeam();
-      debugPrint('✅ TeamController: Team state initialized');
+      debugPrint('[SUCCESS] TeamController: Team state initialized');
     } catch (e) {
-      debugPrint('❌ TeamController: Error initializing team state: $e');
+      debugPrint('[ERROR] TeamController: Error initializing team state: $e');
     }
   }
 
@@ -210,10 +210,9 @@ class TeamController extends GetxController {
 
     // Check if all selected players are from the same team
     for (final player in selected) {
-      if (player.teamId != expectedTeamId) {
-        debugPrint(
-          '❌ TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
-        );
+      if (player.teamId != expectedTeamId) 
+        debugPrint('[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+
         return false;
       }
     }
@@ -221,16 +220,13 @@ class TeamController extends GetxController {
     // Check substitutes as well
     for (final player in substitutes) {
       if (player.teamId != expectedTeamId) {
-        debugPrint(
-          '❌ TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
-        );
+        debugPrint('[ERROR] TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
         return false;
       }
     }
+    
+    debugPrint('[SUCCESS] TeamController: Team integrity validated - all players from team $expectedTeamId');
 
-    debugPrint(
-      '✅ TeamController: Team integrity validated - all players from team $expectedTeamId',
-    );
     return true;
   }
 
@@ -357,6 +353,51 @@ class TeamController extends GetxController {
       }
 
       message += '\nBudget remaining: $remainingBudget points';
+
+
+    if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
+    
+    // Check team integrity - prevent adding players from different teams
+    final currentTeamId = getCurrentTeamId();
+    if (currentTeamId != null && player.teamId != currentTeamId) {
+      Get.snackbar(
+        'Different Team Player',
+        'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      debugPrint('[ERROR] TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId');
+      return;
+    }
+    
+    // Check if we already have 11 players in starting XI
+    if (selected.length >= ScoringSystem.maxTeamSize) {
+      Get.snackbar(
+        'Starting XI Full', 
+        'You can only have ${ScoringSystem.maxTeamSize} players in your starting lineup.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    
+    // Check budget (hardcoded 50-point system)
+    final playerCost = ScoringSystem.getPlayerCost(player.position);
+    
+    if (remainingBudget < playerCost) {
+      Get.snackbar(
+        'Insufficient Budget',
+        'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      return;
+    }
+    
+    // Check position limits
+    if (!_canAddPlayerToPosition(player.position)) {
 
       Get.snackbar(
         'Player Added',
@@ -711,7 +752,7 @@ class TeamController extends GetxController {
 
   // Clear team data for fresh team building (when switching teams)
   void clearTeamForNewSelection() {
-    debugPrint('🔄 TeamController: Clearing team data for new team selection');
+    debugPrint('[REFRESHING] TeamController: Clearing team data for new team selection');
     _clearTeamDataInternal();
     hasTeam.value = false; // Reset team state
   }
@@ -979,7 +1020,7 @@ class TeamController extends GetxController {
   Future<bool> saveGeneralFantasyTeam() async {
     try {
       if (!isFormationComplete) {
-        print('❌ TeamController: Cannot save - team formation incomplete');
+        print('[ERROR] TeamController: Cannot save - team formation incomplete');
         return false;
       }
 
@@ -993,7 +1034,7 @@ class TeamController extends GetxController {
           colorText: Colors.white,
           duration: const Duration(seconds: 4),
         );
-        print('❌ TeamController: Cannot save - mixed team detected');
+        print('[ERROR] TeamController: Cannot save - mixed team detected');
         return false;
       }
 
@@ -1045,7 +1086,7 @@ class TeamController extends GetxController {
       }
     } catch (e) {
       // Don't show snackbar here - let the calling screen handle it
-      print('❌ TeamController: Error saving team: $e');
+      print('[ERROR] TeamController: Error saving team: $e');
       return false;
     }
   }
@@ -1141,17 +1182,21 @@ class TeamController extends GetxController {
       // Reset to draft state - clear any existing draft and allow new drafting
       await _resetToDraftState();
 
-      print('✅ TeamController: General fantasy team deleted successfully');
+      
+      print('[SUCCESS] TeamController: General fantasy team deleted successfully');
       return true;
     } catch (e) {
-      print('❌ TeamController: Failed to delete general fantasy team: $e');
+      print('[ERROR] TeamController: Failed to delete general fantasy team: $e');
+      return true;
+    } catch (e) {
+     
       Get.snackbar(
         'Error',
         'Failed to delete team: $e',
         backgroundColor: Colors.red,
         colorText: Colors.white,
         duration: const Duration(seconds: 3),
-      );
+
       return false;
     } finally {
       // Always clear loading state
@@ -1295,6 +1340,7 @@ class TeamController extends GetxController {
       teamName.value = 'My Team';
       isViewMode.value = false;
       currentSavedTeam.value = null;
+
       hasTeam.value = false;
       currentDraftTeam.value = null;
       hasDraftTeam.value = false;
@@ -1312,9 +1358,10 @@ class TeamController extends GetxController {
       // Also clear any old global storage keys to prevent data leakage
       _clearOldGlobalStorageKeys();
 
-      print('✅ TeamController: All team data cleared');
+     print('[SUCCESS] TeamController: All team data cleared');
+
     } catch (e) {
-      print('❌ TeamController: Error clearing data: $e');
+      print('[ERROR] TeamController: Error clearing data: $e');
     }
   }
 
@@ -1380,7 +1427,7 @@ class TeamController extends GetxController {
 
       if (currentUser != null) {
         final userId = currentUser.uid;
-        print('✅ TeamController: Using authenticated user ID: $userId');
+        print('[SUCCESS] TeamController: Using authenticated user ID: $userId');
         return userId;
       } else {
         print(
@@ -1389,8 +1436,8 @@ class TeamController extends GetxController {
         return 'current_user_id'; // Fallback for development/testing
       }
     } catch (e) {
-      print('❌ TeamController: Error getting user ID: $e');
-      print('❌ TeamController: Error stack trace: ${StackTrace.current}');
+      print('[ERROR] TeamController: Error getting user ID: $e');
+      print('[ERROR] TeamController: Error stack trace: ${StackTrace.current}');
       return 'current_user_id'; // Fallback for development/testing
     }
   }
@@ -1416,7 +1463,9 @@ class TeamController extends GetxController {
         // Update reactive draft team info
         await _updateDraftTeamInfo();
 
-        print('✅ Draft team initialized from Firebase: ${draftTeam.teamName}');
+        
+        print('[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}');
+
       } else {
         // Fallback to local storage
         final localDraftTeam = await DraftTeamService.loadDraftTeam();
@@ -1434,9 +1483,9 @@ class TeamController extends GetxController {
           // Update reactive draft team info
           await _updateDraftTeamInfo();
 
-          print(
-            '✅ Draft team initialized from local storage: ${localDraftTeam.teamName}',
-          );
+          
+          print('[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}');
+
         } else {
           // Defer reactive updates to avoid build phase conflicts
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1446,7 +1495,7 @@ class TeamController extends GetxController {
         }
       }
     } catch (e) {
-      print('❌ Error initializing draft team: $e');
+      print('[ERROR] Error initializing draft team: $e');
       // Defer reactive updates to avoid build phase conflicts
       WidgetsBinding.instance.addPostFrameCallback((_) {
         hasDraftTeam.value = false;
@@ -1482,16 +1531,18 @@ class TeamController extends GetxController {
       // Update reactive draft team info immediately
       await _updateDraftTeamInfo();
 
-      print('✅ Draft team auto-saved to Firebase: ${draftTeam.teamName}');
+      
+      print('[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}');
+
     } catch (e) {
-      print('❌ Error auto-saving draft team: $e');
+      print('[ERROR] Error auto-saving draft team: $e');
     }
   }
 
   /// Set the team being drafted from
   void setSelectedTeam(String teamId) {
     selectedTeamId.value = teamId;
-    print('✅ Selected team for drafting: $teamId');
+    print('[SUCCESS] Selected team for drafting: $teamId');
   }
 
   /// Check if user is switching to a different team and clear state if needed
@@ -1504,10 +1555,10 @@ class TeamController extends GetxController {
     }
 
     // User is switching teams - clear all previous state
-    print(
-      '🔄 TeamController: User switching from team $currentTeamId to $newTeamId',
-    );
 
+    print('[REFRESHING] TeamController: User switching from team $currentTeamId to $newTeamId');
+    
+ 
     try {
       // Clear draft team from Firebase and local storage
       await clearDraftTeam();
@@ -1518,12 +1569,12 @@ class TeamController extends GetxController {
       // Set new team
       setSelectedTeam(newTeamId);
 
-      print(
-        '✅ TeamController: Successfully cleared previous team state and set new team',
-      );
+      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team'
+
+     
       return true;
     } catch (e) {
-      print('❌ TeamController: Error handling team change: $e');
+      print('[ERROR] TeamController: Error handling team change: $e');
       return false;
     }
   }
@@ -1551,9 +1602,11 @@ class TeamController extends GetxController {
       // Restore players (this doesn't trigger reactive updates)
       await _restorePlayersFromDraft(draftTeam);
 
-      print('✅ Team state restored from draft');
+      
+      print('[SUCCESS] Team state restored from draft');
+
     } catch (e) {
-      print('❌ Error restoring from draft team: $e');
+      print('[ERROR] Error restoring from draft team: $e');
     }
   }
 
@@ -1577,7 +1630,7 @@ class TeamController extends GetxController {
             selected.add(player);
           });
         } catch (e) {
-          print('❌ Error loading player $playerId: $e');
+          print('[ERROR] Error loading player $playerId: $e');
         }
       }
 
@@ -1589,15 +1642,16 @@ class TeamController extends GetxController {
             substitutes.add(player);
           });
         } catch (e) {
-          print('❌ Error loading substitute $playerId: $e');
+          print('[ERROR] Error loading substitute $playerId: $e');
         }
       }
 
-      print(
-        '✅ Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes',
-      );
+      
+      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes')
+
+   
     } catch (e) {
-      print('❌ Error restoring players from draft: $e');
+      print('[ERROR] Error restoring players from draft: $e');
     }
   }
 
@@ -1650,7 +1704,7 @@ class TeamController extends GetxController {
         return false;
       }
     } catch (e) {
-      print('❌ Error completing draft team: $e');
+      print('[ERROR] Error completing draft team: $e');
       Get.snackbar(
         'Error',
         'Failed to complete team: $e',
@@ -1678,9 +1732,11 @@ class TeamController extends GetxController {
       // Clear current team state (this will handle the refund)
       await clearAllTeamData();
 
-      print('✅ Draft team cleared from Firebase and local storage');
+      
+      print('[SUCCESS] Draft team cleared from Firebase and local storage');
+
     } catch (e) {
-      print('❌ Error clearing draft team: $e');
+      print('[ERROR] Error clearing draft team: $e');
     }
   }
 
@@ -1695,7 +1751,7 @@ class TeamController extends GetxController {
       final info = await DraftTeamService.getDraftTeamInfo();
       draftTeamInfo.value = info;
     } catch (e) {
-      print('❌ Error updating draft team info: $e');
+      print('[ERROR] Error updating draft team info: $e');
       draftTeamInfo.value = null;
     }
   }
@@ -1730,7 +1786,7 @@ class TeamController extends GetxController {
       }
       return DraftTeam.fromJson(response);
     } catch (e) {
-      print('❌ Error loading draft team from Firebase: $e');
+      print('[ERROR] Error loading draft team from Firebase: $e');
       return null;
     }
   }
@@ -1740,7 +1796,7 @@ class TeamController extends GetxController {
     try {
       await _apiService.saveDraftTeam(draftTeam.toJson());
     } catch (e) {
-      print('❌ Error saving draft team to Firebase: $e');
+      print('[ERROR] Error saving draft team to Firebase: $e');
       throw e;
     }
   }
@@ -1750,7 +1806,7 @@ class TeamController extends GetxController {
     try {
       await _apiService.deleteDraftTeam();
     } catch (e) {
-      print('❌ Error deleting draft team from Firebase: $e');
+      print('[ERROR] Error deleting draft team from Firebase: $e');
       throw e;
     }
   }
@@ -1771,9 +1827,11 @@ class TeamController extends GetxController {
       hasDraftTeam.value = false;
       selectedTeamId.value = null;
 
-      print('✅ Draft team state cleared after team save');
+      
+      print('[SUCCESS] Draft team state cleared after team save');
+
     } catch (e) {
-      print('❌ Error clearing draft team state: $e');
+      print('[ERROR] Error clearing draft team state: $e');
     }
   }
 
@@ -1795,9 +1853,11 @@ class TeamController extends GetxController {
       hasDraftTeam.value = false;
       currentDraftTeam.value = null;
 
-      print('✅ Reset to draft state after team deletion');
+      
+      print('[SUCCESS] Reset to draft state after team deletion');
+
     } catch (e) {
-      print('❌ Error resetting to draft state: $e');
+      print('[ERROR] Error resetting to draft state: $e');
     }
   }
 }

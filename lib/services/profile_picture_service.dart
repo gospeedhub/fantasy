@@ -211,9 +211,9 @@ class ProfilePictureService {
     try {
       print('🧹 ProfilePictureService: Clearing all profile picture service data...');
       // ProfilePictureService doesn't store local state, so just log
-      print('✅ ProfilePictureService: All profile picture service data cleared');
+      print('[SUCCESS] ProfilePictureService: All profile picture service data cleared');
     } catch (e) {
-      print('❌ ProfilePictureService: Error clearing data: $e');
+      print('[ERROR] ProfilePictureService: Error clearing data: $e');
     }
   }
 }

@@ -32,11 +32,11 @@ class FirestoreTestService extends GetxService {
       
       results['overall'] = _calculateOverallScore(results);
       
-      print('✅ Firestore test completed');
+      print('[SUCCESS] Firestore test completed');
       return results;
       
     } catch (e) {
-      print('❌ Firestore test failed: $e');
+      print('[ERROR] Firestore test failed: $e');
       results['error'] = e.toString();
       results['overall'] = 'Failed';
       return results;
@@ -238,7 +238,7 @@ class FirestoreTestService extends GetxService {
       
       return snapshot.docs.isNotEmpty;
     } catch (e) {
-      print('❌ Collection $collectionName test failed: $e');
+      print('[ERROR] Collection $collectionName test failed: $e');
       return false;
     }
   }

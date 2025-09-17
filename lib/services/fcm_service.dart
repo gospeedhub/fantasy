@@ -67,9 +67,9 @@ class FCMService extends GetxController {
       _setupMessageHandlers();
 
       isInitialized.value = true;
-      print('✅ [FCMService] FCM initialized successfully');
+      print('[SUCCESS] [FCMService] FCM initialized successfully');
     } catch (e) {
-      print('❌ [FCMService] FCM initialization failed: $e');
+      print('[ERROR] [FCMService] FCM initialization failed: $e');
     }
   }
 
@@ -104,7 +104,7 @@ class FCMService extends GetxController {
         print('⚠️ [FCMService] Notification permission denied');
       }
     } catch (e) {
-      print('❌ [FCMService] Permission request failed: $e');
+      print('[ERROR] [FCMService] Permission request failed: $e');
     }
   }
 
@@ -130,10 +130,10 @@ class FCMService extends GetxController {
           await _storeTokenInFirestore(token);
         }
       } else {
-        print('❌ [FCMService] Failed to get FCM token');
+        print('[ERROR] [FCMService] Failed to get FCM token');
       }
     } catch (e) {
-      print('❌ [FCMService] Error getting FCM token: $e');
+      print('[ERROR] [FCMService] Error getting FCM token: $e');
     }
   }
 
@@ -151,9 +151,9 @@ class FCMService extends GetxController {
         'lastSeen': FieldValue.serverTimestamp(),
       });
 
-      print('✅ [FCMService] FCM token stored in Firestore');
+      print('[SUCCESS] [FCMService] FCM token stored in Firestore');
     } catch (e) {
-      print('❌ [FCMService] Error storing FCM token: $e');
+      print('[ERROR] [FCMService] Error storing FCM token: $e');
     }
   }
 
@@ -242,7 +242,7 @@ class FCMService extends GetxController {
 
       print('🔔 [FCMService] Local notification shown for foreground message');
     } catch (e) {
-      print('❌ [FCMService] Error showing local notification: $e');
+      print('[ERROR] [FCMService] Error showing local notification: $e');
     }
   }
 
@@ -326,10 +326,10 @@ class FCMService extends GetxController {
 
       print('📱 [FCMService] Subscribing to topic: $topic');
       await _firebaseMessaging.subscribeToTopic(topic);
-      print('✅ [FCMService] Subscribed to topic: $topic');
+      print('[SUCCESS] [FCMService] Subscribed to topic: $topic');
       return true;
     } catch (e) {
-      print('❌ [FCMService] Error subscribing to topic: $e');
+      print('[ERROR] [FCMService] Error subscribing to topic: $e');
       return false;
     }
   }
@@ -339,10 +339,10 @@ class FCMService extends GetxController {
     try {
       print('📱 [FCMService] Unsubscribing from topic: $topic');
       await _firebaseMessaging.unsubscribeFromTopic(topic);
-      print('✅ [FCMService] Unsubscribed from topic: $topic');
+      print('[SUCCESS] [FCMService] Unsubscribed from topic: $topic');
       return true;
     } catch (e) {
-      print('❌ [FCMService] Error unsubscribing from topic: $e');
+      print('[ERROR] [FCMService] Error unsubscribing from topic: $e');
       return false;
     }
   }
@@ -375,9 +375,9 @@ class FCMService extends GetxController {
       fcmToken.value = '';
       await _box.remove(_fcmTokenKey);
 
-      print('✅ [FCMService] FCM token cleared');
+      print('[SUCCESS] [FCMService] FCM token cleared');
     } catch (e) {
-      print('❌ [FCMService] Error clearing FCM token: $e');
+      print('[ERROR] [FCMService] Error clearing FCM token: $e');
     }
   }
 
@@ -396,7 +396,7 @@ class FCMService extends GetxController {
 
       return true;
     } catch (e) {
-      print('❌ [FCMService] FCM test failed: $e');
+      print('[ERROR] [FCMService] FCM test failed: $e');
       return false;
     }
   }
@@ -438,7 +438,7 @@ class FCMService extends GetxController {
       print('📱 [FCMService] User notification preference: $userEnabled');
       return userEnabled;
     } catch (e) {
-      print('❌ [FCMService] Error checking notification preference: $e');
+      print('[ERROR] [FCMService] Error checking notification preference: $e');
       // Default to showing notifications if we can't check preferences
       return true;
     }
@@ -472,7 +472,7 @@ class FCMService extends GetxController {
         }
       }
     } catch (e) {
-      print('❌ [FCMService] Error checking permission status: $e');
+      print('[ERROR] [FCMService] Error checking permission status: $e');
     }
   }
 

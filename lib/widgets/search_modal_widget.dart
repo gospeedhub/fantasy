@@ -84,10 +84,18 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
     Future.delayed(const Duration(milliseconds: 300), () {
       // Search in the current context (seasonal or weekly)
       final results = widget.leaderboard.where((player) {
-        return player["name"].toLowerCase().contains(query.toLowerCase()) ||
-            player["team"].toLowerCase().contains(query.toLowerCase()) ||
-            player["rank"].toString().contains(query) ||
-            player["rating"].toString().contains(query);
+        // Handle different data structures for weekly vs seasonal
+        final name = player["name"] ?? player["userDisplayName"] ?? "";
+        final team = player["team"] ?? player["teamName"] ?? "";
+        final rank = player["rank"]?.toString() ?? "";
+        final rating = player["rating"]?.toString() ?? "";
+        final points = player["totalPoints"]?.toString() ?? "";
+        
+        return name.toLowerCase().contains(query.toLowerCase()) ||
+            team.toLowerCase().contains(query.toLowerCase()) ||
+            rank.contains(query) ||
+            rating.contains(query) ||
+            points.contains(query);
       }).toList();
 
       setState(() {
@@ -475,7 +483,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                   ? "No details in this week"
                                   : isNotFoundUser
                                   ? player["name"]
-                                  : player["name"],
+                                  : player["name"] ?? player["userDisplayName"] ?? "Unknown",
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser
                                     ? Colors.grey[600]
@@ -496,7 +504,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                   ? "--"
                                   : isNotFoundUser
                                   ? player["team"]
-                                  : player["team"],
+                                  : player["team"] ?? player["teamName"] ?? "Unknown Team",
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser
                                     ? Colors.grey[500]
@@ -524,14 +532,14 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                           decoration: BoxDecoration(
                             color: isNoDataUser || isNotFoundUser
                                 ? Colors.grey[300]
-                                : _getRatingColor(player["rating"]),
+                                : _getRatingColor(player["rating"] ?? player["totalPoints"]),
                             shape: BoxShape.circle,
                           ),
                           child: Center(
                             child: Text(
                               isNoDataUser || isNotFoundUser
                                   ? "--"
-                                  : player["rating"].toString(),
+                                  : (player["rating"] ?? player["totalPoints"] ?? 0).toString(),
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser || isNotFoundUser
                                     ? Colors.grey[600]

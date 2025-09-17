@@ -17,7 +17,7 @@ const authenticateUser = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      console.log('❌ Auth Middleware: No authorization token provided');
+      console.log('[ERROR] Auth Middleware: No authorization token provided');
       return res.status(401).json({
         success: false,
         error: 'No authorization token provided'
@@ -29,7 +29,7 @@ const authenticateUser = async (req, res, next) => {
     
     // Verify the ID token
     const decodedToken = await admin.auth().verifyIdToken(idToken);
-    console.log('✅ Auth Middleware: Token verified for user:', decodedToken.uid);
+    console.log('[SUCCESS] Auth Middleware: Token verified for user:', decodedToken.uid);
     
     // Add user info to request object
     req.user = {
@@ -41,7 +41,7 @@ const authenticateUser = async (req, res, next) => {
     
     next();
   } catch (error) {
-    console.error('❌ Auth Middleware: Authentication error:', error);
+    console.error('[ERROR] Auth Middleware: Authentication error:', error);
     return res.status(401).json({
       success: false,
       error: 'Invalid or expired token'

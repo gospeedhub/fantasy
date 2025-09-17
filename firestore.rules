@@ -2,10 +2,10 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read/write their own user document
+    // Users collection - allow authenticated users to read for ranking and referral purposes
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-      allow read: if request.auth != null; // Allow reading other users for referral display
+      allow read: if request.auth != null; // Allow reading other users for referral display and ranking
     }
     
     // Referrals - users can read their own referrals
@@ -32,6 +32,54 @@ service cloud.firestore {
     match /pointsTransactions/{transactionId} {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if false; // Only backend can create transactions
+    }
+    
+    // User teams - users can read their own teams
+    match /userTeams/{teamId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    
+    // Player match stats - allow read for all authenticated users (needed for team performance calculation)
+    match /player_match_stats/{statId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update match stats
+    }
+    
+    // Team scores - users can read their own team scores
+    match /teamScores/{scoreId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false; // Only backend can update team scores
+    }
+    
+    // Standings - allow read for all authenticated users (needed for league table)
+    match /standings/{teamId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update standings
+    }
+    
+    // Gameweek standings - allow read for all authenticated users (needed for fantasy rankings)
+    match /gameweekStandings/{gameweekId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update gameweek standings
+    }
+    
+    // Seasonal rankings - allow read for all authenticated users (needed for fantasy rankings)
+    match /seasonalRankings/{seasonId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update seasonal rankings
+    }
+    
+    // Cached players - allow read for all authenticated users (needed for team management)
+    match /cachedPlayers/{playerId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can cache players
+    }
+    
+    // API usage - allow read for all authenticated users (needed for monitoring)
+    match /apiUsage/{usageId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can log API usage
     }
     
     // Default deny all other documents

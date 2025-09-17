@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
-import '../../services/premier_league_service.dart';
+import '../../services/apifootbal_premier_league_service.dart';
+import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../fantasy_team/team_builder_screen.dart';
@@ -16,7 +17,7 @@ class EPLTeamSelectionScreen extends StatefulWidget {
 
 class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
     with TickerProviderStateMixin {
-  final PremierLeagueService _service = Get.find<PremierLeagueService>();
+  final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -25,6 +26,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   bool _isLoading = true;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  Map<String, dynamic> _dataSourceInfo = {};
 
   @override
   void initState() {
@@ -47,14 +49,14 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       // Only clear if user has a draft team (meaning they were building a team)
       if (teamController.hasDraftTeam.value) {
         debugPrint(
-          '🔄 EPLTeamSelection: User returned to team selection, clearing previous team state',
+          '[REFRESHING] EPLTeamSelection: User returned to team selection, clearing previous team state',
         );
         await teamController.clearDraftTeam();
         teamController.clearTeamForNewSelection();
-        debugPrint('✅ EPLTeamSelection: Previous team state cleared');
+        debugPrint(' EPLTeamSelection: Previous team state cleared');
       }
     } catch (e) {
-      debugPrint('❌ EPLTeamSelection: Error clearing previous team state: $e');
+      debugPrint(' EPLTeamSelection: Error clearing previous team state: $e');
     }
   }
 
@@ -67,13 +69,41 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
 
   Future<void> _loadTeams() async {
     try {
+      print('[REFRESHING] EPLTeamSelection: Starting to load teams...');
+      
+      // Initialize API-Football configuration
+      await ApiFootballConfigService.initialize();
+      print(' EPLTeamSelection: ApiFootballConfigService initialized');
+      
+      // Initialize enhanced service
+      await EnhancedPremierLeagueService.initialize();
+      print(' EPLTeamSelection: EnhancedPremierLeagueService initialized');
+      
+      // Get data source info
+      _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      print('[STATUS] EPLTeamSelection: Data source info: $_dataSourceInfo');
+      
+      print('[REFRESHING] EPLTeamSelection: Calling _service.getAllTeams()...');
       final teams = await _service.getAllTeams();
+      print(' EPLTeamSelection: Got ${teams.length} teams');
+      
       setState(() {
         _teams = teams;
         _isLoading = false;
       });
       _animationController.forward();
+      
+      // Show data source info
+      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      Get.snackbar(
+        'Teams Loaded',
+        'Loaded ${teams.length} teams from $dataSource',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
     } catch (e) {
+      print(' EPLTeamSelection: Error loading teams: $e');
       setState(() {
         _isLoading = false;
       });

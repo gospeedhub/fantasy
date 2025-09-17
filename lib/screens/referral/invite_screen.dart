@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
-import '../../routes/app_router.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/auth_service.dart';
 
@@ -406,34 +405,10 @@ class InviteScreen extends StatelessWidget {
                 );
               }),
 
-              const SizedBox(height: 24),
-
-              // Generate New Code Button
-              Obx(
-                () => CustomButton(
-                  text: 'Generate New Code',
-                  onPressed: referralController.isLoading.value
-                      ? null
-                      : () => _showGenerateNewCodeDialog(
-                          context,
-                          referralController,
-                        ),
-                  backgroundColor: Colors.grey.shade600,
-                ),
-              ),
-
-              const SizedBox(height: 20),
+              
             ],
           ),
         ),
-      ),
-
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.toNamed(AppRoutes.referralStats),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.analytics),
-        label: const Text('View Stats'),
       ),
 
     );
@@ -479,29 +454,6 @@ class InviteScreen extends StatelessWidget {
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
-  }
-
-  void _showGenerateNewCodeDialog(
-    BuildContext context,
-    ReferralController controller,
-  ) {
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Generate New Code?'),
-        content: const Text(
-          'This will deactivate your current invite code and generate a new one. Your existing referrals will not be affected.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              Get.back();
-              controller.generateNewInviteCode();
-            },
-            child: const Text('Generate'),
-          ),
-        ],
-      ),
-    );
+ 
   }
 }

@@ -4,7 +4,7 @@
 
 Added comprehensive logging to the Fantasy League backend to track all API calls from the frontend. Previously, the backend was silent when mock data APIs were called, making it difficult to debug and monitor frontend-backend communication.
 
-## 📊 **Logging Features Added**
+## [STATUS] **Logging Features Added**
 
 ### **1. Global API Request Logging Middleware**
 
@@ -83,12 +83,12 @@ Added comprehensive logging to the Fantasy League backend to track all API calls
 ============================================================
 📡 Port: 5000
 🌍 Environment: development
-🔥 Firebase: ✅ Connected
-🎮 Mock Data Service: ✅ Available
-🏆 Premier League Service: ✅ Available
+🔥 Firebase: [SUCCESS] Connected
+🎮 Mock Data Service: [SUCCESS] Available
+🏆 Premier League Service: [SUCCESS] Available
 🔗 Health Check: http://localhost:5000/health
 📱 API Base URL: http://localhost:5000/api
-📊 API Logging: ✅ Enabled (all requests will be logged)
+[STATUS] API Logging: [SUCCESS] Enabled (all requests will be logged)
 ============================================================
 ```
 
@@ -174,7 +174,7 @@ app.get('/api/premier-league/teams', async (req, res) => {
     console.log(`🏆 [PREMIER LEAGUE] Successfully fetched ${teams.length} teams`);
     res.json({ success: true, data: teams });
   } catch (error) {
-    console.error('❌ [PREMIER LEAGUE] Error fetching teams:', error);
+    console.error('[ERROR] [PREMIER LEAGUE] Error fetching teams:', error);
     res.status(500).json({ error: 'Failed to fetch teams' });
   }
 });

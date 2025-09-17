@@ -288,36 +288,36 @@ class SmartInviteService extends GetxController {
       final testInviteCode = 'TEST123';
       
       final universalLink = generateSmartInviteLink(testReferrerId, inviteCode: testInviteCode);
-      _log('✅ Generated universal link: $universalLink');
+      _log('[SUCCESS] Generated universal link: $universalLink');
       
       // Test link validation
       _log('2. Testing link validation...');
       final isValid = isValidInviteLink(universalLink);
-      _log('✅ Link validation: $isValid');
+      _log('[SUCCESS] Link validation: $isValid');
       
       // Test parameter extraction
       _log('3. Testing parameter extraction...');
       final extractedReferrerId = extractReferrerId(universalLink);
       final extractedInviteCode = extractInviteCode(universalLink);
-      _log('✅ Extracted referrer ID: $extractedReferrerId');
-      _log('✅ Extracted invite code: $extractedInviteCode');
+      _log('[SUCCESS] Extracted referrer ID: $extractedReferrerId');
+      _log('[SUCCESS] Extracted invite code: $extractedInviteCode');
       
       // Test QR code generation
       _log('4. Testing QR code data generation...');
       final qrData = generateQRCodeData(testReferrerId, inviteCode: testInviteCode);
-      _log('✅ QR code data: $qrData');
+      _log('[SUCCESS] QR code data: $qrData');
       
       // Test platform detection
       _log('5. Testing platform detection...');
       final platform = currentPlatform;
       final appStoreUrl = platformAppStoreUrl;
-      _log('✅ Current platform: $platform');
-      _log('✅ App store URL: $appStoreUrl');
+      _log('[SUCCESS] Current platform: $platform');
+      _log('[SUCCESS] App store URL: $appStoreUrl');
       
       _log('🎉 All SmartInviteService tests completed successfully!');
       
     } catch (e) {
-      _log('❌ Error during functionality testing: $e');
+      _log('[ERROR] Error during functionality testing: $e');
     }
   }
 
@@ -326,9 +326,9 @@ class SmartInviteService extends GetxController {
     try {
       print('🧹 SmartInviteService: Clearing all smart invite service data...');
       // SmartInviteService doesn't store local state, so just log
-      print('✅ SmartInviteService: All smart invite service data cleared');
+      print('[SUCCESS] SmartInviteService: All smart invite service data cleared');
     } catch (e) {
-      print('❌ SmartInviteService: Error clearing data: $e');
+      print('[ERROR] SmartInviteService: Error clearing data: $e');
     }
   }
 }

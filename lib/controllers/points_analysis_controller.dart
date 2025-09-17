@@ -2,14 +2,11 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import '../models/points_analysis_model.dart' as analysis;
 import '../services/auth_service.dart';
-// import '../services/api_service.dart'; // TODO: Use for real API calls
-import '../controllers/points_controller.dart';
-import '../controllers/drafting_points_controller.dart';
-import '../controllers/referral_controller.dart';
+import '../services/firebase_points_service.dart';
 
 class PointsAnalysisController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
-  // final ApiService _apiService = Get.find<ApiService>(); // TODO: Use for real API calls
+  FirebasePointsService? _firebaseService;
   
   // Observable state
   final Rx<analysis.PointsAnalysisModel?> pointsAnalysis = Rx<analysis.PointsAnalysisModel?>(null);
@@ -17,36 +14,38 @@ class PointsAnalysisController extends GetxController {
   final RxString errorMessage = ''.obs;
   final RxInt selectedTabIndex = 0.obs;
 
-  // Controllers for data sources
-  PointsController? _pointsController;
-  DraftingPointsController? _draftingController;
-  ReferralController? _referralController;
+  // Controllers for data sources (kept for backward compatibility)
+  // PointsController? _pointsController;
+  // DraftingPointsController? _draftingController;
+  // ReferralController? _referralController;
 
   @override
   void onInit() {
     super.onInit();
     _initializeControllers();
+    _initializeFirebaseService();
     loadPointsAnalysis();
   }
 
+  void _initializeFirebaseService() {
+    try {
+      _firebaseService = Get.put(FirebasePointsService());
+      debugPrint('[INFO] PointsAnalysisController: FirebasePointsService initialized successfully');
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisController: FirebasePointsService initialization failed - $e');
+      // Try to get existing instance
+      try {
+        _firebaseService = Get.find<FirebasePointsService>();
+        debugPrint('[INFO] PointsAnalysisController: Using existing FirebasePointsService instance');
+      } catch (findError) {
+        debugPrint('[ERROR] PointsAnalysisController: Failed to find existing FirebasePointsService - $findError');
+      }
+    }
+  }
+
   void _initializeControllers() {
-    try {
-      _pointsController = Get.find<PointsController>();
-    } catch (e) {
-      debugPrint('PointsController not found: $e');
-    }
-
-    try {
-      _draftingController = Get.find<DraftingPointsController>();
-    } catch (e) {
-      debugPrint('DraftingPointsController not found: $e');
-    }
-
-    try {
-      _referralController = Get.find<ReferralController>();
-    } catch (e) {
-      debugPrint('ReferralController not found: $e');
-    }
+    // Controllers are no longer needed as we use Firebase service directly
+    // This method is kept for backward compatibility
   }
 
   Future<void> loadPointsAnalysis() async {
@@ -54,177 +53,159 @@ class PointsAnalysisController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
 
+      debugPrint('[INFO] PointsAnalysisController: Starting to load points analysis...');
+
       // Get current user
       final user = _authService.currentUser;
       if (user == null) {
+        debugPrint('[ERROR] PointsAnalysisController: User not authenticated');
         throw Exception('User not authenticated');
       }
+
+      debugPrint('[INFO] PointsAnalysisController: User authenticated: ${user.uid}');
+
+      // Check if Firebase service is available
+      if (_firebaseService == null) {
+        debugPrint('[ERROR] PointsAnalysisController: FirebasePointsService not initialized');
+        throw Exception('FirebasePointsService not initialized');
+      }
+
+      debugPrint('[INFO] PointsAnalysisController: FirebasePointsService is available');
 
       // Fetch data from multiple sources
       final analysis = await _fetchPointsAnalysis(user.uid);
       pointsAnalysis.value = analysis;
 
+      debugPrint('[INFO] PointsAnalysisController: Points analysis loaded successfully. Total points: ${analysis.totalPoints}');
+
     } catch (e) {
       errorMessage.value = 'Failed to load points analysis: ${e.toString()}';
-      debugPrint('Error loading points analysis: $e');
+      debugPrint('[ERROR] PointsAnalysisController: Failed to load points analysis - $e');
     } finally {
       isLoading.value = false;
     }
   }
 
   Future<analysis.PointsAnalysisModel> _fetchPointsAnalysis(String userId) async {
-    // Get points breakdown from various controllers
-    final breakdown = _getPointsBreakdown();
-    
-    // Generate mock transaction history (replace with real API calls)
-    final transactions = _generateMockTransactions(breakdown);
-    
-    // Generate mock weekly performance (replace with real API calls)
-    final weeklyPerformance = _generateMockWeeklyPerformance();
-    
-    // Generate mock comparison data (replace with real API calls)
-    final comparison = _generateMockComparison();
+    if (_firebaseService == null) {
+      throw Exception('FirebasePointsService not initialized');
+    }
 
-    return analysis.PointsAnalysisModel(
-      totalPoints: breakdown.total,
+    debugPrint('[INFO] PointsAnalysisController: Fetching points breakdown...');
+
+    // Get comprehensive points breakdown from Firebase
+    final breakdownData = await _firebaseService!.getPointsBreakdown();
+    debugPrint('[INFO] PointsAnalysisController: Breakdown data: $breakdownData');
+    
+    final breakdown = analysis.PointsBreakdown(
+      teamPoints: breakdownData['teamPoints'] ?? 0,
+      signupBonus: breakdownData['signupBonus'] ?? 0,
+      draftBonus: breakdownData['draftBonus'] ?? 0,
+      referralPoints: breakdownData['referralPoints'] ?? 0,
+      predictionPoints: breakdownData['predictionPoints'] ?? 0,
+      otherPoints: breakdownData['otherPoints'] ?? 0,
+    );
+    
+    debugPrint('[INFO] PointsAnalysisController: Breakdown created - Team: ${breakdown.teamPoints}, Signup: ${breakdown.signupBonus}, Draft: ${breakdown.draftBonus}');
+    
+    // Get real transaction history from Firebase
+    final transactions = await _getRealTransactions();
+    debugPrint('[INFO] PointsAnalysisController: Transactions loaded: ${transactions.length}');
+    
+    // Get weekly performance data
+    final weeklyPerformance = await _getWeeklyPerformance();
+    debugPrint('[INFO] PointsAnalysisController: Weekly performance loaded: ${weeklyPerformance.length}');
+    
+    // Get real comparison data from Firebase
+    final comparisonData = await _firebaseService!.getUserRanking();
+    debugPrint('[INFO] PointsAnalysisController: Comparison data: $comparisonData');
+    
+    final comparison = analysis.PointsComparison(
+      userRank: comparisonData['userRank'] ?? 0,
+      totalUsers: comparisonData['totalUsers'] ?? 0,
+      percentile: comparisonData['percentile'] ?? 0.0,
+      pointsAboveAverage: comparisonData['pointsAboveAverage'] ?? 0,
+      pointsBelowLeader: comparisonData['pointsBelowLeader'] ?? 0,
+    );
+
+    final result = analysis.PointsAnalysisModel(
+      totalPoints: breakdownData['totalPoints'] ?? 0,
       breakdown: breakdown,
       transactions: transactions,
       weeklyPerformance: weeklyPerformance,
       comparison: comparison,
     );
+
+    debugPrint('[INFO] PointsAnalysisController: Final result - Total points: ${result.totalPoints}');
+    return result;
   }
 
-  analysis.PointsBreakdown _getPointsBreakdown() {
-    int teamPoints = 0;
-    int signupBonus = 0;
-    int draftBonus = 0;
-    int referralPoints = 0;
-    int predictionPoints = 0;
-    int otherPoints = 0;
-
-    // Get team points from PointsController
-    if (_pointsController != null) {
-      teamPoints = _pointsController!.totalPoints.value;
-    }
-
-    // Get drafting points
-    if (_draftingController != null) {
-      signupBonus = _draftingController!.signupBonus.value;
-      draftBonus = _draftingController!.draftBonus.value;
-    }
-
-    // Get referral points
-    if (_referralController != null) {
-      final stats = _referralController!.stats.value;
-      referralPoints = stats?.totalPoints ?? 0;
-    }
-
-    // TODO: Get prediction points from PredictionController
-    // TODO: Get other points from other sources
-
-    return analysis.PointsBreakdown(
-      teamPoints: teamPoints,
-      signupBonus: signupBonus,
-      draftBonus: draftBonus,
-      referralPoints: referralPoints,
-      predictionPoints: predictionPoints,
-      otherPoints: otherPoints,
-    );
-  }
-
-  List<analysis.PointsTransaction> _generateMockTransactions(analysis.PointsBreakdown breakdown) {
-    final transactions = <analysis.PointsTransaction>[];
-    int runningTotal = 0;
-
-    // Add signup bonus transaction
-    if (breakdown.signupBonus > 0) {
-      runningTotal += breakdown.signupBonus;
-      transactions.add(analysis.PointsTransaction(
-        id: 'signup_${DateTime.now().millisecondsSinceEpoch}',
-        date: DateTime.now().subtract(const Duration(days: 30)),
-        type: analysis.TransactionType.signup,
-        points: breakdown.signupBonus,
-        description: 'Welcome bonus for joining Fantasy League',
-        runningTotal: runningTotal,
-      ));
-    }
-
-    // Add draft bonus transaction
-    if (breakdown.draftBonus > 0) {
-      runningTotal += breakdown.draftBonus;
-      transactions.add(analysis.PointsTransaction(
-        id: 'draft_${DateTime.now().millisecondsSinceEpoch}',
-        date: DateTime.now().subtract(const Duration(days: 25)),
-        type: analysis.TransactionType.draft,
-        points: breakdown.draftBonus,
-        description: 'Bonus for completing team draft',
-        runningTotal: runningTotal,
-      ));
-    }
-
-    // Add referral transactions
-    if (breakdown.referralPoints > 0) {
-      runningTotal += breakdown.referralPoints;
-      transactions.add(analysis.PointsTransaction(
-        id: 'referral_${DateTime.now().millisecondsSinceEpoch}',
-        date: DateTime.now().subtract(const Duration(days: 20)),
-        type: analysis.TransactionType.referral,
-        points: breakdown.referralPoints,
-        description: 'Points earned from successful referrals',
-        runningTotal: runningTotal,
-      ));
-    }
-
-    // Add team performance transactions (mock data)
-    if (breakdown.teamPoints > 0) {
-      // Simulate weekly team performance
-      final weeklyPoints = breakdown.teamPoints ~/ 5; // Assume 5 weeks
-      for (int week = 1; week <= 5; week++) {
-        runningTotal += weeklyPoints;
-        transactions.add(analysis.PointsTransaction(
-          id: 'team_week_$week',
-          date: DateTime.now().subtract(Duration(days: (5 - week) * 7)),
-          type: analysis.TransactionType.teamPerformance,
-          points: weeklyPoints,
-          description: 'Gameweek $week team performance',
-          runningTotal: runningTotal,
-          metadata: {'gameweek': week},
-        ));
+  /// Get real transaction history from Firebase
+  Future<List<analysis.PointsTransaction>> _getRealTransactions() async {
+    try {
+      if (_firebaseService == null) {
+        debugPrint('[WARNING] PointsAnalysisController: FirebasePointsService not available for transactions');
+        return [];
       }
+      
+      final transactions = await _firebaseService!.getPointsTransactions();
+      return transactions.map((transaction) => analysis.PointsTransaction(
+        id: transaction.id,
+        date: transaction.createdAt,
+        type: _mapTransactionType(transaction.type),
+        points: transaction.points,
+        description: transaction.description,
+        runningTotal: 0, // This would need to be calculated
+        metadata: transaction.referralId != null ? {'referralId': transaction.referralId} : null,
+      )).toList();
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisController: Failed to get real transactions - $e');
+      return [];
     }
-
-    // Sort transactions by date (newest first)
-    transactions.sort((a, b) => b.date.compareTo(a.date));
-
-    return transactions;
   }
 
-  List<analysis.WeeklyPerformance> _generateMockWeeklyPerformance() {
-    final performance = <analysis.WeeklyPerformance>[];
-    
-    // Generate mock data for 5 gameweeks
-    for (int week = 1; week <= 5; week++) {
-      performance.add(analysis.WeeklyPerformance(
-        gameweek: week,
-        points: 45 + (week * 5), // Increasing performance
-        rank: 10 - week, // Improving rank
-        averagePoints: 35.0 + (week * 2),
-        totalUsers: 150,
-      ));
+  /// Get weekly performance data
+  Future<List<analysis.WeeklyPerformance>> _getWeeklyPerformance() async {
+    try {
+      if (_firebaseService == null) {
+        debugPrint('[WARNING] PointsAnalysisController: FirebasePointsService not available for weekly performance');
+        return [];
+      }
+      
+      final performanceData = await _firebaseService!.getWeeklyPerformance();
+      return performanceData.map((data) => analysis.WeeklyPerformance(
+        gameweek: data['gameweek'] ?? 0,
+        points: data['points'] ?? 0,
+        rank: data['rank'] ?? 0,
+        averagePoints: (data['averagePoints'] ?? 0).toDouble(),
+        totalUsers: data['totalUsers'] ?? 0,
+      )).toList();
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisController: Failed to get weekly performance - $e');
+      return [];
     }
-
-    return performance;
   }
 
-  analysis.PointsComparison _generateMockComparison() {
-    return analysis.PointsComparison(
-      userRank: 25,
-      totalUsers: 150,
-      percentile: 83.3, // Top 17%
-      pointsAboveAverage: 125,
-      pointsBelowLeader: 200,
-    );
+  /// Map transaction type string to enum
+  analysis.TransactionType _mapTransactionType(String type) {
+    switch (type.toLowerCase()) {
+      case 'signup_bonus':
+        return analysis.TransactionType.signup;
+      case 'draft_bonus':
+        return analysis.TransactionType.draft;
+      case 'referral_bonus':
+      case 'level2_bonus':
+      case 'level3_bonus':
+        return analysis.TransactionType.referral;
+      case 'team_performance':
+        return analysis.TransactionType.teamPerformance;
+      case 'prediction':
+        return analysis.TransactionType.prediction;
+      default:
+        return analysis.TransactionType.other;
+    }
   }
+
 
   void changeTab(int index) {
     selectedTabIndex.value = index;
@@ -262,6 +243,23 @@ class PointsAnalysisController extends GetxController {
         return Colors.teal;
       case analysis.TransactionType.other:
         return Colors.grey;
+    }
+  }
+
+  IconData getTransactionIcon(analysis.TransactionType type) {
+    switch (type) {
+      case analysis.TransactionType.signup:
+        return Icons.person_add;
+      case analysis.TransactionType.draft:
+        return Icons.sports_soccer;
+      case analysis.TransactionType.referral:
+        return Icons.share;
+      case analysis.TransactionType.prediction:
+        return Icons.psychology;
+      case analysis.TransactionType.teamPerformance:
+        return Icons.trending_up;
+      case analysis.TransactionType.other:
+        return Icons.more_horiz;
     }
   }
 

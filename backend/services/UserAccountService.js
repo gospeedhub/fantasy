@@ -41,7 +41,7 @@ class UserAccountService {
 
       // Delete Firebase Auth user (this should be done last)
       await admin.auth().deleteUser(userId);
-      console.log(`✅ UserAccountService: Successfully deleted Firebase Auth user ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Successfully deleted Firebase Auth user ${userId}`);
 
       return {
         success: true,
@@ -60,7 +60,7 @@ class UserAccountService {
       };
 
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting user account ${userId}:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting user account ${userId}:`, error);
       throw new Error(`Failed to delete user account: ${error.message}`);
     }
   }
@@ -69,9 +69,9 @@ class UserAccountService {
   async deleteUserDocument(userId) {
     try {
       await this.db.collection('users').doc(userId).delete();
-      console.log(`✅ UserAccountService: Deleted user document for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted user document for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting user document:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting user document:`, error);
       throw error;
     }
   }
@@ -103,9 +103,9 @@ class UserAccountService {
       });
 
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} referral records for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} referral records for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting referrals:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting referrals:`, error);
       throw error;
     }
   }
@@ -120,9 +120,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} invite codes for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} invite codes for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting invite codes:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting invite codes:`, error);
       throw error;
     }
   }
@@ -131,9 +131,9 @@ class UserAccountService {
   async deleteUserReferralHierarchy(userId) {
     try {
       await this.db.collection('referralHierarchy').doc(userId).delete();
-      console.log(`✅ UserAccountService: Deleted referral hierarchy for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted referral hierarchy for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting referral hierarchy:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting referral hierarchy:`, error);
       throw error;
     }
   }
@@ -148,9 +148,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} points transactions for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} points transactions for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting points transactions:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting points transactions:`, error);
       throw error;
     }
   }
@@ -165,9 +165,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} user teams for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} user teams for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting user teams:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting user teams:`, error);
       throw error;
     }
   }
@@ -182,9 +182,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} league memberships for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} league memberships for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting league memberships:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting league memberships:`, error);
       throw error;
     }
   }
@@ -204,9 +204,9 @@ class UserAccountService {
 
       const storageRef = this.storage.bucket().file(storagePath);
       await storageRef.delete();
-      console.log(`✅ UserAccountService: Deleted profile picture: ${storagePath}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted profile picture: ${storagePath}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting profile picture:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting profile picture:`, error);
       // Don't throw error for profile picture deletion failure
       console.log(`⚠️  UserAccountService: Continuing without profile picture deletion`);
     }
@@ -222,9 +222,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} leagues owned by ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} leagues owned by ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting user leagues:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting user leagues:`, error);
       throw error;
     }
   }
@@ -239,9 +239,9 @@ class UserAccountService {
       const deletePromises = snapshot.docs.map(doc => doc.ref.delete());
       
       await Promise.all(deletePromises);
-      console.log(`✅ UserAccountService: Deleted ${deletePromises.length} predictions for ${userId}`);
+      console.log(`[SUCCESS] UserAccountService: Deleted ${deletePromises.length} predictions for ${userId}`);
     } catch (error) {
-      console.error(`❌ UserAccountService: Error deleting predictions:`, error);
+      console.error(`[ERROR] UserAccountService: Error deleting predictions:`, error);
       throw error;
     }
   }

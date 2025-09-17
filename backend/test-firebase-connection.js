@@ -14,25 +14,25 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully');
+    console.log('[SUCCESS] Firebase Admin initialized successfully');
     console.log('📋 Project ID:', serviceAccount.project_id);
     db = admin.firestore();
     
     // Test connection
     db.collection('test').limit(1).get()
       .then(() => {
-        console.log('✅ Firestore connection successful');
+        console.log('[SUCCESS] Firestore connection successful');
         process.exit(0);
       })
       .catch((error) => {
-        console.error('❌ Firestore connection failed:', error);
+        console.error('[ERROR] Firestore connection failed:', error);
         process.exit(1);
       });
   } else {
-    console.error('❌ serviceAccountKey.json not found');
+    console.error('[ERROR] serviceAccountKey.json not found');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase initialization failed:', error);
+  console.error('[ERROR] Firebase initialization failed:', error);
   process.exit(1);
 }

@@ -16,7 +16,7 @@ class UserPointsService {
    */
   async updateUserTeamPoints(userId, teamPoints, season = '2025/26', gameweek = 0, metadata = {}) {
     try {
-      console.log(`🎯 Updating team points for user ${userId}: +${teamPoints} points (Gameweek ${gameweek})`);
+      console.log(`[UPDATE] Updating team points for user ${userId}: +${teamPoints} points (Gameweek ${gameweek})`);
 
       // Use transaction to ensure data consistency
       const result = await this.db.runTransaction(async (transaction) => {
@@ -87,10 +87,10 @@ class UserPointsService {
         };
       });
 
-      console.log(`✅ Team points updated successfully for user ${userId}`);
+      console.log(`[SUCCESS] Team points updated successfully for user ${userId}`);
       return result;
     } catch (error) {
-      console.error('❌ Error updating user team points:', error);
+      console.error('[ERROR] Error updating user team points:', error);
       throw error;
     }
   }
@@ -104,7 +104,7 @@ class UserPointsService {
    */
   async removeUserTeamPoints(userId, pointsToRemove, reason = 'Team deleted') {
     try {
-      console.log(`🗑️ Removing team points for user ${userId}: -${pointsToRemove} points (${reason})`);
+      console.log(`[REMOVE] Removing team points for user ${userId}: -${pointsToRemove} points (${reason})`);
 
       const result = await this.db.runTransaction(async (transaction) => {
         // Get current user data
@@ -172,10 +172,10 @@ class UserPointsService {
         };
       });
 
-      console.log(`✅ Team points removed successfully for user ${userId}`);
+      console.log(`[SUCCESS] Team points removed successfully for user ${userId}`);
       return result;
     } catch (error) {
-      console.error('❌ Error removing user team points:', error);
+      console.error('[ERROR] Error removing user team points:', error);
       throw error;
     }
   }
@@ -189,7 +189,7 @@ class UserPointsService {
    */
   async getUserTransactionHistory(userId, limit = 50, source = null) {
     try {
-      console.log(`📊 Getting transaction history for user ${userId}`);
+      console.log(`[FETCH] Getting transaction history for user ${userId}`);
 
       let query = this.db.collection('userTransactions')
         .where('userId', '==', userId)
@@ -221,10 +221,10 @@ class UserPointsService {
         });
       });
 
-      console.log(`✅ Retrieved ${transactions.length} transactions for user ${userId}`);
+      console.log(`[SUCCESS] Retrieved ${transactions.length} transactions for user ${userId}`);
       return transactions;
     } catch (error) {
-      console.error('❌ Error getting user transaction history:', error);
+      console.error('[ERROR] Error getting user transaction history:', error);
       throw error;
     }
   }
@@ -236,7 +236,7 @@ class UserPointsService {
    */
   async getUserPointsSummary(userId) {
     try {
-      console.log(`📊 Getting points summary for user ${userId}`);
+      console.log(`[FETCH] Getting points summary for user ${userId}`);
 
       // Get user data
       const userDoc = await this.db.collection('users').doc(userId).get();
@@ -300,10 +300,10 @@ class UserPointsService {
         lastUpdated: new Date()
       };
 
-      console.log(`✅ Points summary generated for user ${userId}`);
+      console.log(`[SUCCESS] Points summary generated for user ${userId}`);
       return summary;
     } catch (error) {
-      console.error('❌ Error getting user points summary:', error);
+      console.error('[ERROR] Error getting user points summary:', error);
       throw error;
     }
   }
@@ -322,7 +322,7 @@ class UserPointsService {
       // Get user's team
       const teamDoc = await this.db.collection('userTeams').doc(userId).get();
       if (!teamDoc.exists) {
-        console.log(`⚠️ No team found for user ${userId}`);
+        console.log(`[WARNING] No team found for user ${userId}`);
         return 0;
       }
 
@@ -340,7 +340,7 @@ class UserPointsService {
           totalPoints += playerPoints;
           processedPlayers++;
         } catch (error) {
-          console.error(`❌ Error getting points for player ${player.id}:`, error);
+          console.error(`[ERROR] Error getting points for player ${player.id}:`, error);
         }
       }
 
@@ -351,14 +351,14 @@ class UserPointsService {
           totalPoints += Math.floor(playerPoints * 0.5); // Substitutes get 50% points
           processedPlayers++;
         } catch (error) {
-          console.error(`❌ Error getting points for substitute ${player.id}:`, error);
+          console.error(`[ERROR] Error getting points for substitute ${player.id}:`, error);
         }
       }
 
-      console.log(`✅ Team points calculated: ${totalPoints} points from ${processedPlayers} players`);
+      console.log(`[SUCCESS] Team points calculated: ${totalPoints} points from ${processedPlayers} players`);
       return totalPoints;
     } catch (error) {
-      console.error('❌ Error calculating team points:', error);
+      console.error('[ERROR] Error calculating team points:', error);
       throw error;
     }
   }
@@ -396,7 +396,7 @@ class UserPointsService {
 
       return totalPoints;
     } catch (error) {
-      console.error(`❌ Error getting player points for ${playerId}, Gameweek ${gameweek}:`, error);
+      console.error(`[ERROR] Error getting player points for ${playerId}, Gameweek ${gameweek}:`, error);
       return 0;
     }
   }
@@ -409,7 +409,7 @@ class UserPointsService {
    */
   async updateAllUsersTeamPoints(gameweek, season = '2025/26') {
     try {
-      console.log(`🔄 Updating team points for all users - Gameweek ${gameweek}`);
+      console.log(`[REFRESHING] Updating team points for all users - Gameweek ${gameweek}`);
 
       const usersSnapshot = await this.db.collection('users').get();
       const results = {
@@ -434,15 +434,15 @@ class UserPointsService {
             results.totalPointsAwarded += teamPoints;
           }
         } catch (error) {
-          console.error(`❌ Error updating team points for user ${userDoc.id}:`, error);
+          console.error(`[ERROR] Error updating team points for user ${userDoc.id}:`, error);
           results.errors++;
         }
       }
 
-      console.log(`✅ Team points update completed: ${results.success} successful, ${results.errors} errors`);
+      console.log(`[SUCCESS] Team points update completed: ${results.success} successful, ${results.errors} errors`);
       return results;
     } catch (error) {
-      console.error('❌ Error updating all users team points:', error);
+      console.error('[ERROR] Error updating all users team points:', error);
       throw error;
     }
   }

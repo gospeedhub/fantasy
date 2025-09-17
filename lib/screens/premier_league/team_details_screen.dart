@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../models/premier_league_player_model.dart';
-import '../../services/premier_league_service.dart';
+import '../../services/apifootbal_premier_league_service.dart';
+import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 
 class TeamDetailsScreen extends StatefulWidget {
@@ -14,7 +15,7 @@ class TeamDetailsScreen extends StatefulWidget {
 
 class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     with TickerProviderStateMixin {
-  final PremierLeagueService _service = PremierLeagueService();
+  final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
   
@@ -23,6 +24,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   bool _isLoadingStats = true;
   bool _isLoadingPlayers = true;
   PremierLeagueTeam? _team;
+  Map<String, dynamic> _dataSourceInfo = {};
 
   @override
   void initState() {
@@ -37,8 +39,17 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     _initializeTeam();
   }
 
-  void _initializeTeam() {
+  void _initializeTeam() async {
     try {
+      // Initialize API-Football configuration
+      await ApiFootballConfigService.initialize();
+      
+      // Initialize enhanced service
+      await EnhancedPremierLeagueService.initialize();
+      
+      // Get data source info
+      _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      
       final args = Get.arguments;
       if (args is PremierLeagueTeam) {
         _team = args;
@@ -62,6 +73,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   Future<void> _loadTeamData() async {
     try {
       print('Loading team data for team ID: ${_team!.id}');
+      print('Using data source: ${_dataSourceInfo['dataSource']}');
+      
       final stats = await _service.getTeamStats(_team!.id);
       print('Team stats loaded: $stats');
       final players = await _service.getTeamPlayers(_team!.id);
@@ -79,12 +92,28 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         _isLoadingPlayers = false;
       });
       _animationController.forward();
+      
+      // Show data source info
+      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      Get.snackbar(
+        'Team Data Loaded',
+        'Loaded ${players.length} players from $dataSource',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
     } catch (e) {
       print('Error loading team data: $e');
       setState(() {
         _isLoadingStats = false;
         _isLoadingPlayers = false;
       });
+      Get.snackbar(
+        'Error',
+        'Failed to load team data: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     }
   }
 

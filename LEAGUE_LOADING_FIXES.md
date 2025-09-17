@@ -6,9 +6,9 @@ The logs showed several critical issues:
 
 1. **Connection Errors**:
    ```
-   ❌ ApiService: GET error for /api/leagues/my-leagues: ClientException: Connection closed before full header was received
-   ❌ ApiService: GET error for /api/scoring/config: ClientException: Connection closed before full header was received
-   ❌ ApiService: GET error for /api/referral/stats/...: HandshakeException: Connection terminated during handshake
+   [ERROR] ApiService: GET error for /api/leagues/my-leagues: ClientException: Connection closed before full header was received
+   [ERROR] ApiService: GET error for /api/scoring/config: ClientException: Connection closed before full header was received
+   [ERROR] ApiService: GET error for /api/referral/stats/...: HandshakeException: Connection terminated during handshake
    ```
 
 2. **League Loading Issue**: Users needed to reload to see leagues in the dashboard screen
@@ -24,7 +24,7 @@ The logs showed several critical issues:
 
 ## Fixes Applied
 
-### 1. Enhanced API Service with Retry Logic ✅
+### 1. Enhanced API Service with Retry Logic [SUCCESS]
 
 **File**: `lib/services/api_service.dart`
 
@@ -69,7 +69,7 @@ Future<dynamic> _makeRequestWithRetry(
 }
 ```
 
-### 2. Enhanced League Controller ✅
+### 2. Enhanced League Controller [SUCCESS]
 
 **File**: `lib/controllers/league_controller.dart`
 
@@ -86,9 +86,9 @@ Future<void> loadUserLeagues() async {
     isLoading.value = true;
     final leagues = await _leagueService.getUserLeagues();
     userLeagues.assignAll(leagues);
-    print('✅ LeagueController: Loaded ${leagues.length} leagues');
+    print('[SUCCESS] LeagueController: Loaded ${leagues.length} leagues');
   } catch (e) {
-    print('❌ LeagueController: Failed to load leagues: $e');
+    print('[ERROR] LeagueController: Failed to load leagues: $e');
     Get.snackbar('Error', 'Failed to load leagues. Please check your connection and try again.');
     
     // If we have cached leagues, keep them instead of clearing
@@ -103,13 +103,13 @@ Future<void> loadUserLeagues() async {
 // Preload league data when navigating to league screen
 Future<void> preloadLeagueData() async {
   if (userLeagues.isEmpty) {
-    print('🔄 LeagueController: Preloading league data...');
+    print('[REFRESHING] LeagueController: Preloading league data...');
     await loadUserLeagues();
   }
 }
 ```
 
-### 3. Enhanced League Dashboard Screen ✅
+### 3. Enhanced League Dashboard Screen [SUCCESS]
 
 **File**: `lib/screens/league/league_dashboard_screen.dart`
 
@@ -135,7 +135,7 @@ class _LeagueDashboardScreenState extends State<LeagueDashboardScreen> {
 }
 ```
 
-### 4. Enhanced League Service ✅
+### 4. Enhanced League Service [SUCCESS]
 
 **File**: `lib/services/league_service.dart`
 
@@ -150,7 +150,7 @@ Future<List<League>> getUserLeagues() async {
   try {
     return await _apiService.getUserLeagues();
   } catch (e) {
-    print('❌ LeagueService: Failed to get user leagues: $e');
+    print('[ERROR] LeagueService: Failed to get user leagues: $e');
     // Return empty list instead of throwing to prevent app crashes
     return [];
   }

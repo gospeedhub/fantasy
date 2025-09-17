@@ -19,6 +19,8 @@ import 'services/notification_service.dart';
 import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
+import 'services/firebase_points_service.dart';
+import 'controllers/firebase_standings_controller.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
 import 'controllers/points_controller.dart';
@@ -36,15 +38,15 @@ void main() async {
   // Load environment variables
   try {
     await dotenv.load(fileName: ".env");
-    print('✅ Environment variables loaded successfully');
+    print('[SUCCESS] Environment variables loaded successfully');
   } catch (e) {
-    print('⚠️ Could not load .env file: $e');
+    print('[WARNING] Could not load .env file: $e');
     // Continue anyway - will use fallback values
   }
 
   // Initialize Firebase first
   try {
-    print('🔥 [Firebase Init] Starting Firebase initialization...');
+    print('[WARNING] [FIREBASE INIT] Starting Firebase initialization...');
     final firebaseStopwatch = Stopwatch()..start();
 
     await Firebase.initializeApp(
@@ -52,151 +54,168 @@ void main() async {
     );
     final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
     print(
-      '✅ [Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
+      '[SUCCESS] [Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
     );
 
     // Firebase App Check removed for now to avoid initialization issues
     print(
-      '⚠️ [Firebase Init] Firebase App Check skipped (will add back later if needed)',
+      '[WARNING] [Firebase Init] Firebase App Check skipped (will add back later if needed)',
     );
 
     // Wait a bit to ensure Firebase is fully ready
-    print('⏳ [Firebase Init] Waiting 500ms for Firebase to be fully ready...');
+    print('[LOADING] [Firebase Init] Waiting 500ms for Firebase to be fully ready...');
     await Future.delayed(const Duration(milliseconds: 500));
-    print('✅ [Firebase Init] Firebase ready delay completed');
+    print('[SUCCESS] [Firebase Init] Firebase ready delay completed');
   } catch (e) {
-    print('❌ Error during Firebase initialization: $e');
+    print('[ERROR] Error during Firebase initialization: $e');
     // Continue anyway - some features might not work
   }
 
   // Initialize local storage
   try {
     await GetStorage.init();
-    print('✅ GetStorage initialized');
+    print('[SUCCESS] GetStorage initialized');
   } catch (e) {
-    print('❌ Error initializing GetStorage: $e');
+    print('[ERROR] Error initializing GetStorage: $e');
   }
 
   // Initialize services as singletons (always register these)
   try {
     Get.put(AuthService(), permanent: true);
-    print('✅ AuthService initialized');
+    print('[SUCCESS] AuthService initialized');
 
     Get.put(ApiService(), permanent: true);
-    print('✅ ApiService initialized');
+    print('[SUCCESS] ApiService initialized');
 
     Get.put(ReferralService(), permanent: true);
-    print('✅ ReferralService initialized');
+    print('[SUCCESS] ReferralService initialized');
 
     Get.put(AppLaunchService(), permanent: true);
-    print('✅ AppLaunchService initialized');
+    print('[SUCCESS] AppLaunchService initialized');
 
     // Get.put(FixturesController(), permanent: true);
-    // print('✅ FixturesController initialized');
+    // print('[SUCCESS] FixturesController initialized');
     // Ensure ProfilePictureService is registered and available
     final profilePictureService = ProfilePictureService();
     Get.put(profilePictureService, permanent: true);
-    print('✅ ProfilePictureService initialized');
+    print('[SUCCESS] ProfilePictureService initialized');
 
     // Initialize deep link and smart invite services
     final deepLinkService = DeepLinkService();
     Get.put(deepLinkService, permanent: true);
-    print('✅ DeepLinkService initialized');
+    print('[SUCCESS] DeepLinkService initialized');
 
     Get.put(SmartInviteService(), permanent: true);
-    print('✅ SmartInviteService initialized');
+    print('[SUCCESS] SmartInviteService initialized');
 
     Get.put(PremierLeagueService(), permanent: true);
-    print('✅ PremierLeagueService initialized');
+    print('[SUCCESS] PremierLeagueService initialized');
 
     Get.put(NotificationService(), permanent: true);
-    print('✅ NotificationService initialized');
+    print('[SUCCESS] NotificationService initialized');
 
     Get.put(FCMService(), permanent: true);
-    print('✅ FCMService initialized');
+    print('[SUCCESS] FCMService initialized');
 
     Get.put(NotificationHandler(), permanent: true);
-    print('✅ NotificationHandler initialized');
+    print('[SUCCESS] NotificationHandler initialized');
 
     Get.put(SettingsService(), permanent: true);
-    print('✅ SettingsService initialized');
+    print('[SUCCESS] SettingsService initialized');
+
+    Get.put(FirebasePointsService(), permanent: true);
+    print('[SUCCESS] FirebasePointsService initialized');
 
     // Initialize controllers (depend on services) - with individual error handling
     try {
       Get.put(TeamController(), permanent: true);
-      print('✅ TeamController initialized');
+      print('[SUCCESS] TeamController initialized');
     } catch (e) {
-      print('❌ Failed to initialize TeamController: $e');
+      print('[ERROR] Failed to initialize TeamController: $e');
     }
 
     try {
       Get.put(PointsController(), permanent: true);
-      print('✅ PointsController initialized');
+      print('[SUCCESS] PointsController initialized');
     } catch (e) {
-      print('❌ Failed to initialize PointsController: $e');
+      print('[ERROR] Failed to initialize PointsController: $e');
     }
 
     try {
       Get.put(ReferralController(), permanent: true);
-      print('✅ ReferralController initialized');
+      print('[SUCCESS] ReferralController initialized');
     } catch (e) {
-      print('❌ Failed to initialize ReferralController: $e');
+      print('[ERROR] Failed to initialize ReferralController: $e');
     }
 
     try {
       Get.put(ScoringController(), permanent: true);
-      print('✅ ScoringController initialized');
+      print('[SUCCESS] ScoringController initialized');
     } catch (e) {
-      print('❌ Failed to initialize ScoringController: $e');
+      print('[ERROR] Failed to initialize ScoringController: $e');
     }
 
     try {
       Get.put(PredictionController(), permanent: true);
-      print('✅ PredictionController initialized');
+      print('[SUCCESS] PredictionController initialized');
     } catch (e) {
-      print('❌ Failed to initialize PredictionController: $e');
+      print('[ERROR] Failed to initialize PredictionController: $e');
     }
 
     try {
       Get.put(WeeklyPerformanceController(), permanent: true);
-      print('✅ WeeklyPerformanceController initialized');
+      print('[SUCCESS] WeeklyPerformanceController initialized');
     } catch (e) {
-      print('❌ Failed to initialize WeeklyPerformanceController: $e');
+      print('[ERROR] Failed to initialize WeeklyPerformanceController: $e');
     }
 
     try {
       Get.put(NotificationController(), permanent: true);
-      print('✅ NotificationController initialized');
+      print('[SUCCESS] NotificationController initialized');
     } catch (e) {
-      print('❌ Failed to initialize NotificationController: $e');
+      print('[ERROR] Failed to initialize NotificationController: $e');
     }
 
     try {
       Get.put(SettingsController(), permanent: true);
-      print('✅ SettingsController initialized');
+      print('[SUCCESS] SettingsController initialized');
     } catch (e) {
-      print('❌ Failed to initialize SettingsController: $e');
+      print('[ERROR] Failed to initialize SettingsController: $e');
     }
 
     try {
       Get.put(DraftingPointsController(), permanent: true);
-      print('✅ DraftingPointsController initialized');
+      print('[SUCCESS] DraftingPointsController initialized');
     } catch (e) {
-      print('❌ Failed to initialize DraftingPointsController: $e');
+      print('[ERROR] Failed to initialize DraftingPointsController: $e');
+    }
+
+    try {
+      Get.put(FirebasePointsService(), permanent: true);
+      print('[SUCCESS] FirebasePointsService initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize FirebasePointsService: $e');
+    }
+
+    try {
+      Get.put(FirebaseStandingsController(), permanent: true);
+      print('[SUCCESS] FirebaseStandingsController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize FirebaseStandingsController: $e');
     }
 
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);
 
-    print('✅ All services and controllers initialized successfully');
+    print('[SUCCESS] All services and controllers initialized successfully');
   } catch (e) {
-    print('❌ Error during service initialization: $e');
+    print('[ERROR] Error during service initialization: $e');
     // Try to register at least the essential services
     try {
       Get.put(AuthService(), permanent: true);
-      print('✅ AuthService registered as fallback');
+      print('[SUCCESS] AuthService registered as fallback');
     } catch (fallbackError) {
-      print('❌ Critical: Could not register AuthService: $fallbackError');
+      print('[ERROR] Critical: Could not register AuthService: $fallbackError');
     }
   }
 
@@ -205,20 +224,20 @@ void main() async {
 
 /// Initialize deep linking system
 void _initializeDeepLinking(DeepLinkService deepLinkService) {
-  print('🔗 Initializing deep linking system...');
+  print('[DEEPLINKING] Initializing deep linking system...');
 
   try {
     // TODO: Add Firebase Dynamic Links initialization here
     // For now, we'll just log that the service is ready
 
-    print('🔗 Deep linking system initialized');
-    print('🔗 Custom scheme: ${AppConfig.customScheme}');
-    print('🔗 Web landing page: ${AppConfig.webLandingPageUrl}');
+    print('[DEEPLINKING] Deep linking system initialized');
+    print('[DEEPLINKING] Custom scheme: ${AppConfig.customScheme}');
+    print('[DEEPLINKING] Web landing page: ${AppConfig.webLandingPageUrl}');
 
     // Test the deep linking service
     deepLinkService.testDeepLinking();
   } catch (e) {
-    print('❌ Error initializing deep linking: $e');
+    print('[ERROR] Error initializing deep linking: $e');
   }
 }
 
@@ -229,7 +248,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Fantora',
+      title: 'Fantasy League',
       theme: AppTheme.lightTheme,
       // Fixed English locale per request; intl switching removed for now
       translations: AppTranslations(),

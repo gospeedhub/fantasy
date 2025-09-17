@@ -570,9 +570,9 @@ const parsedData = JSON.parse(data); // Synchronous parsing
          try {
            const data = await mockDataService.loadJsonData(file);
            this.preloadedData.set(file, data);
-           console.log(`✅ Preloaded ${file}`);
+           console.log(`[SUCCESS] Preloaded ${file}`);
          } catch (e) {
-           console.error(`❌ Failed to preload ${file}:`, e);
+           console.error(`[ERROR] Failed to preload ${file}:`, e);
          }
        }
      }

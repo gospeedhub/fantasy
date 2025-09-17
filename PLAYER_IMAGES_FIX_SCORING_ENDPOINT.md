@@ -115,7 +115,7 @@ return {
 };
 ```
 
-## 📊 **URL Conversion Examples**
+## [STATUS] **URL Conversion Examples**
 
 ### **Input → Output Mapping**
 | Input | Output |
@@ -142,7 +142,7 @@ return {
 - `GET /api/scoring/players` - Now returns full photo URLs
 - `GET /api/scoring/players/:playerId/statistics` - Now returns full photo URLs
 
-## ✅ **Testing Checklist**
+## [SUCCESS] **Testing Checklist**
 
 ### **1. Image Loading**
 - [x] Player images now load correctly in player list screen

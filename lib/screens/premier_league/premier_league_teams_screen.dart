@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
-import '../../services/premier_league_service.dart';
+import '../../services/apifootbal_premier_league_service.dart';
+import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 
 import '../../routes/app_router.dart';
@@ -17,7 +18,7 @@ class PremierLeagueTeamsScreen extends StatefulWidget {
 
 class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     with TickerProviderStateMixin {
-  final PremierLeagueService _service = PremierLeagueService();
+  final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
@@ -27,6 +28,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   String _searchQuery = '';
   String _filterCity = 'All';
   List<String> _cities = [];
+  Map<String, dynamic> _dataSourceInfo = {};
 
   @override
   void initState() {
@@ -38,7 +40,31 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    _loadTeams();
+    _initializeService();
+  }
+  
+  Future<void> _initializeService() async {
+    try {
+      // Initialize API-Football configuration
+      await ApiFootballConfigService.initialize();
+      
+      // Initialize enhanced service
+      await EnhancedPremierLeagueService.initialize();
+      
+      // Get data source info
+      _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      
+      // Load teams
+      await _loadTeams();
+    } catch (e) {
+      print('[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to initialize data service',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
   }
 
   @override
@@ -49,6 +75,10 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
 
   Future<void> _loadTeams() async {
     try {
+      setState(() {
+        _isLoading = true;
+      });
+      
       final teams = await _service.getAllTeams();
       setState(() {
         _teams = teams;
@@ -57,13 +87,23 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         _isLoading = false;
       });
       _animationController.forward();
+      
+      // Show data source info
+      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      Get.snackbar(
+        'Teams Loaded',
+        'Loaded ${teams.length} teams from $dataSource',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
     } catch (e) {
       setState(() {
         _isLoading = false;
       });
       Get.snackbar(
         'Error',
-        'Failed to load teams',
+        'Failed to load teams: $e',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );

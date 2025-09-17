@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_player_model.dart';
-import '../../services/premier_league_service.dart';
+import '../../services/apifootbal_premier_league_service.dart';
+import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 
 class PlayerDetailsScreen extends StatefulWidget {
@@ -14,12 +15,13 @@ class PlayerDetailsScreen extends StatefulWidget {
 
 class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     with TickerProviderStateMixin {
-  final PremierLeagueService _service = PremierLeagueService();
+  final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
 
   PremierLeaguePlayer? _player;
   bool _isLoading = true;
+  Map<String, dynamic> _dataSourceInfo = {};
 
   @override
   void initState() {
@@ -34,12 +36,22 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     _initializePlayer();
   }
 
-  void _initializePlayer() {
+  void _initializePlayer() async {
     try {
+      // Initialize API-Football configuration
+      await ApiFootballConfigService.initialize();
+      
+      // Initialize enhanced service
+      await EnhancedPremierLeagueService.initialize();
+      
+      // Get data source info
+      _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      
       print('PlayerDetailsScreen: _initializePlayer called');
       final args = Get.arguments;
       print('PlayerDetailsScreen received arguments: $args');
       print('Arguments type: ${args.runtimeType}');
+      print('Using data source: ${_dataSourceInfo['dataSource']}');
 
       if (args == null) {
         print('PlayerDetailsScreen: Arguments are null');
@@ -77,6 +89,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     try {
       if (_player != null) {
         print('Loading detailed player data for ID: ${_player!.id}');
+        print('Using data source: ${_dataSourceInfo['dataSource']}');
+        
         final detailedPlayer = await _service.getPlayerDetails(_player!.id);
         print('Received detailed player data: ${detailedPlayer.name}');
         print('Detailed player stats: ${detailedPlayer.stats}');
@@ -85,6 +99,16 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           _isLoading = false;
         });
         _animationController.forward();
+        
+        // Show data source info
+        final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+        Get.snackbar(
+          'Player Data Loaded',
+          'Loaded ${detailedPlayer.name} from $dataSource',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
       }
     } catch (e) {
       print('Error loading player details: $e');

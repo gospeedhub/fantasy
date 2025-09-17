@@ -42,7 +42,7 @@ class DirectFirestoreService extends GetxService {
         return _userTeamCache['userTeam_$userId'];
       }
 
-      print('📊 DirectFirestoreService: Fetching user team for $userId');
+      print('[STATUS] DirectFirestoreService: Fetching user team for $userId');
       
       final doc = await _firestore
           .collection('userTeams')
@@ -62,10 +62,10 @@ class DirectFirestoreService extends GetxService {
       _userTeamCache['userTeam_$userId'] = teamData;
       _cacheTimestamps['userTeam_$userId'] = DateTime.now();
 
-      print('✅ User team loaded: ${teamData['teamName']}');
+      print('[SUCCESS] User team loaded: ${teamData['teamName']}');
       return teamData;
     } catch (e) {
-      print('❌ Error fetching user team: $e');
+      print('[ERROR] Error fetching user team: $e');
       return null;
     }
   }
@@ -106,10 +106,10 @@ class DirectFirestoreService extends GetxService {
       final userData = doc.data()!;
       userData['id'] = doc.id;
 
-      print('✅ User profile loaded: ${userData['displayName']}');
+      print('[SUCCESS] User profile loaded: ${userData['displayName']}');
       return userData;
     } catch (e) {
-      print('❌ Error fetching user profile: $e');
+      print('[ERROR] Error fetching user profile: $e');
       return null;
     }
   }
@@ -142,10 +142,10 @@ class DirectFirestoreService extends GetxService {
       _playerCache['player_$playerId'] = playerData;
       _cacheTimestamps['player_$playerId'] = DateTime.now();
 
-      print('✅ Player loaded: ${playerData['name']}');
+      print('[SUCCESS] Player loaded: ${playerData['name']}');
       return playerData;
     } catch (e) {
-      print('❌ Error fetching player: $e');
+      print('[ERROR] Error fetching player: $e');
       return null;
     }
   }
@@ -168,7 +168,7 @@ class DirectFirestoreService extends GetxService {
       }
 
       if (uncachedIds.isEmpty) {
-        print('✅ All players loaded from cache');
+        print('[SUCCESS] All players loaded from cache');
         return cachedPlayers;
       }
 
@@ -199,10 +199,10 @@ class DirectFirestoreService extends GetxService {
       // Combine cached and fetched players
       final allPlayers = [...cachedPlayers, ...fetchedPlayers];
       
-      print('✅ Loaded ${allPlayers.length} players (${cachedPlayers.length} cached, ${fetchedPlayers.length} fetched)');
+      print('[SUCCESS] Loaded ${allPlayers.length} players (${cachedPlayers.length} cached, ${fetchedPlayers.length} fetched)');
       return allPlayers;
     } catch (e) {
-      print('❌ Error fetching players: $e');
+      print('[ERROR] Error fetching players: $e');
       return [];
     }
   }
@@ -210,7 +210,7 @@ class DirectFirestoreService extends GetxService {
   /// Get players with their statistics
   Future<List<Map<String, dynamic>>> getPlayersWithStats(List<String> playerIds) async {
     try {
-      print('📊 DirectFirestoreService: Fetching players with stats for ${playerIds.length} players');
+      print('[STATUS] DirectFirestoreService: Fetching players with stats for ${playerIds.length} players');
       
       final players = await getPlayers(playerIds);
       final playersWithStats = <Map<String, dynamic>>[];
@@ -226,10 +226,10 @@ class DirectFirestoreService extends GetxService {
         });
       }
       
-      print('✅ Loaded ${playersWithStats.length} players with statistics');
+      print('[SUCCESS] Loaded ${playersWithStats.length} players with statistics');
       return playersWithStats;
     } catch (e) {
-      print('❌ Error fetching players with stats: $e');
+      print('[ERROR] Error fetching players with stats: $e');
       return [];
     }
   }
@@ -261,7 +261,7 @@ class DirectFirestoreService extends GetxService {
         _playerStatsCache['playerStats_$playerId'] = [statsData];
         _cacheTimestamps['playerStats_$playerId'] = DateTime.now();
         
-        print('✅ Player statistics loaded from aggregated data');
+        print('[SUCCESS] Player statistics loaded from aggregated data');
         return statsData;
       }
 
@@ -269,7 +269,7 @@ class DirectFirestoreService extends GetxService {
       print('⚠️ No aggregated stats found, calculating from match data...');
       return await _calculatePlayerStatsFromMatches(playerId);
     } catch (e) {
-      print('❌ Error fetching player statistics: $e');
+      print('[ERROR] Error fetching player statistics: $e');
       return null;
     }
   }
@@ -320,10 +320,10 @@ class DirectFirestoreService extends GetxService {
       _playerStatsCache['playerStats_$playerId'] = [aggregatedStats];
       _cacheTimestamps['playerStats_$playerId'] = DateTime.now();
 
-      print('✅ Player statistics calculated from ${matchStatsSnapshot.docs.length} matches');
+      print('[SUCCESS] Player statistics calculated from ${matchStatsSnapshot.docs.length} matches');
       return aggregatedStats;
     } catch (e) {
-      print('❌ Error calculating player stats: $e');
+      print('[ERROR] Error calculating player stats: $e');
       return null;
     }
   }
@@ -356,10 +356,10 @@ class DirectFirestoreService extends GetxService {
       _teamCache['team_$teamId'] = teamData;
       _cacheTimestamps['team_$teamId'] = DateTime.now();
 
-      print('✅ Team loaded: ${teamData['name']}');
+      print('[SUCCESS] Team loaded: ${teamData['name']}');
       return teamData;
     } catch (e) {
-      print('❌ Error fetching team: $e');
+      print('[ERROR] Error fetching team: $e');
       return null;
     }
   }
@@ -377,10 +377,10 @@ class DirectFirestoreService extends GetxService {
         return teamData;
       }).toList();
 
-      print('✅ Loaded ${teams.length} teams');
+      print('[SUCCESS] Loaded ${teams.length} teams');
       return teams;
     } catch (e) {
-      print('❌ Error fetching teams: $e');
+      print('[ERROR] Error fetching teams: $e');
       return [];
     }
   }
@@ -401,10 +401,10 @@ class DirectFirestoreService extends GetxService {
         return playerData;
       }).toList();
 
-      print('✅ Loaded ${players.length} players for team $teamId');
+      print('[SUCCESS] Loaded ${players.length} players for team $teamId');
       return players;
     } catch (e) {
-      print('❌ Error fetching team players: $e');
+      print('[ERROR] Error fetching team players: $e');
       return [];
     }
   }
@@ -412,7 +412,7 @@ class DirectFirestoreService extends GetxService {
   /// Get team statistics
   Future<Map<String, dynamic>?> getTeamStatistics(String teamId) async {
     try {
-      print('📊 DirectFirestoreService: Fetching team statistics for $teamId');
+      print('[STATUS] DirectFirestoreService: Fetching team statistics for $teamId');
       
       // Try to get team stats from standings or dedicated collection
       final standingsSnapshot = await _firestore
@@ -423,7 +423,7 @@ class DirectFirestoreService extends GetxService {
 
       if (standingsSnapshot.docs.isNotEmpty) {
         final statsData = standingsSnapshot.docs.first.data();
-        print('✅ Team statistics loaded from standings');
+        print('[SUCCESS] Team statistics loaded from standings');
         return statsData;
       }
 
@@ -431,7 +431,7 @@ class DirectFirestoreService extends GetxService {
       print('⚠️ No team stats found, calculating from player data...');
       return await _calculateTeamStatsFromPlayers(teamId);
     } catch (e) {
-      print('❌ Error fetching team statistics: $e');
+      print('[ERROR] Error fetching team statistics: $e');
       return null;
     }
   }
@@ -475,10 +475,10 @@ class DirectFirestoreService extends GetxService {
         'lastUpdated': FieldValue.serverTimestamp(),
       };
 
-      print('✅ Team statistics calculated from ${teamPlayers.length} players');
+      print('[SUCCESS] Team statistics calculated from ${teamPlayers.length} players');
       return teamStats;
     } catch (e) {
-      print('❌ Error calculating team stats: $e');
+      print('[ERROR] Error calculating team stats: $e');
       return null;
     }
   }
@@ -503,10 +503,10 @@ class DirectFirestoreService extends GetxService {
         return standingData;
       }).toList();
 
-      print('✅ Loaded ${standings.length} team standings');
+      print('[SUCCESS] Loaded ${standings.length} team standings');
       return standings;
     } catch (e) {
-      print('❌ Error fetching league standings: $e');
+      print('[ERROR] Error fetching league standings: $e');
       return [];
     }
   }
@@ -528,10 +528,10 @@ class DirectFirestoreService extends GetxService {
         return leaderData;
       }).toList();
 
-      print('✅ Loaded ${leaderboard.length} leaderboard entries');
+      print('[SUCCESS] Loaded ${leaderboard.length} leaderboard entries');
       return leaderboard;
     } catch (e) {
-      print('❌ Error fetching fantasy leaderboard: $e');
+      print('[ERROR] Error fetching fantasy leaderboard: $e');
       return [];
     }
   }
@@ -583,7 +583,7 @@ class DirectFirestoreService extends GetxService {
     try {
       return PremierLeaguePlayer.fromJson(playerData);
     } catch (e) {
-      print('❌ Error converting player data to model: $e');
+      print('[ERROR] Error converting player data to model: $e');
       return null;
     }
   }
@@ -593,7 +593,7 @@ class DirectFirestoreService extends GetxService {
     try {
       return PremierLeagueTeam.fromJson(teamData);
     } catch (e) {
-      print('❌ Error converting team data to model: $e');
+      print('[ERROR] Error converting team data to model: $e');
       return null;
     }
   }
@@ -603,7 +603,7 @@ class DirectFirestoreService extends GetxService {
     try {
       return UserTeam.fromJson(teamData);
     } catch (e) {
-      print('❌ Error converting user team data to model: $e');
+      print('[ERROR] Error converting user team data to model: $e');
       return null;
     }
   }

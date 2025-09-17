@@ -809,7 +809,7 @@ class _LoginScreenState extends State<LoginScreen> {
     print('🎯 [LoginScreen] Starting Google Sign-In handler...');
 
     if (!is18) {
-      print('❌ [LoginScreen] Age verification failed');
+      print('[ERROR] [LoginScreen] Age verification failed');
       Get.snackbar('Error', 'You must be 18 years or older to sign in');
       return;
     }
@@ -863,7 +863,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (result != null) {
         print(
-          '✅ [LoginScreen] Google Sign-In successful, processing result...',
+          '[SUCCESS] [LoginScreen] Google Sign-In successful, processing result...',
         );
         // Check if this is a new user or existing user
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;

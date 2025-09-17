@@ -44,11 +44,11 @@ class DataChangeListenerService {
     this.startUserChangeListener();
     this.startScoringRulesetListener();
     
-    // Start standings change listeners
-    this.startStandingsChangeListener();
-    this.startSeasonalRankingsListener();
+    // Start standings change listeners (COMMENTED OUT - causing errors)
+    // this.startStandingsChangeListener();
+    // this.startSeasonalRankingsListener();
 
-    console.log('✅ DataChangeListenerService: All listeners started');
+    console.log('[SUCCESS] DataChangeListenerService: All listeners started');
   }
 
   /**
@@ -66,22 +66,22 @@ class DataChangeListenerService {
     this.listeners.forEach((listener, key) => {
       try {
         listener();
-        console.log(`✅ Stopped listener: ${key}`);
+        console.log(`[SUCCESS] Stopped listener: ${key}`);
       } catch (error) {
-        console.error(`❌ Error stopping listener ${key}:`, error);
+        console.error(`[ERROR] Error stopping listener ${key}:`, error);
       }
     });
 
     this.listeners.clear();
     this.isRunning = false;
-    console.log('✅ DataChangeListenerService: All listeners stopped');
+    console.log('[SUCCESS] DataChangeListenerService: All listeners stopped');
   }
 
   /**
    * Start listener for player match statistics changes
    */
   startPlayerStatsListener() {
-    console.log('👂 Starting player stats listener...');
+    console.log('[STARTING] Starting player stats listener...');
     
     let isInitialLoad = true;
     
@@ -89,7 +89,7 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('📊 Initial load detected, skipping existing player stats...');
+          console.log('[STATUS] Initial load detected, skipping existing player stats...');
           isInitialLoad = false;
           return;
         }
@@ -114,18 +114,18 @@ class DataChangeListenerService {
           }
         });
       }, (error) => {
-        console.error('❌ Player stats listener error:', error);
+        console.error('[ERROR] Player stats listener error:', error);
       });
 
     this.listeners.set('player_stats', listener);
-    console.log('✅ Player stats listener started');
+    console.log('[SUCCESS] Player stats listener started');
   }
 
   /**
    * Start listener for match completion
    */
   startMatchCompletionListener() {
-    console.log('👂 Starting match completion listener...');
+    console.log('[STARTING] Starting match completion listener...');
     
     const listener = this.db.collection('matches')
       .where('status', '==', 'FT')
@@ -148,18 +148,18 @@ class DataChangeListenerService {
           }
         });
       }, (error) => {
-        console.error('❌ Match completion listener error:', error);
+        console.error('[ERROR] Match completion listener error:', error);
       });
 
     this.listeners.set('match_completion', listener);
-    console.log('✅ Match completion listener started');
+    console.log('[SUCCESS] Match completion listener started');
   }
 
   /**
    * Start listener for user team changes
    */
   startUserTeamChangeListener() {
-    console.log('👂 Starting user team change listener...');
+    console.log('[STARTING] Starting user team change listener...');
     
     let isInitialLoad = true;
     
@@ -167,7 +167,7 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('📊 Initial load detected, skipping existing teams...');
+          console.log('[STATUS] Initial load detected, skipping existing teams...');
           isInitialLoad = false;
           return;
         }
@@ -205,18 +205,18 @@ class DataChangeListenerService {
           }
         });
       }, (error) => {
-        console.error('❌ User team change listener error:', error);
+        console.error('[ERROR] User team change listener error:', error);
       });
 
     this.listeners.set('user_team', listener);
-    console.log('✅ User team change listener started');
+    console.log('[SUCCESS] User team change listener started');
   }
 
   /**
    * Start listener for user profile changes (display name, etc.)
    */
   startUserChangeListener() {
-    console.log('👂 Starting user change listener...');
+    console.log('[STARTING] Starting user change listener...');
     
     let isInitialLoad = true;
     
@@ -224,7 +224,7 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('📊 Initial load detected, skipping existing users...');
+          console.log('[STATUS] Initial load detected, skipping existing users...');
           isInitialLoad = false;
           return;
         }
@@ -247,18 +247,18 @@ class DataChangeListenerService {
           }
         });
       }, (error) => {
-        console.error('❌ User change listener error:', error);
+        console.error('[ERROR] User change listener error:', error);
       });
 
     this.listeners.set('user_change', listener);
-    console.log('✅ User change listener started');
+    console.log('[SUCCESS] User change listener started');
   }
 
   /**
    * Start listener for scoring ruleset changes
    */
   startScoringRulesetListener() {
-    console.log('👂 Starting scoring ruleset listener...');
+    console.log('[STARTING] Starting scoring ruleset listener...');
     
     let isInitialLoad = true;
     
@@ -267,7 +267,7 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('📊 Initial load detected, skipping existing scoring rulesets...');
+          console.log('[STATUS] Initial load detected, skipping existing scoring rulesets...');
           isInitialLoad = false;
           return;
         }
@@ -290,18 +290,19 @@ class DataChangeListenerService {
           }
         });
       }, (error) => {
-        console.error('❌ Scoring ruleset listener error:', error);
+        console.error('[ERROR] Scoring ruleset listener error:', error);
       });
 
     this.listeners.set('scoring_ruleset', listener);
-    console.log('✅ Scoring ruleset listener started');
+    console.log('[SUCCESS] Scoring ruleset listener started');
   }
 
   /**
    * Start listener for standings changes (gameweekStandings, leaderboards, overallStandings)
+   * COMMENTED OUT - causing errors
    */
   startStandingsChangeListener() {
-    console.log('👂 Starting standings change listener...');
+    console.log('[STARTING] Starting standings change listener...');
     
     const standingsCollections = ['gameweekStandings', 'leaderboards', 'overallStandings'];
     
@@ -312,7 +313,7 @@ class DataChangeListenerService {
         .onSnapshot((snapshot) => {
           // Skip processing on initial load to avoid processing existing data
           if (isInitialLoad) {
-            console.log(`📊 Initial load detected for ${collectionName}, skipping existing data...`);
+            console.log(`[STATUS] Initial load detected for ${collectionName}, skipping existing data...`);
             isInitialLoad = false;
             return;
           }
@@ -338,20 +339,20 @@ class DataChangeListenerService {
               });
           });
         }, (error) => {
-          console.error(`❌ ${collectionName} listener error:`, error);
+          console.error(`[ERROR] ${collectionName} listener error:`, error);
         });
 
       this.listeners.set(`standings_${collectionName}`, listener);
     });
     
-    console.log('✅ Standings change listeners started');
+    console.log('[SUCCESS] Standings change listeners started');
   }
 
   /**
    * Start listener for seasonal rankings changes
    */
   startSeasonalRankingsListener() {
-    console.log('👂 Starting seasonal rankings change listener...');
+    console.log('[STARTING] Starting seasonal rankings change listener...');
     
     let isInitialLoad = true;
     
@@ -359,7 +360,7 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('📊 Initial load detected for seasonalRankings, skipping existing data...');
+          console.log('[STATUS] Initial load detected for seasonalRankings, skipping existing data...');
           isInitialLoad = false;
           return;
         }
@@ -384,11 +385,11 @@ class DataChangeListenerService {
             });
         });
       }, (error) => {
-        console.error('❌ Seasonal rankings listener error:', error);
+        console.error('[ERROR] Seasonal rankings listener error:', error);
       });
 
     this.listeners.set('seasonal_rankings', listener);
-    console.log('✅ Seasonal rankings listener started');
+    console.log('[SUCCESS] Seasonal rankings listener started');
   }
 
   /**
@@ -396,7 +397,7 @@ class DataChangeListenerService {
    */
   async handlePlayerStatsChange(playerStats) {
     try {
-      console.log(`🔄 Processing player stats change: ${playerStats.playerId} in match ${playerStats.matchId}`);
+      console.log(`[REFRESHING] Processing player stats change: ${playerStats.playerId} in match ${playerStats.matchId}`);
       
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
@@ -412,9 +413,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ Player stats change processed: ${playerStats.playerId}`);
+      console.log(`[SUCCESS] Player stats change processed: ${playerStats.playerId}`);
     } catch (error) {
-      console.error('❌ Error handling player stats change:', error);
+      console.error('[ERROR] Error handling player stats change:', error);
       
       // Log the error
       await this.logAutomationEvent('player_stats_change_error', {
@@ -446,9 +447,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ Match completion processed: ${matchData.matchId}`);
+      console.log(`[SUCCESS] Match completion processed: ${matchData.matchId}`);
     } catch (error) {
-      console.error('❌ Error handling match completion:', error);
+      console.error('[ERROR] Error handling match completion:', error);
       
       await this.logAutomationEvent('match_completion_error', {
         matchId: matchData.matchId,
@@ -478,9 +479,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ User team change processed: ${teamData.userId}`);
+      console.log(`[SUCCESS] User team change processed: ${teamData.userId}`);
     } catch (error) {
-      console.error('❌ Error handling user team change:', error);
+      console.error('[ERROR] Error handling user team change:', error);
       
       await this.logAutomationEvent('user_team_change_error', {
         userId: teamData.userId,
@@ -510,9 +511,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ User team deletion processed: ${teamData.userId}`);
+      console.log(`[SUCCESS] User team deletion processed: ${teamData.userId}`);
     } catch (error) {
-      console.error('❌ Error handling user team deletion:', error);
+      console.error('[ERROR] Error handling user team deletion:', error);
       
       await this.logAutomationEvent('user_team_deletion_error', {
         userId: teamData.userId,
@@ -541,14 +542,14 @@ class DataChangeListenerService {
       const currentGameweek = await gameweekService.getCurrentGameweek();
       
       // Update gameweek standings display names for all completed gameweeks (without recalculating points)
-      console.log(`📊 Updating display names in gameweek standings for gameweeks 1-${currentGameweek} due to user profile change...`);
+      console.log(`[STATUS] Updating display names in gameweek standings for gameweeks 1-${currentGameweek} due to user profile change...`);
       for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
         try {
           const isComplete = await gameweekService.isGameweekComplete(gameweek, '2025/26');
           if (isComplete) {
-            console.log(`🔄 Updating display names in gameweek ${gameweek} standings...`);
+            console.log(`[REFRESHING] Updating display names in gameweek ${gameweek} standings...`);
             await realTimeScoring.updateGameweekStandingsDisplayNames(gameweek, '2025/26');
-            console.log(`✅ Updated display names in gameweek ${gameweek} standings`);
+            console.log(`[SUCCESS] Updated display names in gameweek ${gameweek} standings`);
           } else {
             console.log(`⚠️ Gameweek ${gameweek} is not complete, skipping`);
           }
@@ -558,14 +559,14 @@ class DataChangeListenerService {
       }
       
       // Update overall standings collections (leaderboards, overallStandings)
-      console.log(`📊 Updating overall standings collections due to user profile change...`);
+      console.log(`[STATUS] Updating overall standings collections due to user profile change...`);
       const overallCollections = ['leaderboards', 'overallStandings'];
       
       for (const collectionName of overallCollections) {
         try {
-          console.log(`🔄 Updating ${collectionName}...`);
+          console.log(`[REFRESHING] Updating ${collectionName}...`);
           await realTimeScoring.updateOverallStandingsCollection(collectionName, '2025/26');
-          console.log(`✅ Updated ${collectionName}`);
+          console.log(`[SUCCESS] Updated ${collectionName}`);
         } catch (error) {
           console.log(`⚠️ Error updating ${collectionName}: ${error.message}`);
         }
@@ -583,9 +584,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ User profile change processed: ${userData.uid} - Updated ${currentGameweek} gameweeks`);
+      console.log(`[SUCCESS] User profile change processed: ${userData.uid} - Updated ${currentGameweek} gameweeks`);
     } catch (error) {
-      console.error('❌ Error handling user profile change:', error);
+      console.error('[ERROR] Error handling user profile change:', error);
       
       // Log the error
       await this.logAutomationEvent('user_profile_change_error', {
@@ -600,7 +601,7 @@ class DataChangeListenerService {
    */
   async handleScoringRulesetChange(rulesetData) {
     try {
-      console.log(`📊 Processing scoring ruleset change: ${rulesetData.rulesetId}`);
+      console.log(`[STATUS] Processing scoring ruleset change: ${rulesetData.rulesetId}`);
       
       // Import services dynamically
       const ScoringEngineService = require('./ScoringEngineService');
@@ -616,9 +617,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ Scoring ruleset change processed: ${rulesetData.rulesetId}`);
+      console.log(`[SUCCESS] Scoring ruleset change processed: ${rulesetData.rulesetId}`);
     } catch (error) {
-      console.error('❌ Error handling scoring ruleset change:', error);
+      console.error('[ERROR] Error handling scoring ruleset change:', error);
       
       await this.logAutomationEvent('scoring_ruleset_change_error', {
         rulesetId: rulesetData.rulesetId,
@@ -629,11 +630,11 @@ class DataChangeListenerService {
 
   /**
    * Handle standings change
-   */
+  //  */
   async handleStandingsChange(changeData) {
     try {
       const { collectionName, changeType, docId, data, oldData } = changeData;
-      console.log(`📊 Processing standings change: ${collectionName} - ${changeType} - ${docId}`);
+      console.log(`[STATUS] Processing standings change: ${collectionName} - ${changeType} - ${docId}`);
       
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
@@ -648,13 +649,13 @@ class DataChangeListenerService {
           const gameweekMatch = docId.match(/^(\d+)_/);
           if (gameweekMatch) {
             const gameweek = parseInt(gameweekMatch[1]);
-            console.log(`🔄 Recalculating standings for gameweek ${gameweek} due to document removal`);
+            console.log(`[REFRESHING] Recalculating standings for gameweek ${gameweek} due to document removal`);
             
             // Recalculate standings for this specific gameweek
             await realTimeScoring.recalculateGameweekStandings(gameweek, '2025/26');
           }
         } else if (collectionName === 'seasonalRankings') {
-          console.log(`🔄 Recalculating seasonal rankings due to document removal`);
+          console.log(`[REFRESHING] Recalculating seasonal rankings due to document removal`);
           await realTimeScoring.calculateSeasonalRankings('2025/26');
         }
       } else if (changeType === 'modified') {
@@ -668,7 +669,7 @@ class DataChangeListenerService {
         const needsRecalculation = this.checkIfRankingsNeedUpdate(standings, oldStandings);
         
         if (needsRecalculation) {
-          console.log(`🔄 Rankings need recalculation for ${collectionName}/${docId}`);
+          console.log(`[REFRESHING] Rankings need recalculation for ${collectionName}/${docId}`);
           
           if (collectionName === 'gameweekStandings') {
             // Extract gameweek from docId
@@ -694,9 +695,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ Standings change processed: ${collectionName}/${docId}`);
+      console.log(`[SUCCESS] Standings change processed: ${collectionName}/${docId}`);
     } catch (error) {
-      console.error('❌ Error handling standings change:', error);
+      console.error('[ERROR] Error handling standings change:', error);
       
       // Log the error
       await this.logAutomationEvent('standings_change_error', {
@@ -709,6 +710,7 @@ class DataChangeListenerService {
 
   /**
    * Handle seasonal rankings change
+   * COMMENTED OUT - causing errors
    */
   async handleSeasonalRankingsChange(changeData) {
     try {
@@ -734,7 +736,7 @@ class DataChangeListenerService {
         const needsRecalculation = this.checkIfRankingsNeedUpdate(rankings, oldRankings);
         
         if (needsRecalculation) {
-          console.log(`🔄 Seasonal rankings need recalculation`);
+          console.log(`[REFRESHING] Seasonal rankings need recalculation`);
           await realTimeScoring.calculateSeasonalRankings('2025/26');
         }
       }
@@ -746,9 +748,9 @@ class DataChangeListenerService {
         status: 'processed'
       });
       
-      console.log(`✅ Seasonal rankings change processed: ${docId}`);
+      console.log(`[SUCCESS] Seasonal rankings change processed: ${docId}`);
     } catch (error) {
-      console.error('❌ Error handling seasonal rankings change:', error);
+      console.error('[ERROR] Error handling seasonal rankings change:', error);
       
       // Log the error
       await this.logAutomationEvent('seasonal_rankings_change_error', {

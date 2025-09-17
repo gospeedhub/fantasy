@@ -38,21 +38,21 @@ class DataSourceConfigService extends GetxService {
       _saveDataSourcePreference(_apiSource);
     }
     
-    print('📊 DataSourceConfigService: Current data source = ${_currentDataSource.value}');
+    print('[STATUS] DataSourceConfigService: Current data source = ${_currentDataSource.value}');
   }
 
   /// Switch to API data source
   void switchToApi() {
     _currentDataSource.value = _apiSource;
     _saveDataSourcePreference(_apiSource);
-    print('🔄 DataSourceConfigService: Switched to API data source');
+    print('[REFRESHING] DataSourceConfigService: Switched to API data source');
   }
 
   /// Switch to Direct Firestore data source
   void switchToFirestore() {
     _currentDataSource.value = _firestoreSource;
     _saveDataSourcePreference(_firestoreSource);
-    print('🔄 DataSourceConfigService: Switched to Direct Firestore data source');
+    print('[REFRESHING] DataSourceConfigService: Switched to Direct Firestore data source');
   }
 
   /// Toggle between data sources

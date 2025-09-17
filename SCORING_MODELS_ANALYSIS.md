@@ -1,6 +1,6 @@
 # Scoring Models Analysis: Purpose & Usage
 
-## 📊 **Overview**
+## [STATUS] **Overview**
 
 The Fantasy League application has **two distinct scoring models** that serve different purposes:
 
@@ -174,7 +174,7 @@ class UserBudget {
 
 ---
 
-## 🔄 **3. Key Differences & Integration**
+## [REFRESHING] **3. Key Differences & Integration**
 
 ### **scoring_model.dart (Match Performance)**
 - **Purpose**: Real-time match scoring
@@ -201,7 +201,7 @@ class UserBudget {
 
 ---
 
-## 📊 **4. Backend Data Flow Summary**
+## [STATUS] **4. Backend Data Flow Summary**
 
 ### **scoring_model.dart Backend Calls:**
 ```
@@ -228,18 +228,18 @@ Frontend → Local Storage (No Backend Calls)
 ## 🎯 **5. Usage Recommendations**
 
 ### **When to Use scoring_model.dart:**
-- ✅ Displaying player performance scores
-- ✅ Real-time match scoring
-- ✅ Player statistics and breakdowns
-- ✅ Leaderboards and rankings
-- ✅ Match analysis
+- [SUCCESS] Displaying player performance scores
+- [SUCCESS] Real-time match scoring
+- [SUCCESS] Player statistics and breakdowns
+- [SUCCESS] Leaderboards and rankings
+- [SUCCESS] Match analysis
 
 ### **When to Use scoring_system_model.dart:**
-- ✅ Team building and player selection
-- ✅ Budget management and constraints
-- ✅ Formation validation
-- ✅ Team composition rules
-- ✅ Local team storage
+- [SUCCESS] Team building and player selection
+- [SUCCESS] Budget management and constraints
+- [SUCCESS] Formation validation
+- [SUCCESS] Team composition rules
+- [SUCCESS] Local team storage
 
 ### **Integration Best Practices:**
 1. **Team Builder**: Use both models together

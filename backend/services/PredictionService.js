@@ -39,10 +39,10 @@ class PredictionService {
       const createdDoc = await docRef.get();
       const createdPrediction = SeasonWinnerPrediction.fromFirestore(createdDoc);
       
-      console.log('✅ Season winner prediction created successfully:', createdPrediction.id);
+      console.log('[SUCCESS] Season winner prediction created successfully:', createdPrediction.id);
       return createdPrediction;
     } catch (error) {
-      console.error('❌ Error creating season winner prediction:', error);
+      console.error('[ERROR] Error creating season winner prediction:', error);
       throw error;
     }
   }
@@ -61,7 +61,7 @@ class PredictionService {
       const doc = snapshot.docs[0];
       return SeasonWinnerPrediction.fromFirestore(doc);
     } catch (error) {
-      console.error('❌ Error getting season winner prediction:', error);
+      console.error('[ERROR] Error getting season winner prediction:', error);
       throw error;
     }
   }
@@ -76,7 +76,7 @@ class PredictionService {
 
       return snapshot.docs.map(doc => SeasonWinnerPrediction.fromFirestore(doc));
     } catch (error) {
-      console.error('❌ Error getting season winner predictions by league:', error);
+      console.error('[ERROR] Error getting season winner predictions by league:', error);
       throw error;
     }
   }
@@ -97,7 +97,7 @@ class PredictionService {
       const doc = await this.db.collection('seasonWinnerPredictions').doc(predictionId).get();
       return SeasonWinnerPrediction.fromFirestore(doc);
     } catch (error) {
-      console.error('❌ Error updating season winner prediction:', error);
+      console.error('[ERROR] Error updating season winner prediction:', error);
       throw error;
     }
   }
@@ -138,10 +138,10 @@ class PredictionService {
       const createdDoc = await docRef.get();
       const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
       
-      console.log('✅ Weekly match prediction created successfully:', createdPrediction.id);
+      console.log('[SUCCESS] Weekly match prediction created successfully:', createdPrediction.id);
       return createdPrediction;
     } catch (error) {
-      console.error('❌ Error creating weekly match prediction:', error);
+      console.error('[ERROR] Error creating weekly match prediction:', error);
       throw error;
     }
   }
@@ -160,7 +160,7 @@ class PredictionService {
       const doc = snapshot.docs[0];
       return WeeklyMatchPrediction.fromFirestore(doc);
     } catch (error) {
-      console.error('❌ Error getting weekly match prediction:', error);
+      console.error('[ERROR] Error getting weekly match prediction:', error);
       throw error;
     }
   }
@@ -182,7 +182,7 @@ class PredictionService {
       const snapshot = await query.get();
       return snapshot.docs.map(doc => WeeklyMatchPrediction.fromFirestore(doc));
     } catch (error) {
-      console.error('❌ Error getting weekly match predictions by league:', error);
+      console.error('[ERROR] Error getting weekly match predictions by league:', error);
       throw error;
     }
   }
@@ -191,7 +191,7 @@ class PredictionService {
     try {
       return await this.fixtureService.getUpcomingMatchesForPrediction(limit);
     } catch (error) {
-      console.error('❌ Error getting upcoming matches:', error);
+      console.error('[ERROR] Error getting upcoming matches:', error);
       throw error;
     }
   }
@@ -212,7 +212,7 @@ class PredictionService {
       const doc = snapshot.docs[0];
       return { id: doc.id, ...doc.data() };
     } catch (error) {
-      console.error('❌ Error getting season winner prediction:', error);
+      console.error('[ERROR] Error getting season winner prediction:', error);
       throw error;
     }
   }
@@ -233,7 +233,7 @@ class PredictionService {
       const snapshot = await query.get();
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (error) {
-      console.error('❌ Error getting weekly match predictions:', error);
+      console.error('[ERROR] Error getting weekly match predictions:', error);
       throw error;
     }
   }
@@ -252,7 +252,7 @@ class PredictionService {
         totalPredictions: (seasonPrediction ? 1 : 0) + weeklyPredictions.length
       };
     } catch (error) {
-      console.error('❌ Error getting prediction stats:', error);
+      console.error('[ERROR] Error getting prediction stats:', error);
       throw error;
     }
   }
@@ -266,7 +266,7 @@ class PredictionService {
       
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (error) {
-      console.error('❌ Error getting prediction leaderboard:', error);
+      console.error('[ERROR] Error getting prediction leaderboard:', error);
       throw error;
     }
   }
@@ -278,10 +278,10 @@ class PredictionService {
       
       const fixtures = await this.fixtureService.getFixturesWithPredictionStatus(userId, leagueId, gameweek);
       
-      console.log(`✅ Retrieved ${fixtures.length} fixtures with prediction status`);
+      console.log(`[SUCCESS] Retrieved ${fixtures.length} fixtures with prediction status`);
       return fixtures;
     } catch (error) {
-      console.error('❌ Error getting fixtures with prediction status:', error);
+      console.error('[ERROR] Error getting fixtures with prediction status:', error);
       throw error;
     }
   }
@@ -293,10 +293,10 @@ class PredictionService {
       
       const liveMatches = await this.fixtureService.getLiveMatchUpdates();
       
-      console.log(`✅ Retrieved ${liveMatches.length} live matches`);
+      console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;
     } catch (error) {
-      console.error('❌ Error getting live match updates:', error);
+      console.error('[ERROR] Error getting live match updates:', error);
       throw error;
     }
   }
@@ -306,7 +306,7 @@ class PredictionService {
     try {
       return await this.fixtureService.getFixturesByGameweek(gameweek);
     } catch (error) {
-      console.error('❌ Error getting fixtures by gameweek:', error);
+      console.error('[ERROR] Error getting fixtures by gameweek:', error);
       throw error;
     }
   }
@@ -337,7 +337,7 @@ class PredictionService {
       const doc = await this.db.collection('weeklyMatchPredictions').doc(predictionId).get();
       return WeeklyMatchPrediction.fromFirestore(doc);
     } catch (error) {
-      console.error('❌ Error updating weekly match prediction:', error);
+      console.error('[ERROR] Error updating weekly match prediction:', error);
       throw error;
     }
   }
@@ -367,7 +367,7 @@ class PredictionService {
 
       return defaultStats;
     } catch (error) {
-      console.error('❌ Error getting prediction stats:', error);
+      console.error('[ERROR] Error getting prediction stats:', error);
       throw error;
     }
   }
@@ -392,7 +392,7 @@ class PredictionService {
 
       return await this.getPredictionStats(userId, leagueId);
     } catch (error) {
-      console.error('❌ Error updating prediction stats:', error);
+      console.error('[ERROR] Error updating prediction stats:', error);
       throw error;
     }
   }
@@ -409,7 +409,7 @@ class PredictionService {
 
       return snapshot.docs.map(doc => PredictionStats.fromFirestore(doc));
     } catch (error) {
-      console.error('❌ Error getting league prediction leaderboard:', error);
+      console.error('[ERROR] Error getting league prediction leaderboard:', error);
       throw error;
     }
   }
@@ -452,9 +452,9 @@ class PredictionService {
       });
 
       await Promise.all(updatePromises);
-      console.log(`✅ Processed ${predictions.length} predictions for match ${matchId}`);
+      console.log(`[SUCCESS] Processed ${predictions.length} predictions for match ${matchId}`);
     } catch (error) {
-      console.error('❌ Error processing match result:', error);
+      console.error('[ERROR] Error processing match result:', error);
       throw error;
     }
   }
@@ -489,9 +489,9 @@ class PredictionService {
       });
 
       await Promise.all(updatePromises);
-      console.log(`✅ Processed ${predictions.length} season winner predictions for league ${leagueId}`);
+      console.log(`[SUCCESS] Processed ${predictions.length} season winner predictions for league ${leagueId}`);
     } catch (error) {
-      console.error('❌ Error processing season end:', error);
+      console.error('[ERROR] Error processing season end:', error);
       throw error;
     }
   }

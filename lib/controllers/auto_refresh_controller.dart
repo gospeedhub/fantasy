@@ -44,42 +44,29 @@ class AutoRefreshController extends GetxController {
   void _initializeControllers() {
     try {
       leagueTableController = Get.find<LeagueTableController>();
-      debugPrint('✅ AutoRefreshController: LeagueTableController found');
+      debugPrint('[SUCCESS] AutoRefreshController: LeagueTableController found');
     } catch (e) {
-      debugPrint('⚠️ AutoRefreshController: LeagueTableController not found: $e');
+      debugPrint('[ERROR] AutoRefreshController: LeagueTableController not found: $e');
     }
     
     try {
       weeklyPerformanceController = Get.find<WeeklyPerformanceController>();
-      debugPrint('✅ AutoRefreshController: WeeklyPerformanceController found');
+      debugPrint('[SUCCESS] AutoRefreshController: WeeklyPerformanceController found');
     } catch (e) {
-      debugPrint('⚠️ AutoRefreshController: WeeklyPerformanceController not found: $e');
+      debugPrint('[ERROR] AutoRefreshController: WeeklyPerformanceController not found: $e');
     }
   }
   
-  /// Start auto-refresh timers
+  /// Start auto-refresh timers (DISABLED - Using Firebase real-time only)
   void _startAutoRefresh() {
-    if (!isAutoRefreshEnabled.value) return;
-    
-    debugPrint('🔄 AutoRefreshController: Starting auto-refresh timers');
-    debugPrint('⏰ AutoRefreshController: Refresh interval set to ${_refreshInterval.inSeconds} seconds');
-    
-    // League table refresh timer
-    _leagueTableTimer = Timer.periodic(_refreshInterval, (timer) {
-      debugPrint('🔄 AutoRefreshController: Timer triggered - refreshing Premier League table');
-      _refreshLeagueTable();
-    });
-    
-    // Fantasy rankings refresh timer
-    _fantasyRankingsTimer = Timer.periodic(_refreshInterval, (timer) {
-      debugPrint('🔄 AutoRefreshController: Timer triggered - refreshing Fantasy League rankings');
-      _refreshFantasyRankings();
-    });
+    debugPrint('[INFO] AutoRefreshController: Auto-refresh timers disabled - using Firebase real-time updates only');
+    // Timer-based refresh disabled to avoid conflicts with Firebase real-time updates
+    // Only Firebase listeners are active for real-time updates
   }
   
   /// Stop auto-refresh timers
   void _stopAutoRefresh() {
-    debugPrint('⏹️ AutoRefreshController: Stopping auto-refresh timers');
+    debugPrint('[STOPPING] AutoRefreshController: Stopping auto-refresh timers');
     
     _leagueTableTimer?.cancel();
     _fantasyRankingsTimer?.cancel();
@@ -90,17 +77,17 @@ class AutoRefreshController extends GetxController {
   
   /// Setup Firebase real-time listeners
   void _setupFirebaseListeners() {
-    debugPrint('🔥 AutoRefreshController: Setting up Firebase listeners');
+    debugPrint('[SETTING UP] AutoRefreshController: Setting up Firebase listeners');
     
     // Listen to Premier League standings changes
     _leagueTableListener = FirebaseFirestore.instance
         .collection('standings')
         .snapshots()
         .listen((snapshot) {
-      debugPrint('🔥 Premier League standings changed: ${snapshot.docs.length} documents');
+      debugPrint('[CHANGED] Premier League standings changed: ${snapshot.docs.length} documents');
       _refreshLeagueTable();
     }, onError: (error) {
-      debugPrint('❌ Error listening to Premier League standings: $error');
+      debugPrint('[ERROR] Error listening to Premier League standings: $error');
     });
     
     // Listen to Fantasy League rankings changes
@@ -108,10 +95,10 @@ class AutoRefreshController extends GetxController {
         .collection('seasonalRankings')
         .snapshots()
         .listen((snapshot) {
-      debugPrint('🔥 Fantasy League rankings changed: ${snapshot.docs.length} documents');
+      debugPrint('[CHANGED] Fantasy League rankings changed: ${snapshot.docs.length} documents');
       _refreshFantasyRankings();
     }, onError: (error) {
-      debugPrint('❌ Error listening to Fantasy League rankings: $error');
+      debugPrint('[ERROR] Error listening to Fantasy League rankings: $error');
     });
     
     // Listen to gameweek standings changes
@@ -122,14 +109,14 @@ class AutoRefreshController extends GetxController {
       debugPrint('🔥 Gameweek standings changed: ${snapshot.docs.length} documents');
       _refreshFantasyRankings();
     }, onError: (error) {
-      debugPrint('❌ Error listening to gameweek standings: $error');
+      debugPrint('[ERROR] Error listening to gameweek standings: $error');
     });
     
   }
   
   /// Stop Firebase listeners
   void _stopFirebaseListeners() {
-    debugPrint('⏹️ AutoRefreshController: Stopping Firebase listeners');
+    debugPrint('[STOPPING] AutoRefreshController: Stopping Firebase listeners');
     
     _leagueTableListener?.cancel();
     _fantasyRankingsListener?.cancel();
@@ -144,26 +131,26 @@ class AutoRefreshController extends GetxController {
     
     try {
       isRefreshingLeagueTable.value = true;
-      debugPrint('🔄 AutoRefreshController: Refreshing Premier League table');
-      debugPrint('📊 AutoRefreshController: Premier League refresh started at ${DateTime.now().toIso8601String()}');
+      debugPrint('[REFRESHING] AutoRefreshController: Refreshing Premier League table');
+      debugPrint('[STATUS] AutoRefreshController: Premier League refresh started at ${DateTime.now().toIso8601String()}');
       
       if (leagueTableController != null) {
         await leagueTableController!.refreshLeagueTable();
-        debugPrint('✅ AutoRefreshController: Premier League table refreshed successfully');
+        debugPrint('[SUCCESS] AutoRefreshController: Premier League table refreshed successfully');
       } else {
         // Try to find the controller dynamically
         try {
           final controller = Get.find<LeagueTableController>();
           await controller.refreshLeagueTable();
-          debugPrint('✅ AutoRefreshController: Premier League table refreshed successfully (dynamic)');
+          debugPrint('[SUCCESS] AutoRefreshController: Premier League table refreshed successfully (dynamic)');
         } catch (e) {
-          debugPrint('❌ Could not refresh league table: $e');
+          debugPrint('[ERROR] Could not refresh league table: $e');
         }
       }
       
       _updateLastRefreshTime();
     } catch (e) {
-      debugPrint('❌ Error refreshing Premier League table: $e');
+      debugPrint('[ERROR] Error refreshing Premier League table: $e');
     } finally {
       isRefreshingLeagueTable.value = false;
     }
@@ -175,26 +162,28 @@ class AutoRefreshController extends GetxController {
     
     try {
       isRefreshingFantasyRankings.value = true;
-      debugPrint('🔄 AutoRefreshController: Refreshing Fantasy League rankings');
-      debugPrint('📊 AutoRefreshController: Fantasy League refresh started at ${DateTime.now().toIso8601String()}');
+      debugPrint('[REFRESHING] AutoRefreshController: Refreshing Fantasy League rankings');
+      debugPrint('[STATUS] AutoRefreshController: Fantasy League refresh started at ${DateTime.now().toIso8601String()}');
       
       if (weeklyPerformanceController != null) {
-        await weeklyPerformanceController!.refreshData();
-        debugPrint('✅ AutoRefreshController: Fantasy League rankings refreshed successfully');
+        await weeklyPerformanceController!.loadCurrentGameweek();
+        await weeklyPerformanceController!.loadAvailableGameweeks();
+        debugPrint('[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully');
       } else {
         // Try to find the controller dynamically
         try {
           final controller = Get.find<WeeklyPerformanceController>();
-          await controller.refreshData();
-          debugPrint('✅ AutoRefreshController: Fantasy League rankings refreshed successfully (dynamic)');
+          await controller.loadCurrentGameweek();
+          await controller.loadAvailableGameweeks();
+          debugPrint('[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully (dynamic)');
         } catch (e) {
-          debugPrint('❌ Could not refresh fantasy rankings: $e');
+          debugPrint('[ERROR] Could not refresh fantasy rankings: $e');
         }
       }
       
       _updateLastRefreshTime();
     } catch (e) {
-      debugPrint('❌ Error refreshing Fantasy League rankings: $e');
+      debugPrint('[ERROR] Error refreshing Fantasy League rankings: $e');
     } finally {
       isRefreshingFantasyRankings.value = false;
     }
@@ -202,7 +191,7 @@ class AutoRefreshController extends GetxController {
   
   /// Refresh all data
   Future<void> _refreshAllData() async {
-    debugPrint('🔄 AutoRefreshController: Refreshing all data');
+    debugPrint('[REFRESHING] AutoRefreshController: Refreshing all data');
     await Future.wait([
       _refreshLeagueTable(),
       _refreshFantasyRankings(),
@@ -221,16 +210,16 @@ class AutoRefreshController extends GetxController {
     
     if (isAutoRefreshEnabled.value) {
       _startAutoRefresh();
-      debugPrint('✅ AutoRefreshController: Auto-refresh enabled');
+      debugPrint('[SUCCESS] AutoRefreshController: Auto-refresh enabled');
     } else {
       _stopAutoRefresh();
-      debugPrint('⏸️ AutoRefreshController: Auto-refresh disabled');
+      debugPrint('[DISABLED] AutoRefreshController: Auto-refresh disabled');
     }
   }
   
   /// Manually refresh all data
   Future<void> manualRefresh() async {
-    debugPrint('🔄 AutoRefreshController: Manual refresh triggered');
+    debugPrint('[TRIGGERED] AutoRefreshController: Manual refresh triggered');
     await _refreshAllData();
   }
   
@@ -257,19 +246,19 @@ class AutoRefreshController extends GetxController {
   
   /// Print current status for debugging
   void printStatus() {
-    debugPrint('📊 AutoRefreshController Status:');
-    debugPrint('   ✅ Auto-refresh enabled: ${isAutoRefreshEnabled.value}');
-    debugPrint('   ⏰ Refresh interval: ${_refreshInterval.inSeconds} seconds');
-    debugPrint('   🕐 Last refresh: ${lastRefreshTime.value}');
-    debugPrint('   🔄 Refreshing Premier League: ${isRefreshingLeagueTable.value}');
-    debugPrint('   🔄 Refreshing Fantasy League: ${isRefreshingFantasyRankings.value}');
-    debugPrint('   🏆 League Table Controller: ${leagueTableController != null ? "Connected" : "Not connected"}');
-    debugPrint('   🏆 Fantasy Controller: ${weeklyPerformanceController != null ? "Connected" : "Not connected"}');
+    debugPrint('[STATUS] AutoRefreshController Status:');
+    debugPrint('   [SUCCESS] Auto-refresh enabled: ${isAutoRefreshEnabled.value}');
+    debugPrint('   [REFRESH INTERVAL] Refresh interval: ${_refreshInterval.inSeconds} seconds');
+    debugPrint('   [LAST REFRESH] Last refresh: ${lastRefreshTime.value}');
+    debugPrint('   [REFRESHING] Refreshing Premier League: ${isRefreshingLeagueTable.value}');
+    debugPrint('   [REFRESHING] Refreshing Fantasy League: ${isRefreshingFantasyRankings.value}');
+    debugPrint('   [CONTROLLER] League Table Controller: ${leagueTableController != null ? "Connected" : "Not connected"}');
+    debugPrint('   [CONTROLLER] Fantasy Controller: ${weeklyPerformanceController != null ? "Connected" : "Not connected"}');
   }
   
   /// Test method to manually trigger refresh (for debugging)
   Future<void> testRefresh() async {
-    debugPrint('🧪 AutoRefreshController: Manual test refresh triggered');
+    debugPrint('[TRIGGERED] AutoRefreshController: Manual test refresh triggered');
     await _refreshAllData();
   }
 }

@@ -405,9 +405,9 @@ class ReferralController extends GetxController {
       lastValidatedCode.value = '';
       codeValidationResult.value = null;
       
-      print('✅ ReferralController: All referral data cleared');
+      print('[SUCCESS] ReferralController: All referral data cleared');
     } catch (e) {
-      print('❌ ReferralController: Error clearing data: $e');
+      print('[ERROR] ReferralController: Error clearing data: $e');
     }
   }
 }

@@ -25,15 +25,15 @@ async function checkFirestoreData() {
       results[collectionName] = snapshot.docs.length;
       console.log(`📁 ${collectionName}: ${snapshot.docs.length} documents`);
     } catch (error) {
-      console.log(`❌ ${collectionName}: Error - ${error.message}`);
+      console.log(`[ERROR] ${collectionName}: Error - ${error.message}`);
       results[collectionName] = 'Error';
     }
   }
 
-  console.log('\n📊 Summary:');
+  console.log('\n[STATUS] Summary:');
   console.log('============');
   Object.entries(results).forEach(([collection, count]) => {
-    const status = count === 'Error' ? '❌' : count > 0 ? '✅' : '⚠️';
+    const status = count === 'Error' ? '[ERROR]' : count > 0 ? '[SUCCESS]' : '⚠️';
     console.log(`${status} ${collection}: ${count}`);
   });
 

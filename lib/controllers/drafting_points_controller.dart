@@ -70,12 +70,12 @@ class DraftingPointsController extends GetxController {
         availableDraftingPoints.value = 50; // Fixed budget for team building
         hasReceivedTeamDraftingPoints.value = userData['hasReceivedTeamDraftingPoints'] ?? false;
         
-        print('DraftingPointsController: Loaded points - Signup: ${signupBonus.value}, Draft: ${draftBonus.value}, Total: ${totalPoints.value}');
+        print('[SUCCESS] DraftingPointsController: Loaded points - Signup: ${signupBonus.value}, Draft: ${draftBonus.value}, Total: ${totalPoints.value}');
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error loading points status: $error');
+      print('[ERROR] DraftingPointsController: Error loading points status: $error');
       errorMessage.value = error.toString();
       
       // Set default values on error
@@ -111,7 +111,7 @@ class DraftingPointsController extends GetxController {
         throw Exception('User not authenticated');
       }
 
-      print('DraftingPointsController: Attempting to use $points drafting points for player $playerId');
+      print('[ATTEMPTING] DraftingPointsController: Attempting to use $points drafting points for player $playerId');
       
       final response = await _apiService.post('/api/drafting-points/use', body: {
         'points': points,
@@ -124,13 +124,13 @@ class DraftingPointsController extends GetxController {
         availableDraftingPoints.value = data['remainingPoints'] ?? availableDraftingPoints.value - points;
         usedDraftingPoints.value = data['usedPoints'] ?? usedDraftingPoints.value + points;
         
-        print('DraftingPointsController: Successfully used $points drafting points. Remaining: ${availableDraftingPoints.value}');
+        print('[SUCCESS] DraftingPointsController: Successfully used $points drafting points. Remaining: ${availableDraftingPoints.value}');
         return true;
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error using drafting points: $error');
+      print('[ERROR] DraftingPointsController: Error using drafting points: $error');
       errorMessage.value = error.toString();
       return false;
     } finally {
@@ -149,7 +149,7 @@ class DraftingPointsController extends GetxController {
         throw Exception('User not authenticated');
       }
 
-      print('DraftingPointsController: Attempting to refund $points drafting points for player $playerId');
+      print('[ATTEMPTING] DraftingPointsController: Attempting to refund $points drafting points for player $playerId');
       
       final response = await _apiService.post('/api/drafting-points/refund', body: {
         'points': points,
@@ -162,13 +162,13 @@ class DraftingPointsController extends GetxController {
         availableDraftingPoints.value = data['remainingPoints'] ?? availableDraftingPoints.value + points;
         usedDraftingPoints.value = data['usedPoints'] ?? usedDraftingPoints.value - points;
         
-        print('DraftingPointsController: Successfully refunded $points drafting points. Remaining: ${availableDraftingPoints.value}');
+        print('[SUCCESS] DraftingPointsController: Successfully refunded $points drafting points. Remaining: ${availableDraftingPoints.value}');
         return true;
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error refunding drafting points: $error');
+      print('[ERROR] DraftingPointsController: Error refunding drafting points: $error');
       errorMessage.value = error.toString();
       return false;
     } finally {
@@ -192,7 +192,7 @@ class DraftingPointsController extends GetxController {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error getting transaction history: $error');
+      print('[ERROR] DraftingPointsController: Error getting transaction history: $error');
       return [];
     }
   }
@@ -252,7 +252,7 @@ class DraftingPointsController extends GetxController {
         throw Exception('User not authenticated');
       }
 
-      print('DraftingPointsController: Attempting bulk refund for ${players.length} players');
+      print('[ATTEMPTING] DraftingPointsController: Attempting bulk refund for ${players.length} players');
       
       final response = await _apiService.post('/api/drafting-points/refund-all', body: {
         'userId': user.uid,
@@ -264,13 +264,13 @@ class DraftingPointsController extends GetxController {
         availableDraftingPoints.value = data['remainingPoints'] ?? availableDraftingPoints.value;
         usedDraftingPoints.value = data['usedPoints'] ?? usedDraftingPoints.value;
         
-        print('DraftingPointsController: Successfully refunded ${data['totalRefunded']} drafting points. Remaining: ${availableDraftingPoints.value}');
+        print('[SUCCESS] DraftingPointsController: Successfully refunded ${data['totalRefunded']} drafting points. Remaining: ${availableDraftingPoints.value}');
         return true;
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error in bulk refund: $error');
+      print('[ERROR] DraftingPointsController: Error in bulk refund: $error');
       errorMessage.value = error.toString();
       return false;
     } finally {
@@ -289,7 +289,7 @@ class DraftingPointsController extends GetxController {
         throw Exception('User not authenticated');
       }
 
-      print('DraftingPointsController: Validating drafting points for user ${user.uid}');
+      print('[ATTEMPTING] DraftingPointsController: Validating drafting points for user ${user.uid}');
       
       final response = await _apiService.post('/api/drafting-points/validate', body: {
         'userId': user.uid,
@@ -298,19 +298,19 @@ class DraftingPointsController extends GetxController {
       if (response.success) {
         final data = response.data;
         if (data['corrected'] == true) {
-          print('DraftingPointsController: Drafting points corrected from ${data['oldPoints']} to ${data['newPoints']}');
+          print('[SUCCESS] DraftingPointsController: Drafting points corrected from ${data['oldPoints']} to ${data['newPoints']}');
           // Reload status to get updated values
           await loadDraftingPointsStatus();
           return true;
         } else {
-          print('DraftingPointsController: Drafting points validation passed - no correction needed');
+          print('[SUCCESS] DraftingPointsController: Drafting points validation passed - no correction needed');
           return false;
         }
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('DraftingPointsController: Error validating drafting points: $error');
+      print('[ERROR] DraftingPointsController: Error validating drafting points: $error');
       errorMessage.value = error.toString();
       return false;
     } finally {

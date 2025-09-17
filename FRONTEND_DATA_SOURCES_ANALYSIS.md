@@ -1,6 +1,6 @@
 # Frontend Data Sources Analysis
 
-## 📊 **Data Flow Overview**
+## [STATUS] **Data Flow Overview**
 
 ### **1. Premier League Teams Data**
 
@@ -190,7 +190,7 @@ MockDataService
 EPL Mock API Data Files
 ```
 
-## 📊 **Data Statistics**
+## [STATUS] **Data Statistics**
 
 ### **Teams Data:**
 - **Total Teams**: 20 Premier League teams
@@ -224,7 +224,7 @@ EPL Mock API Data Files
 - **Problem**: No offline fallback if backend is unavailable
 - **Solution**: Re-enable mock data fallbacks
 
-## ✅ **Recommendations**
+## [SUCCESS] **Recommendations**
 
 ### **1. Fix Scoring System**
 ```dart
@@ -282,9 +282,9 @@ Flutter UI Components
 ```
 
 ### **Key Findings:**
-- ✅ **Teams data**: Properly sourced from EPL Mock API
-- ✅ **Players data**: Properly sourced from EPL Mock API
-- ❌ **Scoring system**: Uses sample data, needs integration
+- [SUCCESS] **Teams data**: Properly sourced from EPL Mock API
+- [SUCCESS] **Players data**: Properly sourced from EPL Mock API
+- [ERROR] **Scoring system**: Uses sample data, needs integration
 - ⚠️ **Network config**: Hardcoded IP, needs improvement
 - ⚠️ **Error handling**: Fallbacks disabled, needs re-enabling
 

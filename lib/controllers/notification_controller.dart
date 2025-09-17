@@ -24,7 +24,7 @@ class NotificationController extends GetxController {
       _notificationService = Get.find<NotificationService>();
       _bindToService();
     } catch (e) {
-      print('❌ [NotificationController] Error finding NotificationService: $e');
+      print('[ERROR] [NotificationController] Error finding NotificationService: $e');
       // Fallback: create the service if not found
       _notificationService = Get.put(NotificationService(), permanent: true);
       _bindToService();
@@ -45,7 +45,7 @@ class NotificationController extends GetxController {
       return settingsService.pushNotificationsEnabled.value;
     } catch (e) {
       print(
-        '❌ [NotificationController] Error checking push notification setting: $e',
+        '[ERROR] [NotificationController] Error checking push notification setting: $e',
       );
       return false; // Default to false if settings service not found
     }
@@ -86,7 +86,7 @@ class NotificationController extends GetxController {
         imageUrl: imageUrl,
       );
     } catch (e) {
-      print('❌ [NotificationController] Error showing points notification: $e');
+      print('[ERROR] [NotificationController] Error showing points notification: $e');
       Get.snackbar(
         'Error',
         'Failed to show notification',
@@ -119,7 +119,7 @@ class NotificationController extends GetxController {
       );
     } catch (e) {
       print(
-        '❌ [NotificationController] Error showing achievement notification: $e',
+        '[ERROR] [NotificationController] Error showing achievement notification: $e',
       );
       Get.snackbar(
         'Error',
@@ -155,7 +155,7 @@ class NotificationController extends GetxController {
       );
     } catch (e) {
       print(
-        '❌ [NotificationController] Error showing general notification: $e',
+        '[ERROR] [NotificationController] Error showing general notification: $e',
       );
       Get.snackbar(
         'Error',
@@ -185,7 +185,7 @@ class NotificationController extends GetxController {
         colorText: Get.theme.colorScheme.onPrimary,
       );
     } catch (e) {
-      print('❌ [NotificationController] Error showing demo notification: $e');
+      print('[ERROR] [NotificationController] Error showing demo notification: $e');
       Get.snackbar(
         'Error',
         'Failed to show demo notification',
@@ -201,7 +201,7 @@ class NotificationController extends GetxController {
       await _notificationService.markAsRead(notificationId);
     } catch (e) {
       print(
-        '❌ [NotificationController] Error marking notification as read: $e',
+        '[ERROR] [NotificationController] Error marking notification as read: $e',
       );
     }
   }
@@ -217,7 +217,7 @@ class NotificationController extends GetxController {
       );
     } catch (e) {
       print(
-        '❌ [NotificationController] Error marking all notifications as read: $e',
+        '[ERROR] [NotificationController] Error marking all notifications as read: $e',
       );
       Get.snackbar(
         'Error',
@@ -239,7 +239,7 @@ class NotificationController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
-      print('❌ [NotificationController] Error clearing notifications: $e');
+      print('[ERROR] [NotificationController] Error clearing notifications: $e');
       Get.snackbar(
         'Error',
         'Failed to clear notifications',
@@ -254,7 +254,7 @@ class NotificationController extends GetxController {
     try {
       await _notificationService.deleteNotification(notificationId);
     } catch (e) {
-      print('❌ [NotificationController] Error deleting notification: $e');
+      print('[ERROR] [NotificationController] Error deleting notification: $e');
     }
   }
 
@@ -290,7 +290,7 @@ class NotificationController extends GetxController {
 
   Future<void> showTestLeagueNotification() async {
     await showGeneralNotification(
-      title: 'League Update 📊',
+      title: 'League Update [STATUS]',
       body: 'You moved up to 3rd place in your league!',
       priority: NotificationPriority.high,
       payload: {'type': 'league_update', 'position': 3},

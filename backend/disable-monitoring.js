@@ -44,12 +44,12 @@ async function disableMonitoring() {
     await healthBatch.commit();
     console.log(`🗑️ Cleared ${healthSnapshot.docs.length} health status records`);
 
-    console.log('\n✅ Monitoring service disabled');
+    console.log('\n[SUCCESS] Monitoring service disabled');
     console.log('📝 To re-enable: Set monitoringEnabled: true in monitoring_config/service_status');
     console.log('⚠️  You may need to restart the backend for changes to take effect');
 
   } catch (error) {
-    console.error('❌ Error disabling monitoring:', error);
+    console.error('[ERROR] Error disabling monitoring:', error);
   }
 }
 

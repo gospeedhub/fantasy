@@ -24,7 +24,7 @@ class FixturesController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
       
-      debugPrint('🔄 FixturesController: Loading upcoming fixtures (limit: $limit)');
+      debugPrint('[LOADING] FixturesController: Loading upcoming fixtures (limit: $limit)');
       
       final fixtures = await _apiService.getUpcomingFixtures(limit: limit);
       
@@ -33,9 +33,9 @@ class FixturesController extends GetxController {
       
       upcomingFixtures.assignAll(sortedFixtures);
       
-      debugPrint('✅ FixturesController: Loaded ${fixtures.length} upcoming fixtures');
+      debugPrint('[SUCCESS] FixturesController: Loaded ${fixtures.length} upcoming fixtures');
     } catch (e) {
-      debugPrint('❌ FixturesController: Error loading upcoming fixtures: $e');
+      debugPrint('[ERROR] FixturesController: Error loading upcoming fixtures: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
@@ -48,7 +48,7 @@ class FixturesController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
       
-      debugPrint('🔄 FixturesController: Loading all upcoming fixtures');
+      debugPrint('[LOADING] FixturesController: Loading all upcoming fixtures');
       
       final fixtures = await _apiService.getUpcomingFixtures(); // No limit
       
@@ -57,9 +57,9 @@ class FixturesController extends GetxController {
       
       upcomingFixtures.assignAll(sortedFixtures);
       
-      debugPrint('✅ FixturesController: Loaded ${fixtures.length} upcoming fixtures');
+      debugPrint('[SUCCESS] FixturesController: Loaded ${fixtures.length} upcoming fixtures');
     } catch (e) {
-      debugPrint('❌ FixturesController: Error loading all upcoming fixtures: $e');
+      debugPrint('[ERROR] FixturesController: Error loading all upcoming fixtures: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
@@ -135,15 +135,15 @@ class FixturesController extends GetxController {
           final kickoffB = DateTime.parse(b['kickoff']);
           return kickoffA.compareTo(kickoffB); // Ascending order (nearest first)
         } catch (e) {
-          debugPrint('❌ FixturesController: Error parsing kickoff time: $e');
+          debugPrint('[ERROR] FixturesController: Error parsing kickoff time: $e');
           return 0; // Keep original order if parsing fails
         }
       });
       
-      debugPrint('✅ FixturesController: Sorted ${sortedFixtures.length} fixtures by kickoff time');
+      debugPrint('[SUCCESS] FixturesController: Sorted ${sortedFixtures.length} fixtures by kickoff time');
       return sortedFixtures;
     } catch (e) {
-      debugPrint('❌ FixturesController: Error sorting fixtures: $e');
+      debugPrint('[ERROR] FixturesController: Error sorting fixtures: $e');
       return fixtures; // Return original list if sorting fails
     }
   }
