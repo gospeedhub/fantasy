@@ -712,7 +712,7 @@ class ProfileScreen extends StatelessWidget {
       // Close loading dialog
       if (Get.isDialogOpen == true) {
         Get.back();
-        print('✅ ProfileScreen: Loading dialog closed');
+        print('[SUCCESS] ProfileScreen: Loading dialog closed');
       }
 
       if (success) {
@@ -722,17 +722,17 @@ class ProfileScreen extends StatelessWidget {
         // Navigate to auth screen
         Get.offAllNamed('/auth');
       } else {
-        print('❌ ProfileScreen: Account deletion failed');
+        print('[ERROR] ProfileScreen: Account deletion failed');
         // Error message is already shown by AuthService
       }
     } catch (e) {
-      print('❌ ProfileScreen: Exception during account deletion: $e');
-      print('❌ ProfileScreen: Exception type: ${e.runtimeType}');
+      print('[ERROR] ProfileScreen: Exception during account deletion: $e');
+      print('[ERROR] ProfileScreen: Exception type: ${e.runtimeType}');
 
       // Close loading dialog if it's still open
       if (Get.isDialogOpen == true) {
         Get.back();
-        print('✅ ProfileScreen: Loading dialog closed after exception');
+        print('[SUCCESS] ProfileScreen: Loading dialog closed after exception');
       }
 
       Get.snackbar(

@@ -38,7 +38,7 @@ class TeamScoreService {
    */
   async calculateTeamScore(userId, gameweek, season = '2025-26') {
     try {
-      console.log(`🏆 Calculating team score for user ${userId}, gameweek ${gameweek}, season ${season}`);
+      console.log(`[CALCULATE] Calculating team score for user ${userId}, gameweek ${gameweek}, season ${season}`);
 
       // 1. Get user team data
       const teamData = await this.getUserTeam(userId);
@@ -55,7 +55,7 @@ class TeamScoreService {
       // 4. Store team score
       await this.storeTeamScore(userId, gameweek, season, teamScore);
 
-      console.log(`✅ Team score calculated: ${teamScore.totalScore} points`);
+      console.log(`[SUCCESS] Team score calculated: ${teamScore.totalScore} points`);
 
       return {
         success: true,
@@ -68,7 +68,7 @@ class TeamScoreService {
         }
       };
     } catch (error) {
-      console.error('❌ Error calculating team score:', error);
+      console.error('[ERROR] Error calculating team score:', error);
       return {
         success: false,
         error: error.message
@@ -94,7 +94,7 @@ class TeamScoreService {
 
       return teamDoc.data();
     } catch (error) {
-      console.error('❌ Error getting user team:', error);
+      console.error('[ERROR] Error getting user team:', error);
       throw error;
     }
   }
@@ -130,17 +130,17 @@ class TeamScoreService {
             breakdown: data.breakdown || {}
           };
         });
-        console.log(`📊 Found ${Object.keys(playerPoints).length} player points in weekly_player_points for gameweek ${gameweek}`);
+        console.log(`[DATA] Found ${Object.keys(playerPoints).length} player points in weekly_player_points for gameweek ${gameweek}`);
       } else {
         // Fallback: Generate mock player points for testing
-        console.log(`⚠️ No weekly_player_points found for gameweek ${gameweek}, generating mock points`);
+        console.log(`[WARNING] No weekly_player_points found for gameweek ${gameweek}, generating mock points`);
         const mockPlayerPoints = await this.generateMockPlayerPoints(gameweek, season);
         Object.assign(playerPoints, mockPlayerPoints);
       }
 
       return playerPoints;
     } catch (error) {
-      console.error('❌ Error getting player points:', error);
+      console.error('[ERROR] Error getting player points:', error);
       throw error;
     }
   }
@@ -184,7 +184,7 @@ class TeamScoreService {
       console.log(`🎭 Generated mock points for ${Object.keys(mockPlayerPoints).length} players`);
       return mockPlayerPoints;
     } catch (error) {
-      console.error('❌ Error generating mock player points:', error);
+      console.error('[ERROR] Error generating mock player points:', error);
       return {};
     }
   }
@@ -232,10 +232,10 @@ class TeamScoreService {
           
           // Debug logging
           if (playerData.playerName === undefined) {
-            console.log(`⚠️ Starting XI - Undefined playerName for player ${playerId}:`, playerData);
+            console.log(`[WARNING] Starting XI - Undefined playerName for player ${playerId}:`, playerData);
           }
           if (playerData.position === undefined) {
-            console.log(`⚠️ Starting XI - Undefined position for player ${playerId}:`, playerData);
+            console.log(`[WARNING] Starting XI - Undefined position for player ${playerId}:`, playerData);
           }
           
           playerBreakdown.push({
@@ -248,7 +248,7 @@ class TeamScoreService {
             isViceCaptain: playerId === viceCaptain
           });
         } else {
-          console.log(`⚠️ Starting XI - No player data found for player ${playerId}`);
+          console.log(`[WARNING] Starting XI - No player data found for player ${playerId}`);
         }
       });
 
@@ -260,10 +260,10 @@ class TeamScoreService {
           
           // Debug logging
           if (playerData.playerName === undefined) {
-            console.log(`⚠️ Substitutes - Undefined playerName for player ${playerId}:`, playerData);
+            console.log(`[WARNING] Substitutes - Undefined playerName for player ${playerId}:`, playerData);
           }
           if (playerData.position === undefined) {
-            console.log(`⚠️ Substitutes - Undefined position for player ${playerId}:`, playerData);
+            console.log(`[WARNING] Substitutes - Undefined position for player ${playerId}:`, playerData);
           }
           
           playerBreakdown.push({
@@ -276,7 +276,7 @@ class TeamScoreService {
             isViceCaptain: false
           });
         } else {
-          console.log(`⚠️ Substitutes - No player data found for player ${playerId}`);
+          console.log(`[WARNING] Substitutes - No player data found for player ${playerId}`);
         }
       });
 
@@ -296,7 +296,7 @@ class TeamScoreService {
         calculatedAt: new Date()
       };
     } catch (error) {
-      console.error('❌ Error computing team score:', error);
+      console.error('[ERROR] Error computing team score:', error);
       throw error;
     }
   }
@@ -317,10 +317,10 @@ class TeamScoreService {
       const cleanPlayerBreakdown = teamScore.playerBreakdown.map((player, index) => {
         // Debug logging for undefined values
         if (player.playerName === undefined) {
-          console.log(`⚠️ Undefined playerName for player ${index}:`, player);
+          console.log(`[WARNING] Undefined playerName for player ${index}:`, player);
         }
         if (player.position === undefined) {
-          console.log(`⚠️ Undefined position for player ${index}:`, player);
+          console.log(`[WARNING] Undefined position for player ${index}:`, player);
         }
         
         return {
@@ -357,7 +357,7 @@ class TeamScoreService {
 
       console.log(`💾 Team score stored: ${docId}`);
     } catch (error) {
-      console.error('❌ Error storing team score:', error);
+      console.error('[ERROR] Error storing team score:', error);
       throw error;
     }
   }
@@ -385,7 +385,7 @@ class TeamScoreService {
 
       return scoreDoc.data();
     } catch (error) {
-      console.error('❌ Error getting team score:', error);
+      console.error('[ERROR] Error getting team score:', error);
       throw error;
     }
   }
@@ -416,7 +416,7 @@ class TeamScoreService {
 
       return scores;
     } catch (error) {
-      console.error('❌ Error getting all team scores:', error);
+      console.error('[ERROR] Error getting all team scores:', error);
       throw error;
     }
   }
@@ -480,7 +480,7 @@ class TeamScoreService {
           }))
         };
     } catch (error) {
-      console.error('❌ Error calculating seasonal stats:', error);
+      console.error('[ERROR] Error calculating seasonal stats:', error);
       throw error;
     }
   }
@@ -493,7 +493,7 @@ class TeamScoreService {
    */
   async calculateAllTeamScores(gameweek, season = '2025-26') {
     try {
-      console.log(`🏆 Calculating team scores for all users, gameweek ${gameweek}`);
+      console.log(`[CALCULATE] Calculating team scores for all users, gameweek ${gameweek}`);
 
       // Get all user teams
       const teamsSnapshot = await this.db
@@ -534,7 +534,7 @@ class TeamScoreService {
         }
       }
 
-      console.log(`✅ Team scores calculated: ${successCount} successful, ${errorCount} errors`);
+      console.log(`[SUCCESS] Team scores calculated: ${successCount} successful, ${errorCount} errors`);
 
       return {
         success: true,
@@ -550,7 +550,7 @@ class TeamScoreService {
         }
       };
     } catch (error) {
-      console.error('❌ Error calculating all team scores:', error);
+      console.error('[ERROR] Error calculating all team scores:', error);
       return {
         success: false,
         error: error.message
@@ -607,7 +607,7 @@ class TeamScoreService {
 
       return leaderboard;
     } catch (error) {
-      console.error('❌ Error getting team leaderboard:', error);
+      console.error('[ERROR] Error getting team leaderboard:', error);
       throw error;
     }
   }
@@ -621,7 +621,7 @@ class TeamScoreService {
    */
   async calculateTeamScoreRealtime(userId, gameweek, season = '2025/26') {
     try {
-      console.log(`🔄 Calculating real-time team score for user ${userId} in Gameweek ${gameweek}`);
+      console.log(`[REFRESHING] Calculating real-time team score for user ${userId} in Gameweek ${gameweek}`);
       
       // Get user team
       const teamData = await this.getUserTeam(userId, season);
@@ -657,7 +657,7 @@ class TeamScoreService {
         timestamp: new Date()
       });
 
-      console.log(`✅ Real-time team score calculated: ${teamScore.totalScore} points`);
+      console.log(`[SUCCESS] Real-time team score calculated: ${teamScore.totalScore} points`);
 
       return {
         success: true,
@@ -670,7 +670,7 @@ class TeamScoreService {
         }
       };
     } catch (error) {
-      console.error('❌ Error calculating real-time team score:', error);
+      console.error('[ERROR] Error calculating real-time team score:', error);
       return {
         success: false,
         error: error.message
@@ -696,7 +696,7 @@ class TeamScoreService {
 
       return playerPoints;
     } catch (error) {
-      console.error('❌ Error calculating player points in real-time:', error);
+      console.error('[ERROR] Error calculating player points in real-time:', error);
       throw error;
     }
   }
@@ -746,7 +746,7 @@ class TeamScoreService {
         breakdown: pointsResult.breakdown
       };
     } catch (error) {
-      console.error('❌ Error calculating player match points:', error);
+      console.error('[ERROR] Error calculating player match points:', error);
       return {
         playerId,
         playerName: `Player ${playerId}`,
@@ -798,9 +798,9 @@ class TeamScoreService {
         }
       });
       
-      console.log(`📊 Updated season totals for user ${userId}: +${gameweekPoints} points`);
+      console.log(`[UPDATE] Updated season totals for user ${userId}: +${gameweekPoints} points`);
     } catch (error) {
-      console.error('❌ Error updating user season totals:', error);
+      console.error('[ERROR] Error updating user season totals:', error);
     }
   }
 
@@ -818,7 +818,7 @@ class TeamScoreService {
         source: 'TeamScoreService'
       });
     } catch (error) {
-      console.error('❌ Error logging team score calculation:', error);
+      console.error('[ERROR] Error logging team score calculation:', error);
     }
   }
 }

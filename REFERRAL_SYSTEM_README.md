@@ -16,7 +16,7 @@ A comprehensive 3-level referral system built for the Fantasy League Flutter app
 - **Level 3 (Third Level)**: 1 point
 - **Automatic point calculation** and distribution
 
-### 📊 Analytics & Tracking
+### [STATUS] Analytics & Tracking
 - **Real-time statistics dashboard**
 - **Network hierarchy visualization**
 - **Points transaction history**
@@ -85,7 +85,7 @@ flutter run
 - **referralHierarchy**: Network structure
 - **pointsTransactions**: Points history
 
-## 📊 API Endpoints
+## [STATUS] API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

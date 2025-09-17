@@ -105,7 +105,7 @@ In Fantasy Premier League (FPL):
 
 ---
 
-## 📊 **Other Stats Abbreviations**
+## [STATUS] **Other Stats Abbreviations**
 
 ### **Complete Stats Display**
 | Abbreviation | Meaning | Color | Condition |
@@ -141,7 +141,7 @@ Goals: 2    Assists: 1    Minutes: 90'    CS: ✓    YC: 1
 
 ---
 
-## ✅ **Testing Checklist**
+## [SUCCESS] **Testing Checklist**
 
 - [x] Player images now load correctly
 - [x] CS abbreviation displays when clean sheet is achieved

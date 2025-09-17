@@ -26,11 +26,11 @@ async function fixMonitoringThresholds() {
       updatedBy: 'system_fix'
     });
 
-    console.log('✅ Updated monitoring thresholds:');
-    console.log(`   📊 Max Processing Time: ${newThresholds.maxProcessingTime}ms`);
-    console.log(`   📊 Max Queue Size: ${newThresholds.maxQueueSize}`);
-    console.log(`   📊 Max Error Rate: ${(newThresholds.maxErrorRate * 100)}%`);
-    console.log(`   📊 Max Memory Usage: ${(newThresholds.maxMemoryUsage * 100)}%`);
+    console.log('[SUCCESS] Updated monitoring thresholds:');
+    console.log(`   [STATUS] Max Processing Time: ${newThresholds.maxProcessingTime}ms`);
+    console.log(`   [STATUS] Max Queue Size: ${newThresholds.maxQueueSize}`);
+    console.log(`   [STATUS] Max Error Rate: ${(newThresholds.maxErrorRate * 100)}%`);
+    console.log(`   [STATUS] Max Memory Usage: ${(newThresholds.maxMemoryUsage * 100)}%`);
 
     // Disable automatic health checks temporarily
     await db.collection('monitoring_config').doc('health_checks').set({
@@ -40,11 +40,11 @@ async function fixMonitoringThresholds() {
       reason: 'Temporarily disabled due to spam alerts'
     });
 
-    console.log('\n✅ Health checks temporarily disabled');
+    console.log('\n[SUCCESS] Health checks temporarily disabled');
     console.log('📝 To re-enable: Set enabled: true in monitoring_config/health_checks');
 
   } catch (error) {
-    console.error('❌ Error fixing monitoring thresholds:', error);
+    console.error('[ERROR] Error fixing monitoring thresholds:', error);
   }
 }
 

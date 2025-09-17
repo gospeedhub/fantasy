@@ -49,7 +49,7 @@ function main() {
     });
     
   } else if (command === 'enable-all') {
-    console.log('✅ Setting ENABLE_INTELLIGENT_FEATURES=true');
+    console.log('[SUCCESS] Setting ENABLE_INTELLIGENT_FEATURES=true');
     console.log('💡 Add this to your environment or .env file:');
     console.log('ENABLE_INTELLIGENT_FEATURES=true');
     
@@ -61,7 +61,7 @@ function main() {
     
   } else if (command === 'disable') {
     if (features.length === 0) {
-      console.log('❌ Please specify which features to disable');
+      console.log('[ERROR] Please specify which features to disable');
       return;
     }
     
@@ -76,11 +76,11 @@ function main() {
     
   } else if (command === 'enable') {
     if (features.length === 0) {
-      console.log('❌ Please specify which features to enable');
+      console.log('[ERROR] Please specify which features to enable');
       return;
     }
     
-    console.log('✅ Enabling features:');
+    console.log('[SUCCESS] Enabling features:');
     features.forEach(feature => {
       if (ENV_MAPPINGS[feature]) {
         console.log(`${ENV_MAPPINGS[feature]}=true`);
@@ -90,7 +90,7 @@ function main() {
     });
     
   } else {
-    console.error('❌ Unknown command. Use: disable-all, enable-all, disable, or enable');
+    console.error('[ERROR] Unknown command. Use: disable-all, enable-all, disable, or enable');
   }
   
   console.log('\n💡 To apply these changes:');

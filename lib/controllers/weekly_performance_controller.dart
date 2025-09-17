@@ -1,11 +1,47 @@
 import 'package:get/get.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
-import 'auto_refresh_controller.dart';
+
+/// Ranking change data model for tracking position changes
+class RankingChange {
+  final String userId;
+  final String userDisplayName;
+  final String teamName;
+  final int oldRank;
+  final int newRank;
+  final int oldPoints;
+  final int newPoints;
+  final DateTime timestamp;
+  final String changeType; // 'weekly' or 'seasonal'
+  final String direction; // 'up', 'down', or 'same'
+
+  RankingChange({
+    required this.userId,
+    required this.userDisplayName,
+    required this.teamName,
+    required this.oldRank,
+    required this.newRank,
+    required this.oldPoints,
+    required this.newPoints,
+    required this.timestamp,
+    required this.changeType,
+    required this.direction,
+  });
+
+  int get rankChange => newRank - oldRank;
+  int get pointsChange => newPoints - oldPoints;
+  bool get isImprovement => rankChange < 0; // Lower rank number is better
+  bool get isUp => direction == 'up';
+  bool get isDown => direction == 'down';
+}
 
 class WeeklyPerformanceController extends GetxController {
   final ApiService _apiService = ApiService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Observable variables
+  // Observable variables (existing)
   final RxList<Map<String, dynamic>> weeklyStandings = <Map<String, dynamic>>[].obs;
   final Rx<Map<String, dynamic>?> userPerformance = Rx<Map<String, dynamic>?>(null);
   final Rx<Map<String, dynamic>?> teamHistory = Rx<Map<String, dynamic>?>(null);
@@ -15,33 +51,36 @@ class WeeklyPerformanceController extends GetxController {
   final RxString errorMessage = ''.obs;
   final RxList<int> availableGameweeks = <int>[].obs;
 
+  // NEW: Firebase real-time features
+  final RxBool isConnected = false.obs;
+  final RxString lastUpdateTime = ''.obs;
+  final RxList<RankingChange> recentChanges = <RankingChange>[].obs;
+  final RxInt totalUpdates = 0.obs;
+  final RxList<Map<String, dynamic>> seasonalRankings = <Map<String, dynamic>>[].obs;
+  
+  // Firebase streams
+  StreamSubscription? _weeklyStream;
+  StreamSubscription? _seasonalStream;
+  
+  // Previous data for change tracking
+  Map<String, Map<String, dynamic>> _previousWeeklyData = {};
+  Map<String, Map<String, dynamic>> _previousSeasonalData = {};
+
   @override
   void onInit() {
     super.onInit();
     loadCurrentGameweek();
     loadAvailableGameweeks();
-    _registerWithAutoRefresh();
+    _initializeFirebaseStreams();
+  }
+
+  @override
+  void onClose() {
+    _weeklyStream?.cancel();
+    _seasonalStream?.cancel();
+    super.onClose();
   }
   
-  /// Register this controller with AutoRefreshController
-  void _registerWithAutoRefresh() {
-    try {
-      final autoRefreshController = Get.find<AutoRefreshController>();
-      autoRefreshController.weeklyPerformanceController = this;
-      print('✅ WeeklyPerformanceController: Registered with AutoRefreshController');
-    } catch (e) {
-      print('⚠️ WeeklyPerformanceController: AutoRefreshController not found: $e');
-    }
-  }
-  
-  /// Refresh all data (used by AutoRefreshController)
-  Future<void> refreshData() async {
-    print('🔄 WeeklyPerformanceController: Refreshing all data');
-    await Future.wait([
-      loadCurrentGameweek(),
-      loadAvailableGameweeks(),
-    ]);
-  }
 
   /// Load current gameweek
   Future<void> loadCurrentGameweek() async {
@@ -67,10 +106,10 @@ class WeeklyPerformanceController extends GetxController {
     try {
       print('🏆 WeeklyPerformanceController: Getting seasonal rankings for $season');
       final response = await _apiService.get('/api/weekly/seasonal-rankings?season=$season');
-      print('📊 Seasonal rankings response: ${response.success}');
+      print('[STATUS] Seasonal rankings response: ${response.success}');
       return response;
     } catch (e) {
-      print('❌ Error getting seasonal rankings: $e');
+      print('[ERROR] Error getting seasonal rankings: $e');
       return ApiResponse(
         success: false,
         data: null,
@@ -85,8 +124,8 @@ class WeeklyPerformanceController extends GetxController {
       print('🚀 WeeklyPerformanceController: Loading gameweeks with standings');
       final response = await _apiService.get('/api/weekly/gameweeks-with-standings');
       if (response.success == true) {
-        print('📊 Raw response data: ${response.data}');
-        print('📊 Response data type: ${response.data.runtimeType}');
+        print('[STATUS] Raw response data: ${response.data}');
+        print('[STATUS] Response data type: ${response.data.runtimeType}');
         
         // Handle different response structures
         dynamic data = response.data;
@@ -97,7 +136,7 @@ class WeeklyPerformanceController extends GetxController {
         
         if (data is List) {
           availableGameweeks.value = List<int>.from(data);
-          print('📊 Available gameweeks with standings: ${availableGameweeks.length}');
+          print('[STATUS] Available gameweeks with standings: ${availableGameweeks.length}');
         } else {
           print('⚠️ Unexpected data format: ${data.runtimeType}');
           availableGameweeks.value = [];
@@ -108,7 +147,7 @@ class WeeklyPerformanceController extends GetxController {
         availableGameweeks.value = [];
       }
     } catch (e) {
-      print('❌ Error loading available gameweeks: $e');
+      print('[ERROR] Error loading available gameweeks: $e');
       // Fallback to empty list if error occurs
       availableGameweeks.value = [];
     }
@@ -132,28 +171,37 @@ class WeeklyPerformanceController extends GetxController {
       print('🚀 WeeklyPerformanceController: API call completed, response.success = ${response.success}');
 
       if (response.success == true) {
-        print('📊 WeeklyStandings API Response: ${response.data}');
-        print('📊 Response data type: ${response.data.runtimeType}');
+        print('[STATUS] WeeklyStandings API Response: ${response.data}');
+        print('[STATUS] Response data type: ${response.data.runtimeType}');
         
         // The response.data contains the backend response structure
         // We need to access the inner 'data' field which contains the actual standings
         final backendData = response.data['data'];
-        print('📊 Backend data: $backendData');
-        print('📊 Backend data type: ${backendData.runtimeType}');
+        print('[STATUS] Backend data: $backendData');
+        print('[STATUS] Backend data type: ${backendData.runtimeType}');
         
         if (backendData != null && backendData.containsKey('standings')) {
           final standingsData = backendData['standings'];
-          print('📊 Standings data: $standingsData');
-          print('📊 Standings data type: ${standingsData.runtimeType}');
+          print('[STATUS] Standings data: $standingsData');
+          print('[STATUS] Standings data type: ${standingsData.runtimeType}');
           
-          weeklyStandings.value = List<Map<String, dynamic>>.from(standingsData ?? []);
-          print('📊 Weekly standings loaded: ${weeklyStandings.length} items');
+          // Ensure all standings have required fields with null safety
+          final safeStandings = (standingsData as List).map((standing) {
+            final Map<String, dynamic> safeStanding = Map<String, dynamic>.from(standing);
+            // Ensure required fields are not null
+            safeStanding['userDisplayName'] = safeStanding['userDisplayName']?.toString() ?? 'Unknown';
+            safeStanding['teamName'] = safeStanding['teamName']?.toString() ?? 'Unknown Team';
+            return safeStanding;
+          }).toList();
+          
+          weeklyStandings.value = safeStandings;
+          print('[STATUS] Weekly standings loaded: ${weeklyStandings.length} items');
         } else {
           print('⚠️ No standings key found in backend data');
           weeklyStandings.value = [];
         }
       } else {
-        print('❌ API returned error: ${response.message}');
+        print('[ERROR] API returned error: ${response.message}');
         errorMessage.value = response.message;
         // Clear standings when there's an error (e.g., standings not found for this week)
         weeklyStandings.value = [];
@@ -192,7 +240,7 @@ class WeeklyPerformanceController extends GetxController {
   /// Load team performance history
   Future<void> loadTeamHistory(String userId) async {
     try {
-      print('🔄 WeeklyPerformanceController: Loading team history for user: $userId');
+      print('[REFRESHING] WeeklyPerformanceController: Loading team history for user: $userId');
       isLoading.value = true;
       errorMessage.value = '';
 
@@ -204,15 +252,15 @@ class WeeklyPerformanceController extends GetxController {
       
       if (response.success == true) {
         teamHistory.value = response.data;
-        print('✅ WeeklyPerformanceController: Team history loaded successfully');
+        print('[SUCCESS] WeeklyPerformanceController: Team history loaded successfully');
       } else {
         errorMessage.value = response.message;
         teamHistory.value = null;
-        print('❌ WeeklyPerformanceController: Failed to load team history: ${response.message}');
+        print('[ERROR] WeeklyPerformanceController: Failed to load team history: ${response.message}');
       }
     } catch (e) {
       errorMessage.value = 'Failed to load team history: $e';
-      print('❌ WeeklyPerformanceController: Error loading team history: $e');
+      print('[ERROR] WeeklyPerformanceController: Error loading team history: $e');
       teamHistory.value = null;
     } finally {
       isLoading.value = false;
@@ -400,6 +448,23 @@ class WeeklyPerformanceController extends GetxController {
     errorMessage.value = '';
   }
 
+  /// Load seasonal rankings from Firebase
+  Future<void> loadSeasonalRankings() async {
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+
+      // This will be handled by the Firebase stream
+      // The stream will automatically update seasonalRankings
+      debugPrint('[INFO] WeeklyPerformanceController: Loading seasonal rankings from Firebase stream');
+    } catch (e) {
+      errorMessage.value = 'Failed to load seasonal rankings: $e';
+      debugPrint('[ERROR] WeeklyPerformanceController: Failed to load seasonal rankings - $e');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   /// Refresh all data
   Future<void> refreshAllData(String userId) async {
     await Future.wait([
@@ -410,4 +475,422 @@ class WeeklyPerformanceController extends GetxController {
       loadTeamHistory(userId),
     ]);
   }
+
+  // =============================================================================
+  // NEW: Firebase Real-time Methods
+  // =============================================================================
+
+  /// Initialize Firebase streams for real-time updates
+  void _initializeFirebaseStreams() {
+    print('[INFO] WeeklyPerformanceController: Initializing Firebase streams');
+    
+    // Set initial connection status
+    isConnected.value = true; // Assume connected initially
+    lastUpdateTime.value = 'Connecting...';
+    
+    // Add a small delay to ensure Firebase is ready
+    Future.delayed(const Duration(milliseconds: 1000), () {
+      _setupWeeklyStream();
+      _setupSeasonalStream();
+    });
+  }
+
+  /// Setup weekly standings Firebase stream
+  void _setupWeeklyStream() {
+    _weeklyStream = _firestore
+        .collection('gameweekStandings')
+        .snapshots()
+        .listen(
+          _onWeeklyStandingsUpdate,
+          onError: _onWeeklyStandingsError,
+        );
+  }
+
+  /// Setup seasonal rankings Firebase stream
+  void _setupSeasonalStream() {
+    _seasonalStream = _firestore
+        .collection('seasonalRankings')
+        .snapshots()
+        .listen(
+          _onSeasonalRankingsUpdate,
+          onError: _onSeasonalRankingsError,
+        );
+  }
+
+  /// Handle weekly standings updates from Firebase
+  void _onWeeklyStandingsUpdate(QuerySnapshot snapshot) {
+    try {
+      print('[INFO] WeeklyPerformanceController: Weekly standings update received');
+      
+      if (snapshot.docs.isEmpty) {
+        print('[WARNING] No weekly standings documents found');
+        return;
+      }
+
+      // Find the document for the current selected gameweek
+      QueryDocumentSnapshot<Map<String, dynamic>>? currentGameweekDoc;
+      
+      try {
+        currentGameweekDoc = snapshot.docs.firstWhere(
+          (doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            return data['gameweek'] == selectedGameweek.value;
+          },
+        ) as QueryDocumentSnapshot<Map<String, dynamic>>;
+      } catch (e) {
+        // If no document found for current gameweek, use the first document
+        if (snapshot.docs.isNotEmpty) {
+          currentGameweekDoc = snapshot.docs.first as QueryDocumentSnapshot<Map<String, dynamic>>;
+        }
+      }
+      
+      if (currentGameweekDoc == null) {
+        print('[WARNING] No documents found in gameweekStandings collection');
+        return;
+      }
+
+      final data = currentGameweekDoc.data();
+      final rawStandings = List<Map<String, dynamic>>.from(data['standings'] ?? []);
+      
+      // Ensure all standings have required fields with null safety
+      final standings = rawStandings.map((standing) {
+        final Map<String, dynamic> safeStanding = Map<String, dynamic>.from(standing);
+        // Ensure required fields are not null
+        safeStanding['userDisplayName'] = safeStanding['userDisplayName']?.toString() ?? 'Unknown';
+        safeStanding['teamName'] = safeStanding['teamName']?.toString() ?? 'Unknown Team';
+        return safeStanding;
+      }).toList();
+
+      // Track changes before updating
+      _trackWeeklyChanges(standings);
+
+      // Update observables
+      weeklyStandings.value = standings;
+      isConnected.value = true;
+      lastUpdateTime.value = _formatTimeAgo(DateTime.now());
+      totalUpdates.value++;
+
+      print('[SUCCESS] Weekly standings updated: ${standings.length} entries');
+      print('[DEBUG] Standings data: ${standings.map((s) => '${s['userDisplayName']?.toString() ?? 'Unknown'}: ${s['totalPoints']} pts (rank ${s['rank']})').join(', ')}');
+    } catch (e) {
+      print('[ERROR] WeeklyPerformanceController: Error processing weekly standings update: $e');
+      errorMessage.value = 'Failed to process weekly standings update: $e';
+    }
+  }
+
+  /// Handle seasonal rankings updates from Firebase
+  void _onSeasonalRankingsUpdate(QuerySnapshot snapshot) {
+    try {
+      print('[INFO] WeeklyPerformanceController: Seasonal rankings update received');
+      
+      if (snapshot.docs.isEmpty) {
+        print('[WARNING] No seasonal rankings documents found');
+        return;
+      }
+
+      // Get the first document (should be current season)
+      final data = snapshot.docs.first.data() as Map<String, dynamic>;
+      final rawRankings = List<Map<String, dynamic>>.from(data['rankings'] ?? []);
+      
+      // Ensure all rankings have required fields with null safety
+      final rankings = rawRankings.map((ranking) {
+        final Map<String, dynamic> safeRanking = Map<String, dynamic>.from(ranking);
+        // Ensure required fields are not null
+        safeRanking['userDisplayName'] = safeRanking['userDisplayName']?.toString() ?? 'Unknown';
+        safeRanking['teamName'] = safeRanking['teamName']?.toString() ?? 'Unknown Team';
+        return safeRanking;
+      }).toList();
+
+      // Track changes before updating
+      _trackSeasonalChanges(rankings);
+
+      // Update observables
+      seasonalRankings.value = rankings;
+      isConnected.value = true;
+      lastUpdateTime.value = _formatTimeAgo(DateTime.now());
+
+      print('[SUCCESS] Seasonal rankings updated: ${rankings.length} entries');
+    } catch (e) {
+      print('[ERROR] WeeklyPerformanceController: Error processing seasonal rankings update: $e');
+      errorMessage.value = 'Failed to process seasonal rankings update: $e';
+    }
+  }
+
+  /// Handle weekly standings stream errors
+  void _onWeeklyStandingsError(Object error) {
+    print('[ERROR] WeeklyPerformanceController: Weekly standings stream error: $error');
+    isConnected.value = false;
+    errorMessage.value = 'Connection error: $error';
+    
+    // Try to reconnect after a delay
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) {
+        print('[INFO] WeeklyPerformanceController: Attempting to reconnect weekly stream...');
+        _setupWeeklyStream();
+      }
+    });
+  }
+
+  /// Handle seasonal rankings stream errors
+  void _onSeasonalRankingsError(Object error) {
+    print('[ERROR] WeeklyPerformanceController: Seasonal rankings stream error: $error');
+    isConnected.value = false;
+    errorMessage.value = 'Connection error: $error';
+    
+    // Try to reconnect after a delay
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) {
+        print('[INFO] WeeklyPerformanceController: Attempting to reconnect seasonal stream...');
+        _setupSeasonalStream();
+      }
+    });
+  }
+
+  /// Track changes in weekly standings
+  void _trackWeeklyChanges(List<Map<String, dynamic>> newStandings) {
+    if (_previousWeeklyData.isEmpty) {
+      // First load - store current data as previous
+      for (final standing in newStandings) {
+        _previousWeeklyData[standing['userId']] = Map<String, dynamic>.from(standing);
+      }
+      return;
+    }
+
+    // Check if this is a complete recalculation by looking for recalculatedAt timestamp
+    final hasRecalculationTimestamp = newStandings.any((standing) => 
+        standing.containsKey('recalculatedAt') && standing['recalculatedAt'] != null);
+    
+    if (hasRecalculationTimestamp) {
+      print('[INFO] Complete standings recalculation detected - clearing previous change tracking');
+      // This is a complete recalculation, clear previous data and don't track individual changes
+      _previousWeeklyData.clear();
+      for (final standing in newStandings) {
+        _previousWeeklyData[standing['userId']] = Map<String, dynamic>.from(standing);
+      }
+      
+      // Add a general recalculation change
+      final change = RankingChange(
+        userId: 'system',
+        userDisplayName: 'System',
+        teamName: 'All Teams',
+        oldRank: 0,
+        newRank: 0,
+        oldPoints: 0,
+        newPoints: 0,
+        timestamp: DateTime.now(),
+        changeType: 'recalculation',
+        direction: 'same',
+      );
+      
+      recentChanges.insert(0, change);
+      if (recentChanges.length > 10) {
+        recentChanges.removeLast();
+      }
+      
+      print('[CHANGE] Complete standings recalculation detected');
+      return;
+    }
+
+    // Create a map of new standings for efficient lookup
+    final newStandingsMap = <String, Map<String, dynamic>>{};
+    for (final standing in newStandings) {
+      newStandingsMap[standing['userId']] = standing;
+    }
+
+    // Check for removed users
+    final removedUsers = <String>[];
+    for (final userId in _previousWeeklyData.keys) {
+      if (!newStandingsMap.containsKey(userId)) {
+        removedUsers.add(userId);
+      }
+    }
+
+    // Remove deleted users from previous data
+    for (final userId in removedUsers) {
+      _previousWeeklyData.remove(userId);
+      print('[CHANGE] User removed from weekly standings: $userId');
+    }
+
+    // Compare with previous data for existing users
+    for (final standing in newStandings) {
+      final userId = standing['userId'];
+      final previousData = _previousWeeklyData[userId];
+
+      if (previousData != null) {
+        final oldRank = previousData['rank'] ?? 0;
+        final newRank = standing['rank'] ?? 0;
+        final oldPoints = previousData['totalPoints'] ?? 0;
+        final newPoints = standing['totalPoints'] ?? 0;
+
+        if (oldRank != newRank || oldPoints != newPoints) {
+          // Calculate direction based on rank change
+          String direction = 'same';
+          if (oldRank != newRank) {
+            direction = newRank < oldRank ? 'up' : 'down'; // Lower rank number is better (up)
+          }
+          
+          final change = RankingChange(
+            userId: userId,
+            userDisplayName: standing['userDisplayName']?.toString() ?? 'Unknown',
+            teamName: standing['teamName']?.toString() ?? 'Unknown Team',
+            oldRank: oldRank,
+            newRank: newRank,
+            oldPoints: oldPoints,
+            newPoints: newPoints,
+            timestamp: DateTime.now(),
+            changeType: 'weekly',
+            direction: direction,
+          );
+
+          recentChanges.insert(0, change);
+          
+          // Keep only last 10 changes
+          if (recentChanges.length > 10) {
+            recentChanges.removeLast();
+          }
+
+          print('[CHANGE] Weekly ranking change: ${change.userDisplayName} moved from rank $oldRank to $newRank (points: $oldPoints → $newPoints)');
+        }
+      } else {
+        // New user added
+        print('[CHANGE] New user added to weekly standings: ${standing['userDisplayName']?.toString() ?? 'Unknown'} (rank: ${standing['rank']})');
+      }
+
+      // Update previous data
+      _previousWeeklyData[userId] = Map<String, dynamic>.from(standing);
+    }
+  }
+
+  /// Track changes in seasonal rankings
+  void _trackSeasonalChanges(List<Map<String, dynamic>> newRankings) {
+    if (_previousSeasonalData.isEmpty) {
+      // First load - store current data as previous
+      for (final ranking in newRankings) {
+        _previousSeasonalData[ranking['userId']] = Map<String, dynamic>.from(ranking);
+      }
+      return;
+    }
+
+    // Check if this is a complete recalculation by looking for recalculatedAt timestamp
+    final hasRecalculationTimestamp = newRankings.any((ranking) => 
+        ranking.containsKey('recalculatedAt') && ranking['recalculatedAt'] != null);
+    
+    if (hasRecalculationTimestamp) {
+      print('[INFO] Complete seasonal rankings recalculation detected - clearing previous change tracking');
+      // This is a complete recalculation, clear previous data and don't track individual changes
+      _previousSeasonalData.clear();
+      for (final ranking in newRankings) {
+        _previousSeasonalData[ranking['userId']] = Map<String, dynamic>.from(ranking);
+      }
+      
+      // Add a general recalculation change
+      final change = RankingChange(
+        userId: 'system',
+        userDisplayName: 'System',
+        teamName: 'All Teams',
+        oldRank: 0,
+        newRank: 0,
+        oldPoints: 0,
+        newPoints: 0,
+        timestamp: DateTime.now(),
+        changeType: 'recalculation',
+        direction: 'same',
+      );
+      
+      recentChanges.insert(0, change);
+      if (recentChanges.length > 10) {
+        recentChanges.removeLast();
+      }
+      
+      print('[CHANGE] Complete seasonal rankings recalculation detected');
+      return;
+    }
+
+    // Compare with previous data
+    for (final ranking in newRankings) {
+      final userId = ranking['userId'];
+      final previousData = _previousSeasonalData[userId];
+
+      if (previousData != null) {
+        final oldRank = previousData['rank'] ?? 0;
+        final newRank = ranking['rank'] ?? 0;
+        final oldPoints = previousData['totalSeasonPoints'] ?? 0;
+        final newPoints = ranking['totalSeasonPoints'] ?? 0;
+
+        if (oldRank != newRank || oldPoints != newPoints) {
+          // Calculate direction based on rank change
+          String direction = 'same';
+          if (oldRank != newRank) {
+            direction = newRank < oldRank ? 'up' : 'down'; // Lower rank number is better (up)
+          }
+          
+          final change = RankingChange(
+            userId: userId,
+            userDisplayName: ranking['userDisplayName']?.toString() ?? 'Unknown',
+            teamName: ranking['teamName']?.toString() ?? 'Unknown Team',
+            oldRank: oldRank,
+            newRank: newRank,
+            oldPoints: oldPoints,
+            newPoints: newPoints,
+            timestamp: DateTime.now(),
+            changeType: 'seasonal',
+            direction: direction,
+          );
+
+          recentChanges.insert(0, change);
+          
+          // Keep only last 10 changes
+          if (recentChanges.length > 10) {
+            recentChanges.removeLast();
+          }
+
+          print('[CHANGE] Seasonal ranking change: ${change.userDisplayName} moved from rank $oldRank to $newRank');
+        }
+      } else {
+        // New user added
+        print('[CHANGE] New user added to seasonal rankings: ${ranking['userDisplayName']?.toString() ?? 'Unknown'} (rank: ${ranking['rank']})');
+      }
+
+      // Update previous data
+      _previousSeasonalData[userId] = Map<String, dynamic>.from(ranking);
+    }
+  }
+
+  /// Format time ago for display
+  String _formatTimeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inSeconds < 60) {
+      return 'Just now';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${difference.inDays}d ago';
+    }
+  }
+
+  /// Get recent changes for a specific user
+  List<RankingChange> getUserRecentChanges(String userId) {
+    return recentChanges.where((change) => change.userId == userId).toList();
+  }
+
+  /// Clear recent changes
+  void clearRecentChanges() {
+    recentChanges.clear();
+  }
+
+  /// Get connection status
+  bool get isFirebaseConnected => isConnected.value;
+
+  /// Get last update time
+  String get lastUpdateTimeFormatted => lastUpdateTime.value;
+
+  /// Get recent changes count
+  int get recentChangesCount => recentChanges.length;
+
+  /// Check if controller is still mounted
+  bool get mounted => !isClosed;
 }

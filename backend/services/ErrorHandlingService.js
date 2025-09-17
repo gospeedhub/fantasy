@@ -20,7 +20,7 @@ class ErrorHandlingService {
     
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
       try {
-        console.log(`🔄 Attempting operation ${operationId} (attempt ${attempt}/${this.maxRetries})`);
+        console.log(`[REFRESHING] Attempting operation ${operationId} (attempt ${attempt}/${this.maxRetries})`);
         
         // Check circuit breaker
         if (this.isCircuitBreakerOpen(operationId)) {
@@ -35,7 +35,7 @@ class ErrorHandlingService {
         this.resetCircuitBreaker(operationId);
         
         const duration = Date.now() - startTime;
-        console.log(`✅ Operation ${operationId} succeeded on attempt ${attempt} (${duration}ms)`);
+        console.log(`[SUCCESS] Operation ${operationId} succeeded on attempt ${attempt} (${duration}ms)`);
         
         // Log success
         await this.logOperationResult('operation_success', {
@@ -49,7 +49,7 @@ class ErrorHandlingService {
         return result;
       } catch (error) {
         lastError = error;
-        console.error(`❌ Operation ${operationId} failed on attempt ${attempt}:`, error.message);
+        console.error(`[ERROR] Operation ${operationId} failed on attempt ${attempt}:`, error.message);
         
         // Log the error
         await this.logOperationResult('operation_error', {
@@ -257,7 +257,7 @@ class ErrorHandlingService {
     const shouldRetry = this.shouldRetryFirebaseError(error);
     
     if (shouldRetry) {
-      console.log(`🔄 Retrying Firebase operation ${operationId} due to ${errorCategory}`);
+      console.log(`[REFRESHING] Retrying Firebase operation ${operationId} due to ${errorCategory}`);
       return this.executeWithRetry(operation, operationId, context);
     } else {
       throw error;
@@ -332,7 +332,7 @@ class ErrorHandlingService {
       // Execute batch
       await batch.commit();
       
-      console.log(`✅ Batch operation ${operationId} completed: ${operations.length} operations`);
+      console.log(`[SUCCESS] Batch operation ${operationId} completed: ${operations.length} operations`);
       
       // Log success
       await this.logOperationResult('batch_operation_success', {
@@ -344,7 +344,7 @@ class ErrorHandlingService {
       
       return { success: true, operationCount: operations.length };
     } catch (error) {
-      console.error(`❌ Batch operation ${operationId} failed:`, error);
+      console.error(`[ERROR] Batch operation ${operationId} failed:`, error);
       
       // Log error
       await this.logOperationResult('batch_operation_error', {

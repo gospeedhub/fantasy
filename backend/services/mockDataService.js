@@ -299,6 +299,271 @@ class MockDataService {
     return await this.loadJsonData('standings.json');
   }
 
+  // Firebase Standings methods
+  async initializeFirebaseStandings() {
+    try {
+      console.log('[FIREBASE] Initializing standings in Firebase...');
+      
+      // Get standings and teams data from JSON files
+      const [standings, teams] = await Promise.all([
+        this.loadJsonData('standings.json'),
+        this.loadJsonData('teams.json')
+      ]);
+
+      // Create a map of team data for quick lookup
+      const teamMap = new Map();
+      teams.forEach(team => {
+        teamMap.set(team.id, team);
+      });
+
+      // Sort standings using the same algorithm as backend
+      const sortedStandings = this.sortStandings(standings);
+      
+      // Save to Firebase with positions
+      const batch = this.db.batch();
+      
+      sortedStandings.forEach((standing, index) => {
+        const team = teamMap.get(standing.teamId);
+        const position = index + 1;
+        
+        const docRef = this.db.collection('standings').doc(standing.teamId.toString());
+        batch.set(docRef, {
+          teamId: standing.teamId,
+          teamName: team?.name || 'Unknown Team',
+          teamShortName: team?.shortName || 'UNK',
+          teamLogoUrl: this.buildTeamLogoUrl(team),
+          
+          // Statistics
+          played: standing.played,
+          won: standing.won,
+          drawn: standing.drawn,
+          lost: standing.lost,
+          goalsFor: standing.gf,
+          goalsAgainst: standing.ga,
+          goalDifference: standing.gd,
+          points: standing.points,
+          
+          // Ranking
+          position: position,
+          previousPosition: position,
+          
+          // Form
+          form: this.generateFormString(standing),
+          
+          // Metadata
+          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          season: '2025/26',
+          gameweek: 4,
+          
+          // Change tracking
+          positionChanged: false,
+          pointsChanged: false,
+          goalsChanged: false
+        });
+      });
+
+      await batch.commit();
+      console.log('[SUCCESS] Standings initialized in Firebase with', sortedStandings.length, 'teams');
+      
+      return {
+        success: true,
+        message: `Standings initialized with ${sortedStandings.length} teams`,
+        teams: sortedStandings.length
+      };
+    } catch (error) {
+      console.error('[ERROR] Failed to initialize Firebase standings:', error);
+      throw error;
+    }
+  }
+
+  // Sort standings using the same algorithm as backend
+  sortStandings(standings) {
+    return standings.sort((a, b) => {
+      // Primary sort: Points (descending)
+      if (b.points !== a.points) {
+        return b.points - a.points;
+      }
+      
+      // Secondary sort: Goal difference (descending)
+      if (b.gd !== a.gd) {
+        return b.gd - a.gd;
+      }
+      
+      // Tertiary sort: Goals for (descending)
+      if (b.gf !== a.gf) {
+        return b.gf - a.gf;
+      }
+      
+      // Final sort: Team ID (ascending) for consistency
+      return a.teamId - b.teamId;
+    });
+  }
+
+  // Build team logo URL
+  buildTeamLogoUrl(team) {
+    if (!team?.badge) return '';
+    
+    if (team.badge.startsWith('http')) {
+      return team.badge;
+    } else if (team.badge.startsWith('images/')) {
+      const parts = team.badge.split('/');
+      if (parts.length >= 3) {
+        const type = parts[1]; // 'badges'
+        const filename = parts[2]; // filename
+        return `/api/mock/images/${type}/${filename}`;
+      } else {
+        return `/static/${team.badge}`;
+      }
+    } else if (team.badge.startsWith('/static/')) {
+      return team.badge;
+    } else {
+      return `/static/${team.badge}`;
+    }
+  }
+
+  // Generate form string (last 5 matches simulation)
+  generateFormString(standing) {
+    // Simple form generation based on recent performance
+    const form = [];
+    const totalMatches = standing.won + standing.drawn + standing.lost;
+    
+    if (totalMatches === 0) return '';
+    
+    // Generate form based on win/draw/loss ratio
+    const winRatio = standing.won / totalMatches;
+    const drawRatio = standing.drawn / totalMatches;
+    
+    for (let i = 0; i < 5; i++) {
+      const rand = Math.random();
+      if (rand < winRatio) {
+        form.push('W');
+      } else if (rand < winRatio + drawRatio) {
+        form.push('D');
+      } else {
+        form.push('L');
+      }
+    }
+    
+    return form.join('');
+  }
+
+  // Get standings from Firebase
+  async getFirebaseStandings() {
+    try {
+      const standingsSnapshot = await this.db.collection('standings').get();
+      const standings = [];
+      
+      standingsSnapshot.forEach(doc => {
+        standings.push(doc.data());
+      });
+      
+      // Sort by position to ensure correct order
+      return standings.sort((a, b) => a.position - b.position);
+    } catch (error) {
+      console.error('[ERROR] Failed to get Firebase standings:', error);
+      throw error;
+    }
+  }
+
+  // Update standings with new data
+  async updateFirebaseStandings(updates) {
+    try {
+      console.log('[FIREBASE] Updating standings with', updates.length, 'changes...');
+      
+      // Get current standings from Firebase
+      const standingsSnapshot = await this.db.collection('standings').get();
+      const currentStandings = [];
+      
+      standingsSnapshot.forEach(doc => {
+        currentStandings.push({ id: doc.id, ...doc.data() });
+      });
+
+      // Apply updates
+      const updatedStandings = this.applyStandingsUpdates(currentStandings, updates);
+      
+      // Re-sort and recalculate positions
+      const sortedStandings = this.sortStandings(updatedStandings);
+      
+      // Update Firebase with new positions and change flags
+      const batch = this.db.batch();
+      
+      sortedStandings.forEach((standing, index) => {
+        const newPosition = index + 1;
+        const previousPosition = standing.position;
+        const positionChanged = newPosition !== previousPosition;
+        
+        const docRef = this.db.collection('standings').doc(standing.teamId.toString());
+        batch.update(docRef, {
+          ...standing,
+          position: newPosition,
+          previousPosition: previousPosition,
+          positionChanged: positionChanged,
+          lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+        });
+      });
+
+      await batch.commit();
+      console.log('[SUCCESS] Standings updated in Firebase');
+      
+      return {
+        success: true,
+        message: 'Standings updated successfully',
+        changes: updates.length
+      };
+    } catch (error) {
+      console.error('[ERROR] Failed to update Firebase standings:', error);
+      throw error;
+    }
+  }
+
+  // Apply updates to standings
+  applyStandingsUpdates(currentStandings, updates) {
+    const updatedStandings = [...currentStandings];
+    
+    updates.forEach(update => {
+      const teamIndex = updatedStandings.findIndex(team => team.teamId === update.teamId);
+      if (teamIndex !== -1) {
+        const team = updatedStandings[teamIndex];
+        
+        switch (update.type) {
+          case 'goal_scored':
+            const goalsToAdd = update.goals || 1;
+            team.gf = (team.gf || 0) + goalsToAdd;
+            team.gd = team.gf - team.ga;
+            team.goalsChanged = true;
+            break;
+          case 'goal_conceded':
+            const goalsConceded = update.goals || 1;
+            team.ga = (team.ga || 0) + goalsConceded;
+            team.gd = team.gf - team.ga;
+            team.goalsChanged = true;
+            break;
+          case 'match_completed':
+            team.played = (team.played || 0) + 1;
+            if (update.result === 'win') {
+              team.won = (team.won || 0) + 1;
+              team.points = (team.points || 0) + 3;
+            } else if (update.result === 'draw') {
+              team.drawn = (team.drawn || 0) + 1;
+              team.points = (team.points || 0) + 1;
+            } else if (update.result === 'loss') {
+              team.lost = (team.lost || 0) + 1;
+            }
+            team.pointsChanged = true;
+            break;
+          case 'points_update':
+            team.points = update.value;
+            team.pointsChanged = true;
+            break;
+        }
+        
+        updatedStandings[teamIndex] = team;
+      }
+    });
+    
+    return updatedStandings;
+  }
+
   // Points methods
   async getPoints(playerId = null) {
     const data = await this.loadJsonData('points.json');

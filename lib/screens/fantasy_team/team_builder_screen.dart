@@ -5,7 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/formation_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/coach_model.dart';
-import '../../services/premier_league_service.dart';
+import '../../services/apifootbal_premier_league_service.dart';
+import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/drafting_points_controller.dart';
@@ -31,7 +32,7 @@ class TeamBuilderScreen extends StatefulWidget {
 
 class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     with TickerProviderStateMixin {
-  final PremierLeagueService _service = Get.find<PremierLeagueService>();
+  final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   final TeamController _teamController = Get.find<TeamController>();
 
   late AnimationController _animationController;
@@ -45,6 +46,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   final TextEditingController _searchController = TextEditingController();
   bool _showSearch = false;
   bool _showFilters = false;
+  Map<String, dynamic> _dataSourceInfo = {};
 
   @override
   void initState() {
@@ -75,18 +77,27 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           _teamController.selectedCoach.value != null) {
         await _teamController.autoSaveDraftTeam();
         if (kDebugMode) {
-          print('✅ Team builder: Draft auto-saved on exit');
+          print('[SUCCESS] Team builder: Draft auto-saved on exit');
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        print('❌ Team builder: Error auto-saving draft on exit: $e');
+        print('[ERROR] Team builder: Error auto-saving draft on exit: $e');
       }
     }
   }
 
   Future<void> _loadData() async {
     try {
+      // Initialize API-Football configuration
+      await ApiFootballConfigService.initialize();
+      
+      // Initialize enhanced service
+      await EnhancedPremierLeagueService.initialize();
+      
+      // Get data source info
+      _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      
       await _teamController.initializeDraftTeam();
       bool hasDraftToRestore = _teamController.hasDraftTeam.value;
 
@@ -104,7 +115,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         _teamController.clearTeamForNewSelection();
         _teamController.setSelectedTeam(widget.selectedTeamId!);
         debugPrint(
-          '✅ TeamBuilderScreen: Cleared team controller for new team selection',
+          '[SUCCESS] TeamBuilderScreen: Cleared team controller for new team selection',
         );
       }
 
@@ -134,11 +145,21 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         _availablePlayers = players;
         _isLoading = false;
       });
+      
+      // Show data source info
+      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      Get.snackbar(
+        'Team Builder Loaded',
+        'Loaded ${players.length} players from $dataSource',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 2),
+      );
 
       if (hasDraftToRestore) {
         _selectedFormation = _teamController.selectedFormation.value;
         _selectedCoach = _teamController.selectedCoach.value;
-        debugPrint('✅ TeamBuilderScreen: Restored draft team state');
+        debugPrint('[SUCCESS] TeamBuilderScreen: Restored draft team state');
       } else {
         _selectedFormation = formations.isNotEmpty ? formations.first : null;
         _selectedCoach = coaches.isNotEmpty ? coaches.first : null;

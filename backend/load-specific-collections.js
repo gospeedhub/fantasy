@@ -14,14 +14,14 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully with service account');
+    console.log('[SUCCESS] Firebase Admin initialized successfully with service account');
     db = admin.firestore();
   } else {
-    console.error('❌ serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
+    console.error('[ERROR] serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
+  console.error('[ERROR] Firebase Admin initialization failed:', error);
   process.exit(1);
 }
 
@@ -40,11 +40,11 @@ class SelectiveDataLoader {
       try {
         await this.loadCollection(collectionName);
       } catch (error) {
-        console.error(`❌ Error loading ${collectionName}:`, error.message);
+        console.error(`[ERROR] Error loading ${collectionName}:`, error.message);
       }
     }
 
-    console.log('\n✅ Selected collections loaded successfully!');
+    console.log('\n[SUCCESS] Selected collections loaded successfully!');
   }
 
   /**
@@ -57,7 +57,7 @@ class SelectiveDataLoader {
       return;
     }
 
-    console.log(`📊 Loading ${collectionName} from ${filename}...`);
+    console.log(`[STATUS] Loading ${collectionName} from ${filename}...`);
     const data = await this.loadJsonData(filename);
     
     if (data.length === 0) {
@@ -88,19 +88,19 @@ class SelectiveDataLoader {
       try {
         await batch.commit();
         processedCount += batchData.length;
-        console.log(`✅ Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(data.length / batchSize)} (${processedCount}/${data.length} documents)`);
+        console.log(`[SUCCESS] Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(data.length / batchSize)} (${processedCount}/${data.length} documents)`);
         
         // Add a small delay between batches to avoid overwhelming Firestore
         if (i + batchSize < data.length) {
           await new Promise(resolve => setTimeout(resolve, 100));
         }
       } catch (error) {
-        console.error(`❌ Error processing batch ${Math.floor(i / batchSize) + 1}:`, error.message);
+        console.error(`[ERROR] Error processing batch ${Math.floor(i / batchSize) + 1}:`, error.message);
         throw error;
       }
     }
     
-    console.log(`✅ Successfully loaded ${processedCount} documents to ${collectionName}`);
+    console.log(`[SUCCESS] Successfully loaded ${processedCount} documents to ${collectionName}`);
   }
 
   /**
@@ -140,7 +140,7 @@ class SelectiveDataLoader {
       const data = fs.readFileSync(filePath, 'utf8');
       return JSON.parse(data);
     } catch (error) {
-      console.error(`❌ Error loading ${filename}:`, error.message);
+      console.error(`[ERROR] Error loading ${filename}:`, error.message);
       return [];
     }
   }
@@ -149,7 +149,7 @@ class SelectiveDataLoader {
    * Load player match stats for a specific gameweek
    */
   async loadPlayerMatchStatsForGameweek(gameweek) {
-    console.log(`📊 Loading player match stats for gameweek ${gameweek}...`);
+    console.log(`[STATUS] Loading player match stats for gameweek ${gameweek}...`);
     
     const filename = 'player_match_stats.json';
     const allData = await this.loadJsonData(filename);
@@ -191,18 +191,18 @@ class SelectiveDataLoader {
       try {
         await batch.commit();
         processedCount += batchData.length;
-        console.log(`✅ Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(gameweekData.length / batchSize)} (${processedCount}/${gameweekData.length} documents)`);
+        console.log(`[SUCCESS] Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(gameweekData.length / batchSize)} (${processedCount}/${gameweekData.length} documents)`);
         
         if (i + batchSize < gameweekData.length) {
           await new Promise(resolve => setTimeout(resolve, 100));
         }
       } catch (error) {
-        console.error(`❌ Error processing batch ${Math.floor(i / batchSize) + 1}:`, error.message);
+        console.error(`[ERROR] Error processing batch ${Math.floor(i / batchSize) + 1}:`, error.message);
         throw error;
       }
     }
     
-    console.log(`✅ Successfully loaded ${processedCount} player match stats for gameweek ${gameweek}`);
+    console.log(`[SUCCESS] Successfully loaded ${processedCount} player match stats for gameweek ${gameweek}`);
   }
 
   /**
@@ -242,7 +242,7 @@ class SelectiveDataLoader {
       }
     }
     
-    console.log(`✅ Cleared ${deletedCount} player match stats for gameweek ${gameweek}`);
+    console.log(`[SUCCESS] Cleared ${deletedCount} player match stats for gameweek ${gameweek}`);
   }
 
   /**
@@ -285,13 +285,13 @@ class SelectiveDataLoader {
           }
         }
         
-        console.log(`✅ Cleared ${deletedCount} documents from ${collectionName}`);
+        console.log(`[SUCCESS] Cleared ${deletedCount} documents from ${collectionName}`);
       } catch (error) {
-        console.error(`❌ Error clearing ${collectionName}:`, error.message);
+        console.error(`[ERROR] Error clearing ${collectionName}:`, error.message);
       }
     }
     
-    console.log('✅ Selected collections cleared');
+    console.log('[SUCCESS] Selected collections cleared');
   }
 }
 
@@ -322,7 +322,7 @@ async function main() {
     const gameweek = parseInt(args[gameweekIndex + 1]);
     
     if (isNaN(gameweek) || gameweek < 1 || gameweek > 38) {
-      console.error('❌ Invalid gameweek number. Please provide a valid gameweek (1-38)');
+      console.error('[ERROR] Invalid gameweek number. Please provide a valid gameweek (1-38)');
       return;
     }
     
@@ -332,7 +332,7 @@ async function main() {
     const gameweek = parseInt(args[gameweekIndex + 1]);
     
     if (isNaN(gameweek) || gameweek < 1 || gameweek > 38) {
-      console.error('❌ Invalid gameweek number. Please provide a valid gameweek (1-38)');
+      console.error('[ERROR] Invalid gameweek number. Please provide a valid gameweek (1-38)');
       return;
     }
     

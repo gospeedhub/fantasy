@@ -63,7 +63,7 @@ class _WeeklyMatchPredictionScreenState
       await _predictionController.getUpcomingMatchesForPrediction();
       await _predictionController.getWeeklyMatchPredictionsByLeague();
     } catch (e) {
-      debugPrint('❌ Error loading data: $e');
+      debugPrint('[ERROR] Error loading data: $e');
       if (mounted) {
         Get.snackbar(
           'Error',

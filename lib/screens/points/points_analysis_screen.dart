@@ -20,7 +20,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
   void initState() {
     super.initState();
     _controller = Get.put(PointsAnalysisController());
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       _controller.changeTab(_tabController.index);
     });
@@ -48,12 +48,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
         ),
         backgroundColor: AppTheme.primaryColor,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: () => _controller.refreshData(),
-          ),
-        ],
       ),
       body: Obx(() {
         if (_controller.isLoading.value) {
@@ -132,8 +126,8 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.8),
+            Colors.deepPurple.shade600,
+            Colors.deepPurple.shade400,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -173,11 +167,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
                 'Percentile',
                 controller.getPercentileText(analysisData.comparison.percentile),
                 Icons.trending_up,
-              ),
-              _buildQuickStat(
-                'Gameweeks',
-                '${analysisData.weeklyPerformance.length}',
-                Icons.calendar_today,
               ),
             ],
           ),
@@ -224,9 +213,8 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
         unselectedLabelColor: Colors.grey[600],
         tabs: const [
           Tab(text: 'Breakdown', icon: Icon(Icons.pie_chart)),
-          Tab(text: 'History', icon: Icon(Icons.history)),
           Tab(text: 'Performance', icon: Icon(Icons.trending_up)),
-          Tab(text: 'Comparison', icon: Icon(Icons.compare_arrows)),
+          Tab(text: 'History', icon: Icon(Icons.history)),
         ],
       ),
     );
@@ -237,11 +225,9 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
       case 0:
         return _buildBreakdownTab(analysisData, controller);
       case 1:
-        return _buildHistoryTab(analysisData, controller);
-      case 2:
         return _buildPerformanceTab(analysisData, controller);
-      case 3:
-        return _buildComparisonTab(analysisData, controller);
+      case 2:
+        return _buildHistoryTab(analysisData, controller);
       default:
         return _buildBreakdownTab(analysisData, controller);
     }
@@ -360,7 +346,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
                     ),
                     child: const Center(
                       child: Text(
-                        '📊\nPie Chart\nComing Soon',
+                        '[STATUS]\nPie Chart\nComing Soon',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 16,
@@ -424,9 +410,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: controller.getTransactionColor(transaction.type).withOpacity(0.1),
-              child: Text(
-                transaction.type.icon,
-                style: const TextStyle(fontSize: 20),
+              child: Icon(
+                controller.getTransactionIcon(transaction.type),
+                color: controller.getTransactionColor(transaction.type),
+                size: 20,
               ),
             ),
             title: Text(
@@ -637,158 +624,4 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildComparisonTab(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          // Ranking Card
-          Card(
-            elevation: 4,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Text(
-                    'Your Ranking',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildComparisonStat(
-                        'Current Rank',
-                        '#${analysisData.comparison.userRank}${controller.getRankSuffix(analysisData.comparison.userRank)}',
-                        Icons.emoji_events,
-                        AppTheme.primaryColor,
-                      ),
-                      _buildComparisonStat(
-                        'Total Users',
-                        '${analysisData.comparison.totalUsers}',
-                        Icons.people,
-                        Colors.blue,
-                      ),
-                      _buildComparisonStat(
-                        'Percentile',
-                        '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
-                        Icons.trending_up,
-                        Colors.green,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // Performance Comparison
-          Card(
-            elevation: 4,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Performance Comparison',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  _buildComparisonItem(
-                    'Points Above Average',
-                    '${analysisData.comparison.pointsAboveAverage}',
-                    Colors.green,
-                    Icons.trending_up,
-                  ),
-                  _buildComparisonItem(
-                    'Points Below Leader',
-                    '${analysisData.comparison.pointsBelowLeader}',
-                    Colors.orange,
-                    Icons.trending_down,
-                  ),
-                  _buildComparisonItem(
-                    'Performance Level',
-                    controller.getPercentileText(analysisData.comparison.percentile),
-                    AppTheme.primaryColor,
-                    Icons.star,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildComparisonStat(String label, String value, IconData icon, Color color) {
-    return Column(
-      children: [
-        Icon(
-          icon,
-          color: color,
-          size: 32,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.grey[600],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildComparisonItem(String label, String value, Color color, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: color,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

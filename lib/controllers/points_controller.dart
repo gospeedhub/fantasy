@@ -31,7 +31,7 @@ class PointsController extends GetxController {
       
       // Ensure transactions list is properly initialized
       if (transactions.runtimeType.toString() != 'RxList<PointsTransaction>') {
-        print('Type mismatch detected, resetting transactions list...');
+        print('[WARNING] Type mismatch detected, resetting transactions list...');
         transactions.clear();
         _box.remove(_transactionsKey);
       }
@@ -45,19 +45,19 @@ class PointsController extends GetxController {
       ever<int>(availableBudget, (v) => _box.write(_budgetKey, v));
       ever<List<PointsTransaction>>(transactions, (_) => _persistTransactionsToStorage());
       
-      print('PointsController initialized successfully');
+      print('[SUCCESS] PointsController initialized successfully');
     } catch (e) {
-      print('Error during PointsController initialization: $e');
+      print('[ERROR] PointsController initialization: $e');
       // If initialization fails, try to recover (fire and forget)
       _recoverFromError().catchError((error) {
-        print('Recovery failed: $error');
+        print('[ERROR] Recovery failed: $error');
       });
     }
   }
 
   /// Recovery method if initialization fails
   Future<void> _recoverFromError() async {
-    print('Attempting to recover from initialization error...');
+    print('[ATTEMPTING] Attempting to recover from initialization error...');
     
     try {
       // Clear everything and start fresh
@@ -68,9 +68,9 @@ class PointsController extends GetxController {
       availableBudget.value = ScoringSystem.leagueBudget;
       transactions.clear();
       
-      print('Recovery completed successfully');
+      print('[SUCCESS] Recovery completed successfully');
     } catch (e) {
-      print('Recovery failed: $e');
+      print('[ERROR] Recovery failed: $e');
     }
   }
 
@@ -109,12 +109,12 @@ class PointsController extends GetxController {
           }
         }
       } catch (e) {
-        print('Could not clear all keys: $e');
+        print('[ERROR] Could not clear all keys: $e');
       }
       
-      print('Old cached data cleared successfully');
+      print('[SUCCESS] Old cached data cleared successfully');
     } catch (e) {
-      print('Error clearing old data: $e');
+      print('[ERROR] Error clearing old data: $e');
     }
   }
 
@@ -181,8 +181,8 @@ class PointsController extends GetxController {
 
   /// Spend budget on team building
   void spendBudget(int points, {String reason = 'Team Building'}) {
-    print('PointsController: Attempting to spend $points points for $reason');
-    print('PointsController: Current available budget: ${availableBudget.value}');
+    print('[ATTEMPTING] PointsController: Attempting to spend $points points for $reason');
+    print('[CURRENT BUDGET] PointsController: Current available budget: ${availableBudget.value}');
     
     if (availableBudget.value >= points) {
       availableBudget.value -= points;
@@ -198,9 +198,9 @@ class PointsController extends GetxController {
       );
       
       transactions.add(transaction);
-      print('PointsController: Successfully spent $points points. New budget: ${availableBudget.value}');
+      print('[SUCCESS] PointsController: Successfully spent $points points. New budget: ${availableBudget.value}');
     } else {
-      print('PointsController: Insufficient budget. Required: $points, Available: ${availableBudget.value}');
+      print('[ERROR] PointsController: Insufficient budget. Required: $points, Available: ${availableBudget.value}');
     }
   }
 
@@ -438,9 +438,9 @@ class PointsController extends GetxController {
       _box.remove(_budgetKey);
       _box.remove(_transactionsKey);
       
-      print('✅ PointsController: All points data cleared');
+      print('[SUCCESS] PointsController: All points data cleared');
     } catch (e) {
-      print('❌ PointsController: Error clearing data: $e');
+      print('[ERROR] PointsController: Error clearing data: $e');
     }
   }
 }

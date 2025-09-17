@@ -10,9 +10,9 @@ class PredictionService {
 
   /// Get Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
-    debugPrint('🔄 PredictionService: Calling ApiService.getPremierLeagueTeams()...');
+    debugPrint('[REFRESHING] PredictionService: Calling ApiService.getPremierLeagueTeams()...');
     final result = await _apiService.getPremierLeagueTeams();
-    debugPrint('✅ PredictionService: Received ${result.length} teams from ApiService');
+    debugPrint('[SUCCESS] PredictionService: Received ${result.length} teams from ApiService');
     return result;
   }
 
@@ -88,13 +88,13 @@ class PredictionService {
         try {
           return WeeklyMatchPrediction.fromJson(item);
         } catch (e) {
-          print('❌ Error parsing WeeklyMatchPrediction: $e');
-          print('❌ Problematic data: $item');
+          print('[ERROR] Error parsing WeeklyMatchPrediction: $e');
+          print('[ERROR] Problematic data: $item');
           rethrow;
         }
       }).toList();
     } catch (e) {
-      print('❌ Error in getLeagueWeeklyMatchPredictions: $e');
+      print('[ERROR] Error in getLeagueWeeklyMatchPredictions: $e');
       rethrow;
     }
   }
@@ -135,14 +135,14 @@ class PredictionService {
   /// Get live match updates
   Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
     try {
-      debugPrint('🔄 PredictionService: Getting live match updates');
+      debugPrint('[REFRESHING] PredictionService: Getting live match updates');
       
       final liveMatches = await _apiService.getLiveMatchUpdates();
       
-      debugPrint('✅ PredictionService: Retrieved ${liveMatches.length} live matches');
+      debugPrint('[SUCCESS] PredictionService: Retrieved ${liveMatches.length} live matches');
       return liveMatches;
     } catch (e) {
-      debugPrint('❌ PredictionService: Error getting live matches: $e');
+      debugPrint('[ERROR] PredictionService: Error getting live matches: $e');
       return [];
     }
   }

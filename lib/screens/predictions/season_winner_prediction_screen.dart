@@ -43,7 +43,7 @@ class _SeasonWinnerPredictionScreenState
           _predictionController.getPremierLeagueTeams(),
         ]);
       } catch (e) {
-        debugPrint('❌ SeasonWinner: load error: $e');
+        debugPrint('[ERROR] SeasonWinner: load error: $e');
       }
     });
   }
@@ -74,7 +74,7 @@ class _SeasonWinnerPredictionScreenState
     try {
       await _predictionController.getPremierLeagueTeams();
     } catch (e) {
-      debugPrint('❌ Error retrying team load: $e');
+      debugPrint('[ERROR] Error retrying team load: $e');
     }
   }
 

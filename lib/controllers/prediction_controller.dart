@@ -119,28 +119,28 @@ class PredictionController extends GetxController {
   /// Get Premier League teams
   Future<void> getPremierLeagueTeams() async {
     try {
-      debugPrint('🔄 PredictionController: Starting to load Premier League teams...');
+      debugPrint('[REFRESHING] PredictionController: Starting to load Premier League teams...');
       isLoading.value = true;
       
       // Add timeout to prevent infinite loading
       final teamsData = await _predictionService.getPremierLeagueTeams()
           .timeout(const Duration(seconds: 30));
       
-      debugPrint('✅ PredictionController: Loaded ${teamsData.length} teams');
+      debugPrint('[SUCCESS] PredictionController: Loaded ${teamsData.length} teams');
       teams.assignAll(teamsData.map((team) => {
         'id': team.id,
         'name': team.name,
         'logo': team.logoUrl,
         'shortName': team.shortName,
       }));
-      debugPrint('✅ PredictionController: Teams assigned to observable list');
+      debugPrint('[SUCCESS] PredictionController: Teams assigned to observable list');
     } catch (e) {
-      debugPrint('❌ PredictionController: Error getting Premier League teams: $e');
+      debugPrint('[ERROR] PredictionController: Error getting Premier League teams: $e');
       // Clear teams on error to show retry option
       teams.clear();
     } finally {
       isLoading.value = false;
-      debugPrint('🔄 PredictionController: Loading completed');
+      debugPrint('[REFRESHING] PredictionController: Loading completed');
     }
   }
 
@@ -248,7 +248,7 @@ class PredictionController extends GetxController {
       
       currentSeasonPrediction.value = prediction;
     } catch (e) {
-      print('❌ PredictionController: Error getting season winner prediction: $e');
+      print('[ERROR] PredictionController: Error getting season winner prediction: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
@@ -356,7 +356,7 @@ class PredictionController extends GetxController {
       
       weeklyPredictions.assignAll(predictions);
     } catch (e) {
-      print('❌ PredictionController: Error getting weekly predictions: $e');
+      print('[ERROR] PredictionController: Error getting weekly predictions: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
@@ -376,7 +376,7 @@ class PredictionController extends GetxController {
       
       upcomingMatches.assignAll(matches);
     } catch (e) {
-      print('❌ PredictionController: Error getting upcoming matches: $e');
+      print('[ERROR] PredictionController: Error getting upcoming matches: $e');
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
@@ -475,9 +475,9 @@ class PredictionController extends GetxController {
       predictionLeaderboard.clear();
       errorMessage.value = '';
       
-      print('✅ PredictionController: All prediction data cleared');
+      print('[SUCCESS] PredictionController: All prediction data cleared');
     } catch (e) {
-      print('❌ PredictionController: Error clearing data: $e');
+      print('[ERROR] PredictionController: Error clearing data: $e');
     }
   }
 }

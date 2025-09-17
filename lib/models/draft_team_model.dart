@@ -174,15 +174,15 @@ class DraftTeamService {
       
       // Also save to local storage as backup
       await _storage.write(_storageKey, draftTeam.toJson());
-      print('✅ Draft team saved to Firebase: ${draftTeam.teamName}');
+      print('[SUCCESS] Draft team saved to Firebase: ${draftTeam.teamName}');
     } catch (e) {
-      print('❌ Error saving draft team to Firebase: $e');
+      print('[ERROR] Error saving draft team to Firebase: $e');
       // Fallback to local storage
       try {
         await _storage.write(_storageKey, draftTeam.toJson());
-        print('✅ Draft team saved to local storage as fallback');
+        print('[SUCCESS] Draft team saved to local storage as fallback');
       } catch (localError) {
-        print('❌ Error saving to local storage: $localError');
+        print('[ERROR] Error saving to local storage: $localError');
       }
     }
   }
@@ -198,7 +198,7 @@ class DraftTeamService {
         final draftTeam = DraftTeam.fromJson(response);
         // Update local storage with Firebase data
         await _storage.write(_storageKey, draftTeam.toJson());
-        print('✅ Draft team loaded from Firebase: ${draftTeam.teamName}');
+        print('[SUCCESS] Draft team loaded from Firebase: ${draftTeam.teamName}');
         return draftTeam;
       }
       
@@ -206,14 +206,14 @@ class DraftTeamService {
       final localData = _storage.read(_storageKey);
       if (localData != null) {
         final draftTeam = DraftTeam.fromJson(Map<String, dynamic>.from(localData));
-        print('✅ Draft team loaded from local storage: ${draftTeam.teamName}');
+        print('[SUCCESS] Draft team loaded from local storage: ${draftTeam.teamName}');
         return draftTeam;
       }
       
       print('ℹ️ No draft team found');
       return null;
     } catch (e) {
-      print('❌ Error loading draft team: $e');
+      print('[ERROR] Error loading draft team: $e');
       // Fallback to local storage
       try {
         final data = _storage.read(_storageKey);
@@ -221,7 +221,7 @@ class DraftTeamService {
           return DraftTeam.fromJson(Map<String, dynamic>.from(data));
         }
       } catch (localError) {
-        print('❌ Error loading from local storage: $localError');
+        print('[ERROR] Error loading from local storage: $localError');
       }
       return null;
     }
@@ -248,15 +248,15 @@ class DraftTeamService {
       
       // Clear from local storage
       await _storage.remove(_storageKey);
-      print('✅ Draft team cleared from Firebase and local storage');
+      print('[SUCCESS] Draft team cleared from Firebase and local storage');
     } catch (e) {
-      print('❌ Error clearing draft team: $e');
+      print('[ERROR] Error clearing draft team: $e');
       // Still try to clear local storage
       try {
         await _storage.remove(_storageKey);
-        print('✅ Draft team cleared from local storage');
+        print('[SUCCESS] Draft team cleared from local storage');
       } catch (localError) {
-        print('❌ Error clearing local storage: $localError');
+        print('[ERROR] Error clearing local storage: $localError');
       }
     }
   }
@@ -296,7 +296,7 @@ class DraftTeamService {
         };
       }
     } catch (e) {
-      print('❌ Error getting draft team info: $e');
+      print('[ERROR] Error getting draft team info: $e');
     }
     return null;
   }

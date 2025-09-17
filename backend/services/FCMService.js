@@ -47,7 +47,7 @@ class FCMService {
       };
 
       const response = await this.messaging.send(message);
-      console.log(`✅ FCMService: Successfully sent notification. Message ID: ${response}`);
+      console.log(`[SUCCESS] FCMService: Successfully sent notification. Message ID: ${response}`);
       
       // Log notification in database
       await this.logNotification(fcmToken, title, body, data, 'success', response);
@@ -58,7 +58,7 @@ class FCMService {
         message: 'Notification sent successfully'
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error sending notification:`, error);
+      console.error(`[ERROR] FCMService: Error sending notification:`, error);
       
       // Log failed notification
       await this.logNotification(fcmToken, title, body, data, 'failed', null, error.message);
@@ -110,7 +110,7 @@ class FCMService {
       };
 
       const response = await this.messaging.sendMulticast(message);
-      console.log(`✅ FCMService: Successfully sent ${response.successCount} notifications, ${response.failureCount} failed`);
+      console.log(`[SUCCESS] FCMService: Successfully sent ${response.successCount} notifications, ${response.failureCount} failed`);
       
       // Log batch notification
       await this.logBatchNotification(fcmTokens, title, body, data, response);
@@ -123,7 +123,7 @@ class FCMService {
         message: `Sent ${response.successCount} notifications successfully`
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error sending batch notification:`, error);
+      console.error(`[ERROR] FCMService: Error sending batch notification:`, error);
       return {
         success: false,
         error: error.message,
@@ -171,7 +171,7 @@ class FCMService {
       };
 
       const response = await this.messaging.send(message);
-      console.log(`✅ FCMService: Successfully sent notification to topic ${topic}. Message ID: ${response}`);
+      console.log(`[SUCCESS] FCMService: Successfully sent notification to topic ${topic}. Message ID: ${response}`);
       
       return {
         success: true,
@@ -179,7 +179,7 @@ class FCMService {
         message: `Notification sent to topic ${topic} successfully`
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error sending topic notification:`, error);
+      console.error(`[ERROR] FCMService: Error sending topic notification:`, error);
       return {
         success: false,
         error: error.message,
@@ -214,7 +214,7 @@ class FCMService {
       
       return await this.sendNotificationToUser(fcmToken, title, body, data);
     } catch (error) {
-      console.error(`❌ FCMService: Error sending notification to user ID ${userId}:`, error);
+      console.error(`[ERROR] FCMService: Error sending notification to user ID ${userId}:`, error);
       return {
         success: false,
         error: error.message,
@@ -233,14 +233,14 @@ class FCMService {
       console.log(`📱 FCMService: Subscribing token to topic: ${topic}`);
       
       const response = await this.messaging.subscribeToTopic([fcmToken], topic);
-      console.log(`✅ FCMService: Successfully subscribed to topic ${topic}`);
+      console.log(`[SUCCESS] FCMService: Successfully subscribed to topic ${topic}`);
       
       return {
         success: true,
         message: `Successfully subscribed to topic ${topic}`
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error subscribing to topic:`, error);
+      console.error(`[ERROR] FCMService: Error subscribing to topic:`, error);
       return {
         success: false,
         error: error.message,
@@ -259,14 +259,14 @@ class FCMService {
       console.log(`📱 FCMService: Unsubscribing token from topic: ${topic}`);
       
       const response = await this.messaging.unsubscribeFromTopic([fcmToken], topic);
-      console.log(`✅ FCMService: Successfully unsubscribed from topic ${topic}`);
+      console.log(`[SUCCESS] FCMService: Successfully unsubscribed from topic ${topic}`);
       
       return {
         success: true,
         message: `Successfully unsubscribed from topic ${topic}`
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error unsubscribing from topic:`, error);
+      console.error(`[ERROR] FCMService: Error unsubscribing from topic:`, error);
       return {
         success: false,
         error: error.message,
@@ -301,7 +301,7 @@ class FCMService {
 
       await this.db.collection('notification_logs').add(notificationLog);
     } catch (logError) {
-      console.error(`❌ FCMService: Error logging notification:`, logError);
+      console.error(`[ERROR] FCMService: Error logging notification:`, logError);
     }
   }
 
@@ -328,7 +328,7 @@ class FCMService {
 
       await this.db.collection('notification_batch_logs').add(batchLog);
     } catch (logError) {
-      console.error(`❌ FCMService: Error logging batch notification:`, logError);
+      console.error(`[ERROR] FCMService: Error logging batch notification:`, logError);
     }
   }
 
@@ -370,7 +370,7 @@ class FCMService {
         message: `Retrieved notification stats for last ${days} days`
       };
     } catch (error) {
-      console.error(`❌ FCMService: Error getting notification stats:`, error);
+      console.error(`[ERROR] FCMService: Error getting notification stats:`, error);
       return {
         success: false,
         error: error.message,

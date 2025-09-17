@@ -130,32 +130,32 @@ router.get('/history/:userId', authenticateUser, async (req, res) => {
     
     // Check if user is requesting their own data or is admin
     if (req.user.uid !== userId && req.user.role !== 'admin') {
-      console.log(`❌ Weekly Routes: Access denied for user ${req.user.uid} requesting data for ${userId}`);
+      console.log(`[ERROR] Weekly Routes: Access denied for user ${req.user.uid} requesting data for ${userId}`);
       return res.status(403).json({
         success: false,
         error: 'Access denied'
       });
     }
     
-    console.log(`✅ Weekly Routes: Access granted, fetching team history`);
+    console.log(`[SUCCESS] Weekly Routes: Access granted, fetching team history`);
     const teamHistory = await weeklyPointsService.getTeamPerformanceHistory(userId, season);
     
     if (!teamHistory) {
-      console.log(`❌ Weekly Routes: No team history found for user ${userId}`);
+      console.log(`[ERROR] Weekly Routes: No team history found for user ${userId}`);
       return res.status(404).json({
         success: false,
         error: 'Team performance history not found'
       });
     }
     
-    console.log(`✅ Weekly Routes: Team history retrieved successfully for user ${userId}`);
+    console.log(`[SUCCESS] Weekly Routes: Team history retrieved successfully for user ${userId}`);
     res.json({
       success: true,
       data: teamHistory,
       message: `Team performance history for user ${userId} retrieved successfully`
     });
   } catch (error) {
-    console.error('❌ Weekly Routes: Error getting team performance history:', error);
+    console.error('[ERROR] Weekly Routes: Error getting team performance history:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team performance history'
@@ -218,32 +218,32 @@ router.get('/history/:userId', authenticateUser, async (req, res) => {
     
     // Check if user is requesting their own data or is admin
     if (req.user.uid !== userId && req.user.role !== 'admin') {
-      console.log(`❌ Weekly API: Access denied - user ${req.user.uid} requesting data for ${userId}`);
+      console.log(`[ERROR] Weekly API: Access denied - user ${req.user.uid} requesting data for ${userId}`);
       return res.status(403).json({
         success: false,
         error: 'Access denied'
       });
     }
     
-    console.log(`✅ Weekly API: Access granted, calling getTeamPerformanceHistory`);
+    console.log(`[SUCCESS] Weekly API: Access granted, calling getTeamPerformanceHistory`);
     const history = await weeklyPointsService.getTeamPerformanceHistory(userId, season);
     
     if (!history) {
-      console.log(`❌ Weekly API: No history found for user ${userId}`);
+      console.log(`[ERROR] Weekly API: No history found for user ${userId}`);
       return res.status(404).json({
         success: false,
         error: 'Team performance history not found'
       });
     }
     
-    console.log(`✅ Weekly API: History found for user ${userId}, returning data`);
+    console.log(`[SUCCESS] Weekly API: History found for user ${userId}, returning data`);
     res.json({
       success: true,
       data: history,
       message: `Team performance history for user ${userId} retrieved successfully`
     });
   } catch (error) {
-    console.error('❌ Weekly API: Error getting team performance history:', error);
+    console.error('[ERROR] Weekly API: Error getting team performance history:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team performance history'
@@ -805,7 +805,7 @@ router.get('/seasonal-rankings', authenticateUser, async (req, res) => {
     
     if (rankingsDoc.exists) {
       const rankingsData = rankingsDoc.data();
-      console.log(`✅ Found existing seasonal rankings: ${rankingsData.totalParticipants} participants`);
+      console.log(`[SUCCESS] Found existing seasonal rankings: ${rankingsData.totalParticipants} participants`);
       
       res.json({
         success: true,

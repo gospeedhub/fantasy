@@ -12,14 +12,14 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully');
+    console.log('[SUCCESS] Firebase Admin initialized successfully');
     db = admin.firestore();
   } else {
-    console.error('❌ serviceAccountKey.json not found');
+    console.error('[ERROR] serviceAccountKey.json not found');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
+  console.error('[ERROR] Firebase Admin initialization failed:', error);
   process.exit(1);
 }
 
@@ -33,7 +33,7 @@ async function debugGameweekStatus() {
     
     // Check gameweeks 1-5
     for (let gameweek = 1; gameweek <= 5; gameweek++) {
-      console.log(`\n📊 Checking Gameweek ${gameweek}:`);
+      console.log(`\n[STATUS] Checking Gameweek ${gameweek}:`);
       
       try {
         // Get fixtures for this gameweek
@@ -45,7 +45,7 @@ async function debugGameweekStatus() {
           const liveFixtures = fixtures.filter(f => f.status === 'LIVE').length;
           const scheduledFixtures = fixtures.filter(f => f.status === 'NS' || f.status === 'SCHEDULED').length;
           
-          console.log(`   ✅ Completed (FT): ${completedFixtures}`);
+          console.log(`   [SUCCESS] Completed (FT): ${completedFixtures}`);
           console.log(`   🔴 Live: ${liveFixtures}`);
           console.log(`   ⏰ Scheduled: ${scheduledFixtures}`);
           
@@ -61,11 +61,11 @@ async function debugGameweekStatus() {
             });
           }
         } else {
-          console.log(`   ❌ No fixtures found for Gameweek ${gameweek}`);
+          console.log(`   [ERROR] No fixtures found for Gameweek ${gameweek}`);
         }
         
       } catch (error) {
-        console.log(`   ❌ Error checking Gameweek ${gameweek}: ${error.message}`);
+        console.log(`   [ERROR] Error checking Gameweek ${gameweek}: ${error.message}`);
       }
     }
     
@@ -75,9 +75,9 @@ async function debugGameweekStatus() {
     const matchesSnapshot = await db.collection('matches').limit(10).get();
     
     if (matchesSnapshot.empty) {
-      console.log('❌ No documents found in matches collection');
+      console.log('[ERROR] No documents found in matches collection');
     } else {
-      console.log(`📊 Found ${matchesSnapshot.size} documents in matches collection:`);
+      console.log(`[STATUS] Found ${matchesSnapshot.size} documents in matches collection:`);
       
       matchesSnapshot.forEach((doc, index) => {
         const data = doc.data();
@@ -98,7 +98,7 @@ async function debugGameweekStatus() {
     console.log(`   Current gameweek: ${currentGameweek}`);
     
   } catch (error) {
-    console.error('❌ Error debugging gameweek status:', error);
+    console.error('[ERROR] Error debugging gameweek status:', error);
   }
 }
 

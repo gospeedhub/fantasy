@@ -29,9 +29,9 @@ class StateClearService {
       // Clear local storage
       await _clearLocalStorage();
       
-      print('✅ StateClearService: All user state cleared successfully');
+      print('[SUCCESS] StateClearService: All user state cleared successfully');
     } catch (e) {
-      print('❌ StateClearService: Error clearing user state: $e');
+      print('[ERROR] StateClearService: Error clearing user state: $e');
     }
   }
 
@@ -44,7 +44,7 @@ class StateClearService {
       if (Get.isRegistered<TeamController>()) {
         final teamController = Get.find<TeamController>();
         teamController.clearAllData();
-        print('✅ TeamController cleared');
+        print('[SUCCESS] TeamController cleared');
       }
       
       
@@ -52,14 +52,14 @@ class StateClearService {
       if (Get.isRegistered<PointsController>()) {
         final pointsController = Get.find<PointsController>();
         pointsController.clearAllData();
-        print('✅ PointsController cleared');
+        print('[SUCCESS] PointsController cleared');
       }
       
       // Clear ReferralController
       if (Get.isRegistered<ReferralController>()) {
         final referralController = Get.find<ReferralController>();
         referralController.clearAllData();
-        print('✅ ReferralController cleared');
+        print('[SUCCESS] ReferralController cleared');
       }
       
       
@@ -67,18 +67,18 @@ class StateClearService {
       if (Get.isRegistered<ScoringController>()) {
         final scoringController = Get.find<ScoringController>();
         scoringController.clearAllData();
-        print('✅ ScoringController cleared');
+        print('[SUCCESS] ScoringController cleared');
       }
       
       // Clear PredictionController
       if (Get.isRegistered<PredictionController>()) {
         final predictionController = Get.find<PredictionController>();
         predictionController.clearAllData();
-        print('✅ PredictionController cleared');
+        print('[SUCCESS] PredictionController cleared');
       }
       
     } catch (e) {
-      print('❌ StateClearService: Error clearing controllers: $e');
+      print('[ERROR] StateClearService: Error clearing controllers: $e');
     }
   }
 
@@ -91,33 +91,33 @@ class StateClearService {
       if (Get.isRegistered<ReferralService>()) {
         final referralService = Get.find<ReferralService>();
         referralService.clearAllData();
-        print('✅ ReferralService cleared');
+        print('[SUCCESS] ReferralService cleared');
       }
       
       // Clear ProfilePictureService
       if (Get.isRegistered<ProfilePictureService>()) {
         final profilePictureService = Get.find<ProfilePictureService>();
         profilePictureService.clearAllData();
-        print('✅ ProfilePictureService cleared');
+        print('[SUCCESS] ProfilePictureService cleared');
       }
       
       // Clear SmartInviteService
       if (Get.isRegistered<SmartInviteService>()) {
         final smartInviteService = Get.find<SmartInviteService>();
         smartInviteService.clearAllData();
-        print('✅ SmartInviteService cleared');
+        print('[SUCCESS] SmartInviteService cleared');
       }
       
       // Clear PremierLeagueService
       if (Get.isRegistered<PremierLeagueService>()) {
         final premierLeagueService = Get.find<PremierLeagueService>();
         premierLeagueService.clearAllData();
-        print('✅ PremierLeagueService cleared');
+        print('[SUCCESS] PremierLeagueService cleared');
       }
       
       
     } catch (e) {
-      print('❌ StateClearService: Error clearing services: $e');
+      print('[ERROR] StateClearService: Error clearing services: $e');
     }
   }
 
@@ -180,10 +180,10 @@ class StateClearService {
         }
       }
       
-      print('✅ Local storage cleared');
+      print('[SUCCESS] Local storage cleared');
       
     } catch (e) {
-      print('❌ StateClearService: Error clearing local storage: $e');
+      print('[ERROR] StateClearService: Error clearing local storage: $e');
     }
   }
 
@@ -209,7 +209,7 @@ class StateClearService {
   /// Reset app to initial state (useful for testing)
   static Future<void> resetAppToInitialState() async {
     try {
-      print('🔄 StateClearService: Resetting app to initial state...');
+      print('[REFRESHING] StateClearService: Resetting app to initial state...');
       
       await clearAllUserState();
       
@@ -217,11 +217,11 @@ class StateClearService {
       if (Get.isRegistered<AppLaunchService>()) {
         final appLaunchService = Get.find<AppLaunchService>();
         appLaunchService.resetToFirstLaunch();
-        print('✅ App reset to initial state');
+        print('[SUCCESS] App reset to initial state');
       }
       
     } catch (e) {
-      print('❌ StateClearService: Error resetting app: $e');
+      print('[ERROR] StateClearService: Error resetting app: $e');
     }
   }
 }

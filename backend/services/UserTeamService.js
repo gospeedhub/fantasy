@@ -8,13 +8,13 @@ class UserTeamService {
   // Save general fantasy team (main method for user teams)
   async saveGeneralFantasyTeam(userId, teamData) {
     try {
-      console.log('🚀 Saving general fantasy team for user:', userId);
-      console.log('📋 Team data received:', JSON.stringify(teamData, null, 2));
+      console.log('[STARTUP] Saving general fantasy team for user:', userId);
+      console.log('[DATA] Team data received:', JSON.stringify(teamData, null, 2));
       
       // Comprehensive validation
       const validationResult = this.validateTeamData(userId, teamData);
       if (!validationResult.isValid) {
-        console.error('❌ Team validation failed:', validationResult.errors);
+        console.error('[ERROR] Team validation failed:', validationResult.errors);
         throw new Error(`Team validation failed: ${validationResult.errors.join(', ')}`);
       }
 
@@ -22,7 +22,7 @@ class UserTeamService {
       const existingTeam = await this.getGeneralFantasyTeam(userId);
       const isUpdate = existingTeam !== null;
       
-      console.log(`📝 ${isUpdate ? 'Updating' : 'Creating'} team for user: ${userId}`);
+      console.log(`[INFO] ${isUpdate ? 'Updating' : 'Creating'} team for user: ${userId}`);
 
       // Prepare team data with proper validation
       const team = {
@@ -70,40 +70,40 @@ class UserTeamService {
         }
       };
 
-      console.log('✅ Processed and validated team data:', JSON.stringify(team, null, 2));
+      console.log('[SUCCESS] Processed and validated team data:', JSON.stringify(team, null, 2));
 
       // Save to Firebase with proper error handling
       const docRef = this.db.collection('userTeams').doc(userId);
-      console.log('🔍 UserTeamService: Document reference path:', docRef.path);
-      console.log('🔍 UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
+      console.log('[DEBUG] UserTeamService: Document reference path:', docRef.path);
+      console.log('[DEBUG] UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
       
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
         const doc = await transaction.get(docRef);
-        console.log('🔍 UserTeamService: Document exists:', doc.exists);
+        console.log('[DEBUG] UserTeamService: Document exists:', doc.exists);
         
         if (doc.exists && !isUpdate) {
           throw new Error('User already has a team. Use update method instead.');
         }
         
-        console.log('🔍 UserTeamService: Setting document with merge:', isUpdate);
+        console.log('[DEBUG] UserTeamService: Setting document with merge:', isUpdate);
         transaction.set(docRef, team, { merge: isUpdate });
         
         // Award draft bonus points if this is a new team creation
         if (!isUpdate) {
-          console.log('🎉 Awarding draft bonus points for new team creation');
+          console.log('[BONUS] Awarding draft bonus points for new team creation');
           await this.awardDraftBonusPoints(userId, transaction);
         }
       });
 
-      console.log(`✅ General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
-      console.log(`✅ Firebase path: userTeams/${userId}`);
+      console.log(`[SUCCESS] General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
+      console.log(`[SUCCESS] Firebase path: userTeams/${userId}`);
       
       // Return the saved team data
       const savedTeam = await this.getGeneralFantasyTeam(userId);
       return savedTeam;
     } catch (error) {
-      console.error('❌ Error saving general fantasy team:', error);
+      console.error('[ERROR] Error saving general fantasy team:', error);
       throw new Error('Failed to save general fantasy team: ' + error.message);
     }
   }
@@ -129,7 +129,7 @@ class UserTeamService {
   // Delete general fantasy team
   async deleteGeneralFantasyTeam(userId) {
     try {
-      console.log(`🗑️ Deleting general fantasy team for user: ${userId}`);
+      console.log(`[DELETE] Deleting general fantasy team for user: ${userId}`);
       
       // Get team data before deletion to calculate points to remove
       const teamData = await this.getGeneralFantasyTeam(userId);
@@ -138,7 +138,7 @@ class UserTeamService {
       if (teamData) {
         // Calculate team points to remove (you might want to store this in team data)
         pointsToRemove = teamData.seasonTeamPoints || 0;
-        console.log(`📊 Team had ${pointsToRemove} points that will be removed`);
+        console.log(`[INFO] Team had ${pointsToRemove} points that will be removed`);
       }
       
       // Delete team document
@@ -151,10 +151,10 @@ class UserTeamService {
         await userPointsService.removeUserTeamPoints(userId, pointsToRemove, 'Team deleted');
       }
       
-      console.log(`✅ General fantasy team deleted successfully for user: ${userId}`);
+      console.log(`[SUCCESS] General fantasy team deleted successfully for user: ${userId}`);
       return { success: true, message: 'Team deleted successfully' };
     } catch (error) {
-      console.error('❌ Error deleting general fantasy team:', error);
+      console.error('[ERROR] Error deleting general fantasy team:', error);
       throw new Error('Failed to delete general fantasy team: ' + error.message);
     }
   }
@@ -428,8 +428,8 @@ class UserTeamService {
   // Save draft team
   async saveDraftTeam(userId, draftData) {
     try {
-      console.log('🚀 Saving draft team for user:', userId);
-      console.log('📋 Draft data received:', JSON.stringify(draftData, null, 2));
+      console.log('[STARTUP] Saving draft team for user:', userId);
+      console.log('[DATA] Draft data received:', JSON.stringify(draftData, null, 2));
       
       // Basic validation
       if (!userId || typeof userId !== 'string') {
@@ -459,10 +459,10 @@ class UserTeamService {
       const draftRef = this.db.collection('draft_teams').doc(userId);
       await draftRef.set(draftTeam, { merge: true });
 
-      console.log('✅ Draft team saved successfully for user:', userId);
+      console.log('[SUCCESS] Draft team saved successfully for user:', userId);
       return draftTeam;
     } catch (error) {
-      console.error('❌ Error saving draft team:', error);
+      console.error('[ERROR] Error saving draft team:', error);
       throw error;
     }
   }
@@ -470,7 +470,7 @@ class UserTeamService {
   // Get draft team
   async getDraftTeam(userId) {
     try {
-      console.log('🔍 Fetching draft team for user:', userId);
+      console.log('[FETCH] Fetching draft team for user:', userId);
       
       if (!userId || typeof userId !== 'string') {
         throw new Error('Invalid user ID');
@@ -480,15 +480,15 @@ class UserTeamService {
       const draftDoc = await draftRef.get();
 
       if (!draftDoc.exists) {
-        console.log('ℹ️ No draft team found for user:', userId);
+        console.log('[INFO] No draft team found for user:', userId);
         return null;
       }
 
       const draftData = draftDoc.data();
-      console.log('✅ Draft team found for user:', userId);
+      console.log('[SUCCESS] Draft team found for user:', userId);
       return draftData;
     } catch (error) {
-      console.error('❌ Error fetching draft team:', error);
+      console.error('[ERROR] Error fetching draft team:', error);
       throw error;
     }
   }
@@ -496,7 +496,7 @@ class UserTeamService {
   // Delete draft team
   async deleteDraftTeam(userId) {
     try {
-      console.log('🗑️ Deleting draft team for user:', userId);
+      console.log('[DELETE] Deleting draft team for user:', userId);
       
       if (!userId || typeof userId !== 'string') {
         throw new Error('Invalid user ID');
@@ -505,10 +505,10 @@ class UserTeamService {
       const draftRef = this.db.collection('draft_teams').doc(userId);
       await draftRef.delete();
 
-      console.log('✅ Draft team deleted successfully for user:', userId);
+      console.log('[SUCCESS] Draft team deleted successfully for user:', userId);
       return true;
     } catch (error) {
-      console.error('❌ Error deleting draft team:', error);
+      console.error('[ERROR] Error deleting draft team:', error);
       throw error;
     }
   }
@@ -554,23 +554,23 @@ class UserTeamService {
   // Award draft bonus points when user creates their first team
   async awardDraftBonusPoints(userId, transaction) {
     try {
-      console.log('🎯 Checking if user is eligible for draft bonus points:', userId);
+      console.log('[CHECK] Checking if user is eligible for draft bonus points:', userId);
       
       // Check if user has already received draft bonus
       const userDoc = await this.db.collection('users').doc(userId).get();
       if (!userDoc.exists) {
-        console.log('❌ User not found:', userId);
+        console.log('[ERROR] User not found:', userId);
         return;
       }
 
       const userData = userDoc.data();
       if (userData.hasReceivedDraftBonus) {
-        console.log('ℹ️ User has already received draft bonus points');
+        console.log('[INFO] User has already received draft bonus points');
         return;
       }
 
       // Award 20 draft bonus points
-      console.log('🎉 Awarding 20 draft bonus points to user:', userId);
+      console.log('[BONUS] Awarding 20 draft bonus points to user:', userId);
       
       // Update user document
       transaction.update(this.db.collection('users').doc(userId), {
@@ -591,9 +591,9 @@ class UserTeamService {
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      console.log('✅ Draft bonus points awarded successfully to user:', userId);
+      console.log('[SUCCESS] Draft bonus points awarded successfully to user:', userId);
     } catch (error) {
-      console.error('❌ Error awarding draft bonus points:', error);
+      console.error('[ERROR] Error awarding draft bonus points:', error);
       throw error;
     }
   }

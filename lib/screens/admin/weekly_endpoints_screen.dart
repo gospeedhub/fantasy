@@ -732,7 +732,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             statusText += 'Status: ${process['status']}';
           }
           
-          Get.snackbar('Status 📊', statusText, backgroundColor: Colors.blue, colorText: Colors.white, duration: const Duration(seconds: 5));
+          Get.snackbar('Status [STATUS]', statusText, backgroundColor: Colors.blue, colorText: Colors.white, duration: const Duration(seconds: 5));
         } else {
           Get.snackbar('Error', 'Failed: ${data['error']}', backgroundColor: Colors.red, colorText: Colors.white);
         }

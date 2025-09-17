@@ -12,14 +12,14 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully with service account');
+    console.log('[SUCCESS] Firebase Admin initialized successfully with service account');
     db = admin.firestore();
   } else {
-    console.error('❌ serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
+    console.error('[ERROR] serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
+  console.error('[ERROR] Firebase Admin initialization failed:', error);
   process.exit(1);
 }
 
@@ -30,13 +30,13 @@ async function testSeasonalRankings() {
     const realTimeScoringService = new RealTimeScoringService();
     
     // Test 1: Calculate seasonal rankings
-    console.log('📊 Test 1: Calculating seasonal rankings...');
+    console.log('[STATUS] Test 1: Calculating seasonal rankings...');
     const result = await realTimeScoringService.calculateSeasonalRankings('2025/26');
     
     if (result.success) {
-      console.log('✅ Seasonal rankings calculated successfully!');
+      console.log('[SUCCESS] Seasonal rankings calculated successfully!');
       console.log(`📈 Total participants: ${result.data.totalParticipants}`);
-      console.log(`📊 Average points: ${result.data.averagePoints}`);
+      console.log(`[STATUS] Average points: ${result.data.averagePoints}`);
       console.log(`🎯 Processed: ${result.data.processedCount}, Errors: ${result.data.errorCount}`);
       
       // Show top 5 rankings
@@ -45,21 +45,21 @@ async function testSeasonalRankings() {
         console.log(`${index + 1}. ${ranking.userDisplayName} (${ranking.teamName}): ${ranking.totalSeasonPoints} points (avg: ${ranking.averagePoints})`);
       });
     } else {
-      console.log('❌ Failed to calculate seasonal rankings:', result.error);
+      console.log('[ERROR] Failed to calculate seasonal rankings:', result.error);
     }
     
     // Test 2: Check if seasonal rankings are stored in Firestore
-    console.log('\n📊 Test 2: Checking Firestore storage...');
+    console.log('\n[STATUS] Test 2: Checking Firestore storage...');
     const rankingsDoc = await db.collection('seasonalRankings').doc('2025-26').get();
     
     if (rankingsDoc.exists) {
       const rankingsData = rankingsDoc.data();
-      console.log('✅ Seasonal rankings found in Firestore!');
+      console.log('[SUCCESS] Seasonal rankings found in Firestore!');
       console.log(`📈 Document ID: ${rankingsDoc.id}`);
-      console.log(`📊 Total participants: ${rankingsData.totalParticipants}`);
+      console.log(`[STATUS] Total participants: ${rankingsData.totalParticipants}`);
       console.log(`📅 Last updated: ${rankingsData.lastUpdated?.toDate()}`);
     } else {
-      console.log('❌ Seasonal rankings not found in Firestore');
+      console.log('[ERROR] Seasonal rankings not found in Firestore');
     }
     
     // Test 3: Test 5-step process for a gameweek
@@ -67,18 +67,18 @@ async function testSeasonalRankings() {
     const processResult = await realTimeScoringService.processAllPlayersForGameweek(1, '2025/26');
     
     if (processResult.success) {
-      console.log('✅ 5-step process completed successfully!');
-      console.log(`📊 Total players: ${processResult.data.totalPlayers}`);
-      console.log(`✅ Successful: ${processResult.data.successCount}`);
-      console.log(`❌ Errors: ${processResult.data.errorCount}`);
+      console.log('[SUCCESS] 5-step process completed successfully!');
+      console.log(`[STATUS] Total players: ${processResult.data.totalPlayers}`);
+      console.log(`[SUCCESS] Successful: ${processResult.data.successCount}`);
+      console.log(`[ERROR] Errors: ${processResult.data.errorCount}`);
     } else {
-      console.log('❌ 5-step process failed:', processResult.error);
+      console.log('[ERROR] 5-step process failed:', processResult.error);
     }
     
     console.log('\n🎉 Seasonal Rankings Test Completed!');
     
   } catch (error) {
-    console.error('❌ Test failed:', error);
+    console.error('[ERROR] Test failed:', error);
   } finally {
     process.exit(0);
   }

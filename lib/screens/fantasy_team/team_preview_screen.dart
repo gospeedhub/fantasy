@@ -34,21 +34,21 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
       if (arguments is UserTeam) {
         _passedTeam = arguments;
         print(
-          '🔄 TeamPreview: Loading passed team data: "${_passedTeam!.teamName}"',
+          '[REFRESHING] TeamPreview: Loading passed team data: "${_passedTeam!.teamName}"',
         );
 
         // Load the team data into the TeamController
         final teamController = Get.find<TeamController>();
         await _loadTeamIntoController(teamController, _passedTeam!);
 
-        print('✅ TeamPreview: Team data loaded successfully');
+        print('[SUCCESS] TeamPreview: Team data loaded successfully');
       } else {
         print(
           'ℹ️ TeamPreview: No team data passed, using current TeamController state',
         );
       }
     } catch (e) {
-      print('❌ TeamPreview: Error loading team data: $e');
+      print('[ERROR] TeamPreview: Error loading team data: $e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -98,10 +98,10 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
       teamController.isViewMode.value = team.isComplete;
 
       print(
-        '✅ TeamPreview: Team loaded into controller - ${teamController.selected.length} selected, ${teamController.substitutes.length} substitutes',
+        '[SUCCESS] TeamPreview: Team loaded into controller - ${teamController.selected.length} selected, ${teamController.substitutes.length} substitutes',
       );
     } catch (e) {
-      print('❌ TeamPreview: Error loading team into controller: $e');
+      print('[ERROR] TeamPreview: Error loading team into controller: $e');
     }
   }
 

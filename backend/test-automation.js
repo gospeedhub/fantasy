@@ -51,10 +51,10 @@ class AutomationTester {
       // Test 7: Test end-to-end workflow
       await this.testEndToEndWorkflow();
       
-      console.log('\n✅ All automation tests completed successfully!');
+      console.log('\n[SUCCESS] All automation tests completed successfully!');
       
     } catch (error) {
-      console.error('\n❌ Test suite failed:', error);
+      console.error('\n[ERROR] Test suite failed:', error);
       process.exit(1);
     }
   }
@@ -68,27 +68,27 @@ class AutomationTester {
     try {
       // Test AutomationService
       const automationStatus = this.automationService.getAutomationStatus();
-      console.log('✅ AutomationService initialized:', automationStatus.isRunning ? 'Running' : 'Stopped');
+      console.log('[SUCCESS] AutomationService initialized:', automationStatus.isRunning ? 'Running' : 'Stopped');
       
       // Test DataChangeListenerService
       const listenerStatus = this.dataChangeListener.getStatus();
-      console.log('✅ DataChangeListenerService initialized:', listenerStatus.isRunning ? 'Running' : 'Stopped');
+      console.log('[SUCCESS] DataChangeListenerService initialized:', listenerStatus.isRunning ? 'Running' : 'Stopped');
       
       // Test RealTimeScoringService
       const scoringQueue = this.realTimeScoring.getProcessingQueueStatus();
-      console.log('✅ RealTimeScoringService initialized, queue size:', scoringQueue.queueSize);
+      console.log('[SUCCESS] RealTimeScoringService initialized, queue size:', scoringQueue.queueSize);
       
       // Test MonitoringService
       const monitoringStatus = this.monitoringService.getMonitoringStatus();
-      console.log('✅ MonitoringService initialized, metrics collected:', Object.keys(monitoringStatus.metrics).length);
+      console.log('[SUCCESS] MonitoringService initialized, metrics collected:', Object.keys(monitoringStatus.metrics).length);
       
       // Test ErrorHandlingService
       const errorStatus = this.errorHandlingService.getErrorHandlingStatus();
-      console.log('✅ ErrorHandlingService initialized, max retries:', errorStatus.maxRetries);
+      console.log('[SUCCESS] ErrorHandlingService initialized, max retries:', errorStatus.maxRetries);
       
-      console.log('✅ Service initialization test passed\n');
+      console.log('[SUCCESS] Service initialization test passed\n');
     } catch (error) {
-      console.error('❌ Service initialization test failed:', error);
+      console.error('[ERROR] Service initialization test failed:', error);
       throw error;
     }
   }
@@ -97,7 +97,7 @@ class AutomationTester {
    * Test data change listeners
    */
   async testDataChangeListeners() {
-    console.log('👂 Testing data change listeners...');
+    console.log('[STARTING] Testing data change listeners...');
     
     try {
       // Start listeners
@@ -105,19 +105,19 @@ class AutomationTester {
       
       // Check status
       const status = this.dataChangeListener.getStatus();
-      console.log('✅ Data change listeners started:', status.activeListeners.length, 'listeners');
+      console.log('[SUCCESS] Data change listeners started:', status.activeListeners.length, 'listeners');
       
       // Test processing queue
       const queueStatus = this.dataChangeListener.getProcessingQueueStatus();
-      console.log('✅ Processing queue status:', queueStatus.queueSize, 'items');
+      console.log('[SUCCESS] Processing queue status:', queueStatus.queueSize, 'items');
       
       // Stop listeners
       this.dataChangeListener.stop();
-      console.log('✅ Data change listeners stopped');
+      console.log('[SUCCESS] Data change listeners stopped');
       
-      console.log('✅ Data change listeners test passed\n');
+      console.log('[SUCCESS] Data change listeners test passed\n');
     } catch (error) {
-      console.error('❌ Data change listeners test failed:', error);
+      console.error('[ERROR] Data change listeners test failed:', error);
       throw error;
     }
   }
@@ -154,17 +154,17 @@ class AutomationTester {
       };
       
       // Test player stats processing
-      console.log('🔄 Testing player stats processing...');
+      console.log('[REFRESHING] Testing player stats processing...');
       await this.realTimeScoring.processPlayerStatsRealtime(testPlayerStats);
-      console.log('✅ Player stats processing completed');
+      console.log('[SUCCESS] Player stats processing completed');
       
       // Test processing queue
       const queueStatus = this.realTimeScoring.getProcessingQueueStatus();
-      console.log('✅ Processing queue status:', queueStatus.queueSize, 'items');
+      console.log('[SUCCESS] Processing queue status:', queueStatus.queueSize, 'items');
       
-      console.log('✅ Real-time scoring test passed\n');
+      console.log('[SUCCESS] Real-time scoring test passed\n');
     } catch (error) {
-      console.error('❌ Real-time scoring test failed:', error);
+      console.error('[ERROR] Real-time scoring test failed:', error);
       throw error;
     }
   }
@@ -181,11 +181,11 @@ class AutomationTester {
         throw new Error('Test error for retry mechanism');
       };
       
-      console.log('🔄 Testing retry mechanism...');
+      console.log('[REFRESHING] Testing retry mechanism...');
       try {
         await this.errorHandlingService.executeWithRetry(failingOperation, 'test_retry');
       } catch (error) {
-        console.log('✅ Retry mechanism working (expected failure after max retries)');
+        console.log('[SUCCESS] Retry mechanism working (expected failure after max retries)');
       }
       
       // Test circuit breaker
@@ -193,11 +193,11 @@ class AutomationTester {
         throw new Error('Test error for circuit breaker');
       };
       
-      console.log('🔄 Testing circuit breaker...');
+      console.log('[REFRESHING] Testing circuit breaker...');
       try {
         await this.errorHandlingService.executeWithCircuitBreaker(circuitBreakerOperation, 'test_circuit_breaker');
       } catch (error) {
-        console.log('✅ Circuit breaker working (expected failure)');
+        console.log('[SUCCESS] Circuit breaker working (expected failure)');
       }
       
       // Test timeout
@@ -206,20 +206,20 @@ class AutomationTester {
         return 'success';
       };
       
-      console.log('🔄 Testing timeout mechanism...');
+      console.log('[REFRESHING] Testing timeout mechanism...');
       try {
         await this.errorHandlingService.executeWithTimeout(timeoutOperation, 1000, 'test_timeout');
       } catch (error) {
-        console.log('✅ Timeout mechanism working (expected timeout)');
+        console.log('[SUCCESS] Timeout mechanism working (expected timeout)');
       }
       
       // Get error handling status
       const errorStatus = this.errorHandlingService.getErrorHandlingStatus();
-      console.log('✅ Error handling status:', Object.keys(errorStatus.retryAttempts).length, 'retry attempts tracked');
+      console.log('[SUCCESS] Error handling status:', Object.keys(errorStatus.retryAttempts).length, 'retry attempts tracked');
       
-      console.log('✅ Error handling test passed\n');
+      console.log('[SUCCESS] Error handling test passed\n');
     } catch (error) {
-      console.error('❌ Error handling test failed:', error);
+      console.error('[ERROR] Error handling test failed:', error);
       throw error;
     }
   }
@@ -228,35 +228,35 @@ class AutomationTester {
    * Test monitoring system
    */
   async testMonitoringSystem() {
-    console.log('📊 Testing monitoring system...');
+    console.log('[STATUS] Testing monitoring system...');
     
     try {
       // Initialize monitoring
       this.monitoringService.initialize();
-      console.log('✅ Monitoring system initialized');
+      console.log('[SUCCESS] Monitoring system initialized');
       
       // Test health check
-      console.log('🔄 Testing health check...');
+      console.log('[REFRESHING] Testing health check...');
       const healthStatus = await this.monitoringService.performHealthCheck();
-      console.log('✅ Health check completed:', healthStatus.overall);
+      console.log('[SUCCESS] Health check completed:', healthStatus.overall);
       
       // Test metrics collection
-      console.log('🔄 Testing metrics collection...');
+      console.log('[REFRESHING] Testing metrics collection...');
       const metrics = await this.monitoringService.collectMetrics();
-      console.log('✅ Metrics collection completed:', Object.keys(metrics).length, 'metric categories');
+      console.log('[SUCCESS] Metrics collection completed:', Object.keys(metrics).length, 'metric categories');
       
       // Test alert checking
-      console.log('🔄 Testing alert checking...');
+      console.log('[REFRESHING] Testing alert checking...');
       const alerts = await this.monitoringService.checkAlerts();
-      console.log('✅ Alert checking completed:', alerts ? alerts.length : 0, 'alerts');
+      console.log('[SUCCESS] Alert checking completed:', alerts ? alerts.length : 0, 'alerts');
       
       // Get monitoring status
       const monitoringStatus = this.monitoringService.getMonitoringStatus();
-      console.log('✅ Monitoring status:', Object.keys(monitoringStatus.metrics).length, 'metrics tracked');
+      console.log('[SUCCESS] Monitoring status:', Object.keys(monitoringStatus.metrics).length, 'metrics tracked');
       
-      console.log('✅ Monitoring system test passed\n');
+      console.log('[SUCCESS] Monitoring system test passed\n');
     } catch (error) {
-      console.error('❌ Monitoring system test failed:', error);
+      console.error('[ERROR] Monitoring system test failed:', error);
       throw error;
     }
   }
@@ -270,32 +270,32 @@ class AutomationTester {
     try {
       // Start automation service
       this.automationService.start();
-      console.log('✅ Automation service started');
+      console.log('[SUCCESS] Automation service started');
       
       // Test real-time processing
       const realTimeEnabled = this.automationService.enableRealTimeProcessing();
-      console.log('✅ Real-time processing enabled:', realTimeEnabled);
+      console.log('[SUCCESS] Real-time processing enabled:', realTimeEnabled);
       
       // Test automation status
       const automationStatus = this.automationService.getAutomationStatus();
-      console.log('✅ Automation status:', automationStatus.isRunning ? 'Running' : 'Stopped');
-      console.log('✅ Real-time enabled:', automationStatus.realTimeEnabled);
+      console.log('[SUCCESS] Automation status:', automationStatus.isRunning ? 'Running' : 'Stopped');
+      console.log('[SUCCESS] Real-time enabled:', automationStatus.realTimeEnabled);
       
       // Test processing queue status
       const queueStatus = this.automationService.getProcessingQueueStatus();
-      console.log('✅ Processing queue status:', queueStatus);
+      console.log('[SUCCESS] Processing queue status:', queueStatus);
       
       // Disable real-time processing
       const realTimeDisabled = this.automationService.disableRealTimeProcessing();
-      console.log('✅ Real-time processing disabled:', realTimeDisabled);
+      console.log('[SUCCESS] Real-time processing disabled:', realTimeDisabled);
       
       // Stop automation service
       this.automationService.stop();
-      console.log('✅ Automation service stopped');
+      console.log('[SUCCESS] Automation service stopped');
       
-      console.log('✅ Automation service test passed\n');
+      console.log('[SUCCESS] Automation service test passed\n');
     } catch (error) {
-      console.error('❌ Automation service test failed:', error);
+      console.error('[ERROR] Automation service test failed:', error);
       throw error;
     }
   }
@@ -304,7 +304,7 @@ class AutomationTester {
    * Test end-to-end workflow
    */
   async testEndToEndWorkflow() {
-    console.log('🔄 Testing end-to-end workflow...');
+    console.log('[REFRESHING] Testing end-to-end workflow...');
     
     try {
       // Start all services
@@ -353,7 +353,7 @@ class AutomationTester {
       console.log('📝 Storing test data...');
       await db.collection('matches').doc(testMatch.matchId).set(testMatch);
       await db.collection('player_match_stats').doc(`${testPlayerStats.playerId}_${testPlayerStats.matchId}`).set(testPlayerStats);
-      console.log('✅ Test data stored');
+      console.log('[SUCCESS] Test data stored');
       
       // Wait for processing
       console.log('⏳ Waiting for automatic processing...');
@@ -369,7 +369,7 @@ class AutomationTester {
         .get();
       
       if (weeklyPointsDoc.exists) {
-        console.log('✅ Weekly player points created:', weeklyPointsDoc.data().pointsTotal, 'points');
+        console.log('[SUCCESS] Weekly player points created:', weeklyPointsDoc.data().pointsTotal, 'points');
       } else {
         console.log('⚠️ Weekly player points not found (may need more time)');
       }
@@ -380,21 +380,21 @@ class AutomationTester {
         .where('timestamp', '>=', new Date(Date.now() - 60000))
         .get();
       
-      console.log('✅ Automation logs created:', logsSnapshot.size, 'entries');
+      console.log('[SUCCESS] Automation logs created:', logsSnapshot.size, 'entries');
       
       // Clean up test data
       console.log('🧹 Cleaning up test data...');
       await db.collection('matches').doc(testMatch.matchId).delete();
       await db.collection('player_match_stats').doc(`${testPlayerStats.playerId}_${testPlayerStats.matchId}`).delete();
       await db.collection('weekly_player_points').doc(`${testPlayerStats.playerId}_${testPlayerStats.gameweek}_2025-26`).delete();
-      console.log('✅ Test data cleaned up');
+      console.log('[SUCCESS] Test data cleaned up');
       
       // Stop services
       this.automationService.stop();
       
-      console.log('✅ End-to-end workflow test passed\n');
+      console.log('[SUCCESS] End-to-end workflow test passed\n');
     } catch (error) {
-      console.error('❌ End-to-end workflow test failed:', error);
+      console.error('[ERROR] End-to-end workflow test failed:', error);
       throw error;
     }
   }
@@ -419,7 +419,7 @@ class AutomationTester {
       
       if (logsSnapshot.docs.length > 0) {
         await batch.commit();
-        console.log('✅ Cleaned up', logsSnapshot.docs.length, 'automation logs');
+        console.log('[SUCCESS] Cleaned up', logsSnapshot.docs.length, 'automation logs');
       }
       
       // Clean up health status
@@ -434,7 +434,7 @@ class AutomationTester {
       
       if (healthSnapshot.docs.length > 0) {
         await healthBatch.commit();
-        console.log('✅ Cleaned up', healthSnapshot.docs.length, 'health status entries');
+        console.log('[SUCCESS] Cleaned up', healthSnapshot.docs.length, 'health status entries');
       }
       
       // Clean up system metrics
@@ -449,7 +449,7 @@ class AutomationTester {
       
       if (metricsSnapshot.docs.length > 0) {
         await metricsBatch.commit();
-        console.log('✅ Cleaned up', metricsSnapshot.docs.length, 'system metrics entries');
+        console.log('[SUCCESS] Cleaned up', metricsSnapshot.docs.length, 'system metrics entries');
       }
       
       // Clean up alerts
@@ -464,12 +464,12 @@ class AutomationTester {
       
       if (alertsSnapshot.docs.length > 0) {
         await alertsBatch.commit();
-        console.log('✅ Cleaned up', alertsSnapshot.docs.length, 'alerts');
+        console.log('[SUCCESS] Cleaned up', alertsSnapshot.docs.length, 'alerts');
       }
       
-      console.log('✅ Cleanup completed');
+      console.log('[SUCCESS] Cleanup completed');
     } catch (error) {
-      console.error('❌ Cleanup failed:', error);
+      console.error('[ERROR] Cleanup failed:', error);
     }
   }
 }
@@ -498,7 +498,7 @@ if (require.main === module) {
       process.exit(0);
     })
     .catch(async (error) => {
-      console.error('❌ Test suite failed:', error);
+      console.error('[ERROR] Test suite failed:', error);
       await tester.cleanup();
       process.exit(1);
     });

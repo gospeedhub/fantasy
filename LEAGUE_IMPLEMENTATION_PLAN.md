@@ -10,7 +10,7 @@ This document outlines the comprehensive implementation plan for enhancing the F
 
 ## 🎯 Current State Analysis
 
-### ✅ **What's Already Implemented:**
+### [SUCCESS] **What's Already Implemented:**
 - **Team Controller**: Advanced team management with points system (1000 base budget)
 - **Player Models**: Complete Premier League player data structure
 - **Scoring System**: Unified points system with position-based multipliers
@@ -19,7 +19,7 @@ This document outlines the comprehensive implementation plan for enhancing the F
 - **Firestore Integration**: User management and referral system
 - **Backend Services**: Premier League API integration
 
-### 🔄 **What Needs Enhancement:**
+### [REFRESHING] **What Needs Enhancement:**
 - **League Database Schema**: Missing proper league collections
 - **Team Draft Flow**: Needs integration with league system
 - **Point Cost Rules**: Update to new 50-point system with position-based costs
@@ -1027,7 +1027,7 @@ class _LeagueTeamDraftScreenState extends State<LeagueTeamDraftScreen> {
 - Consider real-time updates
 - Implement proper error handling
 
-## 📊 Success Metrics
+## [STATUS] Success Metrics
 
 ### **User Engagement**
 - League creation rate

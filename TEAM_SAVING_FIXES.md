@@ -39,7 +39,7 @@ void _saveTeam() async {
   });
 
   try {
-    print('🔄 TeamBuilder: Starting team save process...');
+    print('[REFRESHING] TeamBuilder: Starting team save process...');
     
     final success = await _teamController.saveTeamToFirestore(widget.leagueId!);
     
@@ -90,14 +90,14 @@ Future<bool> saveTeamToFirestore(String leagueId) async {
     if (savedTeam != null) {
       currentSavedTeam.value = savedTeam;
       isViewMode.value = true;
-      print('✅ TeamController: Team "${teamName.value}" saved successfully');
+      print('[SUCCESS] TeamController: Team "${teamName.value}" saved successfully');
       return true;
     } else {
-      print('❌ TeamController: Failed to save team - no data returned');
+      print('[ERROR] TeamController: Failed to save team - no data returned');
       return false;
     }
   } catch (e) {
-    print('❌ TeamController: Error saving team: $e');
+    print('[ERROR] TeamController: Error saving team: $e');
     return false;
   }
 }
@@ -117,12 +117,12 @@ Future<bool> saveTeamToFirestore(String leagueId) async {
 ```dart
 Future<UserTeam?> saveUserTeam(String leagueId, UserTeam teamData) async {
   try {
-    print('🔄 LeagueService: Saving team to league $leagueId');
+    print('[REFRESHING] LeagueService: Saving team to league $leagueId');
     final result = await _apiService.createLeagueTeam(leagueId, teamMap);
-    print('✅ LeagueService: Team saved successfully');
+    print('[SUCCESS] LeagueService: Team saved successfully');
     return result;
   } catch (e) {
-    print('❌ LeagueService: Failed to save team: $e');
+    print('[ERROR] LeagueService: Failed to save team: $e');
     return null;
   }
 }
@@ -141,18 +141,18 @@ Future<UserTeam?> saveUserTeam(String leagueId, UserTeam teamData) async {
 ```dart
 Future<UserTeam> createLeagueTeam(String leagueId, Map<String, dynamic> teamData) async {
   try {
-    print('🔄 ApiService: Creating team in league $leagueId');
+    print('[REFRESHING] ApiService: Creating team in league $leagueId');
     final data = await _post('$_leagueBaseUrl/$leagueId/team', body: teamData);
     
     if (data['success'] == true) {
-      print('✅ ApiService: Team created successfully');
+      print('[SUCCESS] ApiService: Team created successfully');
       return UserTeam.fromJson(data['data']);
     } else {
-      print('❌ ApiService: Team creation failed: ${data['error']}');
+      print('[ERROR] ApiService: Team creation failed: ${data['error']}');
       throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
     }
   } catch (e) {
-    print('❌ ApiService: Error creating team: $e');
+    print('[ERROR] ApiService: Error creating team: $e');
     rethrow;
   }
 }
@@ -190,12 +190,12 @@ Future<UserTeam> createLeagueTeam(String leagueId, Map<String, dynamic> teamData
 ## Debugging
 
 The enhanced logging will help identify issues:
-- `🔄 TeamBuilder: Starting team save process...`
-- `🔄 LeagueService: Saving team to league [leagueId]`
-- `🔄 ApiService: Creating team in league [leagueId]`
-- `✅ ApiService: Team created successfully`
-- `✅ LeagueService: Team saved successfully`
-- `✅ TeamController: Team "[name]" saved successfully`
-- `✅ TeamBuilder: Team save completed with success: true`
+- `[REFRESHING] TeamBuilder: Starting team save process...`
+- `[REFRESHING] LeagueService: Saving team to league [leagueId]`
+- `[REFRESHING] ApiService: Creating team in league [leagueId]`
+- `[SUCCESS] ApiService: Team created successfully`
+- `[SUCCESS] LeagueService: Team saved successfully`
+- `[SUCCESS] TeamController: Team "[name]" saved successfully`
+- `[SUCCESS] TeamBuilder: Team save completed with success: true`
 
 The team saving process should now work smoothly without endless loading or snackbar conflicts!

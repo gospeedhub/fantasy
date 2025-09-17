@@ -36,14 +36,14 @@ node test-mock-api.js
 🧪 Testing EPL Mock API Server...
 
 1. Testing health endpoint...
-✅ Health check passed: { status: 'healthy', service: 'EPL Mock API Server', port: 8000 }
+[SUCCESS] Health check passed: { status: 'healthy', service: 'EPL Mock API Server', port: 8000 }
 
 2. Testing players endpoint...
-✅ Players loaded: 4682 players
+[SUCCESS] Players loaded: 4682 players
 
 3. Testing players with filters...
-✅ Arsenal players: 234 players
-✅ Goalkeepers: 156 players
+[SUCCESS] Arsenal players: 234 players
+[SUCCESS] Goalkeepers: 156 players
 
 🎉 All endpoints are working correctly!
 ```
@@ -56,7 +56,7 @@ API_MODE=mock
 MOCK_API_URL=http://localhost:8000
 ```
 
-## 📊 Available Data
+## [STATUS] Available Data
 
 - **4,682 Players** with detailed stats
 - **20 Premier League Teams** with complete profiles

@@ -18,7 +18,7 @@ router.get('/summary/:userId', authenticateUser, async (req, res) => {
       });
     }
 
-    console.log(`📊 Getting points summary for user ${userId}`);
+    console.log(`[STATUS] Getting points summary for user ${userId}`);
     const summary = await userPointsService.getUserPointsSummary(userId);
     
     res.json({
@@ -48,7 +48,7 @@ router.get('/transactions/:userId', authenticateUser, async (req, res) => {
       });
     }
 
-    console.log(`📊 Getting transaction history for user ${userId}`);
+    console.log(`[STATUS] Getting transaction history for user ${userId}`);
     const transactions = await userPointsService.getUserTransactionHistory(
       userId, 
       parseInt(limit), 
@@ -166,7 +166,7 @@ router.post('/update-all-team-points', authenticateUser, async (req, res) => {
       });
     }
 
-    console.log(`🔄 Updating team points for all users - Gameweek ${gameweek}`);
+    console.log(`[REFRESHING] Updating team points for all users - Gameweek ${gameweek}`);
     const result = await userPointsService.updateAllUsersTeamPoints(gameweek, season);
     
     res.json({

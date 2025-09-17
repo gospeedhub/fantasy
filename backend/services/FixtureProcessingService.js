@@ -50,10 +50,10 @@ class FixtureProcessingService {
         filteredFixtures = filteredFixtures.slice(0, parseInt(filters.limit));
       }
 
-      console.log(`✅ Processed ${filteredFixtures.length} fixtures`);
+      console.log(`[SUCCESS] Processed ${filteredFixtures.length} fixtures`);
       return filteredFixtures;
     } catch (error) {
-      console.error('❌ Error processing fixtures:', error);
+      console.error('[ERROR] Error processing fixtures:', error);
       throw error;
     }
   }
@@ -116,10 +116,10 @@ class FixtureProcessingService {
         };
       });
       
-      console.log(`✅ Retrieved ${fixturesWithPredictions.length} fixtures with prediction status`);
+      console.log(`[SUCCESS] Retrieved ${fixturesWithPredictions.length} fixtures with prediction status`);
       return fixturesWithPredictions;
     } catch (error) {
-      console.error('❌ Error getting fixtures with prediction status:', error);
+      console.error('[ERROR] Error getting fixtures with prediction status:', error);
       throw error;
     }
   }
@@ -187,10 +187,10 @@ class FixtureProcessingService {
         ];
       }
       
-      console.log(`✅ Retrieved ${liveMatches.length} live matches`);
+      console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;
     } catch (error) {
-      console.error('❌ Error getting live match updates:', error);
+      console.error('[ERROR] Error getting live match updates:', error);
       throw error;
     }
   }
@@ -220,10 +220,10 @@ class FixtureProcessingService {
         awayTeam: fixture.awayTeam
       }));
       
-      console.log(`✅ Retrieved ${upcomingMatches.length} upcoming matches`);
+      console.log(`[SUCCESS] Retrieved ${upcomingMatches.length} upcoming matches`);
       return upcomingMatches;
     } catch (error) {
-      console.error('❌ Error getting upcoming matches:', error);
+      console.error('[ERROR] Error getting upcoming matches:', error);
       throw error;
     }
   }
@@ -234,7 +234,7 @@ class FixtureProcessingService {
       const fixtures = await this.getProcessedFixtures({ gameweek });
       return fixtures;
     } catch (error) {
-      console.error('❌ Error getting fixtures by gameweek:', error);
+      console.error('[ERROR] Error getting fixtures by gameweek:', error);
       throw error;
     }
   }
@@ -248,7 +248,7 @@ class FixtureProcessingService {
       const weeksSinceStart = Math.floor((now - seasonStart) / (7 * 24 * 60 * 60 * 1000));
       return Math.max(1, Math.min(38, weeksSinceStart + 1)); // Between 1 and 38
     } catch (error) {
-      console.error('❌ Error calculating current gameweek:', error);
+      console.error('[ERROR] Error calculating current gameweek:', error);
       return 1; // Default to gameweek 1
     }
   }
@@ -270,7 +270,7 @@ class FixtureProcessingService {
         iso: kickoff.toISOString()
       };
     } catch (error) {
-      console.error('❌ Error formatting kickoff time:', error);
+      console.error('[ERROR] Error formatting kickoff time:', error);
       return {
         date: 'Unknown',
         time: 'Unknown',
@@ -309,7 +309,7 @@ class FixtureProcessingService {
         totalMinutes: Math.floor(diff / (60 * 1000))
       };
     } catch (error) {
-      console.error('❌ Error calculating time until kickoff:', error);
+      console.error('[ERROR] Error calculating time until kickoff:', error);
       return {
         expired: true,
         days: 0,
@@ -350,7 +350,7 @@ class FixtureProcessingService {
         totalMinutes: Math.floor(diff / (60 * 1000))
       };
     } catch (error) {
-      console.error('❌ Error calculating time until lock:', error);
+      console.error('[ERROR] Error calculating time until lock:', error);
       return {
         locked: true,
         days: 0,

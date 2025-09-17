@@ -31,7 +31,7 @@ router.get('/:userId', authenticateUser, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting team scores:', error);
+    console.error('[ERROR] Error getting team scores:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team scores'
@@ -72,7 +72,7 @@ router.get('/:userId/weekly/:gameweek', authenticateUser, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting team score:', error);
+    console.error('[ERROR] Error getting team score:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team score'
@@ -109,7 +109,7 @@ router.post('/:userId/calculate', authenticateUser, async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error('❌ Error calculating team score:', error);
+    console.error('[ERROR] Error calculating team score:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to calculate team score'
@@ -142,7 +142,7 @@ router.get('/:userId/seasonal-stats', authenticateUser, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting seasonal stats:', error);
+    console.error('[ERROR] Error getting seasonal stats:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get seasonal stats'
@@ -174,7 +174,7 @@ router.post('/calculate-all', authenticateUser, async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error('❌ Error calculating all team scores:', error);
+    console.error('[ERROR] Error calculating all team scores:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to calculate all team scores'
@@ -198,7 +198,7 @@ router.get('/leaderboard/:season', authenticateUser, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting team leaderboard:', error);
+    console.error('[ERROR] Error getting team leaderboard:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team leaderboard'
@@ -222,7 +222,7 @@ router.get('/leaderboard', authenticateUser, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting team leaderboard:', error);
+    console.error('[ERROR] Error getting team leaderboard:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to get team leaderboard'

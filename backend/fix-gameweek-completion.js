@@ -12,14 +12,14 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully');
+    console.log('[SUCCESS] Firebase Admin initialized successfully');
     db = admin.firestore();
   } else {
-    console.error('❌ serviceAccountKey.json not found');
+    console.error('[ERROR] serviceAccountKey.json not found');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
+  console.error('[ERROR] Firebase Admin initialization failed:', error);
   process.exit(1);
 }
 
@@ -28,7 +28,7 @@ async function fixGameweekCompletion() {
     console.log('🔧 Fixing gameweek completion logic...\n');
     
     // Option 1: Create proper fixtures from player_match_stats
-    console.log('📊 Creating fixtures from existing player_match_stats...\n');
+    console.log('[STATUS] Creating fixtures from existing player_match_stats...\n');
     
     // Get unique match IDs from player_match_stats
     const playerStatsSnapshot = await db.collection('player_match_stats').get();
@@ -85,7 +85,7 @@ async function fixGameweekCompletion() {
       
       await batch.commit();
       createdCount += batchFixtures.length;
-      console.log(`✅ Created ${createdCount}/${fixturesToCreate.length} fixtures...`);
+      console.log(`[SUCCESS] Created ${createdCount}/${fixturesToCreate.length} fixtures...`);
     }
     
     console.log(`🎉 Successfully created ${createdCount} fixtures!`);
@@ -98,11 +98,11 @@ async function fixGameweekCompletion() {
     
     for (let gameweek = 1; gameweek <= 5; gameweek++) {
       const isComplete = await gameweekService.isGameweekComplete(gameweek, '2025/26');
-      console.log(`📊 Gameweek ${gameweek}: ${isComplete ? 'COMPLETE ✅' : 'INCOMPLETE ❌'}`);
+      console.log(`[STATUS] Gameweek ${gameweek}: ${isComplete ? 'COMPLETE [SUCCESS]' : 'INCOMPLETE [ERROR]'}`);
     }
     
   } catch (error) {
-    console.error('❌ Error fixing gameweek completion:', error);
+    console.error('[ERROR] Error fixing gameweek completion:', error);
   }
 }
 

@@ -6,7 +6,7 @@ The Players List screen now includes comprehensive reload functionality to provi
 
 ---
 
-## **🔄 Refresh Methods**
+## **[REFRESHING] Refresh Methods**
 
 ### **1. Pull-to-Refresh**
 - **Implementation**: `RefreshIndicator` widget wraps the main content
@@ -27,7 +27,7 @@ The Players List screen now includes comprehensive reload functionality to provi
 
 ---
 
-## **📊 Status Indicators**
+## **[STATUS] Status Indicators**
 
 ### **1. Last Refresh Time**
 - **Display**: Shows when data was last updated
@@ -184,7 +184,7 @@ RefreshIndicator(
 
 ---
 
-## **✅ Testing Checklist**
+## **[SUCCESS] Testing Checklist**
 
 - [x] Pull-to-refresh works correctly
 - [x] Refresh button shows loading state

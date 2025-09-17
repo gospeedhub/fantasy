@@ -21,15 +21,15 @@ function initializeFirebase() {
           projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
         });
         
-        console.log('✅ Firebase Admin SDK initialized successfully');
+        console.log('[SUCCESS] Firebase Admin SDK initialized successfully');
       } else {
-        console.error('❌ serviceAccountKey.json not found in backend directory');
+        console.error('[ERROR] serviceAccountKey.json not found in backend directory');
         console.log('💡 Make sure serviceAccountKey.json exists in the backend folder');
         process.exit(1);
       }
     }
   } catch (error) {
-    console.error('❌ Error initializing Firebase:', error.message);
+    console.error('[ERROR] Error initializing Firebase:', error.message);
     console.log('💡 Make sure serviceAccountKey.json exists in the backend folder');
     process.exit(1);
   }
@@ -67,7 +67,7 @@ async function main() {
   try {
     initializeFirebase();
   } catch (error) {
-    console.error('❌ Cannot access features without Firebase connection');
+    console.error('[ERROR] Cannot access features without Firebase connection');
     console.log('💡 Firebase is required for all commands');
     console.log('💡 Make sure serviceAccountKey.json exists in the backend folder');
     return;
@@ -94,13 +94,13 @@ async function main() {
       
     case 'status':
       const status = automationService.getFeatureFlagsStatus();
-      console.log('\n📊 Intelligent Features Status (Environment-based):');
+      console.log('\n[STATUS] Intelligent Features Status (Environment-based):');
       console.log('================================================');
       
       // Show feature status
       Object.entries(status).forEach(([key, value]) => {
         if (key !== 'environmentVariables') {
-          const statusIcon = value ? '✅' : '❌';
+          const statusIcon = value ? '[SUCCESS]' : '[ERROR]';
           console.log(`${statusIcon} ${key}: ${value ? 'ENABLED' : 'DISABLED'}`);
         }
       });
@@ -118,7 +118,7 @@ async function main() {
       break;
       
     default:
-      console.error('❌ Unknown command. Use: disable, enable, or status');
+      console.error('[ERROR] Unknown command. Use: disable, enable, or status');
   }
 }
 

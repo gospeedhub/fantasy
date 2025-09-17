@@ -104,9 +104,9 @@ async function testMockDataScoringStandalone() {
 
   try {
     // Test 1: Get all players with stats
-    console.log('📊 Test 1: Getting all players with stats...');
+    console.log('[STATUS] Test 1: Getting all players with stats...');
     const playersWithStats = await mockDataService.getAllPlayersWithStats();
-    console.log(`✅ Found ${playersWithStats.length} players with stats`);
+    console.log(`[SUCCESS] Found ${playersWithStats.length} players with stats`);
     
     if (playersWithStats.length > 0) {
       const samplePlayer = playersWithStats[0];
@@ -115,17 +115,17 @@ async function testMockDataScoringStandalone() {
     }
 
     // Test 2: Get single player with stats
-    console.log('\n📊 Test 2: Getting single player with stats...');
+    console.log('\n[STATUS] Test 2: Getting single player with stats...');
     const playerWithStats = await mockDataService.getPlayerWithStats(1001);
     if (playerWithStats) {
-      console.log(`✅ Player: ${playerWithStats.name} (${playerWithStats.position})`);
+      console.log(`[SUCCESS] Player: ${playerWithStats.name} (${playerWithStats.position})`);
       console.log(`   Stats: ${JSON.stringify(playerWithStats.stats, null, 2)}`);
     } else {
-      console.log('❌ Player not found');
+      console.log('[ERROR] Player not found');
     }
 
     // Test 3: Calculate fantasy points for all players
-    console.log('\n📊 Test 3: Calculating fantasy points for all players...');
+    console.log('\n[STATUS] Test 3: Calculating fantasy points for all players...');
     const playersWithPoints = playersWithStats.map(player => {
       const { pointsTotal, breakdown } = scorePlayer(
         player.stats,
@@ -142,7 +142,7 @@ async function testMockDataScoringStandalone() {
       };
     });
 
-    console.log(`✅ Calculated points for ${playersWithPoints.length} players`);
+    console.log(`[SUCCESS] Calculated points for ${playersWithPoints.length} players`);
     
     // Show top 5 players by points
     const topPlayers = playersWithPoints
@@ -156,7 +156,7 @@ async function testMockDataScoringStandalone() {
     });
 
     // Test 4: Test specific player scoring
-    console.log('\n📊 Test 4: Testing specific player scoring...');
+    console.log('\n[STATUS] Test 4: Testing specific player scoring...');
     if (playerWithStats) {
       const { pointsTotal, breakdown } = scorePlayer(
         playerWithStats.stats,
@@ -164,16 +164,16 @@ async function testMockDataScoringStandalone() {
         defaultRuleset
       );
       
-      console.log(`✅ Player: ${playerWithStats.name}`);
+      console.log(`[SUCCESS] Player: ${playerWithStats.name}`);
       console.log(`   Position: ${playerWithStats.position}`);
       console.log(`   Total Points: ${pointsTotal}`);
       console.log(`   Breakdown: ${JSON.stringify(breakdown)}`);
     }
 
     // Test 5: Test filtering
-    console.log('\n📊 Test 5: Testing filtering...');
+    console.log('\n[STATUS] Test 5: Testing filtering...');
     const forwards = playersWithPoints.filter(p => p.position === 'FWD');
-    console.log(`✅ Found ${forwards.length} forwards`);
+    console.log(`[SUCCESS] Found ${forwards.length} forwards`);
     
     const topForwards = forwards
       .sort((a, b) => b.fantasy.pointsTotal - a.fantasy.pointsTotal)
@@ -185,12 +185,12 @@ async function testMockDataScoringStandalone() {
     });
 
     // Test 6: Verify data consistency
-    console.log('\n📊 Test 6: Verifying data consistency...');
+    console.log('\n[STATUS] Test 6: Verifying data consistency...');
     const allPlayers = await mockDataService.getPlayers();
     const allStats = await mockDataService.getPlayerStatistics();
     
-    console.log(`✅ Players count: ${allPlayers.length}`);
-    console.log(`✅ Stats entries: ${Object.keys(allStats).length}`);
+    console.log(`[SUCCESS] Players count: ${allPlayers.length}`);
+    console.log(`[SUCCESS] Stats entries: ${Object.keys(allStats).length}`);
     
     // Check if all players have stats
     const playersWithStatsIds = new Set(playersWithStats.map(p => p.id));
@@ -199,11 +199,11 @@ async function testMockDataScoringStandalone() {
     if (playersWithoutStats.length > 0) {
       console.log(`⚠️  ${playersWithoutStats.length} players without stats`);
     } else {
-      console.log('✅ All players have stats data');
+      console.log('[SUCCESS] All players have stats data');
     }
 
     // Test 7: Test position distribution
-    console.log('\n📊 Test 7: Position distribution...');
+    console.log('\n[STATUS] Test 7: Position distribution...');
     const positionCounts = {};
     playersWithPoints.forEach(player => {
       positionCounts[player.position] = (positionCounts[player.position] || 0) + 1;
@@ -221,7 +221,7 @@ async function testMockDataScoringStandalone() {
     console.log(`   Lowest points: ${Math.min(...playersWithPoints.map(p => p.fantasy.pointsTotal))}`);
 
   } catch (error) {
-    console.error('❌ Test failed:', error);
+    console.error('[ERROR] Test failed:', error);
   }
 }
 

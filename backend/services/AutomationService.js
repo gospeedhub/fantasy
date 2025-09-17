@@ -82,7 +82,7 @@ class AutomationService {
     // Start intelligent automation features
     this.startIntelligentFeatures();
 
-    console.log('✅ AutomationService: All automation services started');
+    console.log('[SUCCESS] AutomationService: All automation services started');
   }
 
   /**
@@ -105,7 +105,7 @@ class AutomationService {
 
     // Note: node-cron doesn't provide a direct way to stop all tasks
     // In production, you might want to track individual tasks
-    console.log('✅ AutomationService: Automation services stopped');
+    console.log('[SUCCESS] AutomationService: Automation services stopped');
   }
 
   /**
@@ -114,7 +114,7 @@ class AutomationService {
    */
   scheduleDailyPointsCalculation() {
     const task = cron.schedule('0 2 * * *', async () => {
-      console.log('🔄 AutomationService: Running daily points calculation...');
+      console.log('[REFRESHING] AutomationService: Running daily points calculation...');
       await this.runDailyPointsCalculation();
     }, {
       scheduled: true,
@@ -131,7 +131,7 @@ class AutomationService {
    */
   scheduleWeeklyGameweekFinalization() {
     const task = cron.schedule('0 6 * * 1', async () => {
-      console.log('🔄 AutomationService: Running weekly gameweek finalization...');
+      console.log('[REFRESHING] AutomationService: Running weekly gameweek finalization...');
       await this.runWeeklyGameweekFinalization();
     }, {
       scheduled: true,
@@ -148,7 +148,7 @@ class AutomationService {
    */
   scheduleTeamPerformanceUpdates() {
     const task = cron.schedule('0 23 * * 0', async () => {
-      console.log('🔄 AutomationService: Running team performance updates...');
+      console.log('[REFRESHING] AutomationService: Running team performance updates...');
       await this.runTeamPerformanceUpdates();
     }, {
       scheduled: true,
@@ -164,7 +164,7 @@ class AutomationService {
    */
   async runDailyPointsCalculation() {
     try {
-      console.log('🔄 AutomationService: Starting daily points calculation...');
+      console.log('[REFRESHING] AutomationService: Starting daily points calculation...');
 
       // Get current gameweek
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
@@ -173,13 +173,13 @@ class AutomationService {
       const isComplete = await this.gameweekService.isGameweekComplete(currentGameweek);
       
       if (isComplete) {
-        console.log(`✅ Gameweek ${currentGameweek} is complete, calculating points...`);
+        console.log(`[SUCCESS] Gameweek ${currentGameweek} is complete, calculating points...`);
         
         // Calculate weekly points for current gameweek
         const result = await this.weeklyPointsService.calculateWeeklyPoints(currentGameweek);
         
         if (result.success) {
-          console.log(`✅ Daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
+          console.log(`[SUCCESS] Daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
           
           // Log to automation log
           await this.logAutomationEvent('daily_points_calculation', {
@@ -189,13 +189,13 @@ class AutomationService {
             totalUsers: result.totalUsers
           });
         } else {
-          console.error(`❌ Daily calculation failed for Gameweek ${currentGameweek}`);
+          console.error(`[ERROR] Daily calculation failed for Gameweek ${currentGameweek}`);
         }
       } else {
         console.log(`⏳ Gameweek ${currentGameweek} is not complete yet, skipping calculation`);
       }
     } catch (error) {
-      console.error('❌ AutomationService: Error in daily points calculation:', error);
+      console.error('[ERROR] AutomationService: Error in daily points calculation:', error);
       
       // Log error to automation log
       await this.logAutomationEvent('daily_points_calculation_error', {
@@ -210,19 +210,19 @@ class AutomationService {
    */
   async runWeeklyGameweekFinalization() {
     try {
-      console.log('🔄 AutomationService: Starting weekly gameweek finalization...');
+      console.log('[REFRESHING] AutomationService: Starting weekly gameweek finalization...');
 
       // Get previous gameweek (current - 1)
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
       const previousGameweek = Math.max(1, currentGameweek - 1);
       
-      console.log(`📊 Finalizing Gameweek ${previousGameweek}...`);
+      console.log(`[STATUS] Finalizing Gameweek ${previousGameweek}...`);
       
       // Ensure all points are calculated for the previous gameweek
       const result = await this.weeklyPointsService.calculateWeeklyPoints(previousGameweek);
       
       if (result.success) {
-        console.log(`✅ Gameweek ${previousGameweek} finalized: ${result.successCount} users processed`);
+        console.log(`[SUCCESS] Gameweek ${previousGameweek} finalized: ${result.successCount} users processed`);
         
         // Update all team performance histories
         await this.updateAllTeamPerformanceHistories();
@@ -235,10 +235,10 @@ class AutomationService {
           totalUsers: result.totalUsers
         });
       } else {
-        console.error(`❌ Gameweek ${previousGameweek} finalization failed`);
+        console.error(`[ERROR] Gameweek ${previousGameweek} finalization failed`);
       }
     } catch (error) {
-      console.error('❌ AutomationService: Error in weekly gameweek finalization:', error);
+      console.error('[ERROR] AutomationService: Error in weekly gameweek finalization:', error);
       
       // Log error to automation log
       await this.logAutomationEvent('weekly_finalization_error', {
@@ -253,11 +253,11 @@ class AutomationService {
    */
   async runTeamPerformanceUpdates() {
     try {
-      console.log('🔄 AutomationService: Starting team performance updates...');
+      console.log('[REFRESHING] AutomationService: Starting team performance updates...');
       
       await this.updateAllTeamPerformanceHistories();
       
-      console.log('✅ Team performance updates completed');
+      console.log('[SUCCESS] Team performance updates completed');
       
       // Log to automation log
       await this.logAutomationEvent('team_performance_updates', {
@@ -265,7 +265,7 @@ class AutomationService {
         status: 'completed'
       });
     } catch (error) {
-      console.error('❌ AutomationService: Error in team performance updates:', error);
+      console.error('[ERROR] AutomationService: Error in team performance updates:', error);
       
       // Log error to automation log
       await this.logAutomationEvent('team_performance_updates_error', {
@@ -280,7 +280,7 @@ class AutomationService {
    */
   async updateAllTeamPerformanceHistories() {
     try {
-      console.log('🔄 AutomationService: Updating all team performance histories...');
+      console.log('[REFRESHING] AutomationService: Updating all team performance histories...');
 
       // Get all users with teams
       const userTeamsSnapshot = await this.db
@@ -296,7 +296,7 @@ class AutomationService {
         }
       });
 
-      console.log(`📊 Found ${userIds.length} users to update`);
+      console.log(`[STATUS] Found ${userIds.length} users to update`);
 
       let successCount = 0;
       let errorCount = 0;
@@ -307,12 +307,12 @@ class AutomationService {
           await this.weeklyPointsService.updateTeamPerformanceHistory(userId);
           successCount++;
         } catch (error) {
-          console.error(`❌ Error updating team performance for user ${userId}:`, error);
+          console.error(`[ERROR] Error updating team performance for user ${userId}:`, error);
           errorCount++;
         }
       }
 
-      console.log(`✅ Team performance updates completed: ${successCount} success, ${errorCount} errors`);
+      console.log(`[SUCCESS] Team performance updates completed: ${successCount} success, ${errorCount} errors`);
       
       return {
         success: true,
@@ -321,7 +321,7 @@ class AutomationService {
         totalUsers: userIds.length
       };
     } catch (error) {
-      console.error('❌ AutomationService: Error updating team performance histories:', error);
+      console.error('[ERROR] AutomationService: Error updating team performance histories:', error);
       throw error;
     }
   }
@@ -353,7 +353,7 @@ class AutomationService {
    * Manually trigger daily calculation (for testing)
    */
   async triggerDailyCalculation() {
-    console.log('🔄 AutomationService: Manually triggering daily calculation...');
+    console.log('[REFRESHING] AutomationService: Manually triggering daily calculation...');
     await this.runDailyPointsCalculation();
   }
 
@@ -361,7 +361,7 @@ class AutomationService {
    * Manually trigger weekly finalization (for testing)
    */
   async triggerWeeklyFinalization() {
-    console.log('🔄 AutomationService: Manually triggering weekly finalization...');
+    console.log('[REFRESHING] AutomationService: Manually triggering weekly finalization...');
     await this.runWeeklyGameweekFinalization();
   }
 
@@ -369,7 +369,7 @@ class AutomationService {
    * Manually trigger team performance updates (for testing)
    */
   async triggerTeamPerformanceUpdates() {
-    console.log('🔄 AutomationService: Manually triggering team performance updates...');
+    console.log('[REFRESHING] AutomationService: Manually triggering team performance updates...');
     await this.runTeamPerformanceUpdates();
   }
 
@@ -386,15 +386,15 @@ class AutomationService {
       const result = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
       
       if (result.success) {
-        console.log(`✅ AutomationService: Player points assignment completed for Gameweek ${gameweek}`);
-        console.log(`📊 Processed ${result.data.totalPlayers} players`);
+        console.log(`[SUCCESS] AutomationService: Player points assignment completed for Gameweek ${gameweek}`);
+        console.log(`[STATUS] Processed ${result.data.totalPlayers} players`);
       } else {
-        console.error(`❌ AutomationService: Player points assignment failed: ${result.error}`);
+        console.error(`[ERROR] AutomationService: Player points assignment failed: ${result.error}`);
       }
       
       return result;
     } catch (error) {
-      console.error(`❌ AutomationService: Error in player points assignment:`, error);
+      console.error(`[ERROR] AutomationService: Error in player points assignment:`, error);
       throw error;
     }
   }
@@ -414,29 +414,29 @@ class AutomationService {
       const playerAssignmentResult = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
       
       if (!playerAssignmentResult.success) {
-        console.error(`❌ AutomationService: Player points assignment failed: ${playerAssignmentResult.error}`);
+        console.error(`[ERROR] AutomationService: Player points assignment failed: ${playerAssignmentResult.error}`);
         return {
           success: false,
           error: `Player points assignment failed: ${playerAssignmentResult.error}`
         };
       }
       
-      console.log(`✅ Player points assigned: ${playerAssignmentResult.data.totalPlayers} players processed`);
+      console.log(`[SUCCESS] Player points assigned: ${playerAssignmentResult.data.totalPlayers} players processed`);
       
       // Step 2: Calculate user team performances
-      console.log(`📊 Step 2: Calculating user team performances`);
+      console.log(`[STATUS] Step 2: Calculating user team performances`);
       const result = await this.weeklyPointsService.calculateWeeklyPoints(gameweek, season);
       
       if (result.success) {
-        console.log(`✅ AutomationService: Complete weekly calculation finished for Gameweek ${gameweek}`);
-        console.log(`📊 Processed ${result.data.summary.totalTeams} teams`);
+        console.log(`[SUCCESS] AutomationService: Complete weekly calculation finished for Gameweek ${gameweek}`);
+        console.log(`[STATUS] Processed ${result.data.summary.totalTeams} teams`);
       } else {
-        console.error(`❌ AutomationService: Weekly calculation failed for Gameweek ${gameweek}: ${result.error}`);
+        console.error(`[ERROR] AutomationService: Weekly calculation failed for Gameweek ${gameweek}: ${result.error}`);
       }
       
       return result;
     } catch (error) {
-      console.error(`❌ AutomationService: Error in complete weekly calculation:`, error);
+      console.error(`[ERROR] AutomationService: Error in complete weekly calculation:`, error);
       throw error;
     }
   }
@@ -452,7 +452,7 @@ class AutomationService {
       this.dataChangeListener.start();
       this.realTimeEnabled = true;
       
-      console.log('✅ AutomationService: Real-time listeners started');
+      console.log('[SUCCESS] AutomationService: Real-time listeners started');
       
       // Log the event
       this.logAutomationEvent('real_time_listeners_started', {
@@ -460,7 +460,7 @@ class AutomationService {
         timestamp: new Date().toISOString()
       });
     } catch (error) {
-      console.error('❌ AutomationService: Error starting real-time listeners:', error);
+      console.error('[ERROR] AutomationService: Error starting real-time listeners:', error);
       
       // Log the error
       this.logAutomationEvent('real_time_listeners_error', {
@@ -482,7 +482,7 @@ class AutomationService {
       this.dataChangeListener.stop();
       this.realTimeEnabled = false;
       
-      console.log('✅ AutomationService: Real-time listeners stopped');
+      console.log('[SUCCESS] AutomationService: Real-time listeners stopped');
       
       // Log the event
       this.logAutomationEvent('real_time_listeners_stopped', {
@@ -490,7 +490,7 @@ class AutomationService {
         timestamp: new Date().toISOString()
       });
     } catch (error) {
-      console.error('❌ AutomationService: Error stopping real-time listeners:', error);
+      console.error('[ERROR] AutomationService: Error stopping real-time listeners:', error);
       
       // Log the error
       this.logAutomationEvent('real_time_listeners_stop_error', {
@@ -563,7 +563,7 @@ class AutomationService {
    */
   async triggerPlayerProcessing(playerId, matchId, gameweek) {
     try {
-      console.log(`🔄 AutomationService: Manually triggering processing for player ${playerId}`);
+      console.log(`[REFRESHING] AutomationService: Manually triggering processing for player ${playerId}`);
       
       // Get player stats
       const playerStatsDoc = await this.db
@@ -581,7 +581,7 @@ class AutomationService {
       // Process using real-time scoring service
       await this.realTimeScoring.processPlayerStatsRealtime(playerStats);
       
-      console.log(`✅ AutomationService: Manual processing completed for player ${playerId}`);
+      console.log(`[SUCCESS] AutomationService: Manual processing completed for player ${playerId}`);
       
       // Log the event
       this.logAutomationEvent('manual_player_processing', {
@@ -593,7 +593,7 @@ class AutomationService {
       
       return { success: true, message: 'Player processing completed' };
     } catch (error) {
-      console.error(`❌ AutomationService: Error in manual player processing:`, error);
+      console.error(`[ERROR] AutomationService: Error in manual player processing:`, error);
       
       // Log the error
       this.logAutomationEvent('manual_player_processing_error', {
@@ -613,7 +613,7 @@ class AutomationService {
    */
   async triggerMatchProcessing(matchId, gameweek) {
     try {
-      console.log(`🔄 AutomationService: Manually triggering processing for match ${matchId}`);
+      console.log(`[REFRESHING] AutomationService: Manually triggering processing for match ${matchId}`);
       
       // Get match data
       const matchDoc = await this.db
@@ -631,7 +631,7 @@ class AutomationService {
       // Process using real-time scoring service
       await this.realTimeScoring.processMatchCompletion(matchData);
       
-      console.log(`✅ AutomationService: Manual match processing completed for ${matchId}`);
+      console.log(`[SUCCESS] AutomationService: Manual match processing completed for ${matchId}`);
       
       // Log the event
       this.logAutomationEvent('manual_match_processing', {
@@ -642,7 +642,7 @@ class AutomationService {
       
       return { success: true, message: 'Match processing completed' };
     } catch (error) {
-      console.error(`❌ AutomationService: Error in manual match processing:`, error);
+      console.error(`[ERROR] AutomationService: Error in manual match processing:`, error);
       
       // Log the error
       this.logAutomationEvent('manual_match_processing_error', {
@@ -728,7 +728,7 @@ class AutomationService {
       this.scheduleCacheCleanup();
     }
 
-    console.log('✅ AutomationService: Intelligent automation features started');
+    console.log('[SUCCESS] AutomationService: Intelligent automation features started');
   }
 
   /**
@@ -764,12 +764,12 @@ class AutomationService {
       Object.keys(this.featureFlags).forEach(key => {
         this.featureFlags[key] = true;
       });
-      console.log('✅ AutomationService: All intelligent features enabled');
+      console.log('[SUCCESS] AutomationService: All intelligent features enabled');
     } else {
       features.forEach(feature => {
         if (this.featureFlags.hasOwnProperty(feature)) {
           this.featureFlags[feature] = true;
-          console.log(`✅ AutomationService: ${feature} enabled`);
+          console.log(`[SUCCESS] AutomationService: ${feature} enabled`);
         } else {
           console.log(`⚠️ AutomationService: Unknown feature: ${feature}`);
         }
@@ -809,7 +809,7 @@ class AutomationService {
     console.log('🛑 AutomationService: Stopping intelligent automation features...');
     this.intelligentModeEnabled = false;
 
-    console.log('✅ AutomationService: Intelligent automation features stopped');
+    console.log('[SUCCESS] AutomationService: Intelligent automation features stopped');
   }
 
   /**
@@ -831,9 +831,9 @@ class AutomationService {
           await this.processMissingDataWithFlow(validationResult.missingData);
         }
         
-        console.log('✅ Startup data validation completed');
+        console.log('[SUCCESS] Startup data validation completed');
       } catch (error) {
-        console.error('❌ Startup data validation failed:', error);
+        console.error('[ERROR] Startup data validation failed:', error);
       }
     }, 5000); // 5 second delay
 
@@ -850,7 +850,7 @@ class AutomationService {
       try {
         await this.performDataHealthCheck();
       } catch (error) {
-        console.error('❌ Data health check failed:', error);
+        console.error('[ERROR] Data health check failed:', error);
       }
     }, {
       scheduled: true,
@@ -874,7 +874,7 @@ class AutomationService {
           console.log(`🧹 AutomationService: Cleaned up ${cleanedCount} cache entries`);
         }
       } catch (error) {
-        console.error('❌ AutomationService: Cache cleanup failed:', error);
+        console.error('[ERROR] AutomationService: Cache cleanup failed:', error);
       }
     }, {
       scheduled: true,
@@ -943,11 +943,11 @@ class AutomationService {
       }
     }
 
-    console.log(`📊 Validation complete: ${missingData.length} collections need data`);
+    console.log(`[STATUS] Validation complete: ${missingData.length} collections need data`);
     
     // If no missing data, skip processing
     if (missingData.length === 0) {
-      console.log('✅ All collections have required data - skipping startup processing');
+      console.log('[SUCCESS] All collections have required data - skipping startup processing');
     }
     
     return {
@@ -1036,7 +1036,7 @@ class AutomationService {
       return !snapshot.empty;
 
     } catch (error) {
-      console.error(`❌ Error checking ${collection} data:`, error);
+      console.error(`[ERROR] Error checking ${collection} data:`, error);
       return false;
     }
   }
@@ -1047,7 +1047,7 @@ class AutomationService {
    * @returns {Promise<Object>} Processing results
    */
   async processMissingDataWithFlow(missingData) {
-    console.log('🔄 AutomationService: Processing missing data with proper flow...');
+    console.log('[REFRESHING] AutomationService: Processing missing data with proper flow...');
     
     const results = {
       processed: [],
@@ -1087,7 +1087,7 @@ class AutomationService {
         results.summary.totalErrors += batchResult.errors || 0;
 
       } catch (error) {
-        console.error(`❌ Error processing ${data.collection}:`, error);
+        console.error(`[ERROR] Error processing ${data.collection}:`, error);
         results.errors.push({
           collection: data.collection,
           error: error.message
@@ -1096,7 +1096,7 @@ class AutomationService {
       }
     }
 
-    console.log(`✅ Missing data processing completed: ${results.summary.totalProcessed} processed, ${results.summary.totalErrors} errors`);
+    console.log(`[SUCCESS] Missing data processing completed: ${results.summary.totalProcessed} processed, ${results.summary.totalErrors} errors`);
     return results;
   }
 
@@ -1163,7 +1163,7 @@ class AutomationService {
         await this.delay(100);
 
       } catch (error) {
-        console.error(`❌ Error processing ${collection} for gameweek ${gameweek}:`, error);
+        console.error(`[ERROR] Error processing ${collection} for gameweek ${gameweek}:`, error);
         errors++;
       }
     }
@@ -1250,7 +1250,7 @@ class AutomationService {
         console.log(`⚠️ Health check found ${validationResult.missingData.length} collections with missing data`);
         await this.processMissingDataWithFlow(validationResult.missingData);
       } else {
-        console.log('✅ Data health check: All collections are healthy');
+        console.log('[SUCCESS] Data health check: All collections are healthy');
       }
 
       // Update health status
@@ -1263,7 +1263,7 @@ class AutomationService {
       return validationResult;
 
     } catch (error) {
-      console.error('❌ Data health check failed:', error);
+      console.error('[ERROR] Data health check failed:', error);
       return {
         success: false,
         error: error.message
@@ -1384,7 +1384,7 @@ class AutomationService {
       };
 
     } catch (error) {
-      console.error('❌ AutomationService: Data validation and fix failed:', error);
+      console.error('[ERROR] AutomationService: Data validation and fix failed:', error);
       return {
         success: false,
         error: error.message

@@ -180,7 +180,7 @@ enum TransactionType {
       case TransactionType.teamPerformance:
         return '⚽';
       case TransactionType.other:
-        return '📊';
+        return '[STATUS]';
     }
   }
 }

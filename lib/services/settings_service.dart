@@ -24,7 +24,7 @@ class SettingsService extends GetxService {
     super.onInit();
     await _initializeStorage();
     await _loadSettings();
-    print('✅ SettingsService initialized');
+    print('[SUCCESS] SettingsService initialized');
   }
 
   Future<void> _initializeStorage() async {
@@ -49,7 +49,7 @@ class SettingsService extends GetxService {
       print('  - Notification Sound: ${notificationSoundEnabled.value}');
       print('  - Theme: ${themeMode.value}');
     } catch (e) {
-      print('❌ Error loading settings: $e');
+      print('[ERROR] Error loading settings: $e');
     }
   }
 
@@ -64,13 +64,13 @@ class SettingsService extends GetxService {
         if (permissionGranted) {
           pushNotificationsEnabled.value = true;
           await _storage.write(_pushNotificationsKey, true);
-          print('✅ Push notifications enabled');
+          print('[SUCCESS] Push notifications enabled');
 
           // Refresh FCM status
           await _refreshFCMStatus();
           return true;
         } else {
-          print('❌ Notification permission denied');
+          print('[ERROR] Notification permission denied');
           Get.snackbar(
             'Permission Required',
             'Please enable notifications in your device settings to receive updates.',
@@ -84,14 +84,14 @@ class SettingsService extends GetxService {
         // Disable notifications
         pushNotificationsEnabled.value = false;
         await _storage.write(_pushNotificationsKey, false);
-        print('✅ Push notifications disabled');
+        print('[SUCCESS] Push notifications disabled');
 
         // Refresh FCM status
         await _refreshFCMStatus();
         return true;
       }
     } catch (e) {
-      print('❌ Error toggling push notifications: $e');
+      print('[ERROR] Error toggling push notifications: $e');
       Get.snackbar(
         'Error',
         'Failed to update notification settings. Please try again.',
@@ -127,7 +127,7 @@ class SettingsService extends GetxService {
 
       return iosResult ?? false;
     } catch (e) {
-      print('❌ Error requesting notification permission: $e');
+      print('[ERROR] Error requesting notification permission: $e');
       return false;
     }
   }
@@ -137,9 +137,9 @@ class SettingsService extends GetxService {
     try {
       themeMode.value = mode;
       await _storage.write(_themeKey, mode);
-      print('✅ Theme set to: $mode');
+      print('[SUCCESS] Theme set to: $mode');
     } catch (e) {
-      print('❌ Error setting theme: $e');
+      print('[ERROR] Error setting theme: $e');
     }
   }
 
@@ -173,7 +173,7 @@ class SettingsService extends GetxService {
 
       return iosResult?.isEnabled ?? false;
     } catch (e) {
-      print('❌ Error checking system notification permission: $e');
+      print('[ERROR] Error checking system notification permission: $e');
       return false;
     }
   }
@@ -185,9 +185,9 @@ class SettingsService extends GetxService {
       await _storage.remove(_notificationSoundKey);
       await _storage.remove(_themeKey);
       await _loadSettings();
-      print('✅ All settings cleared');
+      print('[SUCCESS] All settings cleared');
     } catch (e) {
-      print('❌ Error clearing settings: $e');
+      print('[ERROR] Error clearing settings: $e');
     }
   }
 
@@ -197,7 +197,7 @@ class SettingsService extends GetxService {
       // Try to refresh FCM permission status
       final fcmService = Get.find<FCMService>();
       await fcmService.refreshPermissionStatus();
-      print('✅ FCM status refreshed');
+      print('[SUCCESS] FCM status refreshed');
     } catch (e) {
       print('⚠️ Could not refresh FCM status: $e');
     }

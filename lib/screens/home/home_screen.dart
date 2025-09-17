@@ -61,11 +61,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _startAutoSlide() {
     _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      _currentPage = (_currentPage + 1) % 3;
-      _carouselController.nextPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
+      if (mounted) {
+        try {
+          _currentPage = (_currentPage + 1) % 3;
+          _carouselController.nextPage(
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
+        } catch (e) {
+          debugPrint('[WARNING] HomeScreen: CarouselSlider not ready - $e');
+        }
+      }
     });
   }
 
@@ -106,9 +112,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // Initialize draft team state
       await _teamController.initializeDraftTeam();
 
-      debugPrint('✅ HomeScreen: Team and draft state initialized');
+      debugPrint('[SUCCESS] HomeScreen: Team and draft state initialized');
     } catch (e) {
-      debugPrint('❌ HomeScreen: Error initializing team state: $e');
+      debugPrint('[ERROR] HomeScreen: Error initializing team state: $e');
     }
   }
 

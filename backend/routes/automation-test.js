@@ -33,7 +33,7 @@ router.get('/status', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting automation status:', error);
+    console.error('[ERROR] Error getting automation status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -64,7 +64,7 @@ router.post('/start', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error starting automation services:', error);
+    console.error('[ERROR] Error starting automation services:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -91,7 +91,7 @@ router.post('/stop', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error stopping automation services:', error);
+    console.error('[ERROR] Error stopping automation services:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -105,7 +105,7 @@ router.post('/stop', async (req, res) => {
  */
 router.post('/real-time/enable', async (req, res) => {
   try {
-    console.log('🔄 Enabling real-time processing...');
+    console.log('[REFRESHING] Enabling real-time processing...');
     
     const enabled = automationService.enableRealTimeProcessing();
     
@@ -122,7 +122,7 @@ router.post('/real-time/enable', async (req, res) => {
       });
     }
   } catch (error) {
-    console.error('❌ Error enabling real-time processing:', error);
+    console.error('[ERROR] Error enabling real-time processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -136,7 +136,7 @@ router.post('/real-time/enable', async (req, res) => {
  */
 router.post('/real-time/disable', async (req, res) => {
   try {
-    console.log('🔄 Disabling real-time processing...');
+    console.log('[REFRESHING] Disabling real-time processing...');
     
     const disabled = automationService.disableRealTimeProcessing();
     
@@ -153,7 +153,7 @@ router.post('/real-time/disable', async (req, res) => {
       });
     }
   } catch (error) {
-    console.error('❌ Error disabling real-time processing:', error);
+    console.error('[ERROR] Error disabling real-time processing:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -174,7 +174,7 @@ router.get('/queue/status', async (req, res) => {
       data: queueStatus
     });
   } catch (error) {
-    console.error('❌ Error getting queue status:', error);
+    console.error('[ERROR] Error getting queue status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -197,7 +197,7 @@ router.post('/queue/clear', async (req, res) => {
       message: 'Processing queues cleared successfully'
     });
   } catch (error) {
-    console.error('❌ Error clearing processing queues:', error);
+    console.error('[ERROR] Error clearing processing queues:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -256,7 +256,7 @@ router.get('/logs', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error getting automation logs:', error);
+    console.error('[ERROR] Error getting automation logs:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -277,7 +277,7 @@ router.get('/health', async (req, res) => {
       data: healthStatus
     });
   } catch (error) {
-    console.error('❌ Error getting health status:', error);
+    console.error('[ERROR] Error getting health status:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -298,7 +298,7 @@ router.get('/metrics', async (req, res) => {
       data: metrics
     });
   } catch (error) {
-    console.error('❌ Error getting metrics:', error);
+    console.error('[ERROR] Error getting metrics:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -342,7 +342,7 @@ router.post('/test/team-deletion', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error testing team deletion cleanup:', error);
+    console.error('[ERROR] Error testing team deletion cleanup:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -387,7 +387,7 @@ router.post('/test/cleanup-standings', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error testing standings cleanup:', error);
+    console.error('[ERROR] Error testing standings cleanup:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -435,7 +435,7 @@ router.post('/test/add-to-standings', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error testing add team to standings:', error);
+    console.error('[ERROR] Error testing add team to standings:', error);
     res.status(500).json({
       success: false,
       error: error.message
@@ -483,7 +483,7 @@ router.post('/test/add-to-all-gameweek-standings', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('❌ Error testing add team to all gameweek standings:', error);
+    console.error('[ERROR] Error testing add team to all gameweek standings:', error);
     res.status(500).json({
       success: false,
       error: error.message

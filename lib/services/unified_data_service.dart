@@ -22,7 +22,7 @@ class UnifiedDataService extends GetxService {
     _apiService = Get.find<ApiService>();
     _configService = Get.find<DataSourceConfigService>();
     
-    print('🔄 UnifiedDataService initialized with ${_configService.dataSourceDisplayName}');
+    print('[REFRESHING] UnifiedDataService initialized with ${_configService.dataSourceDisplayName}');
   }
 
   // ============================================================================
@@ -42,7 +42,7 @@ class UnifiedDataService extends GetxService {
         }
         return null;
       } catch (e) {
-        print('❌ Error fetching user team via API: $e');
+        print('[ERROR] Error fetching user team via API: $e');
         return null;
       }
     }
@@ -71,7 +71,7 @@ class UnifiedDataService extends GetxService {
         }
         return null;
       } catch (e) {
-        print('❌ Error fetching user profile via API: $e');
+        print('[ERROR] Error fetching user profile via API: $e');
         return null;
       }
     }
@@ -94,7 +94,7 @@ class UnifiedDataService extends GetxService {
         }
         return null;
       } catch (e) {
-        print('❌ Error fetching player via API: $e');
+        print('[ERROR] Error fetching player via API: $e');
         return null;
       }
     }
@@ -137,7 +137,7 @@ class UnifiedDataService extends GetxService {
             });
           }
         } catch (e) {
-          print('❌ Error fetching player with stats via API: $e');
+          print('[ERROR] Error fetching player with stats via API: $e');
         }
       }
       return players;
@@ -169,7 +169,7 @@ class UnifiedDataService extends GetxService {
         }
         return null;
       } catch (e) {
-        print('❌ Error fetching team via API: $e');
+        print('[ERROR] Error fetching team via API: $e');
         return null;
       }
     }
@@ -187,7 +187,7 @@ class UnifiedDataService extends GetxService {
         }
         return [];
       } catch (e) {
-        print('❌ Error fetching teams via API: $e');
+        print('[ERROR] Error fetching teams via API: $e');
         return [];
       }
     }
@@ -205,7 +205,7 @@ class UnifiedDataService extends GetxService {
         }
         return [];
       } catch (e) {
-        print('❌ Error fetching team players via API: $e');
+        print('[ERROR] Error fetching team players via API: $e');
         return [];
       }
     }
@@ -223,7 +223,7 @@ class UnifiedDataService extends GetxService {
         }
         return null;
       } catch (e) {
-        print('❌ Error fetching team stats via API: $e');
+        print('[ERROR] Error fetching team stats via API: $e');
         return null;
       }
     }
@@ -245,7 +245,7 @@ class UnifiedDataService extends GetxService {
         }
         return [];
       } catch (e) {
-        print('❌ Error fetching league standings via API: $e');
+        print('[ERROR] Error fetching league standings via API: $e');
         return [];
       }
     }
@@ -263,7 +263,7 @@ class UnifiedDataService extends GetxService {
         }
         return [];
       } catch (e) {
-        print('❌ Error fetching fantasy leaderboard via API: $e');
+        print('[ERROR] Error fetching fantasy leaderboard via API: $e');
         return [];
       }
     }
@@ -281,7 +281,7 @@ class UnifiedDataService extends GetxService {
       try {
         return PremierLeaguePlayer.fromJson(playerData);
       } catch (e) {
-        print('❌ Error converting player data to model: $e');
+        print('[ERROR] Error converting player data to model: $e');
         return null;
       }
     }
@@ -295,7 +295,7 @@ class UnifiedDataService extends GetxService {
       try {
         return PremierLeagueTeam.fromJson(teamData);
       } catch (e) {
-        print('❌ Error converting team data to model: $e');
+        print('[ERROR] Error converting team data to model: $e');
         return null;
       }
     }
@@ -309,7 +309,7 @@ class UnifiedDataService extends GetxService {
       try {
         return UserTeam.fromJson(teamData);
       } catch (e) {
-        print('❌ Error converting user team data to model: $e');
+        print('[ERROR] Error converting user team data to model: $e');
         return null;
       }
     }
@@ -325,7 +325,7 @@ class UnifiedDataService extends GetxService {
   /// Switch data source
   void switchDataSource() {
     _configService.toggleDataSource();
-    print('🔄 UnifiedDataService: Switched to ${_configService.dataSourceDisplayName}');
+    print('[REFRESHING] UnifiedDataService: Switched to ${_configService.dataSourceDisplayName}');
   }
 
   /// Clear caches (only applies to Firestore)

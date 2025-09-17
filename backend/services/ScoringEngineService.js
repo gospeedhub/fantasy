@@ -290,7 +290,7 @@ class ScoringEngineService {
       const endTime = Date.now();
       const duration = endTime - startTime;
 
-      console.log(`✅ Match points computed: ${successCount} successful, ${errorCount} errors, ${duration}ms`);
+      console.log(`[SUCCESS] Match points computed: ${successCount} successful, ${errorCount} errors, ${duration}ms`);
 
       return {
         success: true,

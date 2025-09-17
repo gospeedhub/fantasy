@@ -30,13 +30,13 @@ class PremierLeagueService {
       final response = await _apiService.getMockPlayers();
       return response.map((player) => PremierLeaguePlayer.fromJson(player)).toList();
     } catch (e) {
-      print('❌ PremierLeagueService: Failed to fetch all players: $e');
+      print('[ERROR] PremierLeagueService: Failed to fetch all players: $e');
       // Try alternative endpoint if mock fails
       try {
         final alternativeResponse = await _apiService.getMockPlayers(query: '');
         return alternativeResponse.map((player) => PremierLeaguePlayer.fromJson(player)).toList();
       } catch (alternativeError) {
-        print('❌ PremierLeagueService: Failed to fetch all players from alternative endpoint: $alternativeError');
+        print('[ERROR] PremierLeagueService: Failed to fetch all players from alternative endpoint: $alternativeError');
         throw Exception('Failed to fetch all players from both endpoints: $e');
       }
     }
@@ -63,7 +63,7 @@ class PremierLeagueService {
       final data = await _apiService.getMockFormations();
       return data.map((formation) => Formation.fromJson(formation)).toList();
     } catch (e) {
-      print('❌ PremierLeagueService: Failed to fetch formations: $e');
+      print('[ERROR] PremierLeagueService: Failed to fetch formations: $e');
       throw Exception('Failed to fetch formations: $e');
     }
   }
@@ -85,7 +85,7 @@ class PremierLeagueService {
       final data = await _apiService.getMockCoaches();
       return data.map((coach) => Coach.fromJson(coach)).toList();
     } catch (e) {
-      print('❌ PremierLeagueService: Failed to fetch coaches: $e');
+      print('[ERROR] PremierLeagueService: Failed to fetch coaches: $e');
       throw Exception('Failed to fetch coaches: $e');
     }
   }
@@ -185,9 +185,9 @@ class PremierLeagueService {
     try {
       print('🧹 PremierLeagueService: Clearing all premier league service data...');
       // PremierLeagueService doesn't store local state, so just log
-      print('✅ PremierLeagueService: All premier league service data cleared');
+      print('[SUCCESS] PremierLeagueService: All premier league service data cleared');
     } catch (e) {
-      print('❌ PremierLeagueService: Error clearing data: $e');
+      print('[ERROR] PremierLeagueService: Error clearing data: $e');
     }
   }
 }

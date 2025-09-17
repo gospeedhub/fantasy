@@ -38,10 +38,10 @@ class GameweekDetectionTester {
       // Test 6: Test mock fixture creation
       await this.testMockFixtureCreation();
       
-      console.log('\n✅ All gameweek detection tests completed successfully!');
+      console.log('\n[SUCCESS] All gameweek detection tests completed successfully!');
       
     } catch (error) {
-      console.error('\n❌ Gameweek detection test failed:', error);
+      console.error('\n[ERROR] Gameweek detection test failed:', error);
       process.exit(1);
     }
   }
@@ -57,20 +57,20 @@ class GameweekDetectionTester {
       const nextGameweek = await this.gameweekService.getNextGameweek();
       const previousGameweek = await this.gameweekService.getPreviousGameweek();
       
-      console.log(`✅ Current gameweek: ${currentGameweek}`);
-      console.log(`✅ Next gameweek: ${nextGameweek}`);
-      console.log(`✅ Previous gameweek: ${previousGameweek}`);
+      console.log(`[SUCCESS] Current gameweek: ${currentGameweek}`);
+      console.log(`[SUCCESS] Next gameweek: ${nextGameweek}`);
+      console.log(`[SUCCESS] Previous gameweek: ${previousGameweek}`);
       
       // Validate gameweek range
       if (currentGameweek >= 1 && currentGameweek <= 38) {
-        console.log('✅ Gameweek is within valid range (1-38)');
+        console.log('[SUCCESS] Gameweek is within valid range (1-38)');
       } else {
         throw new Error(`Invalid gameweek: ${currentGameweek}`);
       }
       
-      console.log('✅ Current gameweek test passed\n');
+      console.log('[SUCCESS] Current gameweek test passed\n');
     } catch (error) {
-      console.error('❌ Current gameweek test failed:', error);
+      console.error('[ERROR] Current gameweek test failed:', error);
       throw error;
     }
   }
@@ -84,7 +84,7 @@ class GameweekDetectionTester {
     try {
       const config = this.gameweekService.getSeasonConfig();
       
-      console.log('✅ Season configuration:');
+      console.log('[SUCCESS] Season configuration:');
       console.log(`   Season: ${config.season}`);
       console.log(`   Start Date: ${config.seasonStart.toISOString().split('T')[0]}`);
       console.log(`   End Date: ${config.seasonEnd.toISOString().split('T')[0]}`);
@@ -93,21 +93,21 @@ class GameweekDetectionTester {
       // Validate season start date
       const expectedStartDate = new Date('2025-08-15');
       if (config.seasonStart.getTime() === expectedStartDate.getTime()) {
-        console.log('✅ Season start date is correct (2025-08-15)');
+        console.log('[SUCCESS] Season start date is correct (2025-08-15)');
       } else {
         throw new Error(`Incorrect season start date: ${config.seasonStart.toISOString().split('T')[0]}`);
       }
       
       // Validate season
       if (config.season === '2025/26') {
-        console.log('✅ Season identifier is correct (2025/26)');
+        console.log('[SUCCESS] Season identifier is correct (2025/26)');
       } else {
         throw new Error(`Incorrect season: ${config.season}`);
       }
       
-      console.log('✅ Season configuration test passed\n');
+      console.log('[SUCCESS] Season configuration test passed\n');
     } catch (error) {
-      console.error('❌ Season configuration test failed:', error);
+      console.error('[ERROR] Season configuration test failed:', error);
       throw error;
     }
   }
@@ -123,21 +123,21 @@ class GameweekDetectionTester {
       for (let gameweek = 1; gameweek <= 5; gameweek++) {
         const dateRange = this.gameweekService.getGameweekDateRange(gameweek);
         
-        console.log(`✅ Gameweek ${gameweek}:`);
+        console.log(`[SUCCESS] Gameweek ${gameweek}:`);
         console.log(`   Start: ${dateRange.startFormatted}`);
         console.log(`   End: ${dateRange.endFormatted}`);
         
         // Validate date range
         if (dateRange.start < dateRange.end) {
-          console.log(`   ✅ Valid date range`);
+          console.log(`   [SUCCESS] Valid date range`);
         } else {
           throw new Error(`Invalid date range for gameweek ${gameweek}`);
         }
       }
       
-      console.log('✅ Gameweek date ranges test passed\n');
+      console.log('[SUCCESS] Gameweek date ranges test passed\n');
     } catch (error) {
-      console.error('❌ Gameweek date ranges test failed:', error);
+      console.error('[ERROR] Gameweek date ranges test failed:', error);
       throw error;
     }
   }
@@ -146,14 +146,14 @@ class GameweekDetectionTester {
    * Test gameweek validation
    */
   async testGameweekValidation() {
-    console.log('✅ Testing gameweek validation...');
+    console.log('[SUCCESS] Testing gameweek validation...');
     
     try {
       // Test valid gameweeks
       const validGameweeks = [1, 10, 20, 30, 38];
       for (const gameweek of validGameweeks) {
         if (this.gameweekService.validateGameweek(gameweek)) {
-          console.log(`✅ Gameweek ${gameweek} is valid`);
+          console.log(`[SUCCESS] Gameweek ${gameweek} is valid`);
         } else {
           throw new Error(`Gameweek ${gameweek} should be valid`);
         }
@@ -163,15 +163,15 @@ class GameweekDetectionTester {
       const invalidGameweeks = [0, -1, 39, 50];
       for (const gameweek of invalidGameweeks) {
         if (!this.gameweekService.validateGameweek(gameweek)) {
-          console.log(`✅ Gameweek ${gameweek} is correctly invalid`);
+          console.log(`[SUCCESS] Gameweek ${gameweek} is correctly invalid`);
         } else {
           throw new Error(`Gameweek ${gameweek} should be invalid`);
         }
       }
       
-      console.log('✅ Gameweek validation test passed\n');
+      console.log('[SUCCESS] Gameweek validation test passed\n');
     } catch (error) {
-      console.error('❌ Gameweek validation test failed:', error);
+      console.error('[ERROR] Gameweek validation test failed:', error);
       throw error;
     }
   }
@@ -180,12 +180,12 @@ class GameweekDetectionTester {
    * Test season progress
    */
   async testSeasonProgress() {
-    console.log('📊 Testing season progress...');
+    console.log('[STATUS] Testing season progress...');
     
     try {
       const progress = await this.gameweekService.getSeasonProgress();
       
-      console.log('✅ Season progress:');
+      console.log('[SUCCESS] Season progress:');
       console.log(`   Season: ${progress.season}`);
       console.log(`   Current Gameweek: ${progress.currentGameweek}`);
       console.log(`   Total Gameweeks: ${progress.totalGameweeks}`);
@@ -196,20 +196,20 @@ class GameweekDetectionTester {
       
       // Validate progress
       if (progress.progressPercentage >= 0 && progress.progressPercentage <= 100) {
-        console.log('✅ Progress percentage is valid');
+        console.log('[SUCCESS] Progress percentage is valid');
       } else {
         throw new Error(`Invalid progress percentage: ${progress.progressPercentage}%`);
       }
       
       if (progress.gameweeksRemaining >= 0 && progress.gameweeksRemaining <= 38) {
-        console.log('✅ Gameweeks remaining is valid');
+        console.log('[SUCCESS] Gameweeks remaining is valid');
       } else {
         throw new Error(`Invalid gameweeks remaining: ${progress.gameweeksRemaining}`);
       }
       
-      console.log('✅ Season progress test passed\n');
+      console.log('[SUCCESS] Season progress test passed\n');
     } catch (error) {
-      console.error('❌ Season progress test failed:', error);
+      console.error('[ERROR] Season progress test failed:', error);
       throw error;
     }
   }
@@ -228,12 +228,12 @@ class GameweekDetectionTester {
       console.log(`Creating mock fixtures for Gameweek ${gameweek}...`);
       const fixtures = await this.gameweekService.createRealisticMockFixtures(gameweek, season);
       
-      console.log(`✅ Created ${fixtures.length} mock fixtures`);
+      console.log(`[SUCCESS] Created ${fixtures.length} mock fixtures`);
       
       // Validate fixtures
       for (const fixture of fixtures) {
         if (fixture.gameweek === gameweek && fixture.season === season) {
-          console.log(`✅ Fixture ${fixture.matchId} is valid`);
+          console.log(`[SUCCESS] Fixture ${fixture.matchId} is valid`);
         } else {
           throw new Error(`Invalid fixture: ${fixture.matchId}`);
         }
@@ -241,17 +241,17 @@ class GameweekDetectionTester {
       
       // Test getting fixtures
       const retrievedFixtures = await this.gameweekService.getGameweekFixtures(gameweek, season);
-      console.log(`✅ Retrieved ${retrievedFixtures.length} fixtures from database`);
+      console.log(`[SUCCESS] Retrieved ${retrievedFixtures.length} fixtures from database`);
       
       if (retrievedFixtures.length === fixtures.length) {
-        console.log('✅ Fixture count matches');
+        console.log('[SUCCESS] Fixture count matches');
       } else {
         throw new Error(`Fixture count mismatch: created ${fixtures.length}, retrieved ${retrievedFixtures.length}`);
       }
       
-      console.log('✅ Mock fixture creation test passed\n');
+      console.log('[SUCCESS] Mock fixture creation test passed\n');
     } catch (error) {
-      console.error('❌ Mock fixture creation test failed:', error);
+      console.error('[ERROR] Mock fixture creation test failed:', error);
       throw error;
     }
   }
@@ -279,12 +279,12 @@ class GameweekDetectionTester {
       
       if (fixturesSnapshot.docs.length > 0) {
         await batch.commit();
-        console.log(`✅ Cleaned up ${fixturesSnapshot.docs.length} test fixtures`);
+        console.log(`[SUCCESS] Cleaned up ${fixturesSnapshot.docs.length} test fixtures`);
       }
       
-      console.log('✅ Cleanup completed');
+      console.log('[SUCCESS] Cleanup completed');
     } catch (error) {
-      console.error('❌ Cleanup failed:', error);
+      console.error('[ERROR] Cleanup failed:', error);
     }
   }
 }
@@ -313,7 +313,7 @@ if (require.main === module) {
       process.exit(0);
     })
     .catch(async (error) => {
-      console.error('❌ Test suite failed:', error);
+      console.error('[ERROR] Test suite failed:', error);
       await tester.cleanup();
       process.exit(1);
     });

@@ -34,7 +34,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       ]);
     } catch (e) {
       // Keep quiet in release; show in debug
-      debugPrint('❌ Error loading prediction data: $e');
+      debugPrint('[ERROR] Error loading prediction data: $e');
     }
   }
 

@@ -42,10 +42,10 @@ class MockDataLoader {
       await this.loadHowToPlay();
       await this.loadHistoricalStats();
 
-      console.log('\n✅ All mock data loaded successfully!');
+      console.log('\n[SUCCESS] All mock data loaded successfully!');
       this.printSummary();
     } catch (error) {
-      console.error('❌ Error loading mock data:', error);
+      console.error('[ERROR] Error loading mock data:', error);
     }
   }
 
@@ -53,7 +53,7 @@ class MockDataLoader {
    * Load teams data
    */
   async loadTeams() {
-    console.log('📊 Loading teams...');
+    console.log('[STATUS] Loading teams...');
     const teams = await this.loadJsonData('teams.json');
     
     const batch = db.batch();
@@ -68,7 +68,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.teams = teams.length;
-    console.log(`✅ Loaded ${teams.length} teams`);
+    console.log(`[SUCCESS] Loaded ${teams.length} teams`);
   }
 
   /**
@@ -90,7 +90,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.players = players.length;
-    console.log(`✅ Loaded ${players.length} players`);
+    console.log(`[SUCCESS] Loaded ${players.length} players`);
   }
 
   /**
@@ -112,7 +112,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.coaches = coaches.length;
-    console.log(`✅ Loaded ${coaches.length} coaches`);
+    console.log(`[SUCCESS] Loaded ${coaches.length} coaches`);
   }
 
   /**
@@ -134,7 +134,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.formations = formations.length;
-    console.log(`✅ Loaded ${formations.length} formations`);
+    console.log(`[SUCCESS] Loaded ${formations.length} formations`);
   }
 
   /**
@@ -156,7 +156,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.users = users.length;
-    console.log(`✅ Loaded ${users.length} users`);
+    console.log(`[SUCCESS] Loaded ${users.length} users`);
   }
 
   /**
@@ -178,7 +178,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.fixtures = fixtures.length;
-    console.log(`✅ Loaded ${fixtures.length} fixtures`);
+    console.log(`[SUCCESS] Loaded ${fixtures.length} fixtures`);
   }
 
   /**
@@ -217,7 +217,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.matches = completedMatches.length + upcomingMatches.length;
-    console.log(`✅ Loaded ${completedMatches.length} completed matches and ${upcomingMatches.length} upcoming matches`);
+    console.log(`[SUCCESS] Loaded ${completedMatches.length} completed matches and ${upcomingMatches.length} upcoming matches`);
   }
 
   /**
@@ -239,7 +239,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.playerStats = playerStats.length;
-    console.log(`✅ Loaded ${playerStats.length} player stats`);
+    console.log(`[SUCCESS] Loaded ${playerStats.length} player stats`);
   }
 
   /**
@@ -261,7 +261,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.playerMatchStats = playerMatchStats.length;
-    console.log(`✅ Loaded ${playerMatchStats.length} player match stats`);
+    console.log(`[SUCCESS] Loaded ${playerMatchStats.length} player match stats`);
   }
 
   /**
@@ -283,14 +283,14 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.points = points.length;
-    console.log(`✅ Loaded ${points.length} points records`);
+    console.log(`[SUCCESS] Loaded ${points.length} points records`);
   }
 
   /**
    * Load standings data
    */
   async loadStandings() {
-    console.log('📊 Loading standings...');
+    console.log('[STATUS] Loading standings...');
     const standings = await this.loadJsonData('standings.json');
     
     const batch = db.batch();
@@ -305,7 +305,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.standings = standings.length;
-    console.log(`✅ Loaded ${standings.length} standings records`);
+    console.log(`[SUCCESS] Loaded ${standings.length} standings records`);
   }
 
   /**
@@ -327,7 +327,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.leaderboard = leaderboard.length;
-    console.log(`✅ Loaded ${leaderboard.length} leaderboard entries`);
+    console.log(`[SUCCESS] Loaded ${leaderboard.length} leaderboard entries`);
   }
 
   /**
@@ -349,14 +349,14 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.userTeams = userTeams.length;
-    console.log(`✅ Loaded ${userTeams.length} user teams`);
+    console.log(`[SUCCESS] Loaded ${userTeams.length} user teams`);
   }
 
   /**
    * Load transfers data
    */
   async loadTransfers() {
-    console.log('🔄 Loading transfers...');
+    console.log('[REFRESHING] Loading transfers...');
     const transfers = await this.loadJsonData('transfers.json');
     
     const batch = db.batch();
@@ -371,7 +371,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.transfers = transfers.length;
-    console.log(`✅ Loaded ${transfers.length} transfers`);
+    console.log(`[SUCCESS] Loaded ${transfers.length} transfers`);
   }
 
   /**
@@ -393,7 +393,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.trades = trades.length;
-    console.log(`✅ Loaded ${trades.length} trades`);
+    console.log(`[SUCCESS] Loaded ${trades.length} trades`);
   }
 
   /**
@@ -415,7 +415,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.notifications = notifications.length;
-    console.log(`✅ Loaded ${notifications.length} notifications`);
+    console.log(`[SUCCESS] Loaded ${notifications.length} notifications`);
   }
 
   /**
@@ -437,7 +437,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.howToPlay = howToPlay.length;
-    console.log(`✅ Loaded ${howToPlay.length} how to play items`);
+    console.log(`[SUCCESS] Loaded ${howToPlay.length} how to play items`);
   }
 
   /**
@@ -459,7 +459,7 @@ class MockDataLoader {
     
     await batch.commit();
     this.loadedCounts.historicalStats = historicalStats.length;
-    console.log(`✅ Loaded ${historicalStats.length} historical stats`);
+    console.log(`[SUCCESS] Loaded ${historicalStats.length} historical stats`);
   }
 
   /**
@@ -471,7 +471,7 @@ class MockDataLoader {
       const data = fs.readFileSync(filePath, 'utf8');
       return JSON.parse(data);
     } catch (error) {
-      console.error(`❌ Error loading ${filename}:`, error.message);
+      console.error(`[ERROR] Error loading ${filename}:`, error.message);
       return [];
     }
   }
@@ -480,7 +480,7 @@ class MockDataLoader {
    * Print loading summary
    */
   printSummary() {
-    console.log('\n📊 Loading Summary:');
+    console.log('\n[STATUS] Loading Summary:');
     console.log('==================');
     Object.entries(this.loadedCounts).forEach(([collection, count]) => {
       console.log(`📁 ${collection}: ${count} documents`);
@@ -513,11 +513,11 @@ class MockDataLoader {
         await batch.commit();
         console.log(`🗑️ Cleared ${snapshot.docs.length} documents from ${collectionName}`);
       } catch (error) {
-        console.error(`❌ Error clearing ${collectionName}:`, error.message);
+        console.error(`[ERROR] Error clearing ${collectionName}:`, error.message);
       }
     }
     
-    console.log('✅ All collections cleared');
+    console.log('[SUCCESS] All collections cleared');
   }
 }
 

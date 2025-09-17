@@ -25,14 +25,14 @@ class AutomationEndpointTester {
 
       const response = await axios(config);
       
-      console.log('✅ Success:', response.status);
-      console.log('📊 Response:', JSON.stringify(response.data, null, 2));
+      console.log('[SUCCESS] Success:', response.status);
+      console.log('[STATUS] Response:', JSON.stringify(response.data, null, 2));
       
       return response.data;
     } catch (error) {
-      console.log('❌ Error:', error.response?.status || error.message);
+      console.log('[ERROR] Error:', error.response?.status || error.message);
       if (error.response?.data) {
-        console.log('📊 Error Response:', JSON.stringify(error.response.data, null, 2));
+        console.log('[STATUS] Error Response:', JSON.stringify(error.response.data, null, 2));
       }
       return null;
     }
@@ -71,7 +71,7 @@ class AutomationEndpointTester {
     // Test 10: Stop automation
     await this.testEndpoint('POST', '/stop');
 
-    console.log('\n✅ All automation endpoint tests completed!');
+    console.log('\n[SUCCESS] All automation endpoint tests completed!');
   }
 }
 

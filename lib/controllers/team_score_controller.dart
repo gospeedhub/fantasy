@@ -51,12 +51,12 @@ class TeamScoreController extends GetxController {
             .map((score) => TeamScore.fromJson(score as Map<String, dynamic>))
             .toList();
         
-        print('📊 Team scores loaded: ${teamScores.length} scores');
+        print('[STATUS] Team scores loaded: ${teamScores.length} scores');
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('❌ Error loading team scores: $error');
+      print('[ERROR] Error loading team scores: $error');
       errorMessage.value = error.toString();
       teamScores.clear();
     } finally {
@@ -83,7 +83,7 @@ class TeamScoreController extends GetxController {
         final scoreData = response.data['score'] as Map<String, dynamic>;
         currentWeekScore.value = TeamScore.fromJson(scoreData);
         
-        print('📊 Weekly score loaded for gameweek $gameweek: ${currentWeekScore.value?.totalScore} points');
+        print('[STATUS] Weekly score loaded for gameweek $gameweek: ${currentWeekScore.value?.totalScore} points');
       } else {
         currentWeekScore.value = null;
         if (!response.success) {
@@ -93,7 +93,7 @@ class TeamScoreController extends GetxController {
         }
       }
     } catch (error) {
-      print('❌ Error loading weekly score: $error');
+      print('[ERROR] Error loading weekly score: $error');
       errorMessage.value = error.toString();
       currentWeekScore.value = null;
     } finally {
@@ -138,7 +138,7 @@ class TeamScoreController extends GetxController {
         // Sort by gameweek
         teamScores.sort((a, b) => a.gameweek.compareTo(b.gameweek));
         
-        print('✅ Team score calculated for gameweek $gameweek: ${newScore.totalScore} points');
+        print('[SUCCESS] Team score calculated for gameweek $gameweek: ${newScore.totalScore} points');
         
         // Refresh seasonal stats
         await loadSeasonalStats(season: season);
@@ -148,7 +148,7 @@ class TeamScoreController extends GetxController {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('❌ Error calculating team score: $error');
+      print('[ERROR] Error calculating team score: $error');
       errorMessage.value = error.toString();
       return false;
     } finally {
@@ -175,12 +175,12 @@ class TeamScoreController extends GetxController {
         final statsData = response.data['stats'] as Map<String, dynamic>;
         seasonalStats.value = SeasonalTeamStats.fromJson(statsData);
         
-        print('📊 Seasonal stats loaded: ${seasonalStats.value?.totalPoints} total points');
+        print('[STATUS] Seasonal stats loaded: ${seasonalStats.value?.totalPoints} total points');
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('❌ Error loading seasonal stats: $error');
+      print('[ERROR] Error loading seasonal stats: $error');
       errorMessage.value = error.toString();
       seasonalStats.value = null;
     } finally {
@@ -204,12 +204,12 @@ class TeamScoreController extends GetxController {
             .map((entry) => TeamLeaderboardEntry.fromJson(entry as Map<String, dynamic>))
             .toList();
         
-        print('📊 Leaderboard loaded: ${leaderboard.length} teams');
+        print('[STATUS] Leaderboard loaded: ${leaderboard.length} teams');
       } else {
         throw Exception(response.message);
       }
     } catch (error) {
-      print('❌ Error loading leaderboard: $error');
+      print('[ERROR] Error loading leaderboard: $error');
       errorMessage.value = error.toString();
       leaderboard.clear();
     } finally {

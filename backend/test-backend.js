@@ -9,17 +9,17 @@ async function testBackend() {
     // Test health endpoint
     console.log('1. Testing health endpoint...');
     const healthResponse = await axios.get(`${BASE_URL}/health`);
-    console.log('✅ Health check passed:', healthResponse.data);
+    console.log('[SUCCESS] Health check passed:', healthResponse.data);
 
     // Test Firebase status
     console.log('\n2. Testing Firebase status...');
     const firebaseResponse = await axios.get(`${BASE_URL}/firebase-status`);
-    console.log('✅ Firebase status:', firebaseResponse.data);
+    console.log('[SUCCESS] Firebase status:', firebaseResponse.data);
 
     // Test main endpoint
     console.log('\n3. Testing main endpoint...');
     const mainResponse = await axios.get(`${BASE_URL}/`);
-    console.log('✅ Main endpoint:', mainResponse.data);
+    console.log('[SUCCESS] Main endpoint:', mainResponse.data);
 
     console.log('\n🎉 All basic endpoints are working!');
     console.log('\n📋 Available endpoints:');
@@ -36,9 +36,9 @@ async function testBackend() {
 
   } catch (error) {
     if (error.code === 'ECONNREFUSED') {
-      console.log('❌ Backend server is not running. Please start it with: npm start');
+      console.log('[ERROR] Backend server is not running. Please start it with: npm start');
     } else {
-      console.log('❌ Test failed:', error.message);
+      console.log('[ERROR] Test failed:', error.message);
     }
   }
 }

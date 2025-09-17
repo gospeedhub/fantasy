@@ -35,7 +35,7 @@ class DataChangeTester {
       await new Promise(resolve => setTimeout(resolve, 2000));
 
       // Test 1a: Add new player stats
-      console.log('📊 Test 1a: Adding new player stats...');
+      console.log('[STATUS] Test 1a: Adding new player stats...');
       const playerStats = {
         playerId: this.testData.playerId,
         matchId: this.testData.matchId,
@@ -58,11 +58,11 @@ class DataChangeTester {
         .doc(`${this.testData.playerId}_${this.testData.matchId}`)
         .set(playerStats);
 
-      console.log('✅ Player stats added - automation should trigger');
+      console.log('[SUCCESS] Player stats added - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 1b: Modify existing player stats
-      console.log('📊 Test 1b: Modifying player stats...');
+      console.log('[STATUS] Test 1b: Modifying player stats...');
       await db.collection('player_match_stats')
         .doc(`${this.testData.playerId}_${this.testData.matchId}`)
         .update({
@@ -71,12 +71,12 @@ class DataChangeTester {
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-      console.log('✅ Player stats modified - automation should trigger');
+      console.log('[SUCCESS] Player stats modified - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
-      console.log('✅ Player stats changes test completed\n');
+      console.log('[SUCCESS] Player stats changes test completed\n');
     } catch (error) {
-      console.error('❌ Player stats test failed:', error);
+      console.error('[ERROR] Player stats test failed:', error);
     }
   }
 
@@ -106,7 +106,7 @@ class DataChangeTester {
         .doc(this.testData.matchId)
         .set(completedMatch);
 
-      console.log('✅ Completed match created - automation should trigger');
+      console.log('[SUCCESS] Completed match created - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 2b: Update match status to 'FT'
@@ -141,12 +141,12 @@ class DataChangeTester {
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-      console.log('✅ Match status updated to FT - automation should trigger');
+      console.log('[SUCCESS] Match status updated to FT - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
-      console.log('✅ Match completion test completed\n');
+      console.log('[SUCCESS] Match completion test completed\n');
     } catch (error) {
-      console.error('❌ Match completion test failed:', error);
+      console.error('[ERROR] Match completion test failed:', error);
     }
   }
 
@@ -178,11 +178,11 @@ class DataChangeTester {
         .doc(this.testData.userId)
         .set(userTeam);
 
-      console.log('✅ User team created - automation should trigger');
+      console.log('[SUCCESS] User team created - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 3b: Modify team
-      console.log('🔄 Test 3b: Modifying user team...');
+      console.log('[REFRESHING] Test 3b: Modifying user team...');
       await db.collection('userTeams')
         .doc(this.testData.userId)
         .update({
@@ -192,7 +192,7 @@ class DataChangeTester {
           lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-      console.log('✅ User team modified - automation should trigger');
+      console.log('[SUCCESS] User team modified - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 3c: Delete team
@@ -201,12 +201,12 @@ class DataChangeTester {
         .doc(this.testData.userId)
         .delete();
 
-      console.log('✅ User team deleted - automation should trigger cleanup');
+      console.log('[SUCCESS] User team deleted - automation should trigger cleanup');
       await new Promise(resolve => setTimeout(resolve, 5000));
 
-      console.log('✅ User team changes test completed\n');
+      console.log('[SUCCESS] User team changes test completed\n');
     } catch (error) {
-      console.error('❌ User team changes test failed:', error);
+      console.error('[ERROR] User team changes test failed:', error);
     }
   }
 
@@ -215,7 +215,7 @@ class DataChangeTester {
    */
   async testScoringRulesetChanges() {
     try {
-      console.log('📊 Testing Scoring Ruleset Changes...\n');
+      console.log('[STATUS] Testing Scoring Ruleset Changes...\n');
 
       // Test 4a: Create new active ruleset
       console.log('📋 Test 4a: Creating new active scoring ruleset...');
@@ -241,11 +241,11 @@ class DataChangeTester {
         .doc(this.testData.rulesetId)
         .set(scoringRuleset);
 
-      console.log('✅ Scoring ruleset created - automation should trigger');
+      console.log('[SUCCESS] Scoring ruleset created - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 4b: Modify ruleset
-      console.log('🔄 Test 4b: Modifying scoring ruleset...');
+      console.log('[REFRESHING] Test 4b: Modifying scoring ruleset...');
       await db.collection('scoring_rulesets')
         .doc(this.testData.rulesetId)
         .update({
@@ -263,12 +263,12 @@ class DataChangeTester {
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-      console.log('✅ Scoring ruleset modified - automation should trigger');
+      console.log('[SUCCESS] Scoring ruleset modified - automation should trigger');
       await new Promise(resolve => setTimeout(resolve, 3000));
 
-      console.log('✅ Scoring ruleset changes test completed\n');
+      console.log('[SUCCESS] Scoring ruleset changes test completed\n');
     } catch (error) {
-      console.error('❌ Scoring ruleset changes test failed:', error);
+      console.error('[ERROR] Scoring ruleset changes test failed:', error);
     }
   }
 
@@ -285,24 +285,24 @@ class DataChangeTester {
 
       console.log('📁 Checking mock data files...');
       const healthCheck = await mockDataService.healthCheck();
-      console.log('📊 Mock data health check:', healthCheck);
+      console.log('[STATUS] Mock data health check:', healthCheck);
 
       // Test loading mock data
-      console.log('📊 Loading mock player stats...');
+      console.log('[STATUS] Loading mock player stats...');
       const mockPlayerStats = await mockDataService.getPlayerMatchStats();
-      console.log(`✅ Loaded ${mockPlayerStats.length} mock player stats`);
+      console.log(`[SUCCESS] Loaded ${mockPlayerStats.length} mock player stats`);
 
-      console.log('📊 Loading mock matches...');
+      console.log('[STATUS] Loading mock matches...');
       const mockMatches = await mockDataService.getMatches();
-      console.log(`✅ Loaded ${mockMatches.length} mock matches`);
+      console.log(`[SUCCESS] Loaded ${mockMatches.length} mock matches`);
 
-      console.log('📊 Loading mock teams...');
+      console.log('[STATUS] Loading mock teams...');
       const mockTeams = await mockDataService.getTeams();
-      console.log(`✅ Loaded ${mockTeams.length} mock teams`);
+      console.log(`[SUCCESS] Loaded ${mockTeams.length} mock teams`);
 
-      console.log('✅ Mock data integration test completed\n');
+      console.log('[SUCCESS] Mock data integration test completed\n');
     } catch (error) {
-      console.error('❌ Mock data integration test failed:', error);
+      console.error('[ERROR] Mock data integration test failed:', error);
     }
   }
 
@@ -323,7 +323,7 @@ class DataChangeTester {
         goals: 2,
         assists: 1
       });
-      console.log('✅ Manual player processing completed');
+      console.log('[SUCCESS] Manual player processing completed');
 
       // Test manual match processing
       console.log('🎯 Test: Manual match processing...');
@@ -333,11 +333,11 @@ class DataChangeTester {
         season: '2025/26',
         status: 'FT'
       });
-      console.log('✅ Manual match processing completed');
+      console.log('[SUCCESS] Manual match processing completed');
 
-      console.log('✅ Manual triggers test completed\n');
+      console.log('[SUCCESS] Manual triggers test completed\n');
     } catch (error) {
-      console.error('❌ Manual triggers test failed:', error);
+      console.error('[ERROR] Manual triggers test failed:', error);
     }
   }
 
@@ -386,13 +386,13 @@ class DataChangeTester {
 
         if (snapshot.docs.length > 0) {
           await batch.commit();
-          console.log(`✅ Cleaned up ${snapshot.docs.length} documents from ${collectionName}`);
+          console.log(`[SUCCESS] Cleaned up ${snapshot.docs.length} documents from ${collectionName}`);
         }
       }
 
-      console.log('✅ Test data cleanup completed');
+      console.log('[SUCCESS] Test data cleanup completed');
     } catch (error) {
-      console.error('❌ Error cleaning up test data:', error);
+      console.error('[ERROR] Error cleaning up test data:', error);
     }
   }
 

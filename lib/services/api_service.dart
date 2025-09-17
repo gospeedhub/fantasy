@@ -59,7 +59,7 @@ class ApiService {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        print('❌ ApiService: User not authenticated');
+        print('[ERROR] ApiService: User not authenticated');
         throw Exception('User not authenticated');
       }
 
@@ -73,7 +73,7 @@ class ApiService {
       print('🔍 ApiService: User email: ${user.email}');
       return headers;
     } catch (e) {
-      print('❌ ApiService: Error getting auth headers: $e');
+      print('[ERROR] ApiService: Error getting auth headers: $e');
       rethrow;
     }
   }
@@ -106,7 +106,7 @@ class ApiService {
 
       print('📥 ApiService: Response status: ${response.statusCode}');
       if (response.statusCode != 200) {
-        print('❌ ApiService: Error response: ${response.body}');
+        print('[ERROR] ApiService: Error response: ${response.body}');
       }
 
       return _handleResponse(response);
@@ -220,13 +220,13 @@ class ApiService {
           print(
             '⚠️ ApiService: $operation failed (attempt $attempt/$maxRetries): $e',
           );
-          print('🔄 ApiService: Retrying in ${retryDelay}ms...');
+          print('[REFRESHING] ApiService: Retrying in ${retryDelay}ms...');
 
           await Future.delayed(Duration(milliseconds: retryDelay));
           retryDelay *= 2; // Exponential backoff
           continue;
         } else {
-          print('❌ ApiService: $operation failed after $attempt attempts: $e');
+          print('[ERROR] ApiService: $operation failed after $attempt attempts: $e');
           rethrow;
         }
       }
@@ -246,7 +246,7 @@ class ApiService {
         final data = json.decode(response.body);
         return data;
       } catch (e) {
-        print('❌ ApiService: JSON decode error: $e');
+        print('[ERROR] ApiService: JSON decode error: $e');
         return response.body;
       }
     } else {
@@ -549,29 +549,29 @@ class ApiService {
 
   /// Get all Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
-    debugPrint('🔄 ApiService: Calling GET $_premierLeagueBaseUrl/teams');
+    debugPrint('[REFRESHING] ApiService: Calling GET $_premierLeagueBaseUrl/teams');
     final data = await _get(
       '$_premierLeagueBaseUrl/teams',
       requiresAuth: false,
     );
-    debugPrint('✅ ApiService: Received response: ${data.toString()}');
+    debugPrint('[SUCCESS] ApiService: Received response: ${data.toString()}');
 
     if (data['success'] == true && data['data'] != null) {
       final teamsList = data['data'] as List;
-      debugPrint('✅ ApiService: Found ${teamsList.length} teams in response');
+      debugPrint('[SUCCESS] ApiService: Found ${teamsList.length} teams in response');
 
       final teams = teamsList.map((team) {
-        debugPrint('🔄 ApiService: Processing team: ${team.toString()}');
+        debugPrint('[REFRESHING] ApiService: Processing team: ${team.toString()}');
         return PremierLeagueTeam.fromJson(team);
       }).toList();
 
       debugPrint(
-        '✅ ApiService: Successfully created ${teams.length} PremierLeagueTeam objects',
+        '[SUCCESS] ApiService: Successfully created ${teams.length} PremierLeagueTeam objects',
       );
       return teams;
     }
     debugPrint(
-      '❌ ApiService: Invalid response format - success: ${data['success']}, data: ${data['data']}',
+      '[ERROR] ApiService: Invalid response format - success: ${data['success']}, data: ${data['data']}',
     );
     throw Exception('Invalid response format');
   }
@@ -590,7 +590,7 @@ class ApiService {
 
   /// Get live match updates
   Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
-    debugPrint('🔄 ApiService: Calling GET $_predictionBaseUrl/live-matches');
+    debugPrint('[REFRESHING] ApiService: Calling GET $_predictionBaseUrl/live-matches');
 
     final data = await _get(
       '$_predictionBaseUrl/live-matches',
@@ -598,16 +598,16 @@ class ApiService {
     );
 
     debugPrint(
-      '✅ ApiService: Received live matches response: ${data.toString()}',
+      '[SUCCESS] ApiService: Received live matches response: ${data.toString()}',
     );
 
     if (data['success'] == true && data['data'] != null) {
       final liveMatchesList = data['data'] as List;
-      debugPrint('✅ ApiService: Found ${liveMatchesList.length} live matches');
+      debugPrint('[SUCCESS] ApiService: Found ${liveMatchesList.length} live matches');
       return List<Map<String, dynamic>>.from(liveMatchesList);
     }
 
-    debugPrint('❌ ApiService: Invalid live matches response format');
+    debugPrint('[ERROR] ApiService: Invalid live matches response format');
     return [];
   }
 
@@ -617,7 +617,7 @@ class ApiService {
     int? gameweek,
   }) async {
     debugPrint(
-      '🔄 ApiService: Calling GET $_predictionBaseUrl/upcoming-fixtures',
+      '[REFRESHING] ApiService: Calling GET $_predictionBaseUrl/upcoming-fixtures',
     );
 
     final queryParams = <String, String>{};
@@ -631,18 +631,18 @@ class ApiService {
     );
 
     debugPrint(
-      '✅ ApiService: Received upcoming fixtures response: ${data.toString()}',
+      '[SUCCESS] ApiService: Received upcoming fixtures response: ${data.toString()}',
     );
 
     if (data['success'] == true && data['data'] != null) {
       final fixturesList = data['data'] as List;
       debugPrint(
-        '✅ ApiService: Found ${fixturesList.length} upcoming fixtures',
+        '[SUCCESS] ApiService: Found ${fixturesList.length} upcoming fixtures',
       );
       return List<Map<String, dynamic>>.from(fixturesList);
     }
 
-    debugPrint('❌ ApiService: Invalid upcoming fixtures response format');
+    debugPrint('[ERROR] ApiService: Invalid upcoming fixtures response format');
     throw Exception('Failed to fetch upcoming fixtures');
   }
 
@@ -781,21 +781,21 @@ class ApiService {
     Map<String, dynamic> teamData,
   ) async {
     try {
-      print('🔄 ApiService: Creating team in league $leagueId');
+      print('[REFRESHING] ApiService: Creating team in league $leagueId');
       final data = await _post(
         '$_leagueBaseUrl/$leagueId/team',
         body: teamData,
       );
 
       if (data['success'] == true) {
-        print('✅ ApiService: Team created successfully');
+        print('[SUCCESS] ApiService: Team created successfully');
         return UserTeam.fromJson(data['data']);
       } else {
-        print('❌ ApiService: Team creation failed: ${data['error']}');
+        print('[ERROR] ApiService: Team creation failed: ${data['error']}');
         throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
       }
     } catch (e) {
-      print('❌ ApiService: Error creating team: $e');
+      print('[ERROR] ApiService: Error creating team: $e');
       rethrow;
     }
   }
@@ -803,18 +803,18 @@ class ApiService {
   /// Get user's team in league
   Future<UserTeam> getLeagueTeam(String leagueId) async {
     try {
-      print('🔄 ApiService: Getting team for league $leagueId');
+      print('[REFRESHING] ApiService: Getting team for league $leagueId');
       final data = await _get('$_leagueBaseUrl/$leagueId/team');
 
       if (data['success'] == true) {
-        print('✅ ApiService: Team retrieved successfully');
+        print('[SUCCESS] ApiService: Team retrieved successfully');
         return UserTeam.fromJson(data['data']);
       } else {
-        print('❌ ApiService: Failed to get team: ${data['error']}');
+        print('[ERROR] ApiService: Failed to get team: ${data['error']}');
         throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
       }
     } catch (e) {
-      print('❌ ApiService: Error getting team: $e');
+      print('[ERROR] ApiService: Error getting team: $e');
       rethrow;
     }
   }
@@ -833,17 +833,17 @@ class ApiService {
   /// Delete user's team from league
   Future<void> deleteUserTeam(String leagueId) async {
     try {
-      print('🔄 ApiService: Deleting team from league $leagueId');
+      print('[REFRESHING] ApiService: Deleting team from league $leagueId');
       final data = await _delete('$_leagueBaseUrl/$leagueId/team');
 
       if (data['success'] == true) {
-        print('✅ ApiService: Team deleted successfully');
+        print('[SUCCESS] ApiService: Team deleted successfully');
       } else {
-        print('❌ ApiService: Team deletion failed: ${data['error']}');
+        print('[ERROR] ApiService: Team deletion failed: ${data['error']}');
         throw Exception('Backend error: ${data['error'] ?? 'Unknown error'}');
       }
     } catch (e) {
-      print('❌ ApiService: Error deleting team: $e');
+      print('[ERROR] ApiService: Error deleting team: $e');
       rethrow;
     }
   }
@@ -1000,11 +1000,11 @@ class ApiService {
       throw Exception('Invalid response format from scoring endpoint');
     } catch (e) {
       print(
-        '❌ ApiService: Failed to fetch players with points from scoring endpoint: $e',
+        '[ERROR] ApiService: Failed to fetch players with points from scoring endpoint: $e',
       );
       // Fallback to mock endpoint if scoring endpoint fails
       try {
-        print('🔄 ApiService: Falling back to mock endpoint...');
+        print('[REFRESHING] ApiService: Falling back to mock endpoint...');
         final mockData = await _get(
           '$_mockBaseUrl/players',
           queryParams: queryParams,
@@ -1038,7 +1038,7 @@ class ApiService {
         }).toList();
       } catch (fallbackError) {
         print(
-          '❌ ApiService: Failed to fetch players with points from both endpoints: $fallbackError',
+          '[ERROR] ApiService: Failed to fetch players with points from both endpoints: $fallbackError',
         );
         throw Exception('Failed to fetch players with points: $e');
       }

@@ -12,14 +12,14 @@ try {
       credential: admin.credential.cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
     });
-    console.log('✅ Firebase Admin initialized successfully with service account');
+    console.log('[SUCCESS] Firebase Admin initialized successfully with service account');
     db = admin.firestore();
   } else {
-    console.error('❌ serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
+    console.error('[ERROR] serviceAccountKey.json not found. Please ensure the file exists in the backend directory.');
     process.exit(1);
   }
 } catch (error) {
-  console.error('❌ Firebase Admin initialization failed:', error);
+  console.error('[ERROR] Firebase Admin initialization failed:', error);
   process.exit(1);
 }
 
@@ -42,14 +42,14 @@ async function createDefaultScoringRuleset() {
       .doc('default_2025_26')
       .set(ruleset.toFirestore());
     
-    console.log('✅ Default scoring ruleset created successfully!');
-    console.log('📊 Ruleset ID: default_2025_26');
-    console.log('📊 Season: 2025/26');
-    console.log('📊 Active: true');
-    console.log('📊 Config:', JSON.stringify(ruleset.configJson, null, 2));
+    console.log('[SUCCESS] Default scoring ruleset created successfully!');
+    console.log('[STATUS] Ruleset ID: default_2025_26');
+    console.log('[STATUS] Season: 2025/26');
+    console.log('[STATUS] Active: true');
+    console.log('[STATUS] Config:', JSON.stringify(ruleset.configJson, null, 2));
     
   } catch (error) {
-    console.error('❌ Error creating scoring ruleset:', error);
+    console.error('[ERROR] Error creating scoring ruleset:', error);
   }
 }
 

@@ -16,7 +16,7 @@ class SettingsController extends GetxController {
     super.onInit();
     _initializeService();
     _bindToService();
-    print('✅ SettingsController initialized');
+    print('[SUCCESS] SettingsController initialized');
   }
 
   void _initializeService() {
@@ -53,7 +53,7 @@ class SettingsController extends GetxController {
         );
       }
     } catch (e) {
-      print('❌ Error in SettingsController.togglePushNotifications: $e');
+      print('[ERROR] Error in SettingsController.togglePushNotifications: $e');
       Get.snackbar(
         'Error',
         'Failed to update notification settings',
@@ -84,7 +84,7 @@ class SettingsController extends GetxController {
         duration: const Duration(seconds: 2),
       );
     } catch (e) {
-      print('❌ Error in SettingsController.setThemeMode: $e');
+      print('[ERROR] Error in SettingsController.setThemeMode: $e');
       Get.snackbar(
         'Error',
         'Failed to change theme',
@@ -107,7 +107,7 @@ class SettingsController extends GetxController {
     try {
       return await _settingsService.checkSystemNotificationPermission();
     } catch (e) {
-      print('❌ Error checking system notification permission: $e');
+      print('[ERROR] Error checking system notification permission: $e');
       return false;
     }
   }
@@ -121,7 +121,7 @@ class SettingsController extends GetxController {
 
       themeMode.value = _settingsService.themeMode.value;
     } catch (e) {
-      print('❌ Error refreshing settings: $e');
+      print('[ERROR] Error refreshing settings: $e');
     }
   }
 
@@ -138,7 +138,7 @@ class SettingsController extends GetxController {
         colorText: Colors.white,
       );
     } catch (e) {
-      print('❌ Error clearing settings: $e');
+      print('[ERROR] Error clearing settings: $e');
       Get.snackbar(
         'Error',
         'Failed to clear settings',
