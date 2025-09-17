@@ -1105,6 +1105,9 @@ class TeamController extends GetxController {
 
   // Delete general fantasy team
   Future<bool> deleteGeneralFantasyTeam() async {
+    // Set loading state at the start
+    isLoading.value = true;
+
     try {
       if (currentSavedTeam.value == null) {
         Get.snackbar(
@@ -1142,7 +1145,17 @@ class TeamController extends GetxController {
       return true;
     } catch (e) {
       print('❌ TeamController: Failed to delete general fantasy team: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to delete team: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
       return false;
+    } finally {
+      // Always clear loading state
+      isLoading.value = false;
     }
   }
 
