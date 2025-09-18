@@ -38,7 +38,7 @@ function main() {
   const features = args.slice(1);
 
   if (command === 'disable-all') {
-    console.log('🚫 Setting ENABLE_INTELLIGENT_FEATURES=false');
+    console.log('[BLOCK] Setting ENABLE_INTELLIGENT_FEATURES=false');
     console.log('💡 Add this to your environment or .env file:');
     console.log('ENABLE_INTELLIGENT_FEATURES=false');
     
@@ -65,12 +65,12 @@ function main() {
       return;
     }
     
-    console.log('🚫 Disabling features:');
+    console.log('[BLOCK] Disabling features:');
     features.forEach(feature => {
       if (ENV_MAPPINGS[feature]) {
         console.log(`${ENV_MAPPINGS[feature]}=false`);
       } else {
-        console.log(`⚠️ Unknown feature: ${feature}`);
+        console.log(`[WARNING] Unknown feature: ${feature}`);
       }
     });
     
@@ -85,7 +85,7 @@ function main() {
       if (ENV_MAPPINGS[feature]) {
         console.log(`${ENV_MAPPINGS[feature]}=true`);
       } else {
-        console.log(`⚠️ Unknown feature: ${feature}`);
+        console.log(`[WARNING] Unknown feature: ${feature}`);
       }
     });
     

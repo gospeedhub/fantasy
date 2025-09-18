@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:5000';
 
 async function testBackend() {
-  console.log('🧪 Testing Fantasy League Backend...\n');
+  console.log('[INFO] Testing Fantasy League Backend...\n');
 
   try {
     // Test health endpoint
@@ -21,7 +21,7 @@ async function testBackend() {
     const mainResponse = await axios.get(`${BASE_URL}/`);
     console.log('[SUCCESS] Main endpoint:', mainResponse.data);
 
-    console.log('\n🎉 All basic endpoints are working!');
+    console.log('\n[SUCCESS] All basic endpoints are working!');
     console.log('\n📋 Available endpoints:');
     console.log('  GET  / - Main endpoint');
     console.log('  GET  /health - Health check');

@@ -10,7 +10,7 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 
 async function setupFrontendData() {
-  console.log('🚀 Setting up essential frontend data in Firestore...\n');
+  console.log('[INFO] Setting up essential frontend data in Firestore...\n');
 
   const dataPath = path.join(__dirname, 'epl_mock_api', 'data');
 
@@ -40,7 +40,7 @@ async function setupFrontendData() {
       const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
       
       if (data.length === 0) {
-        console.log(`⚠️ No data in ${file}`);
+        console.log(`[WARNING] No data in ${file}`);
         continue;
       }
 
@@ -77,8 +77,8 @@ async function setupFrontendData() {
     }
   }
 
-  console.log(`\n🎉 Setup completed! Loaded ${totalLoaded} documents total.`);
-  console.log('\n📱 Frontend can now fetch data directly from these Firestore collections:');
+  console.log(`\n[SUCCESS] Setup completed! Loaded ${totalLoaded} documents total.`);
+  console.log('\n[INFO] Frontend can now fetch data directly from these Firestore collections:');
   console.log('   [SUCCESS] teams - Team information');
   console.log('   [SUCCESS] players - Player data');
   console.log('   [SUCCESS] users - User profiles');

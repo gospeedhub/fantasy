@@ -17,7 +17,7 @@ class GameweekDetectionTester {
    * Test gameweek detection logic
    */
   async testGameweekDetection() {
-    console.log('🧪 Testing Gameweek Detection Logic for 2025/26 Season...\n');
+    console.log('[INFO] Testing Gameweek Detection Logic for 2025/26 Season...\n');
     
     try {
       // Test 1: Get current gameweek
@@ -79,7 +79,7 @@ class GameweekDetectionTester {
    * Test season configuration
    */
   async testSeasonConfiguration() {
-    console.log('⚙️ Testing season configuration...');
+    console.log('[SETTINGS] Testing season configuration...');
     
     try {
       const config = this.gameweekService.getSeasonConfig();
@@ -218,7 +218,7 @@ class GameweekDetectionTester {
    * Test mock fixture creation
    */
   async testMockFixtureCreation() {
-    console.log('🎭 Testing mock fixture creation...');
+    console.log('[INFO] Testing mock fixture creation...');
     
     try {
       // Test creating mock fixtures for gameweek 1
@@ -260,7 +260,7 @@ class GameweekDetectionTester {
    * Clean up test data
    */
   async cleanup() {
-    console.log('🧹 Cleaning up test data...');
+    console.log('[INFO] Cleaning up test data...');
     
     try {
       const db = admin.firestore();
@@ -295,13 +295,13 @@ if (require.main === module) {
   
   // Handle cleanup on exit
   process.on('SIGINT', async () => {
-    console.log('\n🛑 Test interrupted, cleaning up...');
+    console.log('\n[STOP] Test interrupted, cleaning up...');
     await tester.cleanup();
     process.exit(0);
   });
   
   process.on('SIGTERM', async () => {
-    console.log('\n🛑 Test terminated, cleaning up...');
+    console.log('\n[STOP] Test terminated, cleaning up...');
     await tester.cleanup();
     process.exit(0);
   });

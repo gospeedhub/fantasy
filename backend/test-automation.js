@@ -27,7 +27,7 @@ class AutomationTester {
    * Run comprehensive automation tests
    */
   async runTests() {
-    console.log('🧪 Starting Automation System Tests...\n');
+    console.log('[INFO] Starting Automation System Tests...\n');
     
     try {
       // Test 1: Initialize services
@@ -173,7 +173,7 @@ class AutomationTester {
    * Test error handling
    */
   async testErrorHandling() {
-    console.log('🛡️ Testing error handling...');
+    console.log('[SHIELD] Testing error handling...');
     
     try {
       // Test retry mechanism
@@ -265,7 +265,7 @@ class AutomationTester {
    * Test automation service
    */
   async testAutomationService() {
-    console.log('🤖 Testing automation service...');
+    console.log('[ROBOT] Testing automation service...');
     
     try {
       // Start automation service
@@ -350,7 +350,7 @@ class AutomationTester {
       };
       
       // Store test data
-      console.log('📝 Storing test data...');
+      console.log('[INFO] Storing test data...');
       await db.collection('matches').doc(testMatch.matchId).set(testMatch);
       await db.collection('player_match_stats').doc(`${testPlayerStats.playerId}_${testPlayerStats.matchId}`).set(testPlayerStats);
       console.log('[SUCCESS] Test data stored');
@@ -360,7 +360,7 @@ class AutomationTester {
       await new Promise(resolve => setTimeout(resolve, 5000));
       
       // Check results
-      console.log('🔍 Checking processing results...');
+      console.log('[DEBUG] Checking processing results...');
       
       // Check if weekly player points were created
       const weeklyPointsDoc = await db
@@ -371,7 +371,7 @@ class AutomationTester {
       if (weeklyPointsDoc.exists) {
         console.log('[SUCCESS] Weekly player points created:', weeklyPointsDoc.data().pointsTotal, 'points');
       } else {
-        console.log('⚠️ Weekly player points not found (may need more time)');
+        console.log('[WARNING] Weekly player points not found (may need more time)');
       }
       
       // Check automation logs
@@ -383,7 +383,7 @@ class AutomationTester {
       console.log('[SUCCESS] Automation logs created:', logsSnapshot.size, 'entries');
       
       // Clean up test data
-      console.log('🧹 Cleaning up test data...');
+      console.log('[INFO] Cleaning up test data...');
       await db.collection('matches').doc(testMatch.matchId).delete();
       await db.collection('player_match_stats').doc(`${testPlayerStats.playerId}_${testPlayerStats.matchId}`).delete();
       await db.collection('weekly_player_points').doc(`${testPlayerStats.playerId}_${testPlayerStats.gameweek}_2025-26`).delete();
@@ -403,7 +403,7 @@ class AutomationTester {
    * Clean up test data
    */
   async cleanup() {
-    console.log('🧹 Cleaning up test data...');
+    console.log('[INFO] Cleaning up test data...');
     
     try {
       // Clean up automation logs
@@ -480,13 +480,13 @@ if (require.main === module) {
   
   // Handle cleanup on exit
   process.on('SIGINT', async () => {
-    console.log('\n🛑 Test interrupted, cleaning up...');
+    console.log('\n[STOP] Test interrupted, cleaning up...');
     await tester.cleanup();
     process.exit(0);
   });
   
   process.on('SIGTERM', async () => {
-    console.log('\n🛑 Test terminated, cleaning up...');
+    console.log('\n[STOP] Test terminated, cleaning up...');
     await tester.cleanup();
     process.exit(0);
   });

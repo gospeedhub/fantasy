@@ -18,7 +18,7 @@ class MonitoringService {
    * Initialize monitoring system
    */
   initialize() {
-    console.log('🚀 MonitoringService: Initializing monitoring system...');
+    console.log('[INFO] MonitoringService: Initializing monitoring system...');
     
     // Start periodic health checks
     this.startHealthChecks();
@@ -41,7 +41,7 @@ class MonitoringService {
       this.performHealthCheck();
     }, 30000);
     
-    console.log('🏥 Health checks started (every 30 seconds)');
+    console.log('[HEALTH] Health checks started (every 30 seconds)');
   }
 
   /**
@@ -65,7 +65,7 @@ class MonitoringService {
       this.checkAlerts();
     }, 120000);
     
-    console.log('🚨 Alert monitoring started (every 2 minutes)');
+    console.log('[ALERT] Alert monitoring started (every 2 minutes)');
   }
 
   /**
@@ -73,7 +73,7 @@ class MonitoringService {
    */
   async performHealthCheck() {
     try {
-      console.log('🏥 Performing health check...');
+      console.log('[HEALTH] Performing health check...');
       
       const healthStatus = {
         timestamp: new Date().toISOString(),
@@ -116,7 +116,7 @@ class MonitoringService {
         await this.triggerHealthAlert(healthStatus);
       }
       
-      console.log(`🏥 Health check completed: ${healthStatus.overall}`);
+      console.log(`[HEALTH] Health check completed: ${healthStatus.overall}`);
       
       return healthStatus;
     } catch (error) {
@@ -458,7 +458,7 @@ class MonitoringService {
    */
   async checkAlerts() {
     try {
-      console.log('🚨 Checking for alerts...');
+      console.log('[ALERT] Checking for alerts...');
       
       const alerts = [];
       
@@ -484,7 +484,7 @@ class MonitoringService {
       }
       
       if (alerts.length > 0) {
-        console.log(`🚨 ${alerts.length} alerts triggered`);
+        console.log(`[ALERT] ${alerts.length} alerts triggered`);
       }
       
       return alerts;
@@ -610,7 +610,7 @@ class MonitoringService {
    */
   async processAlert(alert) {
     try {
-      console.log(`🚨 Processing alert: ${alert.type} - ${alert.message}`);
+      console.log(`[ALERT] Processing alert: ${alert.type} - ${alert.message}`);
       
       // Store alert
       await this.storeAlert(alert);
@@ -739,7 +739,7 @@ class MonitoringService {
    */
   updatePerformanceThresholds(thresholds) {
     this.performanceThresholds = { ...this.performanceThresholds, ...thresholds };
-    console.log('⚙️ Performance thresholds updated:', this.performanceThresholds);
+    console.log('[SETTINGS] Performance thresholds updated:', this.performanceThresholds);
   }
 }
 

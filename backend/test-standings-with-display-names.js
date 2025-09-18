@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:5000';
 
 async function testStandingsWithDisplayNames() {
-  console.log('🧪 Testing Standings with Display Names and Rankings\n');
+  console.log('[INFO] Testing Standings with Display Names and Rankings\n');
   
   try {
     const testUserId = 'test-user-display-' + Date.now();
@@ -26,7 +26,7 @@ async function testStandingsWithDisplayNames() {
     console.log(`   - Current Gameweek: ${response.data.data.currentGameweek}`);
     console.log(`   - Season: ${response.data.data.season}`);
     
-    console.log('\n🎉 Now standings should include:');
+    console.log('\n[SUCCESS] Now standings should include:');
     console.log('   [SUCCESS] User display names');
     console.log('   [SUCCESS] Proper rankings (1, 2, 3...)');
     console.log('   [SUCCESS] Correct team points');

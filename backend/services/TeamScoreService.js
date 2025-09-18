@@ -153,7 +153,7 @@ class TeamScoreService {
    */
   async generateMockPlayerPoints(gameweek, season) {
     try {
-      console.log(`🎭 Generating mock player points for gameweek ${gameweek}`);
+      console.log(`[INFO] Generating mock player points for gameweek ${gameweek}`);
       
       // Get all players from mock data
       const MockDataService = require('./MockDataService');
@@ -181,7 +181,7 @@ class TeamScoreService {
         };
       }
       
-      console.log(`🎭 Generated mock points for ${Object.keys(mockPlayerPoints).length} players`);
+      console.log(`[INFO] Generated mock points for ${Object.keys(mockPlayerPoints).length} players`);
       return mockPlayerPoints;
     } catch (error) {
       console.error('[ERROR] Error generating mock player points:', error);

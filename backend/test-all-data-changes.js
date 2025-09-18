@@ -28,7 +28,7 @@ class DataChangeTester {
    */
   async testPlayerStatsChanges() {
     try {
-      console.log('🧪 Testing Player Match Statistics Changes...\n');
+      console.log('[INFO] Testing Player Match Statistics Changes...\n');
 
       // Start listener
       this.dataChangeListener.start();
@@ -85,10 +85,10 @@ class DataChangeTester {
    */
   async testMatchCompletion() {
     try {
-      console.log('🏁 Testing Match Completion Detection...\n');
+      console.log('[FINISH] Testing Match Completion Detection...\n');
 
       // Test 2a: Create match with status 'FT' (Full Time)
-      console.log('⚽ Test 2a: Creating completed match...');
+      console.log('[SOCCER] Test 2a: Creating completed match...');
       const completedMatch = {
         matchId: this.testData.matchId,
         gameweek: 1,
@@ -110,7 +110,7 @@ class DataChangeTester {
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 2b: Update match status to 'FT'
-      console.log('⚽ Test 2b: Updating match status to FT...');
+      console.log('[SOCCER] Test 2b: Updating match status to FT...');
       const ongoingMatchId = 'ongoing-match-' + Date.now();
       
       // First create an ongoing match
@@ -158,7 +158,7 @@ class DataChangeTester {
       console.log('👥 Testing User Team Changes...\n');
 
       // Test 3a: Create new team
-      console.log('🏗️ Test 3a: Creating new user team...');
+      console.log('[BUILD] Test 3a: Creating new user team...');
       const userTeam = {
         userId: this.testData.userId,
         teamName: 'Test Automation Team',
@@ -196,7 +196,7 @@ class DataChangeTester {
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // Test 3c: Delete team
-      console.log('🗑️ Test 3c: Deleting user team...');
+      console.log('[DELETE] Test 3c: Deleting user team...');
       await db.collection('userTeams')
         .doc(this.testData.userId)
         .delete();
@@ -277,7 +277,7 @@ class DataChangeTester {
    */
   async testMockDataIntegration() {
     try {
-      console.log('🎭 Testing Mock Data Integration...\n');
+      console.log('[INFO] Testing Mock Data Integration...\n');
 
       // Check if mock data files exist and can be loaded
       const MockDataService = require('./services/MockDataService');
@@ -311,10 +311,10 @@ class DataChangeTester {
    */
   async testManualTriggers() {
     try {
-      console.log('🎮 Testing Manual Triggers...\n');
+      console.log('[INFO] Testing Manual Triggers...\n');
 
       // Test manual player processing
-      console.log('🎯 Test: Manual player processing...');
+      console.log('[TARGET] Test: Manual player processing...');
       const playerResult = await this.realTimeScoring.processPlayerStatsRealtime({
         playerId: this.testData.playerId,
         matchId: this.testData.matchId,
@@ -326,7 +326,7 @@ class DataChangeTester {
       console.log('[SUCCESS] Manual player processing completed');
 
       // Test manual match processing
-      console.log('🎯 Test: Manual match processing...');
+      console.log('[TARGET] Test: Manual match processing...');
       const matchResult = await this.realTimeScoring.processMatchCompletion({
         matchId: this.testData.matchId,
         gameweek: 1,
@@ -346,7 +346,7 @@ class DataChangeTester {
    */
   async cleanupTestData() {
     try {
-      console.log('🧹 Cleaning up test data...');
+      console.log('[INFO] Cleaning up test data...');
 
       const collections = [
         'player_match_stats',
@@ -401,7 +401,7 @@ class DataChangeTester {
    */
   async runAllTests() {
     try {
-      console.log('🚀 Starting Comprehensive Data Change Tests...\n');
+      console.log('[INFO] Starting Comprehensive Data Change Tests...\n');
       console.log('='.repeat(60));
 
       // Test mock data integration first
@@ -417,7 +417,7 @@ class DataChangeTester {
       await this.testManualTriggers();
 
       console.log('='.repeat(60));
-      console.log('🎉 All data change tests completed successfully!');
+      console.log('[SUCCESS] All data change tests completed successfully!');
 
     } catch (error) {
       console.error('\n💥 Test suite failed:', error);

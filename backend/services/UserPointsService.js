@@ -317,7 +317,7 @@ class UserPointsService {
    */
   async calculateTeamPointsForGameweek(userId, gameweek, season = '2025/26') {
     try {
-      console.log(`🧮 Calculating team points for user ${userId}, Gameweek ${gameweek}`);
+      console.log(`[CALCULATE] Calculating team points for user ${userId}, Gameweek ${gameweek}`);
 
       // Get user's team
       const teamDoc = await this.db.collection('userTeams').doc(userId).get();

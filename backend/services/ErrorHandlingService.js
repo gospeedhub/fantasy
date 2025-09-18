@@ -214,7 +214,7 @@ class ErrorHandlingService {
       errorCount: 0
     });
     
-    console.log(`🟢 Circuit breaker reset for operation ${operationId}`);
+    console.log(`[SUCCESS] Circuit breaker reset for operation ${operationId}`);
   }
 
   /**
@@ -238,7 +238,7 @@ class ErrorHandlingService {
    * Handle Firebase errors specifically
    */
   async handleFirebaseError(error, operation, operationId, context = {}) {
-    console.error(`🔥 Firebase error in operation ${operationId}:`, error);
+    console.error(`[FIRE] Firebase error in operation ${operationId}:`, error);
     
     // Categorize Firebase errors
     const errorCategory = this.categorizeFirebaseError(error);
@@ -404,7 +404,7 @@ class ErrorHandlingService {
   async logOperationResult(eventType, data) {
     // Automation logging disabled to reduce Firestore writes
     // Only log to console, never store in Firebase
-    console.log(`📝 ErrorHandlingService: Event ${eventType}`, data);
+    console.log(`[INFO] ErrorHandlingService: Event ${eventType}`, data);
   }
 
   /**
@@ -427,7 +427,7 @@ class ErrorHandlingService {
     this.retryAttempts.clear();
     this.circuitBreakerStates.clear();
     this.rateLimitTracker = new Map();
-    console.log('🧹 Error handling state cleared');
+    console.log('[INFO] Error handling state cleared');
   }
 
   /**
@@ -447,7 +447,7 @@ class ErrorHandlingService {
       this.errorThreshold = config.errorThreshold;
     }
     
-    console.log('⚙️ Error handling configuration updated:', config);
+    console.log('[SETTINGS] Error handling configuration updated:', config);
   }
 }
 

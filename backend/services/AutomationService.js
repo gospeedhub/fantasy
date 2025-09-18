@@ -60,11 +60,11 @@ class AutomationService {
    */
   start() {
     if (this.isRunning) {
-      console.log('⚠️ AutomationService: Already running');
+      console.log('[WARNING] AutomationService: Already running');
       return;
     }
 
-    console.log('🚀 AutomationService: Starting automation services...');
+    console.log('[INFO] AutomationService: Starting automation services...');
     this.isRunning = true;
 
     // Schedule daily points calculation (2 AM daily)
@@ -90,11 +90,11 @@ class AutomationService {
    */
   stop() {
     if (!this.isRunning) {
-      console.log('⚠️ AutomationService: Not running');
+      console.log('[WARNING] AutomationService: Not running');
       return;
     }
 
-    console.log('🛑 AutomationService: Stopping automation services...');
+    console.log('[STOP] AutomationService: Stopping automation services...');
     this.isRunning = false;
 
     // Stop real-time listeners
@@ -332,7 +332,7 @@ class AutomationService {
   async logAutomationEvent(eventType, data) {
     // Automation logging disabled to reduce Firestore writes
     // Only log to console, never store in Firebase
-    console.log(`📝 AutomationService: Event ${eventType}`, data);
+    console.log(`[INFO] AutomationService: Event ${eventType}`, data);
   }
 
   /**
@@ -381,7 +381,7 @@ class AutomationService {
    */
   async triggerWeeklyPlayerPointsAssignment(gameweek, season = '2025/26') {
     try {
-      console.log(`🤖 AutomationService: Manually triggering player points assignment for Gameweek ${gameweek}`);
+      console.log(`[ROBOT] AutomationService: Manually triggering player points assignment for Gameweek ${gameweek}`);
       
       const result = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
       
@@ -407,10 +407,10 @@ class AutomationService {
    */
   async triggerCompleteWeeklyCalculation(gameweek, season = '2025/26') {
     try {
-      console.log(`🤖 AutomationService: Manually triggering complete weekly calculation for Gameweek ${gameweek}`);
+      console.log(`[ROBOT] AutomationService: Manually triggering complete weekly calculation for Gameweek ${gameweek}`);
       
       // Step 1: Assign weekly points to all players first
-      console.log(`🎯 Step 1: Assigning weekly points to all players`);
+      console.log(`[TARGET] Step 1: Assigning weekly points to all players`);
       const playerAssignmentResult = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
       
       if (!playerAssignmentResult.success) {
@@ -446,7 +446,7 @@ class AutomationService {
    */
   startRealTimeListeners() {
     try {
-      console.log('🚀 AutomationService: Starting real-time listeners...');
+      console.log('[INFO] AutomationService: Starting real-time listeners...');
       
       // Start data change listener service
       this.dataChangeListener.start();
@@ -476,7 +476,7 @@ class AutomationService {
    */
   stopRealTimeListeners() {
     try {
-      console.log('🛑 AutomationService: Stopping real-time listeners...');
+      console.log('[STOP] AutomationService: Stopping real-time listeners...');
       
       // Stop data change listener service
       this.dataChangeListener.stop();
@@ -506,12 +506,12 @@ class AutomationService {
    */
   enableRealTimeProcessing() {
     if (!this.isRunning) {
-      console.log('⚠️ AutomationService: Must start automation service first');
+      console.log('[WARNING] AutomationService: Must start automation service first');
       return false;
     }
 
     if (this.realTimeEnabled) {
-      console.log('⚠️ AutomationService: Real-time processing already enabled');
+      console.log('[WARNING] AutomationService: Real-time processing already enabled');
       return true;
     }
 
@@ -524,7 +524,7 @@ class AutomationService {
    */
   disableRealTimeProcessing() {
     if (!this.realTimeEnabled) {
-      console.log('⚠️ AutomationService: Real-time processing not enabled');
+      console.log('[WARNING] AutomationService: Real-time processing not enabled');
       return false;
     }
 
@@ -675,14 +675,14 @@ class AutomationService {
    */
   clearProcessingQueues() {
     if (!this.realTimeEnabled) {
-      console.log('⚠️ AutomationService: Real-time processing not enabled');
+      console.log('[WARNING] AutomationService: Real-time processing not enabled');
       return;
     }
 
     this.dataChangeListener.clearProcessingQueue();
     this.realTimeScoring.clearProcessingQueue();
     
-    console.log('🧹 AutomationService: Processing queues cleared');
+    console.log('[INFO] AutomationService: Processing queues cleared');
     
     // Log the event
     this.logAutomationEvent('processing_queues_cleared', {
@@ -696,7 +696,7 @@ class AutomationService {
    */
   async logAutomationEvent(eventType, data) {
     // Automation logging disabled to reduce Firestore writes
-    // console.log(`📝 Automation event: ${eventType}`, data);
+    // console.log(`[INFO] Automation event: ${eventType}`, data);
   }
 
   /**
@@ -704,11 +704,11 @@ class AutomationService {
    */
   startIntelligentFeatures() {
     if (this.intelligentModeEnabled) {
-      console.log('⚠️ AutomationService: Intelligent features already enabled');
+      console.log('[WARNING] AutomationService: Intelligent features already enabled');
       return;
     }
 
-    console.log('🧠 AutomationService: Starting intelligent automation features...');
+    console.log('[BRAIN] AutomationService: Starting intelligent automation features...');
     this.intelligentModeEnabled = true;
 
     // Schedule startup data validation (runs once on startup)
@@ -741,14 +741,14 @@ class AutomationService {
       Object.keys(this.featureFlags).forEach(key => {
         this.featureFlags[key] = false;
       });
-      console.log('🚫 AutomationService: All intelligent features disabled');
+      console.log('[BLOCK] AutomationService: All intelligent features disabled');
     } else {
       features.forEach(feature => {
         if (this.featureFlags.hasOwnProperty(feature)) {
           this.featureFlags[feature] = false;
-          console.log(`🚫 AutomationService: ${feature} disabled`);
+          console.log(`[BLOCK] AutomationService: ${feature} disabled`);
         } else {
-          console.log(`⚠️ AutomationService: Unknown feature: ${feature}`);
+          console.log(`[WARNING] AutomationService: Unknown feature: ${feature}`);
         }
       });
     }
@@ -771,7 +771,7 @@ class AutomationService {
           this.featureFlags[feature] = true;
           console.log(`[SUCCESS] AutomationService: ${feature} enabled`);
         } else {
-          console.log(`⚠️ AutomationService: Unknown feature: ${feature}`);
+          console.log(`[WARNING] AutomationService: Unknown feature: ${feature}`);
         }
       });
     }
@@ -802,11 +802,11 @@ class AutomationService {
    */
   stopIntelligentFeatures() {
     if (!this.intelligentModeEnabled) {
-      console.log('⚠️ AutomationService: Intelligent features not enabled');
+      console.log('[WARNING] AutomationService: Intelligent features not enabled');
       return;
     }
 
-    console.log('🛑 AutomationService: Stopping intelligent automation features...');
+    console.log('[STOP] AutomationService: Stopping intelligent automation features...');
     this.intelligentModeEnabled = false;
 
     console.log('[SUCCESS] AutomationService: Intelligent automation features stopped');
@@ -819,12 +819,12 @@ class AutomationService {
   scheduleStartupDataValidation() {
     // Run startup validation after a short delay to allow other services to initialize
     setTimeout(async () => {
-      console.log('🔍 AutomationService: Running startup data validation...');
+      console.log('[DEBUG] AutomationService: Running startup data validation...');
       try {
         const validationResult = await this.validateAndFixDataAvailability();
         
         if (validationResult.missingData.length > 0) {
-          console.log(`⚠️ Found missing data in ${validationResult.missingData.length} collections`);
+          console.log(`[WARNING] Found missing data in ${validationResult.missingData.length} collections`);
           console.log('🔧 Auto-calculating missing data with proper flow...');
           
           // Trigger intelligent batch processing with proper flow
@@ -846,7 +846,7 @@ class AutomationService {
    */
   scheduleDataHealthMonitoring() {
     const task = cron.schedule('*/30 * * * *', async () => {
-      console.log('🔍 AutomationService: Running periodic data health check...');
+      console.log('[DEBUG] AutomationService: Running periodic data health check...');
       try {
         await this.performDataHealthCheck();
       } catch (error) {
@@ -871,7 +871,7 @@ class AutomationService {
       try {
         const cleanedCount = this.cleanupCache();
         if (cleanedCount > 0) {
-          console.log(`🧹 AutomationService: Cleaned up ${cleanedCount} cache entries`);
+          console.log(`[INFO] AutomationService: Cleaned up ${cleanedCount} cache entries`);
         }
       } catch (error) {
         console.error('[ERROR] AutomationService: Cache cleanup failed:', error);
@@ -890,7 +890,7 @@ class AutomationService {
    * @returns {Promise<Object>} Validation results
    */
   async validateAndFixDataAvailability(season = '2025/26') {
-    console.log('🔍 AutomationService: Validating data availability...');
+    console.log('[DEBUG] AutomationService: Validating data availability...');
     
     const currentGameweek = await this.gameweekService.getCurrentGameweek();
     const missingData = [];
@@ -1063,7 +1063,7 @@ class AutomationService {
     
     for (const data of sortedCollections) {
       if (!data.canCalculate) {
-        console.log(`⚠️ Cannot auto-calculate ${data.collection}, skipping...`);
+        console.log(`[WARNING] Cannot auto-calculate ${data.collection}, skipping...`);
         continue;
       }
 
@@ -1130,7 +1130,7 @@ class AutomationService {
    * @returns {Promise<Object>} Batch processing result
    */
   async processCollectionBatch(collection, gameweeks, season) {
-    console.log(`🚀 Batch processing ${collection} for ${gameweeks.length} gameweeks...`);
+    console.log(`[INFO] Batch processing ${collection} for ${gameweeks.length} gameweeks...`);
     
     let processed = 0;
     let errors = 0;
@@ -1142,7 +1142,7 @@ class AutomationService {
         const cached = this.cache.get(cacheKey);
         
         if (cached && (Date.now() - cached.timestamp) < this.cacheTimeout) {
-          console.log(`⏭️ Skipping ${collection} for gameweek ${gameweek} - data already exists`);
+          console.log(`[SKIP] Skipping ${collection} for gameweek ${gameweek} - data already exists`);
           continue;
         }
 
@@ -1194,7 +1194,7 @@ class AutomationService {
           
         case 'userWeeklyPerformance':
           // This collection is deprecated - we now create standings directly
-          console.log(`⚠️ userWeeklyPerformance is deprecated, skipping...`);
+          console.log(`[WARNING] userWeeklyPerformance is deprecated, skipping...`);
           result = { success: true, message: 'Skipped deprecated collection' };
           break;
           
@@ -1241,13 +1241,13 @@ class AutomationService {
    * @returns {Promise<Object>} Health check results
    */
   async performDataHealthCheck() {
-    console.log('🔍 AutomationService: Performing data health check...');
+    console.log('[DEBUG] AutomationService: Performing data health check...');
     
     try {
       const validationResult = await this.validateAndFixDataAvailability();
       
       if (validationResult.missingData.length > 0) {
-        console.log(`⚠️ Health check found ${validationResult.missingData.length} collections with missing data`);
+        console.log(`[WARNING] Health check found ${validationResult.missingData.length} collections with missing data`);
         await this.processMissingDataWithFlow(validationResult.missingData);
       } else {
         console.log('[SUCCESS] Data health check: All collections are healthy');
@@ -1287,7 +1287,7 @@ class AutomationService {
       this.cache.delete(key);
     }
 
-    console.log(`🗑️ Cleared ${keysToDelete.length} cache entries for ${collection}`);
+    console.log(`[DELETE] Cleared ${keysToDelete.length} cache entries for ${collection}`);
   }
 
   /**
@@ -1361,7 +1361,7 @@ class AutomationService {
    * @returns {Promise<Object>} Validation and fix results
    */
   async triggerDataValidationAndFix(season = '2025/26') {
-    console.log('🔍 AutomationService: Triggering manual data validation...');
+    console.log('[DEBUG] AutomationService: Triggering manual data validation...');
     
     try {
       const validationResult = await this.validateAndFixDataAvailability(season);

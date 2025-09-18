@@ -52,7 +52,7 @@ router.get('/status', authenticateUser, requireAdmin, async (req, res) => {
  */
 router.post('/start', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🚀 Starting automation services...');
+    console.log('[INFO] Starting automation services...');
     
     // Start automation service
     automationService.start();
@@ -84,7 +84,7 @@ router.post('/start', authenticateUser, requireAdmin, async (req, res) => {
  */
 router.post('/stop', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🛑 Stopping automation services...');
+    console.log('[STOP] Stopping automation services...');
     
     // Stop automation service
     automationService.stop();
@@ -280,7 +280,7 @@ router.get('/queue/status', authenticateUser, requireAdmin, async (req, res) => 
  */
 router.post('/queue/clear', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🧹 Clearing processing queues...');
+    console.log('[INFO] Clearing processing queues...');
     
     automationService.clearProcessingQueues();
     
@@ -515,7 +515,7 @@ router.post('/config/error-handling', authenticateUser, requireAdmin, async (req
  */
 router.post('/test/health-check', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🏥 Triggering manual health check...');
+    console.log('[HEALTH] Triggering manual health check...');
     
     const healthStatus = await monitoringService.performHealthCheck();
     
@@ -569,7 +569,7 @@ router.post('/validate-data', authenticateUser, requireAdmin, async (req, res) =
   try {
     const { season } = req.body;
     
-    console.log('🔍 Triggering comprehensive data validation...');
+    console.log('[DEBUG] Triggering comprehensive data validation...');
     const result = await automationService.triggerDataValidationAndFix(season || '2025/26');
     
     res.json({
@@ -616,7 +616,7 @@ router.get('/data-health', authenticateUser, requireAdmin, async (req, res) => {
  */
 router.post('/trigger-health-check', authenticateUser, requireAdmin, async (req, res) => {
   try {
-    console.log('🔍 Triggering manual data health check...');
+    console.log('[DEBUG] Triggering manual data health check...');
     const result = await automationService.performDataHealthCheck();
     
     res.json({

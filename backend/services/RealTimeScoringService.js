@@ -282,7 +282,7 @@ class RealTimeScoringService {
     this.processingQueue.set(processingKey, true);
     
     try {
-      console.log(`🏁 Processing match completion: ${matchId} for gameweek ${gameweek}`);
+      console.log(`[FINISH] Processing match completion: ${matchId} for gameweek ${gameweek}`);
       
       // Get all player stats for this match
       const playerStatsSnapshot = await this.db
@@ -828,7 +828,7 @@ class RealTimeScoringService {
       const season = '2025/26';
       
       // Perform cleanup first to remove the deleted team's data
-      console.log('🧹 Performing cleanup to remove deleted team data...');
+      console.log('[INFO] Performing cleanup to remove deleted team data...');
       await this.cleanupDeletedTeamData(userId, teamData);
       
       // Re-rank standings for all gameweeks with remaining teams
@@ -1187,7 +1187,7 @@ class RealTimeScoringService {
    */
   async cleanupDeletedTeamData(userId, teamData) {
     try {
-      console.log(`🧹 Starting comprehensive cleanup for deleted team: ${userId}`);
+      console.log(`[INFO] Starting comprehensive cleanup for deleted team: ${userId}`);
       
       const cleanupResults = {
         teamScores: 0,
@@ -1602,7 +1602,7 @@ class RealTimeScoringService {
    */
   clearProcessingQueue() {
     this.processingQueue.clear();
-    console.log('🧹 Real-time processing queue cleared');
+    console.log('[INFO] Real-time processing queue cleared');
   }
 
   /**

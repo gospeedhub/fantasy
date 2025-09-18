@@ -2,7 +2,7 @@ const MockDataService = require('./services/mockDataService');
 
 // Standalone test for mock data integration with scoring algorithm
 async function testMockDataScoringStandalone() {
-  console.log('🧪 Testing Mock Data Integration with FPL-Style Scoring (Standalone)...\n');
+  console.log('[INFO] Testing Mock Data Integration with FPL-Style Scoring (Standalone)...\n');
 
   const mockDataService = new MockDataService();
 
@@ -149,7 +149,7 @@ async function testMockDataScoringStandalone() {
       .sort((a, b) => b.fantasy.pointsTotal - a.fantasy.pointsTotal)
       .slice(0, 5);
     
-    console.log('\n🏆 Top 5 Players by Fantasy Points:');
+    console.log('\n[SUCCESS] Top 5 Players by Fantasy Points:');
     topPlayers.forEach((player, index) => {
       console.log(`${index + 1}. ${player.name} (${player.position}) - ${player.fantasy.pointsTotal} points`);
       console.log(`   Breakdown: ${JSON.stringify(player.fantasy.breakdown)}`);
@@ -179,7 +179,7 @@ async function testMockDataScoringStandalone() {
       .sort((a, b) => b.fantasy.pointsTotal - a.fantasy.pointsTotal)
       .slice(0, 3);
     
-    console.log('\n🔥 Top 3 Forwards:');
+    console.log('\n[FIRE] Top 3 Forwards:');
     topForwards.forEach((player, index) => {
       console.log(`${index + 1}. ${player.name} - ${player.fantasy.pointsTotal} points`);
     });
@@ -197,7 +197,7 @@ async function testMockDataScoringStandalone() {
     const playersWithoutStats = allPlayers.filter(p => !playersWithStatsIds.has(p.id));
     
     if (playersWithoutStats.length > 0) {
-      console.log(`⚠️  ${playersWithoutStats.length} players without stats`);
+      console.log(`[WARNING]  ${playersWithoutStats.length} players without stats`);
     } else {
       console.log('[SUCCESS] All players have stats data');
     }
@@ -213,7 +213,7 @@ async function testMockDataScoringStandalone() {
       console.log(`   ${position}: ${count} players`);
     });
 
-    console.log('\n🎉 All tests completed successfully!');
+    console.log('\n[SUCCESS] All tests completed successfully!');
     console.log('\n📈 Summary:');
     console.log(`   Total players processed: ${playersWithPoints.length}`);
     console.log(`   Average points: ${(playersWithPoints.reduce((sum, p) => sum + p.fantasy.pointsTotal, 0) / playersWithPoints.length).toFixed(2)}`);

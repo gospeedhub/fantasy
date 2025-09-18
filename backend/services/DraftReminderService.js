@@ -22,7 +22,7 @@ class DraftReminderService {
       // We'll filter by player count and time in the application logic
       const allDraftsQuery = await this.db.collection('draft_teams').get();
 
-      console.log(`🔍 [DraftReminderService] Found ${allDraftsQuery.docs.length} total draft teams to check`);
+      console.log(`[DEBUG] [DraftReminderService] Found ${allDraftsQuery.docs.length} total draft teams to check`);
 
       let remindersSent = 0;
       let remindersSkipped = 0;
@@ -32,7 +32,7 @@ class DraftReminderService {
         const userId = doc.id;
         const draftData = doc.data();
 
-        console.log(`🔍 [DraftReminderService] Processing user ${userId}:`);
+        console.log(`[DEBUG] [DraftReminderService] Processing user ${userId}:`);
         console.log(`   - Players: ${draftData.selectedPlayerIds?.length || 0}`);
         console.log(`   - Last saved: ${draftData.lastSavedAt?.toDate?.()?.toISOString() || 'Unknown'}`);
         console.log(`   - Is complete: ${draftData.isComplete}`);
@@ -44,37 +44,37 @@ class DraftReminderService {
             
             // Only send reminders for incomplete teams (1-10 players, not 0 or 11)
             if (playerCount > 0 && playerCount < 11) {
-              console.log(`📱 [DraftReminderService] Sending reminder to user ${userId} (${playerCount} players - incomplete team)`);
+              console.log(`[INFO] [DraftReminderService] Sending reminder to user ${userId} (${playerCount} players - incomplete team)`);
               
               await this.sendReminderNotification(userId, draftData);
               remindersSent++;
             } else if (playerCount === 0) {
-              console.log(`⏭️ [DraftReminderService] Skipping user ${userId} - no players selected`);
+              console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - no players selected`);
               remindersSkipped++;
             } else if (playerCount === 11) {
-              console.log(`✅ [DraftReminderService] Skipping user ${userId} - team is complete (11 players)`);
+              console.log(`[SUCCESS] [DraftReminderService] Skipping user ${userId} - team is complete (11 players)`);
               remindersSkipped++;
             } else {
-              console.log(`⚠️ [DraftReminderService] Skipping user ${userId} - invalid player count: ${playerCount}`);
+              console.log(`[WARNING] [DraftReminderService] Skipping user ${userId} - invalid player count: ${playerCount}`);
               remindersSkipped++;
             }
           } else {
-            console.log(`⏭️ [DraftReminderService] Skipping user ${userId} - draft too recent`);
+            console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - draft too recent`);
             remindersFiltered++;
           }
         } catch (error) {
-          console.error(`❌ [DraftReminderService] Error processing user ${userId}:`, error);
+          console.error(`[ERROR] [DraftReminderService] Error processing user ${userId}:`, error);
         }
       }
 
-      console.log(`✅ [DraftReminderService] Reminder check completed:`);
-      console.log(`   📱 Reminders sent: ${remindersSent}`);
-      console.log(`   ⏭️ Reminders skipped: ${remindersSkipped}`);
+      console.log(`[SUCCESS] [DraftReminderService] Reminder check completed:`);
+      console.log(`   [INFO] Reminders sent: ${remindersSent}`);
+      console.log(`   [SKIP] Reminders skipped: ${remindersSkipped}`);
       console.log(`   🕐 Reminders filtered (too recent): ${remindersFiltered}`);
-      console.log(`   📊 Total processed: ${allDraftsQuery.docs.length}`);
+      console.log(`   [INFO] Total processed: ${allDraftsQuery.docs.length}`);
 
     } catch (error) {
-      console.error('❌ [DraftReminderService] Error in checkIncompleteDrafts:', error);
+      console.error('[ERROR] [DraftReminderService] Error in checkIncompleteDrafts:', error);
     }
   }
 
@@ -103,18 +103,18 @@ class DraftReminderService {
       // Send notification
       await this.fcmService.sendNotificationToUserId(
         userId,
-        '🚨 Your Fantasy Team Needs You!',
-        '🚀Complete your fantasy squad compete for amaizing prizes, rewards and glory🏆🙌',
+        '[ALERT] Your Fantasy Team Needs You!',
+        '[INFO]Complete your fantasy squad compete for amaizing prizes, rewards and glory[SUCCESS][HANDS]',
         notificationData
       );
 
-      console.log(`✅ [DraftReminderService] Reminder notification sent to user ${userId}`);
+      console.log(`[SUCCESS] [DraftReminderService] Reminder notification sent to user ${userId}`);
 
       // Optional: Update draft data to track reminder sent
       await this.updateReminderSent(userId);
 
     } catch (error) {
-      console.error(`❌ [DraftReminderService] Error sending reminder to user ${userId}:`, error);
+      console.error(`[ERROR] [DraftReminderService] Error sending reminder to user ${userId}:`, error);
     }
   }
 
@@ -131,9 +131,9 @@ class DraftReminderService {
         reminderCount: admin.firestore.FieldValue.increment(1)
       });
 
-      console.log(`📝 [DraftReminderService] Updated reminder tracking for user ${userId}`);
+      console.log(`[INFO] [DraftReminderService] Updated reminder tracking for user ${userId}`);
     } catch (error) {
-      console.error(`❌ [DraftReminderService] Error updating reminder tracking for user ${userId}:`, error);
+      console.error(`[ERROR] [DraftReminderService] Error updating reminder tracking for user ${userId}:`, error);
     }
   }
 
@@ -143,7 +143,7 @@ class DraftReminderService {
    */
   async getReminderStats() {
     try {
-      console.log('📊 [DraftReminderService] Getting reminder statistics...');
+      console.log('[INFO] [DraftReminderService] Getting reminder statistics...');
 
       // Get all incomplete drafts
       const incompleteDrafts = await this.db.collection('draft_teams')
@@ -163,11 +163,11 @@ class DraftReminderService {
         timestamp: new Date().toISOString()
       };
 
-      console.log('📊 [DraftReminderService] Reminder statistics:', stats);
+      console.log('[INFO] [DraftReminderService] Reminder statistics:', stats);
       return stats;
 
     } catch (error) {
-      console.error('❌ [DraftReminderService] Error getting reminder stats:', error);
+      console.error('[ERROR] [DraftReminderService] Error getting reminder stats:', error);
       return null;
     }
   }
@@ -177,7 +177,7 @@ class DraftReminderService {
    * Useful for testing and debugging
    */
   async testReminderCheck() {
-    console.log('🧪 [DraftReminderService] Running test reminder check...');
+    console.log('[INFO] [DraftReminderService] Running test reminder check...');
     await this.checkIncompleteDrafts();
   }
 
@@ -187,7 +187,7 @@ class DraftReminderService {
    */
   async cleanupOldDrafts() {
     try {
-      console.log('🧹 [DraftReminderService] Starting cleanup of old drafts...');
+      console.log('[INFO] [DraftReminderService] Starting cleanup of old drafts...');
 
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
       
@@ -196,23 +196,23 @@ class DraftReminderService {
         .where('lastSavedAt', '<', sevenDaysAgo)
         .get();
 
-      console.log(`🧹 [DraftReminderService] Found ${oldDraftsQuery.docs.length} old drafts to clean up`);
+      console.log(`[INFO] [DraftReminderService] Found ${oldDraftsQuery.docs.length} old drafts to clean up`);
 
       let cleanedUp = 0;
       for (const doc of oldDraftsQuery.docs) {
         try {
           await doc.ref.delete();
           cleanedUp++;
-          console.log(`🗑️ [DraftReminderService] Cleaned up old draft for user: ${doc.id}`);
+          console.log(`[DELETE] [DraftReminderService] Cleaned up old draft for user: ${doc.id}`);
         } catch (error) {
-          console.error(`❌ [DraftReminderService] Error cleaning up draft for user ${doc.id}:`, error);
+          console.error(`[ERROR] [DraftReminderService] Error cleaning up draft for user ${doc.id}:`, error);
         }
       }
 
-      console.log(`✅ [DraftReminderService] Cleanup completed: ${cleanedUp} drafts removed`);
+      console.log(`[SUCCESS] [DraftReminderService] Cleanup completed: ${cleanedUp} drafts removed`);
 
     } catch (error) {
-      console.error('❌ [DraftReminderService] Error in cleanupOldDrafts:', error);
+      console.error('[ERROR] [DraftReminderService] Error in cleanupOldDrafts:', error);
     }
   }
 }

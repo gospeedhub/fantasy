@@ -146,7 +146,7 @@ class WeeklyPointsService {
           // Process selected players (starting XI)
           for (const playerId of selectedPlayers) {
             try {
-              console.log(`⚽ Processing selected player: ${playerId}`);
+              console.log(`[SOCCER] Processing selected player: ${playerId}`);
               
               // Get player's weekly points
               const playerPointsData = await this.getPlayerPointsForGameweek(
@@ -179,7 +179,7 @@ class WeeklyPointsService {
           // Process substitute players (bench)
           for (const playerId of substitutes) {
             try {
-              console.log(`🪑 Processing substitute player: ${playerId}`);
+              console.log(`[SUBSTITUTE] Processing substitute player: ${playerId}`);
               
               // Get player's weekly points
               const playerPointsData = await this.getPlayerPointsForGameweek(
@@ -296,7 +296,7 @@ class WeeklyPointsService {
    */
   async generateMockStandings(gameweek, season = '2025/26') {
     try {
-      console.log(`🎭 Generating mock standings for Gameweek ${gameweek}`);
+      console.log(`[INFO] Generating mock standings for Gameweek ${gameweek}`);
       
       // Get all user teams from Firestore
       const userTeamsSnapshot = await this.db.collection('userTeams').get();
@@ -398,7 +398,7 @@ class WeeklyPointsService {
    */
   async createMockTeamsAndStandings(gameweek, season = '2025/26') {
     try {
-      console.log(`🎭 Creating mock teams and standings for Gameweek ${gameweek}`);
+      console.log(`[INFO] Creating mock teams and standings for Gameweek ${gameweek}`);
       
       const mockTeams = [
         { name: 'Arsenal FC', userId: 'mock_user_1', displayName: 'Arsenal Fan' },

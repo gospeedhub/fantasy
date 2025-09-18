@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:5000';
 
 async function testRealBackendWithMockData() {
-  console.log('🧪 Testing Real Backend with Mock Data...\n');
+  console.log('[INFO] Testing Real Backend with Mock Data...\n');
 
   try {
     // Test main backend health
@@ -139,7 +139,7 @@ async function testRealBackendWithMockData() {
     const tradeResponse = await axios.post(`${BASE_URL}/api/mock/trades`, newTrade);
     console.log(`[SUCCESS] Trade created: ID ${tradeResponse.data.id}`);
 
-    console.log('\n🎉 All mock data endpoints are working correctly!');
+    console.log('\n[SUCCESS] All mock data endpoints are working correctly!');
     console.log('\n📋 Summary:');
     console.log(`   - Players: ${playersResponse.data.length}`);
     console.log(`   - Teams: ${teamsResponse.data.length}`);
@@ -154,7 +154,7 @@ async function testRealBackendWithMockData() {
     console.log(`   - Trades: ${tradesResponse.data.length}`);
     console.log(`   - Cache: ${cacheStatusResponse.data.size} files cached`);
 
-    console.log('\n🚀 Real Backend with Mock Data is ready for Flutter integration!');
+    console.log('\n[INFO] Real Backend with Mock Data is ready for Flutter integration!');
     console.log('\n💡 Benefits:');
     console.log('   - Real backend authentication and security');
     console.log('   - Rich mock data for testing');
