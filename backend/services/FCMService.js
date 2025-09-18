@@ -16,7 +16,7 @@ class FCMService {
    */
   async sendNotificationToUser(fcmToken, title, body, data = {}, imageUrl = null) {
     try {
-      console.log(`📱 FCMService: Sending notification to user with token: ${fcmToken.substring(0, 20)}...`);
+      console.log(`[INFO] FCMService: Sending notification to user with token: ${fcmToken.substring(0, 20)}...`);
       
       const message = {
         token: fcmToken,
@@ -80,7 +80,7 @@ class FCMService {
    */
   async sendNotificationToMultipleUsers(fcmTokens, title, body, data = {}) {
     try {
-      console.log(`📱 FCMService: Sending notification to ${fcmTokens.length} users`);
+      console.log(`[INFO] FCMService: Sending notification to ${fcmTokens.length} users`);
       
       const message = {
         tokens: fcmTokens,
@@ -141,7 +141,7 @@ class FCMService {
    */
   async sendNotificationToTopic(topic, title, body, data = {}) {
     try {
-      console.log(`📱 FCMService: Sending notification to topic: ${topic}`);
+      console.log(`[INFO] FCMService: Sending notification to topic: ${topic}`);
       
       const message = {
         topic: topic,
@@ -202,7 +202,7 @@ class FCMService {
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        console.log(`📱 FCMService: Looking up FCM token for user: ${userId} (attempt ${attempt}/${maxRetries})`);
+        console.log(`[DEBUG] FCMService: Looking up FCM token for user: ${userId} (attempt ${attempt}/${maxRetries})`);
         
         // Get user's FCM token from Firestore
         const userDoc = await this.db.collection('users').doc(userId).get();
@@ -215,7 +215,7 @@ class FCMService {
         
         if (!fcmToken) {
           if (attempt < maxRetries) {
-            console.log(`⚠️ FCMService: User ${userId} has no FCM token yet, retrying in ${retryDelay}ms...`);
+            console.log(`[WARNING] FCMService: User ${userId} has no FCM token yet, retrying in ${retryDelay}ms...`);
             await new Promise(resolve => setTimeout(resolve, retryDelay));
             continue;
           } else {
@@ -223,12 +223,12 @@ class FCMService {
           }
         }
         
-        console.log(`✅ FCMService: Found FCM token for user ${userId}, sending notification...`);
+        console.log(`[SUCCESS] FCMService: Found FCM token for user ${userId}, sending notification...`);
         return await this.sendNotificationToUser(fcmToken, title, body, data);
         
       } catch (error) {
         lastError = error;
-        console.error(`❌ FCMService: Attempt ${attempt} failed for user ID ${userId}:`, error.message);
+        console.error(`[ERROR] FCMService: Attempt ${attempt} failed for user ID ${userId}:`, error.message);
         
         if (attempt < maxRetries) {
           console.log(`🔄 FCMService: Retrying in ${retryDelay}ms...`);
@@ -237,7 +237,7 @@ class FCMService {
       }
     }
     
-    console.error(`❌ FCMService: All attempts failed for user ID ${userId}`);
+    console.error(`[ERROR] FCMService: All attempts failed for user ID ${userId}`);
     return {
       success: false,
       error: lastError.message,
@@ -252,7 +252,7 @@ class FCMService {
    */
   async subscribeToTopic(fcmToken, topic) {
     try {
-      console.log(`📱 FCMService: Subscribing token to topic: ${topic}`);
+      console.log(`[INFO] FCMService: Subscribing token to topic: ${topic}`);
       
       const response = await this.messaging.subscribeToTopic([fcmToken], topic);
       console.log(`[SUCCESS] FCMService: Successfully subscribed to topic ${topic}`);
@@ -278,7 +278,7 @@ class FCMService {
    */
   async unsubscribeFromTopic(fcmToken, topic) {
     try {
-      console.log(`📱 FCMService: Unsubscribing token from topic: ${topic}`);
+      console.log(`[INFO] FCMService: Unsubscribing token from topic: ${topic}`);
       
       const response = await this.messaging.unsubscribeFromTopic([fcmToken], topic);
       console.log(`[SUCCESS] FCMService: Successfully unsubscribed from topic ${topic}`);

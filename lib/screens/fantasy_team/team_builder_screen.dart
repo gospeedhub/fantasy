@@ -38,7 +38,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
+  List<Formation> _formations = [];
   Formation? _selectedFormation;
+  List<Coach> _coaches = [];
   Coach? _selectedCoach;
   List<PremierLeaguePlayer> _availablePlayers = [];
   bool _isLoading = true;
@@ -133,7 +135,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         if (coaches.isEmpty) {
           coaches = await _service.getCoaches();
           debugPrint(
-            '⚠️ No coach found for team ${widget.selectedTeamId}, showing all coaches',
+            '[WARNING] No coach found for team ${widget.selectedTeamId}, showing all coaches',
           );
         }
       } else {
@@ -142,6 +144,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }
 
       setState(() {
+        _formations = formations;
+        _coaches = coaches;
         _availablePlayers = players;
         _isLoading = false;
       });
@@ -1915,12 +1919,295 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   }
 
+  // Show coach selection dialog
   void _showCoachDialog() {
-    // Implementation for coach dialog
+    Coach? tempSelectedCoach = _selectedCoach;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.person, color: Colors.orange),
+                const SizedBox(width: 8),
+                const Text('Select Coach'),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<Coach>(
+                    value: tempSelectedCoach,
+                    decoration: InputDecoration(
+                      labelText: 'Coach',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: _coaches.map((coach) {
+                      return DropdownMenuItem(
+                        value: coach,
+                        child: Text('${coach.name} (${coach.teamShortName})'),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        tempSelectedCoach = value;
+                      });
+                      if (value != null) {
+                        _teamController.selectCoach(value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  if (tempSelectedCoach != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.orange.withValues(alpha: 0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Coach Details',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.orange[700],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildCoachDetailRow(
+                            'Team',
+                            tempSelectedCoach!.teamName,
+                          ),
+                          _buildCoachDetailRow(
+                            'Style',
+                            tempSelectedCoach!.style,
+                          ),
+                          _buildCoachDetailRow(
+                            'Experience',
+                            '${tempSelectedCoach!.experienceYears} years',
+                          ),
+                          _buildCoachDetailRow(
+                            'Rating',
+                            '${tempSelectedCoach!.ratingDisplay}★',
+                          ),
+                          _buildCoachDetailRow(
+                            'Cost',
+                            tempSelectedCoach!.pointsDisplay,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  if (tempSelectedCoach != null) {
+                    setState(() {
+                      _selectedCoach = tempSelectedCoach;
+                    });
+                    Navigator.of(context).pop();
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Select'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
+  Widget _buildCoachDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Text(
+            '$label: ',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[700],
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 14, color: Colors.black87),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Show formation selection dialog
   void _showFormationDialog() {
-    // Implementation for formation dialog
+    Formation? tempSelectedFormation = _selectedFormation;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
+                const SizedBox(width: 8),
+                const Text('Select Formation'),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<Formation>(
+                    value: tempSelectedFormation,
+                    decoration: InputDecoration(
+                      labelText: 'Formation',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: _formations.map((formation) {
+                      return DropdownMenuItem(
+                        value: formation,
+                        child: Text(formation.name),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        tempSelectedFormation = value;
+                      });
+                      if (value != null) {
+                        _teamController.selectFormation(value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  if (tempSelectedFormation != null) ...[
+                    Text(
+                      'Position Requirements:',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...tempSelectedFormation!.positions.entries.map((entry) {
+                      final currentCount = _teamController.selected
+                          .where((p) => p.position == entry.key)
+                          .length;
+                      final isComplete = currentCount >= entry.value;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _getPositionIconFromMainClass(entry.key),
+                              color: isComplete ? Colors.green : Colors.grey,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${entry.key}: $currentCount/${entry.value}',
+                                style: TextStyle(
+                                  color: isComplete
+                                      ? Colors.green
+                                      : Colors.grey[600],
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            if (isComplete)
+                              Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                                size: 16,
+                              ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: _teamController.formationProgress,
+                              backgroundColor: Colors.grey[300],
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppTheme.primaryColor,
+                              ),
+                              minHeight: 6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '${(_teamController.formationProgress * 100).toStringAsFixed(0)}%',
+                          style: TextStyle(
+                            color: AppTheme.primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedFormation = tempSelectedFormation;
+                  });
+                  Navigator.of(context).pop();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Apply'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   // Helper method to safely find controllers

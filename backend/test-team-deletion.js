@@ -23,7 +23,7 @@ class TeamDeletionTester {
    */
   async createTestTeam() {
     try {
-      console.log(`🧪 Creating test team for user: ${this.testUserId}`);
+      console.log(`[INFO] Creating test team for user: ${this.testUserId}`);
       
       const testTeam = {
         userId: this.testUserId,
@@ -120,7 +120,7 @@ class TeamDeletionTester {
    */
   async testTeamDeletion() {
     try {
-      console.log('🧪 Starting team deletion test...\n');
+      console.log('[INFO] Starting team deletion test...\n');
 
       // Step 1: Create test team and data
       const testTeam = await this.createTestTeam();
@@ -236,7 +236,7 @@ class TeamDeletionTester {
    */
   async cleanupTestData() {
     try {
-      console.log('🧹 Cleaning up any remaining test data...');
+      console.log('[INFO] Cleaning up any remaining test data...');
       
       // Clean up any remaining documents
       const collections = [
@@ -275,7 +275,7 @@ class TeamDeletionTester {
    */
   async testManualCleanup() {
     try {
-      console.log('🧪 Testing manual cleanup function...');
+      console.log('[INFO] Testing manual cleanup function...');
       
       // Create test data
       await this.createTestTeam();

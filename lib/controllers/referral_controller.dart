@@ -394,7 +394,7 @@ class ReferralController extends GetxController {
   /// Clear all referral data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 ReferralController: Clearing all referral data...');
+      print('[INFO] ReferralController: Clearing all referral data...');
       
       // Clear all reactive variables
       stats.value = null;

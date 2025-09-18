@@ -82,7 +82,7 @@ class UserTeamService {
       const userData = userDoc.exists ? userDoc.data() : null;
       const hasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
       
-      console.log(`🔍 User ${userId} hasReceivedDraftBonus: ${hasReceivedDraftBonus}`);
+      console.log(`[DEBUG] User ${userId} hasReceivedDraftBonus: ${hasReceivedDraftBonus}`);
 
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
@@ -106,7 +106,7 @@ class UserTeamService {
 
           await this.awardDraftBonusPoints(userId, transaction);
         } else {
-          console.log('ℹ️ User has already received draft bonus points, skipping award');
+          console.log('[INFO] User has already received draft bonus points, skipping award');
         }
       }});
 
@@ -116,13 +116,13 @@ class UserTeamService {
       // Send notification for draft bonus only if user hasn't received it yet
       if (!hasReceivedDraftBonus) {
         try {
-          console.log(`📱 Sending draft bonus notification to user ${userId}`);
+          console.log(`[INFO] Sending draft bonus notification to user ${userId}`);
           const FCMService = require('./FCMService');
           const fcmService = new FCMService();
           
           await fcmService.sendNotificationToUserId(
             userId,
-            '🏆 Team Creation Bonus!',
+            '[SUCCESS] Team Creation Bonus!',
             'Amazing! You\'ve earned 20 points for creating your first fantasy team!',
             {
               type: 'draft_bonus',
@@ -130,13 +130,13 @@ class UserTeamService {
               timestamp: Date.now().toString()
             }
           );
-          console.log(`✅ Draft bonus notification sent to user ${userId}`);
+          console.log(`[SUCCESS] Draft bonus notification sent to user ${userId}`);
         } catch (notificationError) {
-          console.error(`❌ Failed to send draft bonus notification to user ${userId}:`, notificationError);
+          console.error(`[ERROR] Failed to send draft bonus notification to user ${userId}:`, notificationError);
           // Don't throw error - notification failure shouldn't break team saving
         }
       } else {
-        console.log(`ℹ️ User ${userId} has already received draft bonus, skipping notification`);
+        console.log(`[INFO] User ${userId} has already received draft bonus, skipping notification`);
       }
       
       // Return the saved team data

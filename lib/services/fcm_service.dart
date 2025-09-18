@@ -50,7 +50,7 @@ class FCMService extends GetxController {
 
   Future<void> _initializeFCM() async {
     try {
-      print('📱 [FCMService] Initializing Firebase Cloud Messaging...');
+      print('[INFO] [FCMService] Initializing Firebase Cloud Messaging...');
 
       // Set up background message handler
       FirebaseMessaging.onBackgroundMessage(
@@ -75,7 +75,7 @@ class FCMService extends GetxController {
 
   Future<void> _requestPermission() async {
     try {
-      print('📱 [FCMService] Requesting notification permissions...');
+      print('[INFO] [FCMService] Requesting notification permissions...');
 
       NotificationSettings settings = await _firebaseMessaging
           .requestPermission(
@@ -93,15 +93,15 @@ class FCMService extends GetxController {
           settings.authorizationStatus == AuthorizationStatus.provisional;
 
       print(
-        '📱 [FCMService] Permission status: ${settings.authorizationStatus}',
+        '[INFO] [FCMService] Permission status: ${settings.authorizationStatus}',
       );
-      print('📱 [FCMService] Has permission: ${hasPermission.value}');
+      print('[INFO] [FCMService] Has permission: ${hasPermission.value}');
 
       // Store permission status
       await _box.write(_fcmPermissionKey, hasPermission.value);
 
       if (!hasPermission.value) {
-        print('⚠️ [FCMService] Notification permission denied');
+        print('[WARNING] [FCMService] Notification permission denied');
       }
     } catch (e) {
       print('[ERROR] [FCMService] Permission request failed: $e');
@@ -111,11 +111,11 @@ class FCMService extends GetxController {
   Future<void> _getFCMToken() async {
     try {
       if (!hasPermission.value) {
-        print('⚠️ [FCMService] Cannot get FCM token - no permission');
+        print('[WARNING] [FCMService] Cannot get FCM token - no permission');
         return;
       }
 
-      print('📱 [FCMService] Getting FCM token...');
+      print('[INFO] [FCMService] Getting FCM token...');
 
       String? token = await _firebaseMessaging.getToken();
 
@@ -123,7 +123,7 @@ class FCMService extends GetxController {
         fcmToken.value = token;
         await _box.write(_fcmTokenKey, token);
 
-        print('📱📱📱📱📱📱📱 [FCMService] FCM token obtained: $token');
+        print('[INFO] [FCMService] FCM token obtained: $token');
 
         // Store token in Firestore if user is logged in
         if (currentUserId.value.isNotEmpty) {
@@ -142,7 +142,7 @@ class FCMService extends GetxController {
       if (currentUserId.value.isEmpty) return;
 
       print(
-        '📱 [FCMService] Storing FCM token in Firestore for user: ${currentUserId.value}',
+        '[INFO] [FCMService] Storing FCM token in Firestore for user: ${currentUserId.value}',
       );
 
       await _firestore.collection('users').doc(currentUserId.value).update({
@@ -194,7 +194,7 @@ class FCMService extends GetxController {
 
     // Handle token refresh
     _firebaseMessaging.onTokenRefresh.listen((String token) {
-      print('📱 [FCMService] Token refreshed: ${token.substring(0, 20)}...');
+      print('[INFO] [FCMService] Token refreshed: ${token.substring(0, 20)}...');
       fcmToken.value = token;
       _box.write(_fcmTokenKey, token);
 
@@ -208,7 +208,7 @@ class FCMService extends GetxController {
     _auth.authStateChanges().listen((User? user) {
       if (user != null) {
         currentUserId.value = user.uid;
-        print('📱 [FCMService] User logged in: ${user.uid}');
+        print('[INFO] [FCMService] User logged in: ${user.uid}');
 
         // Store FCM token for logged-in user
         if (fcmToken.value.isNotEmpty) {
@@ -216,7 +216,7 @@ class FCMService extends GetxController {
         }
       } else {
         currentUserId.value = '';
-        print('📱 [FCMService] User logged out');
+        print('[INFO] [FCMService] User logged out');
       }
     });
   }
@@ -320,11 +320,11 @@ class FCMService extends GetxController {
   Future<bool> subscribeToTopic(String topic) async {
     try {
       if (!hasPermission.value) {
-        print('⚠️ [FCMService] Cannot subscribe to topic - no permission');
+        print('[WARNING] [FCMService] Cannot subscribe to topic - no permission');
         return false;
       }
 
-      print('📱 [FCMService] Subscribing to topic: $topic');
+      print('[INFO] [FCMService] Subscribing to topic: $topic');
       await _firebaseMessaging.subscribeToTopic(topic);
       print('[SUCCESS] [FCMService] Subscribed to topic: $topic');
       return true;
@@ -337,7 +337,7 @@ class FCMService extends GetxController {
   /// Unsubscribe from a topic
   Future<bool> unsubscribeFromTopic(String topic) async {
     try {
-      print('📱 [FCMService] Unsubscribing from topic: $topic');
+      print('[INFO] [FCMService] Unsubscribing from topic: $topic');
       await _firebaseMessaging.unsubscribeFromTopic(topic);
       print('[SUCCESS] [FCMService] Unsubscribed from topic: $topic');
       return true;
@@ -385,14 +385,14 @@ class FCMService extends GetxController {
   Future<bool> testFCM() async {
     try {
       if (!isReady) {
-        print('⚠️ [FCMService] FCM not ready for testing');
+        print('[WARNING] [FCMService] FCM not ready for testing');
         return false;
       }
 
-      print('📱 [FCMService] Testing FCM functionality...');
-      print('📱 [FCMService] Token: ${fcmToken.value.substring(0, 20)}...');
-      print('📱 [FCMService] Permission: ${hasPermission.value}');
-      print('📱 [FCMService] User ID: ${currentUserId.value}');
+      print('[INFO] [FCMService] Testing FCM functionality...');
+      print('[INFO] [FCMService] Token: ${fcmToken.value.substring(0, 20)}...');
+      print('[INFO] [FCMService] Permission: ${hasPermission.value}');
+      print('[INFO] [FCMService] User ID: ${currentUserId.value}');
 
       return true;
     } catch (e) {
@@ -405,9 +405,9 @@ class FCMService extends GetxController {
   void _setupSettingsListener() {
     try {
       _settingsService = Get.find<SettingsService>();
-      print('📱 [FCMService] Settings service connected');
+      print('[INFO] [FCMService] Settings service connected');
     } catch (e) {
-      print('⚠️ [FCMService] Settings service not available: $e');
+      print('[WARNING] [FCMService] Settings service not available: $e');
     }
   }
 
@@ -416,7 +416,7 @@ class FCMService extends GetxController {
     // Listen for app state changes
     SystemChannels.lifecycle.setMessageHandler((String? message) async {
       if (message == 'AppLifecycleState.resumed') {
-        print('📱 [FCMService] App resumed - checking permission status');
+        print('[INFO] [FCMService] App resumed - checking permission status');
         await _checkPermissionStatus();
       }
       return null;
@@ -435,7 +435,7 @@ class FCMService extends GetxController {
       final userEnabled =
           _settingsService?.pushNotificationsEnabled.value ?? false;
 
-      print('📱 [FCMService] User notification preference: $userEnabled');
+      print('[INFO] [FCMService] User notification preference: $userEnabled');
       return userEnabled;
     } catch (e) {
       print('[ERROR] [FCMService] Error checking notification preference: $e');
@@ -447,7 +447,7 @@ class FCMService extends GetxController {
   /// Check current permission status
   Future<void> _checkPermissionStatus() async {
     try {
-      print('📱 [FCMService] Checking current permission status...');
+      print('[INFO] [FCMService] Checking current permission status...');
 
       final settings = await _firebaseMessaging.getNotificationSettings();
       final newPermissionStatus =
@@ -456,7 +456,7 @@ class FCMService extends GetxController {
 
       if (newPermissionStatus != hasPermission.value) {
         print(
-          '📱 [FCMService] Permission status changed: ${hasPermission.value} -> $newPermissionStatus',
+          '[INFO] [FCMService] Permission status changed: ${hasPermission.value} -> $newPermissionStatus',
         );
         hasPermission.value = newPermissionStatus;
         await _box.write(_fcmPermissionKey, newPermissionStatus);

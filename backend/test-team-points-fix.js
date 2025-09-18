@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:5000';
 
 async function testTeamPointsFix() {
-  console.log('🧪 Testing Team Points and Team Name Fixes\n');
+  console.log('[INFO] Testing Team Points and Team Name Fixes\n');
   
   try {
     const testUserId = 'test-user-points-' + Date.now();

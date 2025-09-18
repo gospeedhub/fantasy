@@ -87,7 +87,7 @@ class TeamScoreController extends GetxController {
       } else {
         currentWeekScore.value = null;
         if (!response.success) {
-          print('⚠️ No team score found for gameweek $gameweek');
+          print('[WARNING] No team score found for gameweek $gameweek');
         } else {
           throw Exception(response.message);
         }

@@ -45,7 +45,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
         print('[SUCCESS] TeamPreview: Team data loaded successfully');
       } else {
         print(
-          'ℹ️ TeamPreview: No team data passed, using current TeamController state',
+          '[INFO] TeamPreview: No team data passed, using current TeamController state',
         );
       }
     } catch (e) {
@@ -595,7 +595,7 @@ class _BudgetHeader extends StatelessWidget {
                     Icon(Icons.sports_soccer, color: Colors.white70, size: 18),
                     const SizedBox(width: 6),
                     Text(
-                      'Formation: ${team.formationDisplay}',
+                      'Formation: ${team.selectedFormation.value?.name ?? team.formationDisplay}',
                       style: GoogleFonts.poppins(
                         color: Colors.white,
                         fontSize: 16,

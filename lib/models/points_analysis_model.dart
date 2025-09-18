@@ -170,15 +170,15 @@ enum TransactionType {
   String get icon {
     switch (this) {
       case TransactionType.signup:
-        return '🎁';
+        return '[GIFT]';
       case TransactionType.draft:
-        return '🏆';
+        return '[TROPHY]';
       case TransactionType.referral:
         return '👥';
       case TransactionType.prediction:
-        return '🎲';
+        return '[DICE]';
       case TransactionType.teamPerformance:
-        return '⚽';
+        return '[SOCCER]';
       case TransactionType.other:
         return '[STATUS]';
     }

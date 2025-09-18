@@ -20,7 +20,7 @@ class DeepLinkService extends GetxController {
   
   void _log(String message) {
     if (_enableDebugLogging) {
-      print('🔗 [DeepLinkService] $message');
+      print('[INFO] [DeepLinkService] $message');
     }
   }
   

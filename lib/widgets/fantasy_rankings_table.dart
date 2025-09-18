@@ -110,8 +110,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
               // View Type Tab Bar
               _buildViewTypeTabBar(),
               
-              // Week Selection (for weekly view)
-              if (widget.selectedViewType == 'weekly') _buildWeekSelection(),
+              // Week Selection removed - users navigate via "View All" button
               
               // Real-time Connection Status
               _buildConnectionStatus(),
@@ -285,134 +284,6 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
     );
   }
 
-  /// Build week selection for weekly view
-  Widget _buildWeekSelection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          // Previous Week Button
-          InkWell(
-            onTap: widget.selectedWeek > 1
-                ? () => widget.onWeekChanged?.call(widget.selectedWeek - 1)
-                : null,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: widget.selectedWeek > 1
-                      ? AppTheme.primaryColor.withOpacity(0.3)
-                      : Colors.grey[300]!,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.chevron_left,
-                    color: widget.selectedWeek > 1
-                        ? AppTheme.primaryColor
-                        : Colors.grey[400],
-                    size: 18,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Prev',
-                    style: GoogleFonts.poppins(
-                      color: widget.selectedWeek > 1
-                          ? AppTheme.primaryColor
-                          : Colors.grey[400],
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          
-          const SizedBox(width: 12),
-          
-          // Current Week Display
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppTheme.primaryColor.withOpacity(0.1),
-                    AppTheme.primaryColor.withOpacity(0.05),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.2),
-                ),
-              ),
-              child: Text(
-                'Week ${widget.selectedWeek}',
-                style: GoogleFonts.poppins(
-                  color: AppTheme.primaryColor,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          
-          const SizedBox(width: 12),
-          
-          // Next Week Button
-          InkWell(
-            onTap: widget.selectedWeek < 10
-                ? () => widget.onWeekChanged?.call(widget.selectedWeek + 1)
-                : null,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: widget.selectedWeek < 10
-                      ? AppTheme.primaryColor.withOpacity(0.3)
-                      : Colors.grey[300]!,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Next',
-                    style: GoogleFonts.poppins(
-                      color: widget.selectedWeek < 10
-                          ? AppTheme.primaryColor
-                          : Colors.grey[400],
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right,
-                    color: widget.selectedWeek < 10
-                        ? AppTheme.primaryColor
-                        : Colors.grey[400],
-                    size: 18,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Build real-time connection status indicator
   Widget _buildConnectionStatus() {
     return Obx(() => Container(
@@ -511,26 +382,70 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           topRight: Radius.circular(16),
         ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          _buildHeaderCell("Rank", 40),
-          const SizedBox(width: 8),
-          _buildHeaderCell("Pic", 50),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text(
-              "User Info",
-              style: TextStyle(
-                color: AppTheme.primaryColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
+          // Week title (only show for weekly view)
+          if (widget.selectedViewType == 'weekly')
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Week ${widget.selectedWeek} Rankings',
+                    style: GoogleFonts.poppins(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: TextButton(
+                      onPressed: () {
+                        // Navigate to all weeks screen with custom transition
+                        Get.toNamed('/all-weeks-rankings');
+                      },
+                      child: Text(
+                        'View All',
+                        style: GoogleFonts.poppins(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          _buildHeaderCell(
-            widget.selectedViewType == 'seasonal' ? "Total" : "Points",
-            50,
+          // Column headers
+          Row(
+            children: [
+              _buildHeaderCell("Rank", 40),
+              const SizedBox(width: 8),
+              _buildHeaderCell("Pic", 50),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  "User Info",
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildHeaderCell(
+                widget.selectedViewType == 'seasonal' ? "Total" : "Points",
+                50,
+              ),
+            ],
           ),
         ],
       ),

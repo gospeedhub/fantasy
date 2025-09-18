@@ -250,7 +250,7 @@ class ScoringController extends GetxController {
   /// Clear all scoring data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 ScoringController: Clearing all scoring data...');
+      print('[INFO] ScoringController: Clearing all scoring data...');
       
       // Clear all reactive variables
       scoringConfig.value = {};

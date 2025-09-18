@@ -91,7 +91,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           _selectedPlayers = List.from(_teamController.selected);
           _substitutes = [];
           _teamName = _teamController.teamName.value;
-          print('⚠️ Team data loaded but no saved team found');
+          print('[WARNING] Team data loaded but no saved team found');
         }
       } else {
         // No saved team found, use current controller state
@@ -99,7 +99,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         _substitutes = [];
         _teamName = _teamController.teamName.value;
         print(
-          '⚠️ No saved team found, using current state: ${_selectedPlayers.length} players',
+          '[WARNING] No saved team found, using current state: ${_selectedPlayers.length} players',
         );
       }
 

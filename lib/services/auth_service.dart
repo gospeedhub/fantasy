@@ -49,13 +49,13 @@ class AuthService extends GetxController {
   // Pre-warm Google Sign-In service to reduce initialization delay
   Future<void> _preWarmGoogleSignIn() async {
     try {
-      print('🔥 [AuthService] Pre-warming Google Sign-In service...');
+      print('[INFO] [AuthService] Pre-warming Google Sign-In service...');
       // This initializes the Google Sign-In service without showing UI
       await _googleSignIn.signInSilently();
       print('[SUCCESS] [AuthService] Google Sign-In service pre-warmed');
     } catch (e) {
       print(
-        '⚠️ [AuthService] Google Sign-In pre-warm failed (this is normal): $e',
+        '[WARNING] [AuthService] Google Sign-In pre-warm failed (this is normal): $e',
       );
       // This is expected to fail if user is not signed in, but it initializes the service
     }
@@ -75,10 +75,10 @@ class AuthService extends GetxController {
       await _saveFCMTokenForUser(user.uid);
 
       print(
-        '✅ [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
+        '[SUCCESS] [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
       );
     } catch (e) {
-      print('❌ [AuthService] Error reinitializing controllers for user: $e');
+      print('[ERROR] [AuthService] Error reinitializing controllers for user: $e');
     }
   }
 
@@ -92,17 +92,17 @@ class AuthService extends GetxController {
         final currentToken = fcmService.fcmToken.value;
 
         if (currentToken.isNotEmpty) {
-          print('📱 [AuthService] Saving FCM token for user: $userId');
+          print('[INFO] [AuthService] Saving FCM token for user: $userId');
 
           // Call the FCM service method to store token in Firestore
           await fcmService.storeTokenInFirestore(currentToken);
 
           print(
-            '✅ [AuthService] FCM token saved successfully for user: $userId',
+            '[SUCCESS] [AuthService] FCM token saved successfully for user: $userId',
           );
         } else {
           print(
-            '⚠️ [AuthService] No FCM token available to save for user: $userId',
+            '[WARNING] [AuthService] No FCM token available to save for user: $userId',
           );
 
           // Try to get a new token
@@ -113,17 +113,17 @@ class AuthService extends GetxController {
           if (newToken.isNotEmpty) {
             await fcmService.storeTokenInFirestore(newToken);
             print(
-              '✅ [AuthService] FCM token obtained and saved for user: $userId',
+              '[SUCCESS] [AuthService] FCM token obtained and saved for user: $userId',
             );
           }
         }
       } else {
         print(
-          '⚠️ [AuthService] FCMService not registered, skipping FCM token save',
+          '[WARNING] [AuthService] FCMService not registered, skipping FCM token save',
         );
       }
     } catch (e) {
-      print('❌ [AuthService] Error saving FCM token for user $userId: $e');
+      print('[ERROR] [AuthService] Error saving FCM token for user $userId: $e');
     }
   }
 
@@ -345,11 +345,11 @@ class AuthService extends GetxController {
   // Google Sign In
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      print('🚀 [Google Sign-In] Starting Google Sign-In process...');
+      print('[INFO] [Google Sign-In] Starting Google Sign-In process...');
       isLoading.value = true;
 
       // Step 1: Trigger the authentication flow
-      print('📱 [Google Sign-In] Step 1: Triggering Google Sign-In flow...');
+      print('[INFO] [Google Sign-In] Step 1: Triggering Google Sign-In flow...');
       final stopwatch = Stopwatch()..start();
 
       final GoogleSignInAccount? googleUser = await _googleSignIn
@@ -364,7 +364,7 @@ class AuthService extends GetxController {
             },
           );
       final step1Time = stopwatch.elapsedMilliseconds;
-      print('⏱️ [Google Sign-In] Step 1 completed in ${step1Time}ms');
+      print('[TIMING] [Google Sign-In] Step 1 completed in ${step1Time}ms');
 
       if (googleUser == null) {
         print('[ERROR] [Google Sign-In] User cancelled sign-in');
@@ -374,7 +374,7 @@ class AuthService extends GetxController {
       print('[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}');
 
       // Step 2: Obtain the auth details from the request
-      print('🔐 [Google Sign-In] Step 2: Getting authentication details...');
+      print('[SECURITY] [Google Sign-In] Step 2: Getting authentication details...');
       stopwatch.reset();
 
       final GoogleSignInAuthentication googleAuth = await googleUser
@@ -389,7 +389,7 @@ class AuthService extends GetxController {
             },
           );
       final step2Time = stopwatch.elapsedMilliseconds;
-      print('⏱️ [Google Sign-In] Step 2 completed in ${step2Time}ms');
+      print('[TIMING] [Google Sign-In] Step 2 completed in ${step2Time}ms');
 
       print(
         '🔑 [Google Sign-In] Access token length: ${googleAuth.accessToken?.length ?? 0}',
@@ -399,7 +399,7 @@ class AuthService extends GetxController {
       );
 
       // Step 3: Create a new credential
-      print('🔥 [Google Sign-In] Step 3: Creating Firebase credential...');
+      print('[INFO] [Google Sign-In] Step 3: Creating Firebase credential...');
       stopwatch.reset();
 
       final credential = GoogleAuthProvider.credential(
@@ -407,10 +407,10 @@ class AuthService extends GetxController {
         idToken: googleAuth.idToken,
       );
       final step3Time = stopwatch.elapsedMilliseconds;
-      print('⏱️ [Google Sign-In] Step 3 completed in ${step3Time}ms');
+      print('[TIMING] [Google Sign-In] Step 3 completed in ${step3Time}ms');
 
       // Step 4: Sign in to Firebase with the credential
-      print('🚪 [Google Sign-In] Step 4: Signing in to Firebase...');
+      print('[INFO] [Google Sign-In] Step 4: Signing in to Firebase...');
       stopwatch.reset();
 
       final result = await _auth
@@ -425,10 +425,10 @@ class AuthService extends GetxController {
             },
           );
       final step4Time = stopwatch.elapsedMilliseconds;
-      print('⏱️ [Google Sign-In] Step 4 completed in ${step4Time}ms');
+      print('[TIMING] [Google Sign-In] Step 4 completed in ${step4Time}ms');
 
       final totalTime = step1Time + step2Time + step3Time + step4Time;
-      print('🎉 [Google Sign-In] SUCCESS! Total time: ${totalTime}ms');
+      print('[SUCCESS] [Google Sign-In] SUCCESS! Total time: ${totalTime}ms');
       print('[STATUS] [Google Sign-In] Performance breakdown:');
       print('   - Google Sign-In flow: ${step1Time}ms');
       print('   - Authentication details: ${step2Time}ms');
@@ -481,24 +481,24 @@ class AuthService extends GetxController {
       return null;
     } finally {
       isLoading.value = false;
-      print('🏁 [Google Sign-In] Process completed, loading state reset');
+      print('[INFO] [Google Sign-In] Process completed, loading state reset');
     }
   }
 
   // Sign Out with immediate UI feedback
   Future<void> signOut() async {
     try {
-      print('🚪 AuthService: Starting optimized sign out process...');
+      print('[INFO] AuthService: Starting optimized sign out process...');
 
       // Set logout flag to prevent AuthWrapper interference
       isLoggingOut.value = true;
 
       // Phase 1: Immediate UI feedback - navigate first
-      print('🎨 AuthService: Providing immediate UI feedback...');
+      print('[INFO] AuthService: Providing immediate UI feedback...');
       Get.offAllNamed('/auth');
 
       // Phase 2: Clear state progressively in background
-      print('🧹 AuthService: Clearing state progressively...');
+      print('[INFO] AuthService: Clearing state progressively...');
       Future.microtask(() async {
         try {
           // Clear all user state including FCM tokens
@@ -546,7 +546,7 @@ class AuthService extends GetxController {
       print('[SUCCESS] AuthService: Sign out initiated with immediate UI feedback');
 
 
-      print('✅ AuthService: Sign out initiated with immediate UI feedback');
+      print('[SUCCESS] AuthService: Sign out initiated with immediate UI feedback');
     } catch (e) {
       print('[ERROR] AuthService: Error during sign out initiation: $e');
       // Fallback to immediate clearing if progressive approach fails
@@ -783,7 +783,7 @@ class AuthService extends GetxController {
   // Delete user account and all associated data
   Future<bool> deleteAccount() async {
     try {
-      print('🗑️ AuthService: Starting account deletion process');
+      print('[INFO] AuthService: Starting account deletion process');
 
       final user = _auth.currentUser;
       if (user == null) {
@@ -807,10 +807,10 @@ class AuthService extends GetxController {
       print('[SUCCESS] AuthService: ID token obtained successfully');
 
       // Make API call to delete account
-      print('🌐 AuthService: Making delete account API request...');
+      print('[NETWORK] AuthService: Making delete account API request...');
       final response = await _makeDeleteAccountRequest(idToken);
 
-      print('📥 AuthService: API response received: $response');
+      print('[INFO] AuthService: API response received: $response');
 
       if (response['success'] == true) {
         print(
@@ -844,7 +844,7 @@ class AuthService extends GetxController {
       Get.snackbar('Error', 'An unexpected error occurred: $e');
       return false;
     } finally {
-      print('🏁 AuthService: Account deletion process completed');
+      print('[INFO] AuthService: Account deletion process completed');
       isLoading.value = false;
     }
   }
@@ -856,12 +856,12 @@ class AuthService extends GetxController {
       final backendUrl = NetworkConfig.backendUrl;
       final url = '$backendUrl/api/auth/delete-account';
 
-      print('🌐 AuthService: Making DELETE request to: $url');
-      print('🌐 AuthService: Backend URL from NetworkConfig: $backendUrl');
+      print('[NETWORK] AuthService: Making DELETE request to: $url');
+      print('[NETWORK] AuthService: Backend URL from NetworkConfig: $backendUrl');
       print('🔑 AuthService: Using token: ${idToken.substring(0, 20)}...');
 
       // Test basic connectivity first
-      print('🔍 AuthService: Testing basic connectivity...');
+      print('[DEBUG] AuthService: Testing basic connectivity...');
       try {
         final testResponse = await http
             .get(

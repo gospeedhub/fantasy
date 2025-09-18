@@ -9,7 +9,7 @@ class AutomationEndpointTester {
 
   async testEndpoint(method, endpoint, data = null) {
     try {
-      console.log(`\n🧪 Testing ${method.toUpperCase()} ${endpoint}`);
+      console.log(`\n[INFO] Testing ${method.toUpperCase()} ${endpoint}`);
       
       const config = {
         method: method.toLowerCase(),
@@ -39,7 +39,7 @@ class AutomationEndpointTester {
   }
 
   async runAllTests() {
-    console.log('🚀 Starting Automation Endpoint Tests...\n');
+    console.log('[INFO] Starting Automation Endpoint Tests...\n');
 
     // Test 1: Get status
     await this.testEndpoint('GET', '/status');

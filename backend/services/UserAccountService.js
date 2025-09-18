@@ -9,7 +9,7 @@ class UserAccountService {
   // Delete all user data from Firestore and Firebase Auth
   async deleteUserAccount(userId) {
     try {
-      console.log(`🗑️  UserAccountService: Starting account deletion for user ${userId}`);
+      console.log(`[DELETE]  UserAccountService: Starting account deletion for user ${userId}`);
       
       // Get user data first to check what needs to be deleted
       const userDoc = await this.db.collection('users').doc(userId).get();
@@ -193,7 +193,7 @@ class UserAccountService {
   async deleteUserProfilePicture(photoURL) {
     try {
       if (!photoURL) {
-        console.log(`ℹ️  UserAccountService: No profile picture to delete`);
+        console.log(`[INFO]  UserAccountService: No profile picture to delete`);
         return;
       }
 
@@ -208,7 +208,7 @@ class UserAccountService {
     } catch (error) {
       console.error(`[ERROR] UserAccountService: Error deleting profile picture:`, error);
       // Don't throw error for profile picture deletion failure
-      console.log(`⚠️  UserAccountService: Continuing without profile picture deletion`);
+      console.log(`[WARNING]  UserAccountService: Continuing without profile picture deletion`);
     }
   }
 

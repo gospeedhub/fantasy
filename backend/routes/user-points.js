@@ -88,7 +88,7 @@ router.post('/update-team-points', authenticateUser, async (req, res) => {
       });
     }
 
-    console.log(`🎯 Updating team points for user ${userId}: +${teamPoints} points`);
+    console.log(`[TARGET] Updating team points for user ${userId}: +${teamPoints} points`);
     const result = await userPointsService.updateUserTeamPoints(
       userId, 
       teamPoints, 
@@ -130,7 +130,7 @@ router.post('/remove-team-points', authenticateUser, async (req, res) => {
       });
     }
 
-    console.log(`🗑️ Removing team points for user ${userId}: -${pointsToRemove} points`);
+    console.log(`[DELETE] Removing team points for user ${userId}: -${pointsToRemove} points`);
     const result = await userPointsService.removeUserTeamPoints(userId, pointsToRemove, reason);
     
     res.json({
@@ -196,7 +196,7 @@ router.get('/team-points/:userId/:gameweek', authenticateUser, async (req, res) 
       });
     }
 
-    console.log(`🧮 Calculating team points for user ${userId}, Gameweek ${gameweek}`);
+    console.log(`[CALCULATE] Calculating team points for user ${userId}, Gameweek ${gameweek}`);
     const teamPoints = await userPointsService.calculateTeamPointsForGameweek(
       userId, 
       parseInt(gameweek), 

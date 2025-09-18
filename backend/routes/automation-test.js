@@ -47,7 +47,7 @@ router.get('/status', async (req, res) => {
  */
 router.post('/start', async (req, res) => {
   try {
-    console.log('🚀 Starting automation services...');
+    console.log('[INFO] Starting automation services...');
     
     // Start automation service
     automationService.start();
@@ -78,7 +78,7 @@ router.post('/start', async (req, res) => {
  */
 router.post('/stop', async (req, res) => {
   try {
-    console.log('🛑 Stopping automation services...');
+    console.log('[STOP] Stopping automation services...');
     
     // Stop automation service
     automationService.stop();
@@ -188,7 +188,7 @@ router.get('/queue/status', async (req, res) => {
  */
 router.post('/queue/clear', async (req, res) => {
   try {
-    console.log('🧹 Clearing processing queues...');
+    console.log('[INFO] Clearing processing queues...');
     
     automationService.clearProcessingQueues();
     
@@ -321,7 +321,7 @@ router.post('/test/team-deletion', async (req, res) => {
       });
     }
     
-    console.log(`🧪 Testing team deletion cleanup for user: ${userId}`);
+    console.log(`[INFO] Testing team deletion cleanup for user: ${userId}`);
     
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
@@ -365,7 +365,7 @@ router.post('/test/cleanup-standings', async (req, res) => {
       });
     }
     
-    console.log(`🧪 Testing standings cleanup for user: ${userId}`);
+    console.log(`[INFO] Testing standings cleanup for user: ${userId}`);
     
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
@@ -410,7 +410,7 @@ router.post('/test/add-to-standings', async (req, res) => {
       });
     }
     
-    console.log(`🧪 Testing add team to standings for user: ${userId}`);
+    console.log(`[INFO] Testing add team to standings for user: ${userId}`);
     
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
@@ -458,7 +458,7 @@ router.post('/test/add-to-all-gameweek-standings', async (req, res) => {
       });
     }
     
-    console.log(`🧪 Testing add team to all gameweek standings for user: ${userId}`);
+    console.log(`[INFO] Testing add team to all gameweek standings for user: ${userId}`);
     
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');

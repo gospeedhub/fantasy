@@ -210,7 +210,7 @@ class DraftTeamService {
         return draftTeam;
       }
       
-      print('ℹ️ No draft team found');
+      print('[INFO] No draft team found');
       return null;
     } catch (e) {
       print('[ERROR] Error loading draft team: $e');

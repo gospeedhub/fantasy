@@ -27,7 +27,7 @@ class DirectFirestoreService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    print('🔥 DirectFirestoreService initialized');
+    print('[INFO] DirectFirestoreService initialized');
   }
 
   // ============================================================================
@@ -51,7 +51,7 @@ class DirectFirestoreService extends GetxService {
           .get();
 
       if (doc.docs.isEmpty) {
-        print('⚠️ No team found for user $userId');
+        print('[WARNING] No team found for user $userId');
         return null;
       }
 
@@ -99,7 +99,7 @@ class DirectFirestoreService extends GetxService {
       final doc = await _firestore.collection('users').doc(userId).get();
       
       if (!doc.exists) {
-        print('⚠️ No user profile found for $userId');
+        print('[WARNING] No user profile found for $userId');
         return null;
       }
 
@@ -126,12 +126,12 @@ class DirectFirestoreService extends GetxService {
         return _playerCache['player_$playerId'];
       }
 
-      print('⚽ DirectFirestoreService: Fetching player $playerId');
+      print('[INFO] DirectFirestoreService: Fetching player $playerId');
       
       final doc = await _firestore.collection('players').doc(playerId).get();
       
       if (!doc.exists) {
-        print('⚠️ Player $playerId not found');
+        print('[WARNING] Player $playerId not found');
         return null;
       }
 
@@ -153,7 +153,7 @@ class DirectFirestoreService extends GetxService {
   /// Get multiple players by IDs (batch operation)
   Future<List<Map<String, dynamic>>> getPlayers(List<String> playerIds) async {
     try {
-      print('⚽ DirectFirestoreService: Fetching ${playerIds.length} players');
+      print('[INFO] DirectFirestoreService: Fetching ${playerIds.length} players');
       
       // Check cache for all players
       final cachedPlayers = <Map<String, dynamic>>[];
@@ -266,7 +266,7 @@ class DirectFirestoreService extends GetxService {
       }
 
       // Fallback: Calculate from match stats
-      print('⚠️ No aggregated stats found, calculating from match data...');
+      print('[WARNING] No aggregated stats found, calculating from match data...');
       return await _calculatePlayerStatsFromMatches(playerId);
     } catch (e) {
       print('[ERROR] Error fetching player statistics: $e');
@@ -283,7 +283,7 @@ class DirectFirestoreService extends GetxService {
           .get();
 
       if (matchStatsSnapshot.docs.isEmpty) {
-        print('⚠️ No match stats found for player $playerId');
+        print('[WARNING] No match stats found for player $playerId');
         return null;
       }
 
@@ -340,12 +340,12 @@ class DirectFirestoreService extends GetxService {
         return _teamCache['team_$teamId'];
       }
 
-      print('🏟️ DirectFirestoreService: Fetching team $teamId');
+      print('[INFO] DirectFirestoreService: Fetching team $teamId');
       
       final doc = await _firestore.collection('teams').doc(teamId).get();
       
       if (!doc.exists) {
-        print('⚠️ Team $teamId not found');
+        print('[WARNING] Team $teamId not found');
         return null;
       }
 
@@ -367,7 +367,7 @@ class DirectFirestoreService extends GetxService {
   /// Get all Premier League teams
   Future<List<Map<String, dynamic>>> getAllTeams() async {
     try {
-      print('🏟️ DirectFirestoreService: Fetching all teams');
+      print('[INFO] DirectFirestoreService: Fetching all teams');
       
       final snapshot = await _firestore.collection('teams').get();
       
@@ -388,7 +388,7 @@ class DirectFirestoreService extends GetxService {
   /// Get team players
   Future<List<Map<String, dynamic>>> getTeamPlayers(String teamId) async {
     try {
-      print('⚽ DirectFirestoreService: Fetching players for team $teamId');
+      print('[INFO] DirectFirestoreService: Fetching players for team $teamId');
       
       final snapshot = await _firestore
           .collection('players')
@@ -428,7 +428,7 @@ class DirectFirestoreService extends GetxService {
       }
 
       // Fallback: Calculate from team players' stats
-      print('⚠️ No team stats found, calculating from player data...');
+      print('[WARNING] No team stats found, calculating from player data...');
       return await _calculateTeamStatsFromPlayers(teamId);
     } catch (e) {
       print('[ERROR] Error fetching team statistics: $e');
@@ -442,7 +442,7 @@ class DirectFirestoreService extends GetxService {
       final teamPlayers = await getTeamPlayers(teamId);
       
       if (teamPlayers.isEmpty) {
-        print('⚠️ No players found for team $teamId');
+        print('[WARNING] No players found for team $teamId');
         return null;
       }
 
@@ -490,7 +490,7 @@ class DirectFirestoreService extends GetxService {
   /// Get league standings
   Future<List<Map<String, dynamic>>> getLeagueStandings() async {
     try {
-      print('🏆 DirectFirestoreService: Fetching league standings');
+      print('[INFO] DirectFirestoreService: Fetching league standings');
       
       final snapshot = await _firestore
           .collection('standings')
@@ -514,7 +514,7 @@ class DirectFirestoreService extends GetxService {
   /// Get fantasy league leaderboard
   Future<List<Map<String, dynamic>>> getFantasyLeaderboard() async {
     try {
-      print('🏆 DirectFirestoreService: Fetching fantasy leaderboard');
+      print('[INFO] DirectFirestoreService: Fetching fantasy leaderboard');
       
       final snapshot = await _firestore
           .collection('leaderboard')
@@ -555,7 +555,7 @@ class DirectFirestoreService extends GetxService {
     _userTeamCache.clear();
     _playerStatsCache.clear();
     _cacheTimestamps.clear();
-    print('🗑️ DirectFirestoreService: All caches cleared');
+    print('[INFO] DirectFirestoreService: All caches cleared');
   }
 
   /// Clear specific cache
@@ -565,7 +565,7 @@ class DirectFirestoreService extends GetxService {
     _userTeamCache.remove(key);
     _playerStatsCache.remove(key);
     _cacheTimestamps.remove(key);
-    print('🗑️ DirectFirestoreService: Cache cleared for $key');
+    print('[INFO] DirectFirestoreService: Cache cleared for $key');
   }
 
   /// Get current user ID

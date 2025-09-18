@@ -19,7 +19,7 @@ class StateClearService {
   /// Clear all user-specific state from controllers and services
   static Future<void> clearAllUserState() async {
     try {
-      print('🧹 StateClearService: Starting to clear all user state...');
+      print('[INFO] StateClearService: Starting to clear all user state...');
 
       // Clear all controllers
       await _clearControllers();
@@ -50,30 +50,30 @@ class StateClearService {
       if (Get.isRegistered<TeamController>()) {
         final teamController = Get.find<TeamController>();
         teamController.reinitializeForNewUser();
-        print('✅ TeamController reinitialized for new user');
+        print('[SUCCESS] TeamController reinitialized for new user');
       }
 
       // Reinitialize other controllers as needed
       if (Get.isRegistered<PointsController>()) {
         // Add reinitialize method to PointsController if needed
-        print('✅ PointsController ready for new user');
+        print('[SUCCESS] PointsController ready for new user');
       }
 
       if (Get.isRegistered<ReferralController>()) {
         // Add reinitialize method to ReferralController if needed
-        print('✅ ReferralController ready for new user');
+        print('[SUCCESS] ReferralController ready for new user');
       }
 
-      print('✅ StateClearService: Controllers reinitialized for new user');
+      print('[SUCCESS] StateClearService: Controllers reinitialized for new user');
     } catch (e) {
-      print('❌ StateClearService: Error reinitializing for new user: $e');
+      print('[ERROR] StateClearService: Error reinitializing for new user: $e');
     }
   }
 
   /// Clear all controller state
   static Future<void> _clearControllers() async {
     try {
-      print('🧹 StateClearService: Clearing controllers...');
+      print('[INFO] StateClearService: Clearing controllers...');
 
       // Clear TeamController
       if (Get.isRegistered<TeamController>()) {
@@ -117,7 +117,7 @@ class StateClearService {
   /// Clear all service state
   static Future<void> _clearServices() async {
     try {
-      print('🧹 StateClearService: Clearing services...');
+      print('[INFO] StateClearService: Clearing services...');
 
       // Clear ReferralService
       if (Get.isRegistered<ReferralService>()) {
@@ -154,7 +154,7 @@ class StateClearService {
   /// Clear all local storage
   static Future<void> _clearLocalStorage() async {
     try {
-      print('🧹 StateClearService: Clearing local storage...');
+      print('[INFO] StateClearService: Clearing local storage...');
 
       // Clear all user-specific storage keys
       final keysToRemove = [
@@ -197,7 +197,7 @@ class StateClearService {
       for (final key in keysToRemove) {
         if (_storage.hasData(key)) {
           _storage.remove(key);
-          print('🗑️ Removed storage key: $key');
+          print('[INFO] Removed storage key: $key');
         }
       }
 
@@ -206,7 +206,7 @@ class StateClearService {
       for (final key in allKeys) {
         if (_isUserSpecificKey(key)) {
           _storage.remove(key);
-          print('🗑️ Removed user-specific key: $key');
+          print('[INFO] Removed user-specific key: $key');
         }
       }
 
@@ -222,17 +222,17 @@ class StateClearService {
   /// Clear FCM token from Firestore and local storage
   static Future<void> _clearFCMToken() async {
     try {
-      print('🧹 StateClearService: Clearing FCM token...');
+      print('[INFO] StateClearService: Clearing FCM token...');
 
       if (Get.isRegistered<FCMService>()) {
         final fcmService = Get.find<FCMService>();
         await fcmService.clearToken();
-        print('✅ FCM token cleared');
+        print('[SUCCESS] FCM token cleared');
       } else {
-        print('⚠️ FCMService not registered, skipping FCM token clearing');
+        print('[WARNING] FCMService not registered, skipping FCM token clearing');
       }
     } catch (e) {
-      print('❌ StateClearService: Error clearing FCM token: $e');
+      print('[ERROR] StateClearService: Error clearing FCM token: $e');
     }
   }
 

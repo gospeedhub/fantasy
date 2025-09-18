@@ -462,7 +462,7 @@ class PredictionController extends GetxController {
   /// Clear all prediction data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 PredictionController: Clearing all prediction data...');
+      print('[INFO] PredictionController: Clearing all prediction data...');
       
       // Clear all reactive variables
       isLoading.value = false;

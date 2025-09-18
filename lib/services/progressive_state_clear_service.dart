@@ -20,7 +20,7 @@ class ProgressiveStateClearService {
   /// Clear state progressively for immediate UI feedback
   static Future<void> clearStateProgressively() async {
     try {
-      print('🚀 ProgressiveStateClearService: Starting progressive state clearing...');
+      print('[INFO] ProgressiveStateClearService: Starting progressive state clearing...');
       
       // Phase 1: Clear UI state (immediate)
       _clearUIState();
@@ -43,7 +43,7 @@ class ProgressiveStateClearService {
   /// Phase 1: Clear UI-visible state immediately
   static void _clearUIState() {
     try {
-      print('🎨 ProgressiveStateClearService: Clearing UI state...');
+      print('[INFO] ProgressiveStateClearService: Clearing UI state...');
       
       // Clear ReferralController UI state
       if (Get.isRegistered<ReferralController>()) {
@@ -106,7 +106,7 @@ class ProgressiveStateClearService {
   /// Phase 2: Clear controllers (fast operations)
   static Future<void> _clearControllers() async {
     try {
-      print('🎮 ProgressiveStateClearService: Clearing controllers...');
+      print('[INFO] ProgressiveStateClearService: Clearing controllers...');
       
       // Clear TeamController
       if (Get.isRegistered<TeamController>()) {
@@ -237,7 +237,7 @@ class ProgressiveStateClearService {
       for (final key in keysToRemove) {
         if (_storage.hasData(key)) {
           _storage.remove(key);
-          print('🗑️ Removed storage key: $key');
+          print('[INFO] Removed storage key: $key');
         }
       }
       
@@ -246,7 +246,7 @@ class ProgressiveStateClearService {
       for (final key in allKeys) {
         if (_isUserSpecificKey(key)) {
           _storage.remove(key);
-          print('🗑️ Removed user-specific key: $key');
+          print('[INFO] Removed user-specific key: $key');
         }
       }
       

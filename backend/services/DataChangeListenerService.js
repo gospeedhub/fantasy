@@ -30,11 +30,11 @@ class DataChangeListenerService {
    */
   start() {
     if (this.isRunning) {
-      console.log('⚠️ DataChangeListenerService: Already running');
+      console.log('[WARNING] DataChangeListenerService: Already running');
       return;
     }
 
-    console.log('🚀 DataChangeListenerService: Starting data change listeners...');
+    console.log('[INFO] DataChangeListenerService: Starting data change listeners...');
     this.isRunning = true;
 
     // Start individual listeners
@@ -56,11 +56,11 @@ class DataChangeListenerService {
    */
   stop() {
     if (!this.isRunning) {
-      console.log('⚠️ DataChangeListenerService: Not running');
+      console.log('[WARNING] DataChangeListenerService: Not running');
       return;
     }
 
-    console.log('🛑 DataChangeListenerService: Stopping data change listeners...');
+    console.log('[STOP] DataChangeListenerService: Stopping data change listeners...');
     
     // Stop all listeners
     this.listeners.forEach((listener, key) => {
@@ -431,7 +431,7 @@ class DataChangeListenerService {
    */
   async handleMatchCompletion(matchData) {
     try {
-      console.log(`🏁 Processing match completion: ${matchData.matchId}`);
+      console.log(`[FINISH] Processing match completion: ${matchData.matchId}`);
       
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
@@ -495,7 +495,7 @@ class DataChangeListenerService {
    */
   async handleUserTeamDeletion(teamData) {
     try {
-      console.log(`🗑️ Processing user team deletion: ${teamData.userId}`);
+      console.log(`[DELETE] Processing user team deletion: ${teamData.userId}`);
       
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
@@ -551,10 +551,10 @@ class DataChangeListenerService {
             await realTimeScoring.updateGameweekStandingsDisplayNames(gameweek, '2025/26');
             console.log(`[SUCCESS] Updated display names in gameweek ${gameweek} standings`);
           } else {
-            console.log(`⚠️ Gameweek ${gameweek} is not complete, skipping`);
+            console.log(`[WARNING] Gameweek ${gameweek} is not complete, skipping`);
           }
         } catch (error) {
-          console.log(`⚠️ Error updating gameweek ${gameweek} standings display names: ${error.message}`);
+          console.log(`[WARNING] Error updating gameweek ${gameweek} standings display names: ${error.message}`);
         }
       }
       
@@ -568,12 +568,12 @@ class DataChangeListenerService {
           await realTimeScoring.updateOverallStandingsCollection(collectionName, '2025/26');
           console.log(`[SUCCESS] Updated ${collectionName}`);
         } catch (error) {
-          console.log(`⚠️ Error updating ${collectionName}: ${error.message}`);
+          console.log(`[WARNING] Error updating ${collectionName}: ${error.message}`);
         }
       }
       
       // Recalculate seasonal rankings to update display names
-      console.log('🏆 Recalculating seasonal rankings due to user profile change...');
+      console.log('[SUCCESS] Recalculating seasonal rankings due to user profile change...');
       await realTimeScoring.calculateSeasonalRankings('2025/26');
       
       // Log the event
@@ -641,7 +641,7 @@ class DataChangeListenerService {
       const realTimeScoring = new RealTimeScoringService();
       
       if (changeType === 'removed') {
-        console.log(`🗑️ Standings document removed: ${collectionName}/${docId}`);
+        console.log(`[DELETE] Standings document removed: ${collectionName}/${docId}`);
         
         // If a standings document is removed, we need to recalculate standings
         if (collectionName === 'gameweekStandings') {
@@ -659,7 +659,7 @@ class DataChangeListenerService {
           await realTimeScoring.calculateSeasonalRankings('2025/26');
         }
       } else if (changeType === 'modified') {
-        console.log(`📝 Standings document modified: ${collectionName}/${docId}`);
+        console.log(`[INFO] Standings document modified: ${collectionName}/${docId}`);
         
         // Check if the modification affects rankings
         const standings = data.standings || data.leaderboard || [];
@@ -715,19 +715,19 @@ class DataChangeListenerService {
   async handleSeasonalRankingsChange(changeData) {
     try {
       const { changeType, docId, data, oldData } = changeData;
-      console.log(`🏆 Processing seasonal rankings change: ${changeType} - ${docId}`);
+      console.log(`[SUCCESS] Processing seasonal rankings change: ${changeType} - ${docId}`);
       
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
       
       if (changeType === 'removed') {
-        console.log(`🗑️ Seasonal rankings document removed: ${docId}`);
+        console.log(`[DELETE] Seasonal rankings document removed: ${docId}`);
         
         // Recalculate seasonal rankings
         await realTimeScoring.calculateSeasonalRankings('2025/26');
       } else if (changeType === 'modified') {
-        console.log(`📝 Seasonal rankings document modified: ${docId}`);
+        console.log(`[INFO] Seasonal rankings document modified: ${docId}`);
         
         // Check if rankings need to be recalculated
         const rankings = data.rankings || [];
@@ -795,7 +795,7 @@ class DataChangeListenerService {
    */
   async logAutomationEvent(eventType, data) {
     // Automation logging disabled to reduce Firestore writes
-    // console.log(`📝 Automation event: ${eventType}`, data);
+    // console.log(`[INFO] Automation event: ${eventType}`, data);
   }
 
   /**
@@ -825,7 +825,7 @@ class DataChangeListenerService {
    */
   clearProcessingQueue() {
     this.processingQueue.clear();
-    console.log('🧹 Processing queue cleared');
+    console.log('[INFO] Processing queue cleared');
   }
 }
 

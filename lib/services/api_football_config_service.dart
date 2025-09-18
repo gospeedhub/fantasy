@@ -26,7 +26,7 @@ class ApiFootballConfigService {
       if (_apiFootballKey != null && _apiFootballKey!.isNotEmpty) {
         print('[SUCCESS] ApiFootballConfigService: API-Football key configured');
       } else {
-        print('⚠️ ApiFootballConfigService: API-Football key not configured');
+        print('[WARNING] ApiFootballConfigService: API-Football key not configured');
       }
     } catch (e) {
       print('[ERROR] ApiFootballConfigService: Failed to initialize: $e');

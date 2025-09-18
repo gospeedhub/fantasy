@@ -122,7 +122,7 @@ class GameweekService {
 
       // Validate season
       if (season !== this.seasonConfig.season) {
-        console.warn(`⚠️ Season mismatch: requested ${season}, but system is configured for ${this.seasonConfig.season}`);
+        console.warn(`[WARNING] Season mismatch: requested ${season}, but system is configured for ${this.seasonConfig.season}`);
       }
 
       const snapshot = await this.db
@@ -172,12 +172,12 @@ class GameweekService {
         const completedFixtures = fixtures.filter(f => f.status === 'FT').length;
         const allFinished = completedFixtures === fixtures.length;
         
-        console.log(`🏁 Gameweek ${gameweek} status: ${completedFixtures}/${fixtures.length} fixtures completed`);
+        console.log(`[FINISH] Gameweek ${gameweek} status: ${completedFixtures}/${fixtures.length} fixtures completed`);
         return allFinished;
       }
       
       // If no fixtures found, check if we have player match stats for this gameweek
-      console.log(`⚠️ No fixtures found for Gameweek ${gameweek}, checking player match stats...`);
+      console.log(`[WARNING] No fixtures found for Gameweek ${gameweek}, checking player match stats...`);
       
       const playerStatsSnapshot = await this.db
         .collection('player_match_stats')
@@ -206,7 +206,7 @@ class GameweekService {
    */
   async triggerWeeklyCalculation(gameweek, season = '2025/26') {
     try {
-      console.log(`🚀 Triggering weekly calculation for Gameweek ${gameweek}`);
+      console.log(`[INFO] Triggering weekly calculation for Gameweek ${gameweek}`);
 
       // Check if gameweek is complete
       const isComplete = await this.isGameweekComplete(gameweek, season);
@@ -333,7 +333,7 @@ class GameweekService {
    */
   async createMockFixtures(gameweek, season = '2025/26') {
     try {
-      console.log(`🎭 Creating mock fixtures for Gameweek ${gameweek}`);
+      console.log(`[INFO] Creating mock fixtures for Gameweek ${gameweek}`);
 
       const mockFixtures = [
         {
@@ -495,7 +495,7 @@ class GameweekService {
    */
   updateSeasonConfig(config) {
     this.seasonConfig = { ...this.seasonConfig, ...config };
-    console.log('⚙️ Season configuration updated:', this.seasonConfig);
+    console.log('[SETTINGS] Season configuration updated:', this.seasonConfig);
   }
 
   /**
@@ -506,7 +506,7 @@ class GameweekService {
    */
   async createRealisticMockFixtures(gameweek, season = '2025/26') {
     try {
-      console.log(`🎭 Creating realistic mock fixtures for Gameweek ${gameweek} (Season: ${season})`);
+      console.log(`[INFO] Creating realistic mock fixtures for Gameweek ${gameweek} (Season: ${season})`);
 
       // Validate gameweek
       if (gameweek < 1 || gameweek > this.seasonConfig.totalGameweeks) {

@@ -299,7 +299,7 @@ class NotificationController extends GetxController {
 
   Future<void> showTestPredictionNotification() async {
     await showGeneralNotification(
-      title: 'Prediction Result 🎯',
+      title: 'Prediction Result [TARGET]',
       body: 'Your prediction was correct! You earned 10 points.',
       priority: NotificationPriority.normal,
       payload: {'type': 'prediction_result', 'points': 10},
@@ -308,7 +308,7 @@ class NotificationController extends GetxController {
 
   Future<void> showTestReferralNotification() async {
     await showGeneralNotification(
-      title: 'Referral Bonus 🎁',
+      title: 'Referral Bonus [GIFT]',
       body: 'Your friend joined the league! You earned 25 bonus points.',
       priority: NotificationPriority.high,
       payload: {'type': 'referral_bonus', 'points': 25},

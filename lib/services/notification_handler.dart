@@ -181,7 +181,7 @@ class NotificationHandler extends GetxController {
     required int points,
     String? teamName,
   }) async {
-    final title = '⚽ Player Scored!';
+    final title = '[GOAL] Player Scored!';
     final body =
         '$playerName $action! +$points points${teamName != null ? ' for $teamName' : ''}';
 
@@ -401,7 +401,7 @@ class NotificationHandler extends GetxController {
       _settingsService = Get.find<SettingsService>();
       print('🔔 [NotificationHandler] Settings service connected');
     } catch (e) {
-      print('⚠️ [NotificationHandler] Settings service not available: $e');
+      print('[WARNING] [NotificationHandler] Settings service not available: $e');
     }
   }
 

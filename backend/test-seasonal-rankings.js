@@ -25,7 +25,7 @@ try {
 
 async function testSeasonalRankings() {
   try {
-    console.log('🏆 Testing Seasonal Rankings Implementation\n');
+    console.log('[SUCCESS] Testing Seasonal Rankings Implementation\n');
     
     const realTimeScoringService = new RealTimeScoringService();
     
@@ -37,10 +37,10 @@ async function testSeasonalRankings() {
       console.log('[SUCCESS] Seasonal rankings calculated successfully!');
       console.log(`📈 Total participants: ${result.data.totalParticipants}`);
       console.log(`[STATUS] Average points: ${result.data.averagePoints}`);
-      console.log(`🎯 Processed: ${result.data.processedCount}, Errors: ${result.data.errorCount}`);
+      console.log(`[TARGET] Processed: ${result.data.processedCount}, Errors: ${result.data.errorCount}`);
       
       // Show top 5 rankings
-      console.log('\n🏆 Top 5 Rankings:');
+      console.log('\n[SUCCESS] Top 5 Rankings:');
       result.data.rankings.slice(0, 5).forEach((ranking, index) => {
         console.log(`${index + 1}. ${ranking.userDisplayName} (${ranking.teamName}): ${ranking.totalSeasonPoints} points (avg: ${ranking.averagePoints})`);
       });
@@ -63,7 +63,7 @@ async function testSeasonalRankings() {
     }
     
     // Test 3: Test 5-step process for a gameweek
-    console.log('\n🎯 Test 3: Testing 5-step process for Gameweek 1...');
+    console.log('\n[TARGET] Test 3: Testing 5-step process for Gameweek 1...');
     const processResult = await realTimeScoringService.processAllPlayersForGameweek(1, '2025/26');
     
     if (processResult.success) {
@@ -75,7 +75,7 @@ async function testSeasonalRankings() {
       console.log('[ERROR] 5-step process failed:', processResult.error);
     }
     
-    console.log('\n🎉 Seasonal Rankings Test Completed!');
+    console.log('\n[SUCCESS] Seasonal Rankings Test Completed!');
     
   } catch (error) {
     console.error('[ERROR] Test failed:', error);

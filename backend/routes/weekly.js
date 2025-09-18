@@ -124,9 +124,9 @@ router.get('/history/:userId', authenticateUser, async (req, res) => {
     const { userId } = req.params;
     const { season } = req.query;
     
-    console.log(`🔍 Weekly Routes: Getting team history for user: ${userId}`);
-    console.log(`🔍 Weekly Routes: Request from user: ${req.user.uid}`);
-    console.log(`🔍 Weekly Routes: User role: ${req.user.role}`);
+    console.log(`[DEBUG] Weekly Routes: Getting team history for user: ${userId}`);
+    console.log(`[DEBUG] Weekly Routes: Request from user: ${req.user.uid}`);
+    console.log(`[DEBUG] Weekly Routes: User role: ${req.user.role}`);
     
     // Check if user is requesting their own data or is admin
     if (req.user.uid !== userId && req.user.role !== 'admin') {
@@ -213,8 +213,8 @@ router.get('/history/:userId', authenticateUser, async (req, res) => {
     const { userId } = req.params;
     const { season } = req.query;
     
-    console.log(`🔍 Weekly API: History request for user ${userId}, season: ${season || 'default'}`);
-    console.log(`🔍 Weekly API: Authenticated user: ${req.user?.uid}, role: ${req.user?.role}`);
+    console.log(`[DEBUG] Weekly API: History request for user ${userId}, season: ${season || 'default'}`);
+    console.log(`[DEBUG] Weekly API: Authenticated user: ${req.user?.uid}, role: ${req.user?.role}`);
     
     // Check if user is requesting their own data or is admin
     if (req.user.uid !== userId && req.user.role !== 'admin') {
@@ -265,7 +265,7 @@ router.post('/calculate/:gameweek', authenticateUser, async (req, res) => {
     //   });
     // }
     
-    console.log(`🚀 Admin ${req.user.uid} triggered weekly calculation for Gameweek ${gameweek}`);
+    console.log(`[INFO] Admin ${req.user.uid} triggered weekly calculation for Gameweek ${gameweek}`);
     
     const result = await gameweekService.triggerWeeklyCalculation(
       parseInt(gameweek), 
@@ -476,7 +476,7 @@ router.post('/assign-player-points/:gameweek', authenticateUser, async (req, res
     //   });
     // }
     
-    console.log(`🚀 Admin ${req.user.uid} triggered player points assignment for Gameweek ${gameweek}`);
+    console.log(`[INFO] Admin ${req.user.uid} triggered player points assignment for Gameweek ${gameweek}`);
     
     const result = await weeklyPointsService.assignWeeklyPlayerPoints(
       parseInt(gameweek), 
@@ -591,7 +591,7 @@ router.post('/trigger-complete-calculation/:gameweek', authenticateUser, async (
     //   });
     // }
     
-    console.log(`🚀 Admin ${req.user.uid} triggered complete weekly calculation for Gameweek ${gameweek}`);
+    console.log(`[INFO] Admin ${req.user.uid} triggered complete weekly calculation for Gameweek ${gameweek}`);
     
     const AutomationService = require('../services/AutomationService');
     const automationService = new AutomationService();
@@ -732,7 +732,7 @@ router.post('/calculate-real-standings/:gameweek', authenticateUser, async (req,
     const { gameweek } = req.params;
     const { season } = req.body;
     
-    console.log(`🏆 Calculating real standings for Gameweek ${gameweek}`);
+    console.log(`[SUCCESS] Calculating real standings for Gameweek ${gameweek}`);
     
     const result = await weeklyPointsService.calculateRealWeeklyStandings(parseInt(gameweek), season || '2025/26');
     
@@ -763,7 +763,7 @@ router.post('/generate-mock-standings/:gameweek', authenticateUser, async (req, 
     const { gameweek } = req.params;
     const { season } = req.body;
     
-    console.log(`🎭 Generating mock standings for Gameweek ${gameweek}`);
+    console.log(`[INFO] Generating mock standings for Gameweek ${gameweek}`);
     
     const result = await weeklyPointsService.generateMockStandings(parseInt(gameweek), season || '2025/26');
     
@@ -794,7 +794,7 @@ router.get('/seasonal-rankings', authenticateUser, async (req, res) => {
     const { season } = req.query;
     const targetSeason = season || '2025/26';
     
-    console.log(`🏆 Fetching seasonal rankings for ${targetSeason}`);
+    console.log(`[SUCCESS] Fetching seasonal rankings for ${targetSeason}`);
     
     // Try to get existing seasonal rankings
     const safeSeason = targetSeason.replace(/\//g, '-');
@@ -813,7 +813,7 @@ router.get('/seasonal-rankings', authenticateUser, async (req, res) => {
         message: `Seasonal rankings for ${targetSeason} retrieved successfully`
       });
     } else {
-      console.log(`⚠️ No seasonal rankings found for ${targetSeason}, calculating now...`);
+      console.log(`[WARNING] No seasonal rankings found for ${targetSeason}, calculating now...`);
       
       // Calculate seasonal rankings
       const result = await realTimeScoringService.calculateSeasonalRankings(targetSeason);
@@ -846,7 +846,7 @@ router.post('/calculate-seasonal-rankings', authenticateUser, async (req, res) =
     const { season } = req.body;
     const targetSeason = season || '2025/26';
     
-    console.log(`🏆 Calculating seasonal rankings for ${targetSeason}`);
+    console.log(`[SUCCESS] Calculating seasonal rankings for ${targetSeason}`);
     
     const result = await realTimeScoringService.calculateSeasonalRankings(targetSeason);
     
@@ -877,7 +877,7 @@ router.post('/process-all-players/:gameweek', authenticateUser, async (req, res)
     const { gameweek } = req.params;
     const { season } = req.body;
     
-    console.log(`🎯 Processing all players for Gameweek ${gameweek}`);
+    console.log(`[TARGET] Processing all players for Gameweek ${gameweek}`);
     
     const result = await realTimeScoringService.processAllPlayersForGameweek(
       parseInt(gameweek), 

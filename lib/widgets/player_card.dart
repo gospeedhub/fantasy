@@ -55,7 +55,7 @@ class PlayerCard extends StatelessWidget {
                         ? NetworkImage(_getFullPhotoUrl(photoUrl)!)
                         : null,
                     onBackgroundImageError: (exception, stackTrace) {
-                      print('🖼️ PlayerCard: Image load error for $playerName: $exception');
+                      print('[ERROR] PlayerCard: Image load error for $playerName: $exception');
                     },
                     child: _getFullPhotoUrl(photoUrl) == null
                         ? Text(
@@ -262,22 +262,22 @@ class PlayerCard extends StatelessWidget {
 
   /// Convert photoUrl to full URL for proper image loading
   String? _getFullPhotoUrl(String? photoUrl) {
-    print('🖼️ PlayerCard: Input photoUrl: $photoUrl');
+    print('[DEBUG] PlayerCard: Input photoUrl: $photoUrl');
     
     if (photoUrl == null || photoUrl.isEmpty) {
-      print('🖼️ PlayerCard: photoUrl is null or empty');
+      print('[DEBUG] PlayerCard: photoUrl is null or empty');
       return null;
     }
     
     if (photoUrl.startsWith('http')) {
-      print('🖼️ PlayerCard: Already a full URL: $photoUrl');
+      print('[DEBUG] PlayerCard: Already a full URL: $photoUrl');
       return photoUrl;
     }
     
     if (photoUrl.startsWith('images/')) {
       // Try the dedicated image endpoint first
       final parts = photoUrl.split('/');
-      print('🖼️ PlayerCard: Parts: $parts');
+      print('[DEBUG] PlayerCard: Parts: $parts');
       
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
@@ -287,10 +287,10 @@ class PlayerCard extends StatelessWidget {
         final baseUrl = NetworkConfig.mockImagesApiUrl;
         final fullUrl = '$baseUrl/$type/$filename';
         
-        print('🖼️ PlayerCard: Converting $photoUrl to $fullUrl');
-        print('🖼️ PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
-        print('🖼️ PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}');
-        print('🖼️ PlayerCard: Final constructed URL: $fullUrl');
+        print('[DEBUG] PlayerCard: Converting $photoUrl to $fullUrl');
+        print('[DEBUG] PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
+        print('[DEBUG] PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}');
+        print('[DEBUG] PlayerCard: Final constructed URL: $fullUrl');
         
         // Validate URL format
         if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
@@ -302,7 +302,7 @@ class PlayerCard extends StatelessWidget {
       }
       // Fallback to static endpoint
       final fallbackUrl = '${NetworkConfig.staticFilesUrl}/$photoUrl';
-      print('🖼️ PlayerCard: Using fallback URL: $fallbackUrl');
+      print('[DEBUG] PlayerCard: Using fallback URL: $fallbackUrl');
       
       // Validate fallback URL format
       if (!fallbackUrl.startsWith('http://') && !fallbackUrl.startsWith('https://')) {
@@ -315,7 +315,7 @@ class PlayerCard extends StatelessWidget {
     
     if (photoUrl.startsWith('/static/')) {
       final staticUrl = '${NetworkConfig.imageBaseUrl}$photoUrl';
-      print('🖼️ PlayerCard: Using static URL: $staticUrl');
+      print('[DEBUG] PlayerCard: Using static URL: $staticUrl');
       
       // Validate static URL format
       if (!staticUrl.startsWith('http://') && !staticUrl.startsWith('https://')) {
@@ -326,7 +326,7 @@ class PlayerCard extends StatelessWidget {
       return staticUrl;
     }
     
-    print('🖼️ PlayerCard: Using original URL: $photoUrl');
+    print('[DEBUG] PlayerCard: Using original URL: $photoUrl');
     return photoUrl;
   }
 }

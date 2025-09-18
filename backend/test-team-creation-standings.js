@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:5000';
 
 async function testTeamCreationWithStandings() {
-  console.log('🧪 Testing Team Creation with Standings Addition\n');
+  console.log('[INFO] Testing Team Creation with Standings Addition\n');
   
   try {
     // Test data
@@ -41,7 +41,7 @@ async function testTeamCreationWithStandings() {
     console.log(`   - Standings Cleanup: ${cleanupResponse.data.data.standingsCleanup}`);
     console.log(`   - Total Cleanup: ${JSON.stringify(cleanupResponse.data.data.totalCleanup)}`);
     
-    console.log('\n🎉 All tests completed successfully!');
+    console.log('\n[SUCCESS] All tests completed successfully!');
     
   } catch (error) {
     console.error('[ERROR] Test failed:', error.response?.data || error.message);

@@ -20,22 +20,22 @@ class NetworkConfig {
   static String get backendUrl {
     // Check if user wants to use hosted server
     if (_serverPreference.toLowerCase() == 'true') {
-      print('🌐 NetworkConfig: Using hosted server: $_hostedURL');
+      print('[NETWORK] NetworkConfig: Using hosted server: $_hostedURL');
       return _hostedURL;
     }
 
     // Default to local server based on platform
     if (Platform.isAndroid || Platform.isIOS) {
       // For mobile, use local IP address
-      print('🌐 NetworkConfig: Using local IP for mobile: $_devLocalIP');
-      print('🌐 NetworkConfig: _devLocalIP value: "$_devLocalIP"');
+      print('[NETWORK] NetworkConfig: Using local IP for mobile: $_devLocalIP');
+      print('[NETWORK] NetworkConfig: _devLocalIP value: "$_devLocalIP"');
       return _devLocalIP;
     } else {
       // For web/desktop, use localhost
       print(
-        '🌐 NetworkConfig: Using localhost for web/desktop: $_devLocalhost',
+        '[NETWORK] NetworkConfig: Using localhost for web/desktop: $_devLocalhost',
       );
-      print('🌐 NetworkConfig: _devLocalhost value: "$_devLocalhost"');
+      print('[NETWORK] NetworkConfig: _devLocalhost value: "$_devLocalhost"');
       return _devLocalhost;
     }
   }
@@ -80,9 +80,9 @@ class NetworkConfig {
   static String get mockImagesApiUrl {
     final baseUrl = backendUrl;
     final url = '$baseUrl/api/mock/images';
-    print('🖼️ NetworkConfig: Base URL: $baseUrl');
-    print('🖼️ NetworkConfig: Mock images API URL: $url');
-    print('🖼️ NetworkConfig: URL starts with http: ${url.startsWith('http')}');
+    print('[DEBUG] NetworkConfig: Base URL: $baseUrl');
+    print('[DEBUG] NetworkConfig: Mock images API URL: $url');
+    print('[DEBUG] NetworkConfig: URL starts with http: ${url.startsWith('http')}');
     return url;
   }
 

@@ -206,10 +206,10 @@ class PremierLeaguePlayer {
   bool get isAvailable => !isInjured;
   
   String get formDisplay {
-    if (form >= 8) return '🔥';
-    if (form >= 6) return '⚡';
-    if (form >= 4) return '➖';
-    return '📉';
+    if (form >= 8) return '[FIRE]';
+    if (form >= 6) return '[LIGHTNING]';
+    if (form >= 4) return '[MINUS]';
+    return '[DOWN_TREND]';
   }
 
   // Points display methods

@@ -727,7 +727,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleSignInDialog() {
-    print('📱 [LoginScreen] Opening Google Sign-In dialog...');
+    print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
     final dialogStopwatch = Stopwatch()..start();
 
     showModalBottomSheet(
@@ -744,7 +744,7 @@ class _LoginScreenState extends State<LoginScreen> {
         onContinue: (bool is18, bool showReferralField) async {
           final dialogTime = dialogStopwatch.elapsedMilliseconds;
           print(
-            '⏱️ [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
           );
 
           setState(() {
@@ -752,7 +752,7 @@ class _LoginScreenState extends State<LoginScreen> {
             this.showReferralField = showReferralField;
           });
           print(
-            '🎯 [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
           );
           await _handleGoogleSignIn();
         },
@@ -805,8 +805,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Handles the complete Google Sign-In authentication flow.
+  /// 
+  /// This method performs the following operations:
+  /// 1. Validates age requirement (18+ years)
+  /// 2. Sets loading state for UI feedback
+  /// 3. Validates referral code if provided
+  /// 4. Calls AuthService to perform Google authentication
+  /// 5. Handles success and error scenarios
+  /// 6. Provides comprehensive error handling and user feedback
+  /// 
+  /// The method includes performance timing measurements and detailed logging
+  /// for debugging purposes. It ensures proper state management throughout
+  /// the authentication process.
   Future<void> _handleGoogleSignIn() async {
-    print('🎯 [LoginScreen] Starting Google Sign-In handler...');
+    print('[INFO] [LoginScreen] Starting Google Sign-In handler...');
 
     if (!is18) {
       print('[ERROR] [LoginScreen] Age verification failed');
@@ -822,7 +835,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final referralCode = referralCodeController.text.trim().toUpperCase();
       print(
-        '🔗 [LoginScreen] Referral code: ${referralCode.isEmpty ? "None" : referralCode}',
+        '[INFO] [LoginScreen] Referral code: ${referralCode.isEmpty ? "None" : referralCode}',
       );
 
       // Validate referral code if provided
@@ -852,13 +865,13 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
 
-      print('🚀 [LoginScreen] Calling AuthService.signInWithGoogle()...');
+      print('[INFO] [LoginScreen] Calling AuthService.signInWithGoogle()...');
       final authServiceStopwatch = Stopwatch()..start();
 
       final result = await _authService.signInWithGoogle();
       final authServiceTime = authServiceStopwatch.elapsedMilliseconds;
       print(
-        '⏱️ [LoginScreen] AuthService.signInWithGoogle() completed in ${authServiceTime}ms',
+        '[TIMING] [LoginScreen] AuthService.signInWithGoogle() completed in ${authServiceTime}ms',
       );
 
       if (result != null) {

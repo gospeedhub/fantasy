@@ -95,7 +95,7 @@ class ReferralService {
   /// Clear all referral service data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 ReferralService: Clearing all referral service data...');
+      print('[INFO] ReferralService: Clearing all referral service data...');
       // ReferralService doesn't store local state, so just log
       print('[SUCCESS] ReferralService: All referral service data cleared');
     } catch (e) {

@@ -15,7 +15,7 @@ class SmartInviteService extends GetxController {
   
   void _log(String message) {
     if (_enableDebugLogging) {
-      print('🎯 [SmartInviteService] $message');
+      print('[INFO] [SmartInviteService] $message');
     }
   }
   
@@ -279,7 +279,7 @@ class SmartInviteService extends GetxController {
   
   /// Test all functionality of the service
   Future<void> testAllFunctionality() async {
-    _log('🧪 Testing all SmartInviteService functionality...');
+    _log('[INFO] Testing all SmartInviteService functionality...');
     
     try {
       // Test link generation
@@ -314,7 +314,7 @@ class SmartInviteService extends GetxController {
       _log('[SUCCESS] Current platform: $platform');
       _log('[SUCCESS] App store URL: $appStoreUrl');
       
-      _log('🎉 All SmartInviteService tests completed successfully!');
+      _log('[SUCCESS] All SmartInviteService tests completed successfully!');
       
     } catch (e) {
       _log('[ERROR] Error during functionality testing: $e');
@@ -324,7 +324,7 @@ class SmartInviteService extends GetxController {
   /// Clear all smart invite service data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 SmartInviteService: Clearing all smart invite service data...');
+      print('[INFO] SmartInviteService: Clearing all smart invite service data...');
       // SmartInviteService doesn't store local state, so just log
       print('[SUCCESS] SmartInviteService: All smart invite service data cleared');
     } catch (e) {
