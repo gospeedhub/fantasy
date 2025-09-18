@@ -3,9 +3,15 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/user_team_model.dart';
 import '../../models/premier_league_player_model.dart';
+import '../../models/point_analysis_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../services/scoring_service.dart';
 import '../../theme/theme.dart';
+import '../../widgets/point_analysis/overview_card.dart';
+import '../../widgets/point_analysis/weekly_trends_tab.dart';
+import '../../widgets/point_analysis/point_sources_tab.dart';
+import '../../widgets/point_analysis/distribution_tab.dart';
+import '../../widgets/point_analysis/data_sources_tab.dart';
 
 class TeamStatisticsScreen extends StatefulWidget {
   const TeamStatisticsScreen({super.key});
@@ -27,6 +33,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   List<PremierLeaguePlayer> _substitutes = [];
   bool _isLoading = true;
   Map<String, dynamic>? _teamStats;
+  
+  // Point analysis data
+  List<WeeklyPoints> _weeklyData = [];
+  List<PointSource> _pointSources = [];
+  List<DataSource> _dataSources = [];
 
   @override
   void initState() {
@@ -54,6 +65,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
         _team = args['team'] as UserTeam?;
         // League ID no longer needed
         _loadTeamData();
+        _initializePointAnalysisData();
       } else {
         Get.snackbar('Error', 'No team data provided');
         Get.back();
@@ -62,6 +74,13 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       Get.snackbar('Error', 'Failed to load team data: $e');
       Get.back();
     }
+  }
+
+  void _initializePointAnalysisData() {
+    // Initialize sample data for point analysis
+    _weeklyData = FantasyPointAnalysisProvider.generateSampleWeeklyData();
+    _pointSources = FantasyPointAnalysisProvider.generateSamplePointSources();
+    _dataSources = FantasyPointAnalysisProvider.generateSampleDataSources();
   }
 
   Future<PremierLeaguePlayer?> _fetchPlayerWithStats(String playerId) async {
@@ -191,18 +210,46 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 SliverToBoxAdapter(
                   child: FadeTransition(
                     opacity: _fadeIn,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                    child: DefaultTabController(
+                      length: 5,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTeamOverview(),
-                          const SizedBox(height: 24),
-                          _buildTopPerformers(),
-                          const SizedBox(height: 24),
-                          _buildPlayerList('Starting XI', _selectedPlayers),
-                          const SizedBox(height: 24),
-                          _buildPlayerList('Substitutes', _substitutes),
+                          // Overview Cards
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: _buildOverviewCards(),
+                          ),
+                          // Tab Bar
+                          Container(
+                            color: Colors.white,
+                            child: TabBar(
+                              isScrollable: true,
+                              labelColor: AppTheme.primaryColor,
+                              unselectedLabelColor: Colors.grey[600],
+                              indicatorColor: AppTheme.primaryColor,
+                              indicatorWeight: 3,
+                              tabs: const [
+                                Tab(text: 'Overview'),
+                                Tab(text: 'Weekly Trends'),
+                                Tab(text: 'Point Sources'),
+                                Tab(text: 'Distribution'),
+                                Tab(text: 'Data Sources'),
+                              ],
+                            ),
+                          ),
+                          // Tab Views
+                          SizedBox(
+                            height: 600,
+                            child: TabBarView(
+                              children: [
+                                _buildOverviewTab(),
+                                WeeklyTrendsTab(weeklyData: _weeklyData),
+                                PointSourcesTab(pointSources: _pointSources),
+                                DistributionTab(pointSources: _pointSources),
+                                DataSourcesTab(dataSources: _dataSources),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -210,6 +257,83 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 ),
               ],
             ),
+    );
+  }
+
+  Widget _buildOverviewCards() {
+    final totalPoints = FantasyPointAnalysisProvider.calculateTotalPoints(_weeklyData);
+    final avgPoints = FantasyPointAnalysisProvider.calculateAverageWeeklyPoints(_weeklyData);
+    final bestWeek = FantasyPointAnalysisProvider.getBestWeek(_weeklyData);
+    final worstWeek = FantasyPointAnalysisProvider.getWorstWeek(_weeklyData);
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OverviewCard(
+                title: 'Total Points',
+                value: totalPoints.toStringAsFixed(0),
+                subtitle: 'Season total',
+                icon: Icons.emoji_events,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OverviewCard(
+                title: 'Weekly Average',
+                value: avgPoints.toStringAsFixed(1),
+                subtitle: 'Points per week',
+                icon: Icons.trending_up,
+                color: Colors.green,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OverviewCard(
+                title: 'Best Week',
+                value: bestWeek?.totalPoints.toStringAsFixed(0) ?? '0',
+                subtitle: 'Week ${bestWeek?.week ?? 0}',
+                icon: Icons.star,
+                color: Colors.orange,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OverviewCard(
+                title: 'Worst Week',
+                value: worstWeek?.totalPoints.toStringAsFixed(0) ?? '0',
+                subtitle: 'Week ${worstWeek?.week ?? 0}',
+                icon: Icons.trending_down,
+                color: Colors.red,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOverviewTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTeamOverview(),
+          const SizedBox(height: 24),
+          _buildTopPerformers(),
+          const SizedBox(height: 24),
+          _buildPlayerList('Starting XI', _selectedPlayers),
+          const SizedBox(height: 24),
+          _buildPlayerList('Substitutes', _substitutes),
+        ],
+      ),
     );
   }
 

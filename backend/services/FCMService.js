@@ -235,16 +235,6 @@ class FCMService {
           await new Promise(resolve => setTimeout(resolve, retryDelay));
         }
       }
-      
-      return await this.sendNotificationToUser(fcmToken, title, body, data);
-    } catch (error) {
-      console.error(`[ERROR] FCMService: Error sending notification to user ID ${userId}:`, error);
-      return {
-        success: false,
-        error: error.message,
-        message: 'Failed to send notification to user'
-      };
-
     }
     
     console.error(`❌ FCMService: All attempts failed for user ID ${userId}`);

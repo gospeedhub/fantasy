@@ -326,7 +326,7 @@ class PointsController extends GetxController {
     // Also clear team data if available
     try {
       final teamController = Get.find<TeamController>();
-      await teamController.clearAllTeamData();
+      teamController.clearAllData();
     } catch (e) {
       print('Could not clear team data: $e');
     }

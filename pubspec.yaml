@@ -39,6 +39,8 @@ dependencies:
   google_fonts: ^6.3.0
   flutter_svg: ^2.2.0
   carousel_slider: ^5.0.0
+  fl_chart: ^0.68.0
+  intl: ^0.19.0
   firebase_core: ^3.15.2
   firebase_auth: ^5.3.1
   google_sign_in: ^6.2.1

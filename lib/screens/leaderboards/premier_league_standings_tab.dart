@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/firebase_standings_controller.dart';
 import '../../widgets/premeir_league_standings_table.dart';
 import '../../theme/theme.dart';

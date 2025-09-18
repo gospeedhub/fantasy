@@ -99,7 +99,7 @@ class UserTeamService {
 
         // Award draft bonus points if this is a new team creation
         if (!isUpdate) {
-          console.log('[BONUS] Awarding draft bonus points for new team creation
+          console.log('[BONUS] Awarding draft bonus points for new team creation');
         // Award draft bonus points only if user hasn't received them yet
         if (!hasReceivedDraftBonus) {
           console.log('[BONUS] Awarding draft bonus points for first team creation');
@@ -108,7 +108,7 @@ class UserTeamService {
         } else {
           console.log('ℹ️ User has already received draft bonus points, skipping award');
         }
-      });
+      }});
 
       console.log(`[SUCCESS] General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
       console.log(`[SUCCESS] Firebase path: userTeams/${userId}`);

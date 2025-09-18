@@ -210,9 +210,8 @@ class TeamController extends GetxController {
 
     // Check if all selected players are from the same team
     for (final player in selected) {
-      if (player.teamId != expectedTeamId) 
+      if (player.teamId != expectedTeamId) {
         debugPrint('[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
-
         return false;
       }
     }
@@ -353,51 +352,6 @@ class TeamController extends GetxController {
       }
 
       message += '\nBudget remaining: $remainingBudget points';
-
-
-    if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
-    
-    // Check team integrity - prevent adding players from different teams
-    final currentTeamId = getCurrentTeamId();
-    if (currentTeamId != null && player.teamId != currentTeamId) {
-      Get.snackbar(
-        'Different Team Player',
-        'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 4),
-      );
-      debugPrint('[ERROR] TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId');
-      return;
-    }
-    
-    // Check if we already have 11 players in starting XI
-    if (selected.length >= ScoringSystem.maxTeamSize) {
-      Get.snackbar(
-        'Starting XI Full', 
-        'You can only have ${ScoringSystem.maxTeamSize} players in your starting lineup.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-    
-    // Check budget (hardcoded 50-point system)
-    final playerCost = ScoringSystem.getPlayerCost(player.position);
-    
-    if (remainingBudget < playerCost) {
-      Get.snackbar(
-        'Insufficient Budget',
-        'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 4),
-      );
-      return;
-    }
-    
-    // Check position limits
-    if (!_canAddPlayerToPosition(player.position)) {
 
       Get.snackbar(
         'Player Added',
@@ -1187,16 +1141,13 @@ class TeamController extends GetxController {
       return true;
     } catch (e) {
       print('[ERROR] TeamController: Failed to delete general fantasy team: $e');
-      return true;
-    } catch (e) {
-     
       Get.snackbar(
         'Error',
         'Failed to delete team: $e',
         backgroundColor: Colors.red,
         colorText: Colors.white,
         duration: const Duration(seconds: 3),
-
+      );
       return false;
     } finally {
       // Always clear loading state
@@ -1569,7 +1520,7 @@ class TeamController extends GetxController {
       // Set new team
       setSelectedTeam(newTeamId);
 
-      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team'
+      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team');
 
      
       return true;
@@ -1647,7 +1598,7 @@ class TeamController extends GetxController {
       }
 
       
-      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes')
+      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes');
 
    
     } catch (e) {

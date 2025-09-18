@@ -53,6 +53,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   String _currentUserName = 'User';
   Map<String, dynamic>? _currentUserDetails;
   bool _showUserDetails = false;
+  int _currentUserScore = 0;
 
   // View type and week selection
   String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
@@ -405,21 +406,20 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     });
 
     try {
-    // Search in full leaderboard
+      // Search in full leaderboard
       final searchResults = _leaderboard.where((player) {
         final name = (player['name'] ?? '').toString().toLowerCase();
         final team = (player['team'] ?? '').toString().toLowerCase();
         return name.contains(query) || team.contains(query);
-    }).toList();
+      }).toList();
 
       if (searchResults.isNotEmpty) {
-    setState(() {
+        setState(() {
           _currentUserDetails = searchResults.first;
           _filteredLeaderboard = [searchResults.first, ..._top20Leaderboard];
-        _showUserDetails = true;
+          _showUserDetails = true;
         });
       } else {
-
         // No matches found in leaderboard - show "User not found" message
         _currentUserDetails = {
           "rank": 0,
@@ -435,8 +435,12 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         _showUserDetails = true;
         _filteredLeaderboard = [_currentUserDetails!, ..._top20Leaderboard];
       }
-
-    });
+    } catch (e) {
+      print('[ERROR] Error searching in full leaderboard: $e');
+    } finally {
+      setState(() {
+        _isLoadingTableContent = false;
+      });
     }
   }
 
