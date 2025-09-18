@@ -8,8 +8,13 @@ import '../../services/auth_service.dart';
 import '../../widgets/search_modal_widget.dart';
 import '../../widgets/fantasy_rankings_table.dart';
 
-// Helper widget to dismiss keyboard when tapping outside
+/// Helper widget that dismisses the keyboard when tapping outside of input fields.
+/// 
+/// This widget wraps its child with a GestureDetector that calls FocusScope.of(context).unfocus()
+/// when tapped, providing a better user experience by allowing users to dismiss the keyboard
+/// by tapping anywhere outside of text input fields.
 class KeyboardDismissOnTap extends StatelessWidget {
+  /// The child widget to wrap with keyboard dismissal functionality
   final Widget child;
 
   const KeyboardDismissOnTap({Key? key, required this.child}) : super(key: key);
@@ -25,11 +30,25 @@ class KeyboardDismissOnTap extends StatelessWidget {
   }
 }
 
+/// A comprehensive fantasy league rankings display widget that shows both weekly and seasonal rankings.
+/// 
+/// This widget provides:
+/// - Weekly and seasonal ranking views with toggle functionality
+/// - Search functionality for finding specific users
+/// - Filtering by week (for weekly view)
+/// - Real-time data loading from the backend API
+/// - Error handling and fallback to mock data
+/// - User-specific highlighting and positioning
+/// 
+/// The widget integrates with WeeklyPerformanceController for data management and
+/// AuthService for user authentication and profile information.
 class FantasyLeagueRankingsTab extends StatefulWidget {
+  /// Optional callback function that gets registered when search functionality is initialized.
+  /// This allows parent widgets to trigger search operations programmatically.
   final Function(VoidCallback)? onSearchCallbackRegistered;
 
   const FantasyLeagueRankingsTab({Key? key, this.onSearchCallbackRegistered})
-    : super(key: key);
+      : super(key: key);
 
   @override
   State<FantasyLeagueRankingsTab> createState() =>
@@ -136,7 +155,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
     // Update available weeks from controller (only weeks with standings)
     debugPrint(
-      '🎯 FantasyLeagueRankingsTab: Loading available weeks with standings',
+      '[INFO] FantasyLeagueRankingsTab: Loading available weeks with standings',
     );
     try {
 
@@ -164,7 +183,7 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
         _availableWeeks = [];
         _selectedWeek = 1; // Default to first week if no API data
-        print('⚠️ No weeks with standings data found, using default week 1');
+        print('[WARNING] No weeks with standings data found, using default week 1');
 
       });
     }
@@ -305,33 +324,49 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   }
 
 
+  /// Loads seasonal fantasy league rankings from the backend API.
+  /// 
+  /// This method fetches the complete seasonal rankings data, processes the response,
+  /// and updates the UI state with the leaderboard information. It includes comprehensive
+  /// error handling and debug logging for troubleshooting.
+  /// 
+  /// The method expects the API response to have a nested structure:
+  /// ```json
+  /// {
+  ///   "success": true,
+  ///   "data": {
+  ///     "rankings": [...]
+  ///   },
+  ///   "message": "..."
+  /// }
+  /// ```
   Future<void> _loadSeasonalRankings() async {
     try {
-      print('🏆 Loading seasonal rankings from API...');
+      print('[INFO] Loading seasonal rankings from API...');
 
       // Call the API to get seasonal rankings
       final response = await _weeklyController.getSeasonalRankings();
 
       if (response.success && response.data != null) {
         final backendResponse = response.data;
-        print('🔍 Debug - Full response data: $backendResponse');
-        print('🔍 Debug - Response data type: ${backendResponse.runtimeType}');
-        print('🔍 Debug - Backend response keys: ${backendResponse.keys}');
+        print('[DEBUG] Full response data: $backendResponse');
+        print('[DEBUG] Response data type: ${backendResponse.runtimeType}');
+        print('[DEBUG] Backend response keys: ${backendResponse.keys}');
 
         // The backend response has nested structure: {success: true, data: {...}, message: "..."}
         final rankingsData = backendResponse['data'];
-        print('🔍 Debug - RankingsData: $rankingsData');
-        print('🔍 Debug - RankingsData keys: ${rankingsData?.keys}');
+        print('[DEBUG] RankingsData: $rankingsData');
+        print('[DEBUG] RankingsData keys: ${rankingsData?.keys}');
         print(
-          '🔍 Debug - RankingsData contains rankings: ${rankingsData?.containsKey('rankings')}',
+          '[DEBUG] RankingsData contains rankings: ${rankingsData?.containsKey('rankings')}',
         );
 
         final rankings = rankingsData?['rankings'] as List<dynamic>? ?? [];
-        print('🔍 Debug - Rankings array: $rankings');
-        print('🔍 Debug - Rankings length: ${rankings.length}');
-        print('🔍 Debug - Rankings type: ${rankings.runtimeType}');
+        print('[DEBUG] Rankings array: $rankings');
+        print('[DEBUG] Rankings length: ${rankings.length}');
+        print('[DEBUG] Rankings type: ${rankings.runtimeType}');
 
-        print('📊 Seasonal rankings loaded: ${rankings.length} participants');
+        print('[SUCCESS] Seasonal rankings loaded: ${rankings.length} participants');
 
         setState(() {
           _leaderboard = rankings
@@ -356,16 +391,16 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           _errorMessage = '';
         });
 
-        print('✅ Seasonal rankings processed: ${_leaderboard.length} teams');
+        print('[SUCCESS] Seasonal rankings processed: ${_leaderboard.length} teams');
       } else {
-        print('❌ Failed to load seasonal rankings: ${response.message}');
+        print('[ERROR] Failed to load seasonal rankings: ${response.message}');
         setState(() {
           _errorMessage =
               'Failed to load seasonal rankings: ${response.message}';
         });
       }
     } catch (e) {
-      print('❌ Error loading seasonal rankings: $e');
+      print('[ERROR] Error loading seasonal rankings: $e');
       setState(() {
         _errorMessage = 'Failed to load seasonal rankings: $e';
       });
@@ -493,13 +528,13 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         // Current user not found in leaderboard
         if (_selectedViewType == 'weekly') {
           // For weekly view, don't create fake entries - user is not ranked
-        debugPrint(
-            '📝 User not found in weekly rankings - not creating fake entry',
+          debugPrint(
+            '[INFO] User not found in weekly rankings - not creating fake entry',
           );
           return leaderboard; // Return original leaderboard without fake user
         } else {
           // For seasonal view, create a default entry (mock data)
-        debugPrint('📝 Creating default entry for seasonal view');
+        debugPrint('[INFO] Creating default entry for seasonal view');
           Map<String, dynamic> currentUserEntry = {
             'rank': _getUserRankForCurrentContext(),
             'name': _currentUserName.isEmpty
@@ -562,59 +597,58 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       return const Center(child: CircularProgressIndicator());
     }
 
-
-      return Stack(
-        children: [
+    return Stack(
+      children: [
         // Main content with real-time table
         RealTimeFantasyRankingsTable(
           selectedViewType: _selectedViewType,
           selectedWeek: _selectedWeek,
           onViewTypeChanged: (viewType) async {
-                              setState(() {
+            setState(() {
               _selectedViewType = viewType;
-                                _showUserDetails = false;
-                                _currentUserDetails = null;
-                                _searchController.clear();
-                              });
+              _showUserDetails = false;
+              _currentUserDetails = null;
+              _searchController.clear();
+            });
             // Refresh user info for the selected view
-                              await _getCurrentUserInfo();
-                              _loadLeaderboard();
-                            },
+            await _getCurrentUserInfo();
+            _loadLeaderboard();
+          },
           onWeekChanged: (week) async {
-                              setState(() {
+            setState(() {
               _selectedWeek = week;
-                                _showUserDetails = false;
-                                _currentUserDetails = null;
-                                _searchController.clear();
-                              });
-                              _loadLeaderboard();
-                            },
+              _showUserDetails = false;
+              _currentUserDetails = null;
+              _searchController.clear();
+            });
+            _loadLeaderboard();
+          },
         ),
         
-          // Search Modal Overlay
-          if (_showSearchModal)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black.withOpacity(0.5),
-                child: Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: KeyboardDismissOnTap(
-                    child: SearchModalWidget(
-                      selectedViewType: _selectedViewType,
-                      selectedWeek: _selectedWeek,
-                      availableWeeks: _availableWeeks,
-                      leaderboard: _leaderboard,
-                      onClose: _hideSearchModal,
-                    ),
+        // Search Modal Overlay
+        if (_showSearchModal)
+          Positioned.fill(
+            child: Container(
+              color: Colors.black.withOpacity(0.5),
+              child: Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: KeyboardDismissOnTap(
+                  child: SearchModalWidget(
+                    selectedViewType: _selectedViewType,
+                    selectedWeek: _selectedWeek,
+                    availableWeeks: _availableWeeks,
+                    leaderboard: _leaderboard,
+                    onClose: _hideSearchModal,
                   ),
                 ),
               ),
             ),
-        ],
-      );
-    }
+          ),
+      ],
+    );
+  }
 
   // Helper method to check if week has data
   bool _hasWeekData(int week) {

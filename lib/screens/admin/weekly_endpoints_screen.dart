@@ -405,7 +405,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             Get.snackbar(
-              'Success! 🎉',
+              '[SUCCESS] Operation completed successfully',
               'Weekly points assigned for Week $week!\n'
               'Players: ${result['totalPlayers']}\n'
               'Successful: ${result['successful']}\n'
@@ -484,7 +484,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             Get.snackbar(
-              'Success! 🏆',
+              '[SUCCESS] Operation completed successfully',
               'Real standings calculated for Week $week!\n'
               'Teams: ${result['totalParticipants']}\n'
               'Average Points: ${result['averagePoints'].toStringAsFixed(1)}\n'
@@ -563,7 +563,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             Get.snackbar(
-              'Success! 🏆',
+              '[SUCCESS] Operation completed successfully',
               'Mock standings generated for Week $week!\n'
               'Teams: ${result['totalParticipants']}\n'
               'Average Points: ${result['averagePoints'].toStringAsFixed(1)}',
@@ -622,7 +622,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          Get.snackbar('Paused! ⏸️', 'Assignment process paused successfully', backgroundColor: Colors.orange, colorText: Colors.white);
+          Get.snackbar('[PAUSED] Process paused', 'Assignment process paused successfully', backgroundColor: Colors.orange, colorText: Colors.white);
         } else {
           Get.snackbar('Error', 'Failed: ${data['error']}', backgroundColor: Colors.red, colorText: Colors.white);
         }
@@ -655,7 +655,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          Get.snackbar('Resumed! ▶️', 'Assignment process resumed successfully', backgroundColor: Colors.green, colorText: Colors.white);
+          Get.snackbar('[RESUMED] Process resumed', 'Assignment process resumed successfully', backgroundColor: Colors.green, colorText: Colors.white);
         } else {
           Get.snackbar('Error', 'Failed: ${data['error']}', backgroundColor: Colors.red, colorText: Colors.white);
         }
@@ -688,7 +688,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          Get.snackbar('Stopped! ⏹️', 'Assignment process stopped successfully', backgroundColor: Colors.red, colorText: Colors.white);
+          Get.snackbar('[STOPPED] Process stopped', 'Assignment process stopped successfully', backgroundColor: Colors.red, colorText: Colors.white);
         } else {
           Get.snackbar('Error', 'Failed: ${data['error']}', backgroundColor: Colors.red, colorText: Colors.white);
         }
@@ -787,7 +787,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             final result = data['data'];
             final teamScore = result['teamScore'];
             Get.snackbar(
-              'Success! 🏆',
+              '[SUCCESS] Operation completed successfully',
               'Team score calculated for Week $week!\n'
               'Total Score: ${teamScore['totalScore']}\n'
               'Starting XI: ${teamScore['startingXIPoints']}\n'
@@ -868,7 +868,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             final result = data['data'];
             final summary = result['summary'];
             Get.snackbar(
-              'Success! 🏆',
+              '[SUCCESS] Operation completed successfully',
               'All team scores calculated for Week $week!\n'
               'Total Teams: ${summary['totalTeams']}\n'
               'Successful: ${summary['successful']}\n'

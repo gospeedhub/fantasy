@@ -399,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return GestureDetector(
       onTap: () {
         Get.snackbar(
-          '✨ Feature Coming Soon!',
+          '[COMING SOON] Feature Coming Soon!',
           'This exciting feature is in development. Stay tuned!',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.orange,
@@ -544,11 +544,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Card 1: Rewards & Welcome
+  /// Builds the welcome and rewards card for the home screen carousel.
+  /// 
+  /// This card serves as the primary welcome message for new users and highlights
+  /// the core fantasy league features including team drafting, point earning,
+  /// and reward unlocking. It uses a gold accent color to emphasize the premium
+  /// nature of the fantasy league experience.
+  /// 
+  /// [context] The build context for the widget
+  /// Returns a FantasyCard widget with welcome content and styling
   Widget _buildRewardsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/premmier.jpg',
-      title: "Welcome to the Challenge!🏆",
+      title: "Welcome to the Challenge! [CHAMPION]",
       subtitle:
           "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
       location: "Fantasy League",
@@ -562,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPointsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/teams.jpg',
-      title: "Score Big, Rise Higher! ⚽🔥",
+      title: "Score Big, Rise Higher! [GOAL] [FIRE]",
       subtitle: "Predict matches, invite friends & collect points.",
       location: "20 Teams Competing",
       dateRange: "Weekly Fixtures",
@@ -575,7 +583,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPrizesCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/matches.jpg',
-      title: "Real Prizes Await 🎁",
+      title: "Real Prizes Await [GIFT]",
       subtitle: "Compete for weekly & seasonal grand prizes.",
       location: "Global Leaderboard",
       dateRange: "Every Game Week",
@@ -1040,7 +1048,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _quickCard(
                 context,
-                icon: Icons.emoji_events,
+                icon: Icons.sports_soccer,
                 title: 'Teams',
                 subtitle: 'View all teams',
                 color: Colors.purple,
@@ -1656,7 +1664,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _actionCard(
                 height: 180,
                 width: itemWidth,
-                icon: Icons.emoji_events,
+                icon: Icons.sports_soccer,
                 title: 'prediction dashboard',
                 subtitle: 'view your predictions',
                 color: Colors.amber,

@@ -426,7 +426,7 @@ class PointsController extends GetxController {
   /// Clear all points data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 PointsController: Clearing all points data...');
+      print('[INFO] PointsController: Clearing all points data...');
       
       // Clear all reactive variables
       totalPoints.value = 0;

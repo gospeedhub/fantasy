@@ -15,7 +15,7 @@ class FirestoreTestService extends GetxService {
   Future<Map<String, dynamic>> runConnectionTest() async {
     final results = <String, dynamic>{};
     
-    print('🧪 Starting Firestore connection test...');
+    print('[INFO] Starting Firestore connection test...');
     
     try {
       // Test 1: Check if we can connect to Firestore

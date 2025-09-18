@@ -106,7 +106,7 @@ class AutoRefreshController extends GetxController {
         .collection('gameweekStandings')
         .snapshots()
         .listen((snapshot) {
-      debugPrint('🔥 Gameweek standings changed: ${snapshot.docs.length} documents');
+      debugPrint('[INFO] Gameweek standings changed: ${snapshot.docs.length} documents');
       _refreshFantasyRankings();
     }, onError: (error) {
       debugPrint('[ERROR] Error listening to gameweek standings: $error');

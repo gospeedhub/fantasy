@@ -179,10 +179,10 @@ class TeamController extends GetxController {
         _coachStorageKey = _baseCoachStorageKey;
         _teamNameStorageKey = _baseTeamNameStorageKey;
 
-        print('⚠️ TeamController: No user ID found, using base storage keys');
+        print('[WARNING] TeamController: No user ID found, using base storage keys');
       }
     } catch (e) {
-      print('❌ TeamController: Error initializing user-specific keys: $e');
+      print('[ERROR] TeamController: Error initializing user-specific keys: $e');
       // Fallback to base keys
       _storageKey = _baseStorageKey;
       _formationStorageKey = _baseFormationStorageKey;
@@ -292,7 +292,7 @@ class TeamController extends GetxController {
           duration: const Duration(seconds: 4),
         );
         debugPrint(
-          '❌ TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId',
+          '[ERROR] TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId',
         );
         return;
       }
@@ -993,7 +993,7 @@ class TeamController extends GetxController {
       }
 
       final userId = _getCurrentUserId();
-      print('🔍 TeamController: Creating team data with userId: $userId');
+      print('[DEBUG] TeamController: Creating team data with userId: $userId');
 
       final teamData = UserTeam(
         userId: userId, // Get actual user ID from auth service
@@ -1010,15 +1010,15 @@ class TeamController extends GetxController {
         isComplete: isFormationComplete,
       );
 
-      print('🔍 TeamController: Team data created:');
-      print('🔍 TeamController: - userId: ${teamData.userId}');
-      print('🔍 TeamController: - teamName: ${teamData.teamName}');
+      print('[DEBUG] TeamController: Team data created:');
+      print('[DEBUG] TeamController: - userId: ${teamData.userId}');
+      print('[DEBUG] TeamController: - teamName: ${teamData.teamName}');
       print(
-        '🔍 TeamController: - selectedPlayers: ${teamData.selectedPlayers.length}',
+        '[DEBUG] TeamController: - selectedPlayers: ${teamData.selectedPlayers.length}',
       );
 
       final teamJson = teamData.toJson();
-      print('🔍 TeamController: Team JSON userId: ${teamJson['userId']}');
+      print('[DEBUG] TeamController: Team JSON userId: ${teamJson['userId']}');
 
       final savedTeamData = await _apiService.saveGeneralFantasyTeam(teamJson);
       print('Save result: ${savedTeamData.toString()}');
@@ -1281,7 +1281,7 @@ class TeamController extends GetxController {
   /// Clear all team data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 TeamController: Clearing all team data...');
+      print('[INFO] TeamController: Clearing all team data...');
 
       // Clear all reactive variables
       selected.clear();
@@ -1319,7 +1319,7 @@ class TeamController extends GetxController {
   /// Clear old global storage keys to prevent data leakage between users
   void _clearOldGlobalStorageKeys() {
     try {
-      print('🧹 TeamController: Clearing old global storage keys...');
+      print('[INFO] TeamController: Clearing old global storage keys...');
 
       // Clear old global keys that don't have user ID
       _box.remove('fantasy_team_selected_players_v3');
@@ -1332,9 +1332,9 @@ class TeamController extends GetxController {
       _box.remove('fantasy_team_selected_players_v1');
       _box.remove('fantasy_team_formation_v1');
 
-      print('✅ TeamController: Old global storage keys cleared');
+      print('[SUCCESS] TeamController: Old global storage keys cleared');
     } catch (e) {
-      print('❌ TeamController: Error clearing old global keys: $e');
+      print('[ERROR] TeamController: Error clearing old global keys: $e');
     }
   }
 
@@ -1358,23 +1358,23 @@ class TeamController extends GetxController {
       // Initialize team state for new user
       _initializeTeamState();
 
-      print('✅ TeamController: Reinitialized for new user');
+      print('[SUCCESS] TeamController: Reinitialized for new user');
     } catch (e) {
-      print('❌ TeamController: Error reinitializing for new user: $e');
+      print('[ERROR] TeamController: Error reinitializing for new user: $e');
     }
   }
 
   // Get current user ID from AuthService
   String _getCurrentUserId() {
     try {
-      print('🔍 TeamController: Attempting to get current user ID...');
+      print('[DEBUG] TeamController: Attempting to get current user ID...');
       final authService = Get.find<AuthService>();
-      print('🔍 TeamController: AuthService found: true');
+      print('[DEBUG] TeamController: AuthService found: true');
 
       final currentUser = authService.currentUser;
-      print('🔍 TeamController: Current user: ${currentUser?.email ?? 'null'}');
-      print('🔍 TeamController: User UID: ${currentUser?.uid ?? 'null'}');
-      print('🔍 TeamController: Is signed in: ${authService.isSignedIn}');
+      print('[DEBUG] TeamController: Current user: ${currentUser?.email ?? 'null'}');
+      print('[DEBUG] TeamController: User UID: ${currentUser?.uid ?? 'null'}');
+      print('[DEBUG] TeamController: Is signed in: ${authService.isSignedIn}');
 
       if (currentUser != null) {
         final userId = currentUser.uid;
@@ -1382,7 +1382,7 @@ class TeamController extends GetxController {
         return userId;
       } else {
         print(
-          '⚠️ TeamController: No authenticated user found, using fallback ID',
+          '[WARNING] TeamController: No authenticated user found, using fallback ID',
         );
         return 'current_user_id'; // Fallback for development/testing
       }
@@ -1442,7 +1442,7 @@ class TeamController extends GetxController {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             hasDraftTeam.value = false;
           });
-          print('ℹ️ No draft team found');
+          print('[INFO] No draft team found');
         }
       }
     } catch (e) {

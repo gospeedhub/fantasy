@@ -16,103 +16,184 @@ class PointsAnalysisScreen extends StatefulWidget {
 class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with TickerProviderStateMixin {
   late TabController _tabController;
   late PointsAnalysisController _controller;
+  late AnimationController _animationController;
+  late Animation<double> _fadeIn;
 
   @override
   void initState() {
     super.initState();
     _controller = Get.put(PointsAnalysisController());
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
     _tabController.addListener(() {
       _controller.changeTab(_tabController.index);
+    });
+    
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    _fadeIn = Tween<double>(begin: 0.3, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
+    
+    // Start animation after a short delay
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (mounted) {
+        _animationController.forward();
+      }
     });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
-        title: Text(
-          'Points Analysis',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-      ),
+      backgroundColor: AppTheme.surfaceSoft,
       body: Obx(() {
         if (_controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(),
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
         if (_controller.errorMessage.value.isNotEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Colors.red[400],
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(
+                'Points Analysis',
+                style: GoogleFonts.poppins(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Error Loading Data',
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.red[700],
+              ),
+              backgroundColor: AppTheme.primaryColor,
+              elevation: 0,
+            ),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 64,
+                    color: Colors.red[400],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _controller.errorMessage.value,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: Colors.grey[600],
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error Loading Data',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.red[700],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => _controller.refreshData(),
-                  child: const Text('Retry'),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      _controller.errorMessage.value,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => _controller.refreshData(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
             ),
           );
         }
 
         final analysisData = _controller.pointsAnalysis.value;
         if (analysisData == null) {
-          return const Center(
-            child: Text('No data available'),
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(
+                'Points Analysis',
+                style: GoogleFonts.poppins(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              backgroundColor: AppTheme.primaryColor,
+              elevation: 0,
+            ),
+            body: const Center(
+              child: Text('No data available'),
+            ),
           );
         }
 
-        return Column(
-          children: [
-            // Total Points Header
-            _buildTotalPointsHeader(analysisData, _controller),
-            
-            // Tab Bar
-            _buildTabBar(_controller),
-            
-            // Tab Content
-            Expanded(
-              child: _buildTabContent(analysisData, _controller),
+        return CustomScrollView(
+          slivers: [
+            _buildSliverAppBar(analysisData),
+            SliverToBoxAdapter(
+              child: FadeTransition(
+                opacity: _fadeIn,
+                child: DefaultTabController(
+                  length: 5,
+                  child: Column(
+                    children: [
+                      // Overview Cards
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: _buildOverviewCards(analysisData),
+                      ),
+                      // Tab Bar
+                      Container(
+                        color: Colors.white,
+                        child: TabBar(
+                          controller: _tabController,
+                          isScrollable: true,
+                          labelColor: AppTheme.primaryColor,
+                          unselectedLabelColor: Colors.grey[600],
+                          indicatorColor: AppTheme.primaryColor,
+                          indicatorWeight: 3,
+                          tabs: const [
+                            Tab(text: 'Overview', icon: Icon(Icons.dashboard)),
+                            Tab(text: 'Breakdown', icon: Icon(Icons.pie_chart)),
+                            Tab(text: 'Performance', icon: Icon(Icons.trending_up)),
+                            Tab(text: 'History', icon: Icon(Icons.history)),
+                            Tab(text: 'Analytics', icon: Icon(Icons.analytics)),
+                          ],
+                        ),
+                      ),
+                      // Tab Views
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.6,
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildOverviewTab(analysisData),
+                            _buildBreakdownTab(analysisData),
+                            _buildPerformanceTab(analysisData),
+                            _buildHistoryTab(analysisData),
+                            _buildAnalyticsTab(analysisData),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         );
@@ -120,96 +201,136 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildTotalPointsHeader(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.deepPurple.shade600,
-            Colors.deepPurple.shade400,
+  Widget _buildSliverAppBar(analysis.PointsAnalysisModel analysisData) {
+    final totalPoints = analysisData.totalPoints;
+    final rank = analysisData.comparison.userRank;
+    final percentile = analysisData.comparison.percentile;
+
+    return SliverAppBar(
+      expandedHeight: 200,
+      pinned: true,
+      backgroundColor: AppTheme.primaryColor,
+      elevation: 8,
+      shadowColor: Colors.black26,
+      flexibleSpace: FlexibleSpaceBar(
+        collapseMode: CollapseMode.pin,
+        titlePadding: const EdgeInsetsDirectional.only(
+          start: 16,
+          end: 16,
+          bottom: 12,
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Points Analysis',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _PointsChip(points: totalPoints),
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        ),
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Gradient background
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppTheme.primaryColor,
+                    AppTheme.primaryColor.withOpacity(0.85),
+                    AppTheme.accentColor.withOpacity(0.65),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
+                ),
+              ),
+            ),
+            // Subtle relevant watermark
+            Positioned(
+              top: 24,
+              right: 16,
+              child: Icon(
+                Icons.analytics,
+                size: 72,
+                color: Colors.white.withOpacity(0.12),
+              ),
+            ),
+            // Small info pills
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 56,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  _InfoPill(
+                    icon: Icons.emoji_events,
+                    label: 'Rank #$rank',
+                  ),
+                  _InfoPill(
+                    icon: Icons.trending_up,
+                    label: '${percentile.toStringAsFixed(1)}%',
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      child: Column(
-        children: [
-          // Total Points
-          Text(
-            controller.getFormattedTotalPoints(),
-            style: GoogleFonts.poppins(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Total Points',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(height: 16),
-          
-          // Quick Stats
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _buildQuickStat(
-                'Rank',
-                '#${analysisData.comparison.userRank}${controller.getRankSuffix(analysisData.comparison.userRank)}',
-                Icons.emoji_events,
-              ),
-              _buildQuickStat(
-                'Percentile',
-                controller.getPercentileText(analysisData.comparison.percentile),
-                Icons.trending_up,
-              ),
-              _buildQuickStat(
-                'Best Week',
-                '${analysisData.weeklyPerformance.isNotEmpty ? analysisData.weeklyPerformance.map((p) => p.points).reduce((a, b) => a > b ? a : b) : 0}',
-                Icons.star,
-              ),
-            ],
-          ),
-          
-          const SizedBox(height: 24),
-          
-          // Overview Cards
-          _buildOverviewCards(analysisData, controller),
-        ],
+      leading: Container(
+        margin: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Get.back(),
+        ),
       ),
     );
   }
 
-  Widget _buildOverviewCards(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
-    final breakdown = analysisData.breakdown;
+  Widget _buildOverviewCards(analysis.PointsAnalysisModel analysisData) {
     final weeklyPerformance = analysisData.weeklyPerformance;
-    
+    final bestWeek = weeklyPerformance.isNotEmpty 
+        ? weeklyPerformance.map((p) => p.points).reduce((a, b) => a > b ? a : b)
+        : 0;
+    final avgWeekly = weeklyPerformance.isNotEmpty 
+        ? weeklyPerformance.map((p) => p.points).reduce((a, b) => a + b) / weeklyPerformance.length
+        : 0.0;
+
     return Column(
       children: [
         Row(
           children: [
             Expanded(
               child: _buildOverviewCard(
-                'Team Performance',
-                '${breakdown.teamPoints}',
-                'Main source of points',
-                Icons.sports_soccer,
-                Colors.teal,
+                'Total Points',
+                '${analysisData.totalPoints}',
+                'Season total',
+                Icons.emoji_events,
+                AppTheme.primaryColor,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildOverviewCard(
-                'Bonus Points',
-                '${breakdown.signupBonus + breakdown.draftBonus + breakdown.referralPoints}',
-                'Signup, draft & referral',
-                Icons.card_giftcard,
+                'Weekly Average',
+                avgWeekly.toStringAsFixed(1),
+                'Points per week',
+                Icons.trending_up,
                 Colors.green,
               ),
             ),
@@ -220,22 +341,20 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           children: [
             Expanded(
               child: _buildOverviewCard(
-                'Predictions',
-                '${breakdown.predictionPoints}',
-                'Prediction accuracy',
-                Icons.psychology,
+                'Best Week',
+                '$bestWeek',
+                'Highest weekly score',
+                Icons.star,
                 Colors.orange,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildOverviewCard(
-                'Weekly Avg',
-                weeklyPerformance.isNotEmpty 
-                  ? '${(weeklyPerformance.map((p) => p.points).reduce((a, b) => a + b) / weeklyPerformance.length).toStringAsFixed(1)}'
-                  : '0',
-                'Average weekly points',
-                Icons.trending_up,
+                'Current Rank',
+                '#${analysisData.comparison.userRank}',
+                'Out of ${analysisData.comparison.totalUsers}',
+                Icons.leaderboard,
                 Colors.blue,
               ),
             ),
@@ -245,218 +364,340 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
+
   Widget _buildOverviewCard(String title, String value, String subtitle, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Colors.white70, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w500,
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: color,
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
             ),
-          ),
-          Text(
-            subtitle,
-            style: GoogleFonts.poppins(
-              fontSize: 10,
-              color: Colors.white60,
+            Text(
+              subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                color: Colors.grey[500],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildQuickStat(String label, String value, IconData icon) {
-    return Column(
-      children: [
-        Icon(
-          icon,
-          color: Colors.white70,
-          size: 20,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.white70,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTabBar(PointsAnalysisController controller) {
-    return Container(
-      color: Colors.white,
-      child: TabBar(
-        controller: _tabController,
-        indicatorColor: AppTheme.primaryColor,
-        labelColor: AppTheme.primaryColor,
-        unselectedLabelColor: Colors.grey[600],
-        tabs: const [
-          Tab(text: 'Breakdown', icon: Icon(Icons.pie_chart)),
-          Tab(text: 'Performance', icon: Icon(Icons.trending_up)),
-          Tab(text: 'History', icon: Icon(Icons.history)),
-          Tab(text: 'Analytics', icon: Icon(Icons.analytics)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabContent(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
-    switch (controller.selectedTabIndex.value) {
-      case 0:
-        return _buildBreakdownTab(analysisData, controller);
-      case 1:
-        return _buildPerformanceTab(analysisData, controller);
-      case 2:
-        return _buildHistoryTab(analysisData, controller);
-      case 3:
-        return _buildAnalyticsTab(analysisData, controller);
-      default:
-        return _buildBreakdownTab(analysisData, controller);
-    }
-  }
-
-  Widget _buildBreakdownTab(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
+  Widget _buildOverviewTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Points Breakdown Card
-          Card(
-            elevation: 4,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Points Breakdown',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
+          _buildPointsSummary(analysisData),
+          const SizedBox(height: 24),
+          _buildRankingInfo(analysisData),
+          const SizedBox(height: 24),
+          _buildPointsBreakdown(analysisData),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPointsSummary(analysis.PointsAnalysisModel analysisData) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.analytics,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Points Summary',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
                   ),
-                  const SizedBox(height: 16),
-                  
-                  _buildBreakdownItem(
-                    'Team Performance',
-                    analysisData.breakdown.teamPoints,
-                    analysis.TransactionType.teamPerformance,
-                    Colors.teal,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    context,
+                    title: 'Total Points',
+                    value: '${analysisData.totalPoints}',
+                    icon: Icons.emoji_events_outlined,
+                    color: AppTheme.primaryColor,
                   ),
-                  _buildBreakdownItem(
-                    'Signup Bonus',
-                    analysisData.breakdown.signupBonus,
-                    analysis.TransactionType.signup,
-                    Colors.green,
+                ),
+                Container(
+                  height: 85,
+                  width: 2,
+                  color: Colors.grey[300],
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                Expanded(
+                  child: _buildStatCard(
+                    context,
+                    title: 'Weekly Avg',
+                    value: analysisData.weeklyPerformance.isNotEmpty 
+                        ? '${(analysisData.weeklyPerformance.map((p) => p.points).reduce((a, b) => a + b) / analysisData.weeklyPerformance.length).toStringAsFixed(1)}'
+                        : '0',
+                    icon: Icons.trending_up,
+                    color: Colors.green,
                   ),
-                  _buildBreakdownItem(
-                    'Draft Bonus',
-                    analysisData.breakdown.draftBonus,
-                    analysis.TransactionType.draft,
-                    Colors.blue,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRankingInfo(analysis.PointsAnalysisModel analysisData) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.leaderboard,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Ranking Information',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
                   ),
-                  _buildBreakdownItem(
-                    'Referral Points',
-                    analysisData.breakdown.referralPoints,
-                    analysis.TransactionType.referral,
-                    Colors.purple,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    context,
+                    title: 'Current Rank',
+                    value: '#${analysisData.comparison.userRank}',
+                    icon: Icons.emoji_events,
+                    color: Colors.amber,
                   ),
-                  _buildBreakdownItem(
-                    'Prediction Points',
-                    analysisData.breakdown.predictionPoints,
-                    analysis.TransactionType.prediction,
-                    Colors.orange,
+                ),
+                Container(
+                  height: 85,
+                  width: 2,
+                  color: Colors.grey[300],
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                Expanded(
+                  child: _buildStatCard(
+                    context,
+                    title: 'Percentile',
+                    value: '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
+                    icon: Icons.pie_chart,
+                    color: Colors.blue,
                   ),
-                  _buildBreakdownItem(
-                    'Other Points',
-                    analysisData.breakdown.otherPoints,
-                    analysis.TransactionType.other,
-                    Colors.grey,
-                  ),
-                  
-                  const Divider(),
-                  
-                  // Total
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '${analysisData.breakdown.total}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Out of ${analysisData.comparison.totalUsers} total users',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPointsBreakdown(analysis.PointsAnalysisModel analysisData) {
+    final breakdown = analysisData.breakdown;
+    
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.pie_chart,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Points Breakdown',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildBreakdownItem(
+              'Team Performance',
+              breakdown.teamPoints,
+              analysis.TransactionType.teamPerformance,
+              Colors.teal,
+            ),
+            _buildBreakdownItem(
+              'Signup Bonus',
+              breakdown.signupBonus,
+              analysis.TransactionType.signup,
+              Colors.green,
+            ),
+            _buildBreakdownItem(
+              'Draft Bonus',
+              breakdown.draftBonus,
+              analysis.TransactionType.draft,
+              Colors.blue,
+            ),
+            _buildBreakdownItem(
+              'Referral Points',
+              breakdown.referralPoints,
+              analysis.TransactionType.referral,
+              Colors.purple,
+            ),
+            _buildBreakdownItem(
+              'Prediction Points',
+              breakdown.predictionPoints,
+              analysis.TransactionType.prediction,
+              Colors.orange,
+            ),
+            _buildBreakdownItem(
+              'Other Points',
+              breakdown.otherPoints,
+              analysis.TransactionType.other,
+              Colors.grey,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 12),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
           ),
-          
-          const SizedBox(height: 16),
-          
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w400,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBreakdownTab(analysis.PointsAnalysisModel analysisData) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           // Pie Chart
           Card(
             elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text(
-                    'Points Distribution',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.pie_chart,
+                        color: AppTheme.primaryColor,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Points Distribution',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
@@ -507,20 +748,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildHistoryTab(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
+  Widget _buildHistoryTab(analysis.PointsAnalysisModel analysisData) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: analysisData.transactions.length,
       itemBuilder: (context, index) {
         final transaction = analysisData.transactions[index];
         return Card(
+          elevation: 4,
           margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: controller.getTransactionColor(transaction.type).withOpacity(0.1),
+              backgroundColor: _controller.getTransactionColor(transaction.type).withOpacity(0.1),
               child: Icon(
-                controller.getTransactionIcon(transaction.type),
-                color: controller.getTransactionColor(transaction.type),
+                _controller.getTransactionIcon(transaction.type),
+                color: _controller.getTransactionColor(transaction.type),
                 size: 20,
               ),
             ),
@@ -534,7 +777,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${controller.getFormattedDate(transaction.date)} at ${controller.getFormattedTime(transaction.date)}',
+                  '${_controller.getFormattedDate(transaction.date)} at ${_controller.getFormattedTime(transaction.date)}',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: Colors.grey[600],
@@ -576,7 +819,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
+  Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -585,16 +828,27 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           // Weekly Performance Chart
           Card(
             elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text(
-                    'Weekly Performance Trend',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.trending_up,
+                        color: AppTheme.primaryColor,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Weekly Performance Trend',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
@@ -611,22 +865,33 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           // Weekly Performance List
           Card(
             elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Gameweek Performance',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.sports_soccer,
+                        color: AppTheme.primaryColor,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Gameweek Performance',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   
                   ...analysisData.weeklyPerformance.map((performance) => 
-                    _buildPerformanceItem(performance, controller)
+                    _buildPerformanceItem(performance)
                   ),
                 ],
               ),
@@ -637,7 +902,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildPerformanceItem(analysis.WeeklyPerformance performance, PointsAnalysisController controller) {
+  Widget _buildPerformanceItem(analysis.WeeklyPerformance performance) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -683,7 +948,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
                   ),
                 ),
                 Text(
-                  'Rank: #${performance.rank}${controller.getRankSuffix(performance.rank)} of ${performance.totalUsers}',
+                  'Rank: #${performance.rank}${_controller.getRankSuffix(performance.rank)} of ${performance.totalUsers}',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: Colors.grey[600],
@@ -719,7 +984,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-  Widget _buildAnalyticsTab(analysis.PointsAnalysisModel analysisData, PointsAnalysisController controller) {
+  Widget _buildAnalyticsTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -728,17 +993,28 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           // Performance Statistics
           Card(
             elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Performance Statistics',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.analytics,
+                        color: AppTheme.primaryColor,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Performance Statistics',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   _buildStatRow('Total Points', '${analysisData.totalPoints}', Icons.emoji_events),
@@ -757,16 +1033,27 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           // Points Distribution Bar Chart
           Card(
             elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text(
-                    'Points Distribution by Category',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.bar_chart,
+                        color: AppTheme.primaryColor,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Points Distribution by Category',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
@@ -1134,5 +1421,76 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
       ),
     );
   }
+}
+
+// Helper widgets for the SliverAppBar
+class _PointsChip extends StatelessWidget {
+  final int points;
+  const _PointsChip({required this.points});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.25), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.emoji_events_outlined,
+            size: 16,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$points',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoPill({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white.withOpacity(0.95)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              color: Colors.white.withOpacity(0.95),
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 
 }

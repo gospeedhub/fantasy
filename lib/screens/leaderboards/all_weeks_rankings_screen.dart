@@ -48,10 +48,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
     // Initialize controller with error handling
     try {
       _weeklyController = Get.find<WeeklyPerformanceController>();
-      print('✅ AllWeeksRankingsScreen: WeeklyPerformanceController found');
+      print('[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController found');
     } catch (e) {
       print(
-        '❌ AllWeeksRankingsScreen: Failed to find WeeklyPerformanceController: $e',
+        '[ERROR] AllWeeksRankingsScreen: Failed to find WeeklyPerformanceController: $e',
       );
       // Try to put it if it doesn't exist
       try {
@@ -59,10 +59,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
           WeeklyPerformanceController(),
           permanent: true,
         );
-        print('✅ AllWeeksRankingsScreen: WeeklyPerformanceController created');
+        print('[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController created');
       } catch (putError) {
         print(
-          '❌ AllWeeksRankingsScreen: Failed to create WeeklyPerformanceController: $putError',
+          '[ERROR] AllWeeksRankingsScreen: Failed to create WeeklyPerformanceController: $putError',
         );
         rethrow;
       }
@@ -70,12 +70,14 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
     _getCurrentUserInfo();
 
-    // Load leaderboard immediately with Week 1
-    try {
-      _loadLeaderboard();
-    } catch (e) {
-      print('❌ AllWeeksRankingsScreen: Error in _loadLeaderboard: $e');
-    }
+    // Load leaderboard after the current build cycle is complete
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        _loadLeaderboard();
+      } catch (e) {
+        print('[ERROR] AllWeeksRankingsScreen: Error in _loadLeaderboard: $e');
+      }
+    });
 
     // Load available weeks in background
     _loadAvailableWeeks();
@@ -122,7 +124,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
   Future<void> _loadAvailableWeeks() async {
     // Load all available weeks
-    print('🎯 AllWeeksRankingsScreen: Loading all available weeks');
+    print('[INFO] AllWeeksRankingsScreen: Loading all available weeks');
     await _weeklyController.loadAvailableGameweeks();
 
     if (_weeklyController.availableGameweeks.isNotEmpty) {
@@ -132,17 +134,17 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
         // Set selected week to first week by default
         if (_availableWeeks.isNotEmpty) {
           _selectedWeek = 1; // Always default to week 1
-          print('📊 Set selected week to first week: $_selectedWeek');
+          print('[INFO] Set selected week to first week: $_selectedWeek');
         }
 
-        print('📊 Available weeks: $_availableWeeks');
-        print('📊 Selected week: $_selectedWeek');
+        print('[INFO] Available weeks: $_availableWeeks');
+        print('[INFO] Selected week: $_selectedWeek');
       });
     } else {
       setState(() {
         _availableWeeks = []; // Empty array if no API data
         _selectedWeek = 1; // Default to first week
-        print('⚠️ No weeks with standings data found, using empty weeks array');
+        print('[WARNING] No weeks with standings data found, using empty weeks array');
       });
     }
   }
@@ -208,16 +210,16 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
       // Load weekly data for selected week
       print(
-        '🎯 AllWeeksRankingsScreen: Loading weekly data for week $_selectedWeek',
+        '[INFO] AllWeeksRankingsScreen: Loading weekly data for week $_selectedWeek',
       );
       try {
         await _weeklyController.loadWeeklyStandings(_selectedWeek);
         print(
-          '🎯 AllWeeksRankingsScreen: Controller method completed, standings count: ${_weeklyController.weeklyStandings.length}',
+          '[INFO] AllWeeksRankingsScreen: Controller method completed, standings count: ${_weeklyController.weeklyStandings.length}',
         );
       } catch (e) {
         print(
-          '❌ AllWeeksRankingsScreen: Error calling loadWeeklyStandings: $e',
+          '[ERROR] AllWeeksRankingsScreen: Error calling loadWeeklyStandings: $e',
         );
         setState(() {
           _errorMessage = 'Failed to load weekly standings: $e';
@@ -227,7 +229,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
       if (_weeklyController.weeklyStandings.isNotEmpty) {
         print(
-          '📊 Weekly standings loaded: ${_weeklyController.weeklyStandings.length} teams',
+          '[SUCCESS] Weekly standings loaded: ${_weeklyController.weeklyStandings.length} teams',
         );
 
         setState(() {
@@ -256,10 +258,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
           _filteredLeaderboard = List.from(_top20Leaderboard);
         });
 
-        print('📊 Processed leaderboard: ${_leaderboard.length} teams');
-        print('📊 Top 20 leaderboard: ${_top20Leaderboard.length} teams');
+        print('[INFO] Processed leaderboard: ${_leaderboard.length} teams');
+        print('[INFO] Top 20 leaderboard: ${_top20Leaderboard.length} teams');
       } else {
-        print('⚠️ No weekly standings data available for week $_selectedWeek');
+        print('[WARNING] No weekly standings data available for week $_selectedWeek');
         // No data available for this week
         setState(() {
           _leaderboard = [];
@@ -508,7 +510,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                 _currentUserDetails = null;
                                 _searchController.clear();
                               });
-                              _loadLeaderboard();
+                              // Load leaderboard after setState completes
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                _loadLeaderboard();
+                              });
                             }
                           },
                         ),
@@ -647,7 +652,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                         ),
                                         SizedBox(height: 16),
                                         ElevatedButton(
-                                          onPressed: _loadLeaderboard,
+                                          onPressed: () {
+                                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                                              _loadLeaderboard();
+                                            });
+                                          },
                                           child: const Text('Retry'),
                                         ),
                                       ],

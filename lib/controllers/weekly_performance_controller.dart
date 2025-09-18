@@ -104,7 +104,7 @@ class WeeklyPerformanceController extends GetxController {
   /// Get seasonal rankings
   Future<ApiResponse> getSeasonalRankings({String season = '2025/26'}) async {
     try {
-      print('🏆 WeeklyPerformanceController: Getting seasonal rankings for $season');
+      print('[INFO] WeeklyPerformanceController: Getting seasonal rankings for $season');
       final response = await _apiService.get('/api/weekly/seasonal-rankings?season=$season');
       print('[STATUS] Seasonal rankings response: ${response.success}');
       return response;
@@ -121,7 +121,7 @@ class WeeklyPerformanceController extends GetxController {
   /// Load available gameweeks (only those with standings data)
   Future<void> loadAvailableGameweeks() async {
     try {
-      print('🚀 WeeklyPerformanceController: Loading gameweeks with standings');
+      print('[INFO] WeeklyPerformanceController: Loading gameweeks with standings');
       final response = await _apiService.get('/api/weekly/gameweeks-with-standings');
       if (response.success == true) {
         print('[STATUS] Raw response data: ${response.data}');
@@ -138,11 +138,11 @@ class WeeklyPerformanceController extends GetxController {
           availableGameweeks.value = List<int>.from(data);
           print('[STATUS] Available gameweeks with standings: ${availableGameweeks.length}');
         } else {
-          print('⚠️ Unexpected data format: ${data.runtimeType}');
+          print('[WARNING] Unexpected data format: ${data.runtimeType}');
           availableGameweeks.value = [];
         }
       } else {
-        print('⚠️ Failed to load gameweeks with standings: ${response.message}');
+        print('[WARNING] Failed to load gameweeks with standings: ${response.message}');
         // Fallback to empty list if no standings exist
         availableGameweeks.value = [];
       }
@@ -156,19 +156,19 @@ class WeeklyPerformanceController extends GetxController {
   /// Load weekly standings for a specific gameweek
   Future<void> loadWeeklyStandings(int gameweek, {int? limit}) async {
     try {
-      print('🚀 WeeklyPerformanceController: Starting loadWeeklyStandings for gameweek $gameweek');
+      print('[INFO] WeeklyPerformanceController: Starting loadWeeklyStandings for gameweek $gameweek');
       isLoading.value = true;
       errorMessage.value = '';
 
       final queryParams = <String, String>{};
       if (limit != null) queryParams['limit'] = limit.toString();
 
-      print('🚀 WeeklyPerformanceController: Making API call to /api/weekly/standings/$gameweek');
+      print('[INFO] WeeklyPerformanceController: Making API call to /api/weekly/standings/$gameweek');
       final response = await _apiService.get(
         '/api/weekly/standings/$gameweek',
         queryParams: queryParams,
       );
-      print('🚀 WeeklyPerformanceController: API call completed, response.success = ${response.success}');
+      print('[INFO] WeeklyPerformanceController: API call completed, response.success = ${response.success}');
 
       if (response.success == true) {
         print('[STATUS] WeeklyStandings API Response: ${response.data}');
@@ -197,7 +197,7 @@ class WeeklyPerformanceController extends GetxController {
           weeklyStandings.value = safeStandings;
           print('[STATUS] Weekly standings loaded: ${weeklyStandings.length} items');
         } else {
-          print('⚠️ No standings key found in backend data');
+          print('[WARNING] No standings key found in backend data');
           weeklyStandings.value = [];
         }
       } else {
@@ -246,9 +246,9 @@ class WeeklyPerformanceController extends GetxController {
 
       final response = await _apiService.get('/api/weekly/history/$userId');
       
-      print('📥 WeeklyPerformanceController: Response received - success: ${response.success}');
-      print('📥 WeeklyPerformanceController: Response data: ${response.data}');
-      print('📥 WeeklyPerformanceController: Response message: ${response.message}');
+      print('[INFO] WeeklyPerformanceController: Response received - success: ${response.success}');
+      print('[INFO] WeeklyPerformanceController: Response data: ${response.data}');
+      print('[INFO] WeeklyPerformanceController: Response message: ${response.message}');
       
       if (response.success == true) {
         teamHistory.value = response.data;

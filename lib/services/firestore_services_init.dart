@@ -12,12 +12,12 @@ class FirestoreServicesInit {
   /// Initialize all Firestore services
   static Future<void> initialize() async {
     if (_initialized) {
-      print('⚠️ Firestore services already initialized');
+      print('[WARNING] Firestore services already initialized');
       return;
     }
 
     try {
-      print('🔥 Initializing Firestore services...');
+      print('[INFO] Initializing Firestore services...');
 
       // Initialize Direct Firestore Service
       Get.put(DirectFirestoreService(), permanent: true);
@@ -36,7 +36,7 @@ class FirestoreServicesInit {
       print('[SUCCESS] FirestoreTestService initialized');
 
       _initialized = true;
-      print('🎉 All Firestore services initialized successfully');
+      print('[SUCCESS] All Firestore services initialized successfully');
     } catch (e) {
       print('[ERROR] Error initializing Firestore services: $e');
       rethrow;
@@ -97,7 +97,7 @@ class FirestoreServicesInit {
       Get.delete<FirestoreTestService>();
       
       _initialized = false;
-      print('🗑️ Firestore services disposed');
+      print('[INFO] Firestore services disposed');
     } catch (e) {
       print('[ERROR] Error disposing Firestore services: $e');
     }

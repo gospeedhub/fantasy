@@ -673,9 +673,22 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  /// Handles the complete account deletion process with user confirmation and feedback.
+  /// 
+  /// This method performs the following steps:
+  /// 1. Shows a loading dialog to inform the user about the deletion process
+  /// 2. Calls the AuthService to perform the actual account deletion
+  /// 3. Handles success and error cases appropriately
+  /// 4. Navigates to the authentication screen on successful deletion
+  /// 5. Provides comprehensive error handling and user feedback
+  /// 
+  /// The method includes detailed logging for debugging purposes and ensures
+  /// the loading dialog is properly dismissed in all scenarios.
+  /// 
+  /// [authService] The authentication service instance to perform the deletion
   Future<void> _deleteAccount(AuthService authService) async {
     try {
-      print('🗑️ ProfileScreen: Starting account deletion process');
+      print('[INFO] ProfileScreen: Starting account deletion process');
 
       // Show loading dialog with more informative message
       Get.dialog(
@@ -701,12 +714,12 @@ class ProfileScreen extends StatelessWidget {
       );
 
       print(
-        '⏳ ProfileScreen: Loading dialog shown, calling authService.deleteAccount()',
+        '[INFO] ProfileScreen: Loading dialog shown, calling authService.deleteAccount()',
       );
       final success = await authService.deleteAccount();
 
       print(
-        '📥 ProfileScreen: deleteAccount() completed with result: $success',
+        '[INFO] ProfileScreen: deleteAccount() completed with result: $success',
       );
 
       // Close loading dialog
@@ -717,7 +730,7 @@ class ProfileScreen extends StatelessWidget {
 
       if (success) {
         print(
-          '🎉 ProfileScreen: Account deletion successful, navigating to auth screen',
+          '[SUCCESS] ProfileScreen: Account deletion successful, navigating to auth screen',
         );
         // Navigate to auth screen
         Get.offAllNamed('/auth');

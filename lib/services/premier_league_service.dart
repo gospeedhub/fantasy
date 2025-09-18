@@ -183,7 +183,7 @@ class PremierLeagueService {
   /// Clear all premier league service data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 PremierLeagueService: Clearing all premier league service data...');
+      print('[INFO] PremierLeagueService: Clearing all premier league service data...');
       // PremierLeagueService doesn't store local state, so just log
       print('[SUCCESS] PremierLeagueService: All premier league service data cleared');
     } catch (e) {

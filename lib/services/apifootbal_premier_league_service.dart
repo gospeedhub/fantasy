@@ -74,8 +74,8 @@ class EnhancedPremierLeagueService {
   
   /// Get all Premier League teams
   Future<List<PremierLeagueTeam>> getAllTeams() async {
-    print('🔍 EnhancedPremierLeagueService: getAllTeams() called');
-    print('🔍 EnhancedPremierLeagueService: useRealData = ${ApiFootballConfigService.useRealData}');
+    print('[DEBUG] EnhancedPremierLeagueService: getAllTeams() called');
+    print('[DEBUG] EnhancedPremierLeagueService: useRealData = ${ApiFootballConfigService.useRealData}');
     
     if (ApiFootballConfigService.useRealData) {
       try {
@@ -85,7 +85,7 @@ class EnhancedPremierLeagueService {
           'season': '2023'
         });
         
-        print('🔍 EnhancedPremierLeagueService: Backend response received: ${data.toString().substring(0, 200)}...');
+        print('[DEBUG] EnhancedPremierLeagueService: Backend response received: ${data.toString().substring(0, 200)}...');
         
         if (data['response'] != null) {
           final teams = (data['response'] as List).map((teamData) {
@@ -393,7 +393,7 @@ class EnhancedPremierLeagueService {
           print('[SUCCESS] EnhancedPremierLeagueService: Fetched player details for ${playerModel.name} from API-Football');
           return playerModel;
         } else {
-          print('⚠️ EnhancedPremierLeagueService: Player $playerId not found in API-Football data');
+          print('[WARNING] EnhancedPremierLeagueService: Player $playerId not found in API-Football data');
           return await _getMockPlayerDetails(playerId);
         }
       } catch (e) {
@@ -832,7 +832,7 @@ class EnhancedPremierLeagueService {
   /// Clear all premier league service data (used when user logs out or deletes account)
   void clearAllData() {
     try {
-      print('🧹 EnhancedPremierLeagueService: Clearing all premier league service data...');
+      print('[INFO] EnhancedPremierLeagueService: Clearing all premier league service data...');
       // EnhancedPremierLeagueService doesn't store local state, so just log
       print('[SUCCESS] EnhancedPremierLeagueService: All premier league service data cleared');
     } catch (e) {

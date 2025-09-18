@@ -193,7 +193,7 @@ class NotificationService extends GetxController {
   Future<void> showNotification(NotificationData notificationData) async {
     if (!isInitialized.value || !hasPermission.value) {
       print(
-        '⚠️ [NotificationService] Notifications not initialized or permission not granted',
+        '[WARNING] [NotificationService] Notifications not initialized or permission not granted',
       );
       return;
     }
@@ -340,7 +340,7 @@ class NotificationService extends GetxController {
   // Demo method for testing
   Future<void> showDemoNotification() async {
     await showGeneralNotification(
-      title: 'Demo Notification 🎉',
+      title: 'Demo Notification [SUCCESS]',
       body: 'This is a test notification from your Fantasy League app!',
       priority: NotificationPriority.high,
     );

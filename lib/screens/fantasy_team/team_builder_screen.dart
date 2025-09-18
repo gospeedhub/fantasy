@@ -133,7 +133,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         if (coaches.isEmpty) {
           coaches = await _service.getCoaches();
           debugPrint(
-            '⚠️ No coach found for team ${widget.selectedTeamId}, showing all coaches',
+            '[WARNING] No coach found for team ${widget.selectedTeamId}, showing all coaches',
           );
         }
       } else {

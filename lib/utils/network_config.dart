@@ -80,9 +80,9 @@ class NetworkConfig {
   static String get mockImagesApiUrl {
     final baseUrl = backendUrl;
     final url = '$baseUrl/api/mock/images';
-    print('🖼️ NetworkConfig: Base URL: $baseUrl');
-    print('🖼️ NetworkConfig: Mock images API URL: $url');
-    print('🖼️ NetworkConfig: URL starts with http: ${url.startsWith('http')}');
+    print('[DEBUG] NetworkConfig: Base URL: $baseUrl');
+    print('[DEBUG] NetworkConfig: Mock images API URL: $url');
+    print('[DEBUG] NetworkConfig: URL starts with http: ${url.startsWith('http')}');
     return url;
   }
 

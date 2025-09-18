@@ -44,7 +44,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
         print('[SUCCESS] TeamPreview: Team data loaded successfully');
       } else {
         print(
-          'ℹ️ TeamPreview: No team data passed, using current TeamController state',
+          '[INFO] TeamPreview: No team data passed, using current TeamController state',
         );
       }
     } catch (e) {

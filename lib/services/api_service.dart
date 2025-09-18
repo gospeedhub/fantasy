@@ -69,8 +69,8 @@ class ApiService {
         'Authorization': 'Bearer $token',
         'user-id': user.uid, // Add user ID to headers
       };
-      print('🔍 ApiService: Auth headers created for user: ${user.uid}');
-      print('🔍 ApiService: User email: ${user.email}');
+      print('[DEBUG] ApiService: Auth headers created for user: ${user.uid}');
+      print('[DEBUG] ApiService: User email: ${user.email}');
       return headers;
     } catch (e) {
       print('[ERROR] ApiService: Error getting auth headers: $e');
@@ -104,7 +104,7 @@ class ApiService {
             },
           );
 
-      print('📥 ApiService: Response status: ${response.statusCode}');
+      print('[INFO] ApiService: Response status: ${response.statusCode}');
       if (response.statusCode != 200) {
         print('[ERROR] ApiService: Error response: ${response.body}');
       }
@@ -218,7 +218,7 @@ class ApiService {
 
         if (isConnectionError && attempt < maxRetries) {
           print(
-            '⚠️ ApiService: $operation failed (attempt $attempt/$maxRetries): $e',
+            '[WARNING] ApiService: $operation failed (attempt $attempt/$maxRetries): $e',
           );
           print('[REFRESHING] ApiService: Retrying in ${retryDelay}ms...');
 
@@ -237,7 +237,7 @@ class ApiService {
 
   /// Handle HTTP response and convert to appropriate format
   dynamic _handleResponse(http.Response response) {
-    print('📥 ApiService: Response status: ${response.statusCode}');
+    print('[INFO] ApiService: Response status: ${response.statusCode}');
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;

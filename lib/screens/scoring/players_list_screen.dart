@@ -39,6 +39,15 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     _loadPlayers();
   }
 
+  /// Loads player data with scoring information from the scoring controller.
+  /// 
+  /// This method fetches all players with their current fantasy points and statistics,
+  /// updates the UI state with the loaded data, and handles any errors that occur
+  /// during the loading process. It also updates the last refresh timestamp for
+  /// user reference.
+  /// 
+  /// The method includes comprehensive error handling with user-friendly error messages
+  /// and retry functionality through snackbar actions.
   Future<void> _loadPlayers() async {
     setState(() {
       _isLoading = true;
@@ -426,7 +435,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     return _players.map((player) {
       // Debug: Print player data
       print(
-        '🎮 PlayersListScreen: Player ${player['name']} - photoUrl: ${player['photoUrl']}',
+        '[DEBUG] PlayersListScreen: Player ${player['name']} - photoUrl: ${player['photoUrl']}',
       );
 
       // The players already come with fantasy points from the API

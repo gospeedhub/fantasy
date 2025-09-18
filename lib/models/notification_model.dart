@@ -130,7 +130,7 @@ class PointsNotificationData extends NotificationData {
     String? imageUrl,
   }) {
     final id = 'points_${DateTime.now().millisecondsSinceEpoch}';
-    final title = 'Points Gained! 🎉';
+    final title = 'Points Gained! [SUCCESS]';
     final body = '$playerName earned $pointsGained points for $reason';
 
     return PointsNotificationData(
@@ -182,7 +182,7 @@ class AchievementNotificationData extends NotificationData {
     String? imageUrl,
   }) {
     final id = 'achievement_${DateTime.now().millisecondsSinceEpoch}';
-    final title = 'Achievement Unlocked! 🏆';
+    final title = 'Achievement Unlocked! [TROPHY]';
     final body = '$achievementName: $achievementDescription';
 
     return AchievementNotificationData(

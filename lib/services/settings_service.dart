@@ -44,7 +44,7 @@ class SettingsService extends GetxService {
       // Load theme setting
       themeMode.value = _storage.read(_themeKey) ?? 'light';
 
-      print('📱 Settings loaded:');
+      print('[INFO] Settings loaded:');
       print('  - Push Notifications: ${pushNotificationsEnabled.value}');
       print('  - Notification Sound: ${notificationSoundEnabled.value}');
       print('  - Theme: ${themeMode.value}');
@@ -199,7 +199,7 @@ class SettingsService extends GetxService {
       await fcmService.refreshPermissionStatus();
       print('[SUCCESS] FCM status refreshed');
     } catch (e) {
-      print('⚠️ Could not refresh FCM status: $e');
+      print('[WARNING] Could not refresh FCM status: $e');
     }
   }
 
