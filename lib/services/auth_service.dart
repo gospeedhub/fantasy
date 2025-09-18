@@ -374,7 +374,7 @@ class AuthService extends GetxController {
       print('[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}');
 
       // Step 2: Obtain the auth details from the request
-      print('🔐 [Google Sign-In] Step 2: Getting authentication details...');
+      print('[SECURITY] [Google Sign-In] Step 2: Getting authentication details...');
       stopwatch.reset();
 
       final GoogleSignInAuthentication googleAuth = await googleUser
@@ -807,7 +807,7 @@ class AuthService extends GetxController {
       print('[SUCCESS] AuthService: ID token obtained successfully');
 
       // Make API call to delete account
-      print('🌐 AuthService: Making delete account API request...');
+      print('[NETWORK] AuthService: Making delete account API request...');
       final response = await _makeDeleteAccountRequest(idToken);
 
       print('[INFO] AuthService: API response received: $response');
@@ -856,8 +856,8 @@ class AuthService extends GetxController {
       final backendUrl = NetworkConfig.backendUrl;
       final url = '$backendUrl/api/auth/delete-account';
 
-      print('🌐 AuthService: Making DELETE request to: $url');
-      print('🌐 AuthService: Backend URL from NetworkConfig: $backendUrl');
+      print('[NETWORK] AuthService: Making DELETE request to: $url');
+      print('[NETWORK] AuthService: Backend URL from NetworkConfig: $backendUrl');
       print('🔑 AuthService: Using token: ${idToken.substring(0, 20)}...');
 
       // Test basic connectivity first

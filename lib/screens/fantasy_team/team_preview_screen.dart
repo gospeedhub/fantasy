@@ -580,7 +580,7 @@ class _BudgetHeader extends StatelessWidget {
                     Icon(Icons.sports_soccer, color: Colors.white70, size: 18),
                     const SizedBox(width: 6),
                     Text(
-                      'Formation: ${team.formationDisplay}',
+                      'Formation: ${team.selectedFormation.value?.name ?? team.formationDisplay}',
                       style: GoogleFonts.poppins(
                         color: Colors.white,
                         fontSize: 16,

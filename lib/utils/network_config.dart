@@ -20,22 +20,22 @@ class NetworkConfig {
   static String get backendUrl {
     // Check if user wants to use hosted server
     if (_serverPreference.toLowerCase() == 'true') {
-      print('🌐 NetworkConfig: Using hosted server: $_hostedURL');
+      print('[NETWORK] NetworkConfig: Using hosted server: $_hostedURL');
       return _hostedURL;
     }
 
     // Default to local server based on platform
     if (Platform.isAndroid || Platform.isIOS) {
       // For mobile, use local IP address
-      print('🌐 NetworkConfig: Using local IP for mobile: $_devLocalIP');
-      print('🌐 NetworkConfig: _devLocalIP value: "$_devLocalIP"');
+      print('[NETWORK] NetworkConfig: Using local IP for mobile: $_devLocalIP');
+      print('[NETWORK] NetworkConfig: _devLocalIP value: "$_devLocalIP"');
       return _devLocalIP;
     } else {
       // For web/desktop, use localhost
       print(
-        '🌐 NetworkConfig: Using localhost for web/desktop: $_devLocalhost',
+        '[NETWORK] NetworkConfig: Using localhost for web/desktop: $_devLocalhost',
       );
-      print('🌐 NetworkConfig: _devLocalhost value: "$_devLocalhost"');
+      print('[NETWORK] NetworkConfig: _devLocalhost value: "$_devLocalhost"');
       return _devLocalhost;
     }
   }

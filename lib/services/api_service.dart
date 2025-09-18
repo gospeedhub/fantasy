@@ -92,8 +92,8 @@ class ApiService {
           ? await _authHeaders
           : {'Content-Type': 'application/json'};
 
-      print('🌐 ApiService: GET $url');
-      print('🔐 ApiService: Headers: ${headers.keys.join(', ')}');
+      print('[NETWORK] ApiService: GET $url');
+      print('[SECURITY] ApiService: Headers: ${headers.keys.join(', ')}');
 
       final response = await http
           .get(url, headers: headers)
@@ -125,7 +125,7 @@ class ApiService {
           ? await _authHeaders
           : {'Content-Type': 'application/json'};
 
-      print('🌐 ApiService: POST $url');
+      print('[NETWORK] ApiService: POST $url');
       final response = await http
           .post(
             url,
@@ -155,7 +155,7 @@ class ApiService {
           ? await _authHeaders
           : {'Content-Type': 'application/json'};
 
-      print('🌐 ApiService: PUT $url');
+      print('[NETWORK] ApiService: PUT $url');
       final response = await http
           .put(
             url,
@@ -181,7 +181,7 @@ class ApiService {
           ? await _authHeaders
           : {'Content-Type': 'application/json'};
 
-      print('🌐 ApiService: DELETE $url');
+      print('[NETWORK] ApiService: DELETE $url');
       final response = await http
           .delete(url, headers: headers)
           .timeout(
