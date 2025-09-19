@@ -264,6 +264,10 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
 
               // ============== Your Team ==============
+              // Dynamic team card that shows different content based on team status:
+              // - No team: Shows "Draft Team" card
+              // - Incomplete draft: Shows "Continue Draft" or "Start Drafting" card
+              // - Complete team: Hides card completely (access via bottom nav "My Team" tab)
               _buildYourTeamCard(context, hasTeam),
 
               const SizedBox(height: 20),
@@ -1055,6 +1059,15 @@ Download the app and start building your dream team! 🚀
       final hasDraft = _teamController.hasDraftTeam.value;
       final draftInfo = _teamController.draftTeamInfo.value;
 
+      // Check if team is complete (has saved team and is in view mode)
+      final isTeamComplete = hasTeam && _teamController.isViewMode.value;
+
+      // Hide entire card if team is complete
+      // Complete teams should access management via bottom navigation "My Team" tab
+      if (isTeamComplete) {
+        return const SizedBox.shrink();
+      }
+
       Color color;
       String title;
       String subtitle;
@@ -1063,7 +1076,7 @@ Download the app and start building your dream team! 🚀
       VoidCallback onPressed;
 
       if (hasTeam) {
-        // User has a complete team
+        // User has a complete team (but not in view mode - should not reach here due to above check)
         color = Colors.green;
         title = 'Manage Your Team';
         subtitle = 'View and manage your fantasy team';
