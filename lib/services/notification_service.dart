@@ -26,7 +26,7 @@ class NotificationService extends GetxController {
 
   Future<void> _initializeNotifications() async {
     try {
-      print('🔔 [NotificationService] Initializing notifications...');
+      print(' [NotificationService] Initializing notifications...');
 
       // Android initialization settings
       const AndroidInitializationSettings initializationSettingsAndroid =
@@ -58,9 +58,13 @@ class NotificationService extends GetxController {
       await _createNotificationChannels();
 
       isInitialized.value = true;
-      print('[SUCCESS] [NotificationService] Notifications initialized successfully');
+      print(
+        '[SUCCESS] [NotificationService] Notifications initialized successfully',
+      );
     } catch (e) {
-      print('[ERROR] [NotificationService] Error initializing notifications: $e');
+      print(
+        '[ERROR] [NotificationService] Error initializing notifications: $e',
+      );
     }
   }
 
@@ -87,7 +91,7 @@ class NotificationService extends GetxController {
 
       _box.write(_permissionsKey, hasPermission.value);
       print(
-        '🔔 [NotificationService] Permission granted: ${hasPermission.value}',
+        ' [NotificationService] Permission granted: ${hasPermission.value}',
       );
     } catch (e) {
       print('[ERROR] [NotificationService] Error requesting permissions: $e');
@@ -142,7 +146,9 @@ class NotificationService extends GetxController {
 
       print('[SUCCESS] [NotificationService] Notification channels created');
     } catch (e) {
-      print('[ERROR] [NotificationService] Error creating notification channels: $e');
+      print(
+        '[ERROR] [NotificationService] Error creating notification channels: $e',
+      );
     }
   }
 
@@ -151,11 +157,13 @@ class NotificationService extends GetxController {
       final String? payload = response.payload;
       if (payload != null) {
         // Handle notification tap based on payload
-        print('🔔 [NotificationService] Notification tapped: $payload');
+        print(' [NotificationService] Notification tapped: $payload');
         // You can add navigation logic here based on the payload
       }
     } catch (e) {
-      print('[ERROR] [NotificationService] Error handling notification tap: $e');
+      print(
+        '[ERROR] [NotificationService] Error handling notification tap: $e',
+      );
     }
   }
 
@@ -337,15 +345,6 @@ class NotificationService extends GetxController {
     await showNotification(notification);
   }
 
-  // Demo method for testing
-  Future<void> showDemoNotification() async {
-    await showGeneralNotification(
-      title: 'Demo Notification [SUCCESS]',
-      body: 'This is a test notification from your Fantasy League app!',
-      priority: NotificationPriority.high,
-    );
-  }
-
   // Notification management methods
 
   Future<void> markAsRead(String notificationId) async {
@@ -357,7 +356,9 @@ class NotificationService extends GetxController {
         await _saveNotifications();
       }
     } catch (e) {
-      print('[ERROR] [NotificationService] Error marking notification as read: $e');
+      print(
+        '[ERROR] [NotificationService] Error marking notification as read: $e',
+      );
     }
   }
 

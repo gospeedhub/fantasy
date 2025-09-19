@@ -20,6 +20,8 @@ import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/firebase_points_service.dart';
+import 'services/activity_tracking_service.dart';
+import 'services/welcome_back_dialog_service.dart';
 import 'controllers/firebase_standings_controller.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
@@ -63,7 +65,9 @@ void main() async {
     );
 
     // Wait a bit to ensure Firebase is fully ready
-    print('[LOADING] [Firebase Init] Waiting 500ms for Firebase to be fully ready...');
+    print(
+      '[LOADING] [Firebase Init] Waiting 500ms for Firebase to be fully ready...',
+    );
     await Future.delayed(const Duration(milliseconds: 500));
     print('[SUCCESS] [Firebase Init] Firebase ready delay completed');
   } catch (e) {
@@ -125,6 +129,12 @@ void main() async {
 
     Get.put(FirebasePointsService(), permanent: true);
     print('[SUCCESS] FirebasePointsService initialized');
+
+    Get.put(ActivityTrackingService(), permanent: true);
+    print('[SUCCESS] ActivityTrackingService initialized');
+
+    Get.put(WelcomeBackDialogService(), permanent: true);
+    print('[SUCCESS] WelcomeBackDialogService initialized');
 
     // Initialize controllers (depend on services) - with individual error handling
     try {

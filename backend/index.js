@@ -545,7 +545,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
           await fcmService.sendNotificationToUserId(
             userId,
             '🎉 Welcome Bonus Earned!',
-            'Congratulations! You\'ve earned 30 points for joining Fantasy League!',
+            '🎁Congratulations! You\'ve earned 30 points for joining Fantasy League!',
             {
               type: 'signup_bonus',
               points: '30',
@@ -2810,11 +2810,16 @@ app.listen(PORT, '0.0.0.0', () => {
   const DraftReminderService = require('./services/DraftReminderService');
   const draftReminderService = new DraftReminderService();
 
-  // Set up cron job for draft reminders (every 1 minute for testing)
+  // Initialize Inactivity Reminder Service
+  console.log('\n😴 Initializing Inactivity Reminder Service...');
+  const InactivityReminderService = require('./services/InactivityReminderService');
+  const inactivityReminderService = new InactivityReminderService();
+
+  // Set up cron job for draft reminders (every 15 minutes)
   const cron = require('node-cron');
   
-  // Schedule reminder check every 1 minute (for testing)
-  cron.schedule('*/1 * * * *', async () => {
+  // Schedule reminder check every 15 minutes (production frequency)
+  cron.schedule('*/15 * * * *', async () => {
     console.log('🕐 [CRON] Running scheduled draft reminder check...');
     try {
       await draftReminderService.checkIncompleteDrafts();
@@ -2833,45 +2838,48 @@ app.listen(PORT, '0.0.0.0', () => {
     }
   });
 
+  // Schedule inactivity reminder check (daily at 12 PM - noon)
+  cron.schedule('0 12 * * *', async () => {
+    console.log('😴 [CRON] Running daily inactivity reminder check...');
+    try {
+      await inactivityReminderService.checkInactiveUsers();
+    } catch (error) {
+      console.error('❌ [CRON] Error in inactivity reminder check:', error);
+    }
+  });
+
+  // Schedule inactivity data cleanup (daily at 3 PM)
+  cron.schedule('0 15 * * *', async () => {
+    console.log('🧹 [CRON] Running daily inactivity data cleanup...');
+    try {
+      await inactivityReminderService.cleanupInactivityData();
+    } catch (error) {
+      console.error('❌ [CRON] Error in inactivity data cleanup:', error);
+    }
+  });
+
   console.log('✅ Draft Reminder Service initialized');
-  console.log('   📅 Reminder checks: Every 1 minute (testing)');
+  console.log('   📅 Reminder checks: Every 15 minutes (production)');
   console.log('   🧹 Cleanup: Daily at 2:00 AM');
+  
+  console.log('✅ Inactivity Reminder Service initialized');
+  console.log('   😴 Inactivity checks: Daily at 12:00 PM (noon)');
+  console.log('   🧹 Data cleanup: Daily at 3:00 PM');
 
   // Draft Reminder API Endpoints
   console.log('\n Draft Reminder Endpoints:');
-  console.log('  POST /api/draft-reminders/test');
   console.log('  GET  /api/draft-reminders/stats');
   console.log('  POST /api/draft-reminders/cleanup');
+
+  // Inactivity Reminder API Endpoints
+  console.log('\n Inactivity Reminder Endpoints:');
+  console.log('  GET  /api/inactivity-reminders/stats');
+  console.log('  POST /api/inactivity-reminders/cleanup');
+  console.log('  POST /api/user/update-activity');
 
 });
 
 // ==================== DRAFT REMINDER API ENDPOINTS ====================
-
-// Test draft reminder check (manual trigger)
-app.post('/api/draft-reminders/test', authenticateUser, async (req, res) => {
-  try {
-    console.log('[DRAFT REMINDERS] Manual test trigger requested');
-    
-    const DraftReminderService = require('./services/DraftReminderService');
-    const draftReminderService = new DraftReminderService();
-    
-    await draftReminderService.testReminderCheck();
-    
-    res.json({
-      success: true,
-      message: 'Draft reminder test completed successfully',
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    console.error('[DRAFT REMINDERS] Error in test endpoint:', error);
-    
-    res.status(500).json({
-      success: false,
-      error: 'Failed to run draft reminder test: ' + error.message,
-      type: 'server_error'
-    });
-  }
-});
 
 // Get draft reminder statistics
 app.get('/api/draft-reminders/stats', authenticateUser, async (req, res) => {
@@ -2920,6 +2928,88 @@ app.post('/api/draft-reminders/cleanup', authenticateUser, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to run draft cleanup: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+// ==================== INACTIVITY REMINDER API ENDPOINTS ====================
+
+// Get inactivity reminder statistics
+app.get('/api/inactivity-reminders/stats', authenticateUser, async (req, res) => {
+  try {
+    console.log('[INACTIVITY REMINDERS] Stats request received');
+    
+    const InactivityReminderService = require('./services/InactivityReminderService');
+    const inactivityReminderService = new InactivityReminderService();
+    
+    const stats = await inactivityReminderService.getInactivityStats();
+    
+    res.json({
+      success: true,
+      data: stats,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[INACTIVITY REMINDERS] Error in stats endpoint:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get inactivity stats: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+// Manual cleanup of inactivity data
+app.post('/api/inactivity-reminders/cleanup', authenticateUser, async (req, res) => {
+  try {
+    console.log('[INACTIVITY REMINDERS] Manual cleanup trigger requested');
+    
+    const InactivityReminderService = require('./services/InactivityReminderService');
+    const inactivityReminderService = new InactivityReminderService();
+    
+    const result = await inactivityReminderService.cleanupInactivityData();
+    
+    res.json({
+      success: true,
+      message: 'Inactivity data cleanup completed successfully',
+      data: result,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[INACTIVITY REMINDERS] Error in cleanup endpoint:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to run inactivity cleanup: ' + error.message,
+      type: 'server_error'
+    });
+  }
+});
+
+// Update user activity (called from Flutter app)
+app.post('/api/user/update-activity', authenticateUser, async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    console.log(`[USER ACTIVITY] Activity update request for user: ${userId}`);
+    
+    const InactivityReminderService = require('./services/InactivityReminderService');
+    const inactivityReminderService = new InactivityReminderService();
+    
+    await inactivityReminderService.updateUserActivity(userId);
+    
+    res.json({
+      success: true,
+      message: 'User activity updated successfully',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('[USER ACTIVITY] Error updating user activity:', error);
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update user activity: ' + error.message,
       type: 'server_error'
     });
   }

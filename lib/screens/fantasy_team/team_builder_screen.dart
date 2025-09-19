@@ -10,6 +10,7 @@ import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/drafting_points_controller.dart';
+import '../../services/activity_tracking_service.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
@@ -61,6 +62,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _loadData();
+
+    // Track team builder screen view and check welcome back conditions
+    Get.find<ActivityTrackingService>().trackScreenViewWithWelcomeBack(
+      'team_builder',
+      context,
+    );
   }
 
   @override

@@ -8,6 +8,7 @@ import 'dart:async';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
 import 'fcm_service.dart'; // Added for FCM token management
+import 'activity_tracking_service.dart'; // Added for activity tracking
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -78,7 +79,9 @@ class AuthService extends GetxController {
         '[SUCCESS] [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
       );
     } catch (e) {
-      print('[ERROR] [AuthService] Error reinitializing controllers for user: $e');
+      print(
+        '[ERROR] [AuthService] Error reinitializing controllers for user: $e',
+      );
     }
   }
 
@@ -123,7 +126,9 @@ class AuthService extends GetxController {
         );
       }
     } catch (e) {
-      print('[ERROR] [AuthService] Error saving FCM token for user $userId: $e');
+      print(
+        '[ERROR] [AuthService] Error saving FCM token for user $userId: $e',
+      );
     }
   }
 
@@ -203,11 +208,11 @@ class AuthService extends GetxController {
       if (displayName != null && displayName.isNotEmpty) {
         await cred.user?.updateDisplayName(displayName);
       }
-      
+
       // Reset logout flag on successful login to ensure proper navigation
       isLoggingOut.value = false;
       print('AuthService: Reset isLoggingOut flag after successful OTP login');
-      
+
       return cred;
     } on FirebaseFunctionsException catch (e) {
       Get.snackbar('OTP Error', e.message ?? 'Invalid or expired code');
@@ -299,11 +304,11 @@ class AuthService extends GetxController {
       print(
         'AuthService: Sign in successful - user: ${credential.user?.email}',
       ); // Debug print
-      
+
       // Reset logout flag on successful login to ensure proper navigation
       isLoggingOut.value = false;
       print('AuthService: Reset isLoggingOut flag after successful login');
-      
+
       return credential;
     } on FirebaseAuthException catch (e) {
       print(
@@ -349,7 +354,9 @@ class AuthService extends GetxController {
       isLoading.value = true;
 
       // Step 1: Trigger the authentication flow
-      print('[INFO] [Google Sign-In] Step 1: Triggering Google Sign-In flow...');
+      print(
+        '[INFO] [Google Sign-In] Step 1: Triggering Google Sign-In flow...',
+      );
       final stopwatch = Stopwatch()..start();
 
       final GoogleSignInAccount? googleUser = await _googleSignIn
@@ -371,10 +378,14 @@ class AuthService extends GetxController {
         return null;
       }
 
-      print('[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}');
+      print(
+        '[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}',
+      );
 
       // Step 2: Obtain the auth details from the request
-      print('[SECURITY] [Google Sign-In] Step 2: Getting authentication details...');
+      print(
+        '[SECURITY] [Google Sign-In] Step 2: Getting authentication details...',
+      );
       stopwatch.reset();
 
       final GoogleSignInAuthentication googleAuth = await googleUser
@@ -437,7 +448,12 @@ class AuthService extends GetxController {
 
       // Reset logout flag on successful login to ensure proper navigation
       isLoggingOut.value = false;
-      print('AuthService: Reset isLoggingOut flag after successful Google login');
+      print(
+        'AuthService: Reset isLoggingOut flag after successful Google login',
+      );
+
+      // Track login activity
+      Get.find<ActivityTrackingService>().trackAuthActivity('google_login');
 
       return result;
     } on FirebaseAuthException catch (e) {
@@ -514,9 +530,9 @@ class AuthService extends GetxController {
           // Clear logout flag after successful sign out
           isLoggingOut.value = false;
 
-          
-          print('[SUCCESS] AuthService: Background sign out completed successfully');
-
+          print(
+            '[SUCCESS] AuthService: Background sign out completed successfully',
+          );
         } catch (e) {
           print('[ERROR] AuthService: Error in background sign out: $e');
           // If background sign out fails, try immediate clearing as fallback
@@ -531,10 +547,11 @@ class AuthService extends GetxController {
             // Clear logout flag after fallback sign out
             isLoggingOut.value = false;
 
-            
             print('[SUCCESS] AuthService: Fallback sign out completed');
           } catch (fallbackError) {
-            print('[ERROR] AuthService: Fallback sign out also failed: $fallbackError');
+            print(
+              '[ERROR] AuthService: Fallback sign out also failed: $fallbackError',
+            );
 
             // Clear logout flag even on failure to prevent stuck state
             isLoggingOut.value = false;
@@ -542,11 +559,13 @@ class AuthService extends GetxController {
         }
       });
 
-      
-      print('[SUCCESS] AuthService: Sign out initiated with immediate UI feedback');
+      print(
+        '[SUCCESS] AuthService: Sign out initiated with immediate UI feedback',
+      );
 
-
-      print('[SUCCESS] AuthService: Sign out initiated with immediate UI feedback');
+      print(
+        '[SUCCESS] AuthService: Sign out initiated with immediate UI feedback',
+      );
     } catch (e) {
       print('[ERROR] AuthService: Error during sign out initiation: $e');
       // Fallback to immediate clearing if progressive approach fails
@@ -824,7 +843,9 @@ class AuthService extends GetxController {
         await _googleSignIn.signOut();
         await _auth.signOut();
 
-        print('[SUCCESS] AuthService: Account deletion and state clearing completed');
+        print(
+          '[SUCCESS] AuthService: Account deletion and state clearing completed',
+        );
         Get.snackbar(
           'Account Deleted',
           'Your account and all associated data have been permanently deleted.',
@@ -857,7 +878,9 @@ class AuthService extends GetxController {
       final url = '$backendUrl/api/auth/delete-account';
 
       print('[NETWORK] AuthService: Making DELETE request to: $url');
-      print('[NETWORK] AuthService: Backend URL from NetworkConfig: $backendUrl');
+      print(
+        '[NETWORK] AuthService: Backend URL from NetworkConfig: $backendUrl',
+      );
       print('🔑 AuthService: Using token: ${idToken.substring(0, 20)}...');
 
       // Test basic connectivity first
@@ -873,7 +896,9 @@ class AuthService extends GetxController {
           '[SUCCESS] AuthService: Backend connectivity test successful: ${testResponse.statusCode}',
         );
       } catch (testError) {
-        print('[ERROR] AuthService: Backend connectivity test failed: $testError');
+        print(
+          '[ERROR] AuthService: Backend connectivity test failed: $testError',
+        );
         return {
           'success': false,
           'error':
@@ -909,7 +934,9 @@ class AuthService extends GetxController {
         print('[SUCCESS] AuthService: Success response parsed: $responseData');
         return responseData;
       } else {
-        print('[ERROR] AuthService: Error response status: ${response.statusCode}');
+        print(
+          '[ERROR] AuthService: Error response status: ${response.statusCode}',
+        );
         try {
           final errorBody = Map<String, dynamic>.from(
             json.decode(response.body),
@@ -919,7 +946,9 @@ class AuthService extends GetxController {
           print('[ERROR] AuthService: Error message: $errorMessage');
           return {'success': false, 'error': errorMessage};
         } catch (parseError) {
-          print('[ERROR] AuthService: Failed to parse error response: $parseError');
+          print(
+            '[ERROR] AuthService: Failed to parse error response: $parseError',
+          );
           return {
             'success': false,
             'error': 'Server error (${response.statusCode}): ${response.body}',

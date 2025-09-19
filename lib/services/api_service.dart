@@ -1490,4 +1490,14 @@ class ApiService {
   Future<Map<String, dynamic>> firebaseStatus() async {
     return await _get('/firebase-status', requiresAuth: false);
   }
+
+  // ============================================================================
+  // USER ACTIVITY TRACKING
+  // ============================================================================
+
+  /// Update user activity timestamp
+  /// Called when user opens app or performs any activity
+  Future<Map<String, dynamic>> updateUserActivity() async {
+    return await _post('/user/update-activity', body: {}, requiresAuth: true);
+  }
 }

@@ -10,6 +10,7 @@ import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/activity_tracking_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -1285,6 +1286,9 @@ class TeamController extends GetxController {
 
         // Clear draft team since we now have a saved team
         await _clearDraftTeamState();
+
+        // Track team save activity
+        Get.find<ActivityTrackingService>().trackTeamActivity('save');
 
         // Don't show snackbar here - let the calling screen handle it
         return true;

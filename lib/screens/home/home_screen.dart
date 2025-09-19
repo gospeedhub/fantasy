@@ -17,6 +17,9 @@ import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
 import '../admin/weekly_endpoints_screen.dart';
 import '../../controllers/team_controller.dart';
+import '../../services/smart_invite_service.dart';
+import '../../services/activity_tracking_service.dart';
+import '../../services/welcome_back_dialog_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -46,6 +49,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Initialize team state on first load
     _initializeTeamState();
+
+    // Track home screen view and check welcome back conditions
+    Get.find<ActivityTrackingService>().trackScreenViewWithWelcomeBack(
+      'home',
+      context,
+    );
 
     // Initialize fixtures controller immediately
     if (!Get.isRegistered<FixturesController>()) {
@@ -208,6 +217,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          // Test button for welcome back dialog
+          IconButton(
+            icon: const Icon(Icons.handshake, color: Colors.white),
+            onPressed: () => _testWelcomeBackDialog(context),
+            tooltip: 'Test Welcome Back Dialog',
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
@@ -776,120 +791,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            const SizedBox(width: 8),
+            Icon(Icons.share, color: AppTheme.primaryColor, size: 16),
           ],
         ),
       ),
     );
   }
 
-  void _sharePoints() {
-    // Get current points data
-    final referralController = _safeFind<ReferralController>();
-    final pointsController = _safeFind<PointsController>();
+  void _sharePoints() async {
+    try {
+      // Use the smart invite service for intelligent sharing - same as referral system
+      final smartInviteService = Get.find<SmartInviteService>();
+      final authService = Get.find<AuthService>();
+      final currentUser = authService.currentUser;
+      final referralController = _safeFind<ReferralController>();
 
-    String userPoints = '0';
-    String userRank = _getUserRank(referralController);
-
-    if (referralController != null) {
-      final stats = referralController.stats.value;
-      if (stats != null) {
-        userPoints = '${stats.totalPoints}';
+      if (currentUser != null &&
+          referralController?.stats.value?.inviteCode != null) {
+        await smartInviteService.shareSmartInviteLink(
+          referrerId: currentUser.uid,
+          inviteCode: referralController!.stats.value!.inviteCode!,
+          customMessage: 'Join me on Fantasy League!',
+        );
+      } else {
+        // User or invite code not available, show error
+        Get.snackbar('Error', 'User or invite code not available');
+        print('Error: User or invite code not available for sharing');
       }
-    } else if (pointsController != null) {
-      userPoints = '${pointsController.totalPoints.value}';
+    } catch (e) {
+      print('Error using smart invite service: $e');
+      Get.snackbar('Error', 'Failed to share invite link: $e');
     }
-
-    // Create share message
-    final shareMessage =
-        '''
-🏆 Fantasy League Achievement! 🏆
-
-📊 My Current Stats:
-• Total Points: $userPoints
-• Current Rank: $userRank
-• Current Week: ${_getCurrentWeek()}
-
-Join me in the Fantasy League challenge! 
-Download the app and start building your dream team! 🚀
-
-#FantasyLeague #PremierLeague #Football
-''';
-
-    // Show share options
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Share Your Achievement',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              shareMessage,
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black87),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.snackbar(
-                        'Copied!',
-                        'Achievement text copied to clipboard',
-                        backgroundColor: Colors.green,
-                        colorText: Colors.white,
-                        icon: const Icon(Icons.check, color: Colors.white),
-                      );
-                    },
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copy Text'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.snackbar(
-                        'Coming Soon!',
-                        'Social media sharing will be available soon',
-                        backgroundColor: Colors.orange,
-                        colorText: Colors.white,
-                        icon: const Icon(Icons.info, color: Colors.white),
-                      );
-                    },
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.primaryColor,
-                      side: BorderSide(color: AppTheme.primaryColor),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   String _getUserPoints(
@@ -1981,5 +1914,30 @@ Download the app and start building your dream team! 🚀
         ],
       ),
     );
+  }
+
+  /// Test method to show welcome back dialog
+  void _testWelcomeBackDialog(BuildContext context) {
+    try {
+      final welcomeBackService = Get.find<WelcomeBackDialogService>();
+
+      // Use the new test method that simulates returning after 7+ days
+      welcomeBackService.testShowDialogAsReturningUser(context);
+
+      Get.snackbar(
+        'Test Dialog',
+        'Simulating user returning after 7+ days - Welcome back dialog triggered',
+        backgroundColor: Colors.blue,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Failed to show test dialog: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
   }
 }

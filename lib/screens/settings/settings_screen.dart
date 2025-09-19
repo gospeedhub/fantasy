@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../controllers/notification_controller.dart';
 import '../../controllers/settings_controller.dart';
 import '../../theme/theme.dart';
 
@@ -28,21 +27,6 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         centerTitle: true,
-        actions: [
-          // Notification Demo Button (for testing)
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.notifications_active, color: Colors.white),
-              onPressed: () => _showNotificationDemo(context),
-              tooltip: 'Test Notification',
-            ),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -406,120 +390,6 @@ class SettingsScreen extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       height: 1,
       color: Colors.grey[200],
-    );
-  }
-
-  void _showNotificationDemo(BuildContext context) {
-    final notificationController = Get.find<NotificationController>();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Test Notifications',
-          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600),
-          textAlign: TextAlign.center,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Demo notification
-            _buildNotificationIconButton(
-              controller: notificationController,
-              icon: Icons.notifications_active,
-              color: AppTheme.accentColor,
-              onTap: () {
-                Navigator.of(ctx).pop();
-                notificationController.showDemoNotification();
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // Points notification
-            _buildNotificationIconButton(
-              controller: notificationController,
-              icon: Icons.sports_soccer,
-              color: Colors.green,
-              onTap: () {
-                Navigator.of(ctx).pop();
-                notificationController.showTestPointsNotification();
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // Achievement notification
-            _buildNotificationIconButton(
-              controller: notificationController,
-              icon: Icons.emoji_events,
-              color: Colors.orange,
-              onTap: () {
-                Navigator.of(ctx).pop();
-                notificationController.showTestAchievementNotification();
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // League update notification
-            _buildNotificationIconButton(
-              controller: notificationController,
-              icon: Icons.leaderboard,
-              color: Colors.blue,
-              onTap: () {
-                Navigator.of(ctx).pop();
-                notificationController.showTestLeagueNotification();
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.poppins(
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotificationIconButton({
-    required NotificationController controller,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Obx(
-      () => Container(
-        width: double.infinity,
-        height: 60,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[200]!),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: controller.isLoading.value ? null : onTap,
-            borderRadius: BorderRadius.circular(12),
-            child: Center(
-              child: controller.isLoading.value
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(icon, color: color, size: 32),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

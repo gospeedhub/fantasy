@@ -14,9 +14,9 @@ class DraftReminderService {
     try {
       console.log('🕐 [DraftReminderService] Starting draft reminder check...');
       
-      // Calculate timestamp for 1 minute ago (for testing)
-      const oneMinuteAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 1 * 60 * 1000));
-      console.log('🕐 [DraftReminderService] Checking for drafts older than:', oneMinuteAgo.toDate().toISOString());
+      // Calculate timestamp for 15 minutes ago (production frequency)
+      const fifteenMinutesAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 15 * 60 * 1000));
+      console.log('🕐 [DraftReminderService] Checking for drafts older than:', fifteenMinutesAgo.toDate().toISOString());
 
       // Query draft_teams collection for all draft teams
       // We'll filter by player count and time in the application logic
@@ -38,9 +38,19 @@ class DraftReminderService {
         console.log(`   - Is complete: ${draftData.isComplete}`);
 
         try {
-          // Check if the draft is older than 1 minute
-          if (draftData.lastSavedAt && draftData.lastSavedAt.toDate() < oneMinuteAgo.toDate()) {
+          // Check if the draft is older than 15 minutes
+          if (draftData.lastSavedAt && draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
             const playerCount = draftData.selectedPlayerIds ? draftData.selectedPlayerIds.length : 0;
+            
+            // Check if we already sent a reminder recently (within last 30 minutes)
+            const lastReminderSent = draftData.lastReminderSent;
+            const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+            
+            if (lastReminderSent && lastReminderSent.toDate() > thirtyMinutesAgo) {
+              console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - reminder already sent recently`);
+              remindersFiltered++;
+              continue;
+            }
             
             // Only send reminders for incomplete teams (1-10 players, not 0 or 11)
             if (playerCount > 0 && playerCount < 11) {
@@ -103,8 +113,8 @@ class DraftReminderService {
       // Send notification
       await this.fcmService.sendNotificationToUserId(
         userId,
-        '[ALERT] Your Fantasy Team Needs You!',
-        '[INFO]Complete your fantasy squad compete for amaizing prizes, rewards and glory[SUCCESS][HANDS]',
+        '🚨 Your Fantasy Team Needs You!',
+        '⚽ Complete your fantasy squad to compete for amazing prizes, rewards and glory! 🏆👏',
         notificationData
       );
 
@@ -170,15 +180,6 @@ class DraftReminderService {
       console.error('[ERROR] [DraftReminderService] Error getting reminder stats:', error);
       return null;
     }
-  }
-
-  /**
-   * Test method to manually trigger reminder check
-   * Useful for testing and debugging
-   */
-  async testReminderCheck() {
-    console.log('[INFO] [DraftReminderService] Running test reminder check...');
-    await this.checkIncompleteDrafts();
   }
 
   /**
