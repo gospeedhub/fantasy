@@ -72,7 +72,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startAutoSlide() {
-
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (mounted) {
         try {
@@ -85,7 +84,6 @@ class _HomeScreenState extends State<HomeScreen> {
           debugPrint('[WARNING] HomeScreen: CarouselSlider not ready - $e');
         }
       }
-
     });
   }
 
@@ -545,18 +543,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Builds the welcome and rewards card for the home screen carousel.
-  /// 
+  ///
   /// This card serves as the primary welcome message for new users and highlights
   /// the core fantasy league features including team drafting, point earning,
   /// and reward unlocking. It uses a gold accent color to emphasize the premium
   /// nature of the fantasy league experience.
-  /// 
+  ///
   /// [context] The build context for the widget
   /// Returns a FantasyCard widget with welcome content and styling
   Widget _buildRewardsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/premmier.jpg',
-      title: "Welcome to the Challenge! [CHAMPION]",
+      title: "Welcome to the Challenge!🏆",
       subtitle:
           "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
       location: "Fantasy League",
@@ -570,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPointsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/teams.jpg',
-      title: "Score Big, Rise Higher! [GOAL] [FIRE]",
+      title: "Score Big, Rise Higher! ⚽🔥",
       subtitle: "Predict matches, invite friends & collect points.",
       location: "20 Teams Competing",
       dateRange: "Weekly Fixtures",
@@ -583,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPrizesCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/matches.jpg',
-      title: "Real Prizes Await [GIFT]",
+      title: "Real Prizes Await 🎁",
       subtitle: "Compete for weekly & seasonal grand prizes.",
       location: "Global Leaderboard",
       dateRange: "Every Game Week",
