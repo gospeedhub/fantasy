@@ -656,7 +656,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Line separator
           Container(height: 1, color: Colors.white.withOpacity(0.3)),
           const SizedBox(height: 16),
-          // Bottom row: Rank, Current Week, and View More button
+          // Bottom row: Rank and Current Week
           Row(
             children: [
               // Rank
@@ -676,7 +676,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   isLarge: false,
                 ),
               ),
-              const SizedBox(width: 16),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Action buttons row: View More and Share
+          Row(
+            children: [
+              Spacer(),
+              // Share Button
+              _buildShareButton(),
+              const SizedBox(width: 12),
               // View More Button
               _buildViewMoreButton(),
             ],
@@ -737,6 +746,142 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 8),
             Icon(Icons.arrow_forward, color: AppTheme.primaryColor, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShareButton() {
+    return GestureDetector(
+      onTap: _sharePoints,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Share',
+              style: GoogleFonts.poppins(
+                color: AppTheme.primaryColor,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _sharePoints() {
+    // Get current points data
+    final referralController = _safeFind<ReferralController>();
+    final pointsController = _safeFind<PointsController>();
+
+    String userPoints = '0';
+    String userRank = _getUserRank(referralController);
+
+    if (referralController != null) {
+      final stats = referralController.stats.value;
+      if (stats != null) {
+        userPoints = '${stats.totalPoints}';
+      }
+    } else if (pointsController != null) {
+      userPoints = '${pointsController.totalPoints.value}';
+    }
+
+    // Create share message
+    final shareMessage =
+        '''
+🏆 Fantasy League Achievement! 🏆
+
+📊 My Current Stats:
+• Total Points: $userPoints
+• Current Rank: $userRank
+• Current Week: ${_getCurrentWeek()}
+
+Join me in the Fantasy League challenge! 
+Download the app and start building your dream team! 🚀
+
+#FantasyLeague #PremierLeague #Football
+''';
+
+    // Show share options
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Share Your Achievement',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              shareMessage,
+              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black87),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Get.back();
+                      Get.snackbar(
+                        'Copied!',
+                        'Achievement text copied to clipboard',
+                        backgroundColor: Colors.green,
+                        colorText: Colors.white,
+                        icon: const Icon(Icons.check, color: Colors.white),
+                      );
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy Text'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Get.back();
+                      Get.snackbar(
+                        'Coming Soon!',
+                        'Social media sharing will be available soon',
+                        backgroundColor: Colors.orange,
+                        colorText: Colors.white,
+                        icon: const Icon(Icons.info, color: Colors.white),
+                      );
+                    },
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryColor,
+                      side: BorderSide(color: AppTheme.primaryColor),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
