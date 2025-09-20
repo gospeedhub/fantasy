@@ -414,10 +414,10 @@ class PredictionService {
     }
   }
 
-  // Process match results and update predictions
-  async processMatchResult(matchId, actualResult, actualHomeScore, actualAwayScore) {
+  // Enhanced match result processing with sophisticated scoring
+  async processMatchResult(matchId, actualResult, actualHomeScore, actualAwayScore, matchData = {}) {
     try {
-      console.log('🔮 Processing match result:', { matchId, actualResult, actualHomeScore, actualAwayScore });
+      console.log('🔮 Processing match result with enhanced scoring:', { matchId, actualResult, actualHomeScore, actualAwayScore });
 
       // Get all predictions for this match
       const snapshot = await this.db
@@ -427,32 +427,64 @@ class PredictionService {
 
       const predictions = snapshot.docs.map(doc => WeeklyMatchPrediction.fromFirestore(doc));
       
-      // Update each prediction
+      if (predictions.length === 0) {
+        console.log(`[INFO] No predictions found for match ${matchId}`);
+        return { processed: 0, totalPoints: 0, accuracy: 0 };
+      }
+
+      let totalPointsAwarded = 0;
+      let correctPredictions = 0;
+      
+      // Update each prediction with enhanced scoring
       const updatePromises = predictions.map(async (prediction) => {
-        const isCorrect = prediction.calculateCorrectness();
-        const pointsEarned = prediction.calculatePoints();
+        try {
+          const scoringResult = await this.calculateEnhancedPoints(prediction, {
+            actualResult,
+            actualHomeScore,
+            actualAwayScore,
+            ...matchData
+          });
 
-        // Update prediction
-        await this.updateWeeklyMatchPrediction(prediction.id, {
-          isCorrect,
-          pointsAwarded: pointsEarned,
-          actualResult,
-          actualHomeScore,
-          actualAwayScore
-        });
+          // Update prediction with detailed scoring breakdown
+          await this.updateWeeklyMatchPrediction(prediction.id, {
+            isCorrect: scoringResult.isCorrect,
+            pointsAwarded: scoringResult.totalPoints,
+            actualResult,
+            actualHomeScore,
+            actualAwayScore,
+            scoringBreakdown: scoringResult.breakdown,
+            calculationDetails: scoringResult.details,
+            processedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
 
-        // Update user stats
-        await this.updatePredictionStats(
-          prediction.userId,
-          prediction.leagueId,
-          isCorrect,
-          pointsEarned,
-          false // isSeasonPrediction = false
-        );
+          // Update user stats
+          await this.updatePredictionStats(
+            prediction.userId,
+            prediction.leagueId,
+            scoringResult.isCorrect,
+            scoringResult.totalPoints,
+            false // isSeasonPrediction = false
+          );
+
+          totalPointsAwarded += scoringResult.totalPoints;
+          if (scoringResult.isCorrect) correctPredictions++;
+
+        } catch (error) {
+          console.error(`[ERROR] Failed to process prediction ${prediction.id}:`, error);
+        }
       });
 
       await Promise.all(updatePromises);
-      console.log(`[SUCCESS] Processed ${predictions.length} predictions for match ${matchId}`);
+      
+      const accuracy = predictions.length > 0 ? (correctPredictions / predictions.length) * 100 : 0;
+      console.log(`[SUCCESS] Processed ${predictions.length} predictions for match ${matchId}. Accuracy: ${accuracy.toFixed(2)}%`);
+      
+      return {
+        processed: predictions.length,
+        correct: correctPredictions,
+        accuracy: Math.round(accuracy * 100) / 100,
+        totalPoints: totalPointsAwarded
+      };
     } catch (error) {
       console.error('[ERROR] Error processing match result:', error);
       throw error;
@@ -492,6 +524,406 @@ class PredictionService {
       console.log(`[SUCCESS] Processed ${predictions.length} season winner predictions for league ${leagueId}`);
     } catch (error) {
       console.error('[ERROR] Error processing season end:', error);
+      throw error;
+    }
+  }
+
+  // Enhanced points calculation with FPL-inspired scoring
+  async calculateEnhancedPoints(prediction, matchData) {
+    try {
+      const {
+        actualResult,
+        actualHomeScore,
+        actualAwayScore,
+        playerStats = [],
+        events = []
+      } = matchData;
+
+      let basePoints = 0;
+      let bonusPoints = 0;
+      let multiplier = 1.0;
+      let breakdown = {};
+      let details = {
+        predictionType: 'MATCH_RESULT',
+        confidence: prediction.confidence || 5
+      };
+
+      // Calculate base points for match result prediction
+      const resultCorrect = prediction.predictedResult === actualResult;
+      const scoreCorrect = prediction.predictedHomeScore === actualHomeScore && 
+                          prediction.predictedAwayScore === actualAwayScore;
+
+      if (scoreCorrect) {
+        basePoints = 5; // Exact score prediction
+        breakdown.exactScore = 5;
+        details.pointsType = 'EXACT_SCORE';
+      } else if (resultCorrect) {
+        basePoints = 3; // Correct result but wrong score
+        breakdown.correctResult = 3;
+        details.pointsType = 'CORRECT_RESULT';
+      } else {
+        basePoints = 0; // Incorrect prediction
+        breakdown.incorrect = 0;
+        details.pointsType = 'INCORRECT';
+      }
+
+      // Apply confidence multiplier (if confidence >= 8)
+      if (prediction.confidence >= 8 && basePoints > 0) {
+        multiplier *= 1.5;
+        breakdown.confidenceBonus = 1.5;
+        details.modifiers = { ...details.modifiers, highConfidence: true };
+      }
+
+      // Apply early prediction bonus (if prediction made 24+ hours before match)
+      if (prediction.createdAt && this.isEarlyPrediction(prediction.createdAt)) {
+        multiplier *= 1.1;
+        breakdown.earlyPredictionBonus = 1.1;
+        details.modifiers = { ...details.modifiers, earlyPrediction: true };
+      }
+
+      // Apply streak bonus (if user has 3+ correct predictions in a row)
+      const streakBonus = await this.calculateStreakBonus(prediction.userId, prediction.leagueId);
+      if (streakBonus > 1.0) {
+        multiplier *= streakBonus;
+        breakdown.streakBonus = streakBonus;
+        details.modifiers = { ...details.modifiers, streakBonus: true };
+      }
+
+      // Apply perfect week bonus (if user has 100% accuracy in current gameweek)
+      const perfectWeekBonus = await this.calculatePerfectWeekBonus(prediction.userId, prediction.leagueId);
+      if (perfectWeekBonus > 1.0) {
+        multiplier *= perfectWeekBonus;
+        breakdown.perfectWeekBonus = perfectWeekBonus;
+        details.modifiers = { ...details.modifiers, perfectWeek: true };
+      }
+
+      const totalPoints = Math.round(basePoints * multiplier + bonusPoints);
+
+      return {
+        isCorrect: basePoints > 0,
+        basePoints,
+        bonusPoints,
+        multiplier: Math.round(multiplier * 100) / 100,
+        totalPoints,
+        breakdown,
+        details
+      };
+
+    } catch (error) {
+      console.error('[ERROR] Error calculating enhanced points:', error);
+      // Fallback to basic calculation
+      return {
+        isCorrect: prediction.calculateCorrectness(),
+        basePoints: prediction.calculatePoints(),
+        bonusPoints: 0,
+        multiplier: 1.0,
+        totalPoints: prediction.calculatePoints(),
+        breakdown: { basic: prediction.calculatePoints() },
+        details: { predictionType: 'BASIC', error: error.message }
+      };
+    }
+  }
+
+  // Check if prediction was made early (24+ hours before match)
+  isEarlyPrediction(predictionTime) {
+    if (!predictionTime) return false;
+    
+    const predictionDate = predictionTime.toDate ? predictionTime.toDate() : new Date(predictionTime);
+    const hoursUntilMatch = (new Date() - predictionDate) / (1000 * 60 * 60);
+    return hoursUntilMatch >= 24;
+  }
+
+  // Calculate streak bonus for user
+  async calculateStreakBonus(userId, leagueId) {
+    try {
+      const stats = await this.getPredictionStats(userId, leagueId);
+      if (stats && stats.currentStreak >= 3) {
+        return 1.2; // 20% bonus for 3+ correct predictions in a row
+      }
+      return 1.0;
+    } catch (error) {
+      console.error('[ERROR] Error calculating streak bonus:', error);
+      return 1.0;
+    }
+  }
+
+  // Calculate perfect week bonus for user
+  async calculatePerfectWeekBonus(userId, leagueId) {
+    try {
+      // This would need to be implemented based on current gameweek
+      // For now, return 1.0 (no bonus)
+      return 1.0;
+    } catch (error) {
+      console.error('[ERROR] Error calculating perfect week bonus:', error);
+      return 1.0;
+    }
+  }
+
+  // Process player statistics for player-specific predictions
+  async processPlayerStatistics(playerId, matchId, stats) {
+    try {
+      console.log(`[PROCESSING] Processing player statistics for player ${playerId} in match ${matchId}`);
+
+      // Get all player performance predictions for this player and match
+      const snapshot = await this.db
+        .collection('weeklyMatchPredictions')
+        .where('matchId', '==', matchId)
+        .where('playerId', '==', playerId)
+        .where('predictionType', '==', 'PLAYER_PERFORMANCE')
+        .get();
+
+      if (snapshot.empty) {
+        console.log(`[INFO] No player performance predictions found for player ${playerId}`);
+        return { processed: 0 };
+      }
+
+      const predictions = snapshot.docs.map(doc => 
+        WeeklyMatchPrediction.fromFirestore(doc)
+      );
+
+      const processingResults = [];
+      let totalPointsAwarded = 0;
+
+      for (const prediction of predictions) {
+        try {
+          const playerResult = this.validatePlayerPerformance(prediction, stats);
+          
+          // Apply modifiers
+          const modifiers = await this.calculateModifiers(prediction, playerResult.isCorrect);
+          const finalCalculation = this.applyScoringModifiers(
+            playerResult.points,
+            modifiers
+          );
+
+          const pointsAwarded = finalCalculation.totalPoints;
+
+          // Update prediction
+          await this.updateWeeklyMatchPrediction(prediction.id, {
+            isCorrect: playerResult.isCorrect,
+            pointsAwarded,
+            calculationDetails: {
+              ...playerResult.validationDetails,
+              modifiers: finalCalculation.appliedModifiers
+            },
+            processedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+
+          // Update user stats
+          await this.updatePredictionStats(
+            prediction.userId,
+            prediction.leagueId,
+            playerResult.isCorrect,
+            pointsAwarded,
+            false
+          );
+
+          processingResults.push({
+            predictionId: prediction.id,
+            userId: prediction.userId,
+            isCorrect: playerResult.isCorrect,
+            pointsAwarded,
+            success: true
+          });
+
+          totalPointsAwarded += pointsAwarded;
+
+        } catch (error) {
+          console.error(`[ERROR] Failed to process player prediction ${prediction.id}:`, error);
+          processingResults.push({
+            predictionId: prediction.id,
+            userId: prediction.userId,
+            success: false,
+            error: error.message
+          });
+        }
+      }
+
+      console.log(`[SUCCESS] Processed ${predictions.length} player predictions`);
+
+      return {
+        processed: predictions.length,
+        totalPoints: totalPointsAwarded,
+        results: processingResults
+      };
+
+    } catch (error) {
+      console.error('[ERROR] Error processing player statistics:', error);
+      throw error;
+    }
+  }
+
+  // Validate player performance prediction
+  validatePlayerPerformance(prediction, playerStats) {
+    const { playerPredictionType, playerId } = prediction;
+    const { position } = playerStats;
+
+    let isCorrect = false;
+    let points = 0;
+    let validationDetails = {
+      predictionType: 'PLAYER_PERFORMANCE',
+      playerPredictionType,
+      playerId,
+      position
+    };
+
+    // Calculate points based on prediction type
+    switch (playerPredictionType) {
+      case 'GOAL_SCORER':
+        isCorrect = playerStats.goals > 0;
+        if (isCorrect) {
+          // Position-based scoring for goals
+          const goalPoints = this.getGoalScorerPoints(position);
+          points = goalPoints * playerStats.goals;
+          validationDetails.goalsScored = playerStats.goals;
+          validationDetails.pointsPerGoal = goalPoints;
+        }
+        break;
+
+      case 'ASSIST_PROVIDER':
+        isCorrect = playerStats.assists > 0;
+        if (isCorrect) {
+          points = 3 * playerStats.assists;
+          validationDetails.assistsProvided = playerStats.assists;
+        }
+        break;
+
+      case 'CLEAN_SHEET':
+        isCorrect = playerStats.cleanSheet && playerStats.minutes >= 60;
+        if (isCorrect) {
+          points = this.getCleanSheetPoints(position);
+          validationDetails.minutesPlayed = playerStats.minutes;
+        }
+        break;
+
+      case 'FIRST_GOAL_SCORER':
+        isCorrect = playerStats.firstGoalScorer || false;
+        if (isCorrect) {
+          points = 8;
+          validationDetails.firstGoalScorer = true;
+        }
+        break;
+
+      default:
+        validationDetails.error = 'Unknown prediction type';
+    }
+
+    return {
+      isCorrect,
+      points,
+      validationDetails
+    };
+  }
+
+  // Get goal scorer points based on position
+  getGoalScorerPoints(position) {
+    const goalPoints = {
+      'GK': 6,
+      'DEF': 6,
+      'MID': 5,
+      'FWD': 4
+    };
+    return goalPoints[position] || 4;
+  }
+
+  // Get clean sheet points based on position
+  getCleanSheetPoints(position) {
+    const cleanSheetPoints = {
+      'GK': 4,
+      'DEF': 4,
+      'MID': 1,
+      'FWD': 0
+    };
+    return cleanSheetPoints[position] || 0;
+  }
+
+  // Calculate modifiers for prediction scoring
+  async calculateModifiers(prediction, isCorrect) {
+    const modifiers = {};
+
+    // Check for streak bonus
+    if (isCorrect) {
+      const userStats = await this.getPredictionStats(prediction.userId, prediction.leagueId);
+      if (userStats && userStats.currentStreak >= 3) {
+        modifiers.streakBonus = true;
+      }
+    }
+
+    return modifiers;
+  }
+
+  // Apply scoring modifiers to base points
+  applyScoringModifiers(basePoints, modifiers) {
+    let multiplier = 1.0;
+    let bonusPoints = 0;
+    const appliedModifiers = {};
+
+    // Apply each modifier
+    Object.entries(modifiers).forEach(([modifierType, value]) => {
+      if (modifierType === 'streakBonus') {
+        multiplier *= 1.2;
+        appliedModifiers[modifierType] = value;
+      }
+    });
+
+    const totalPoints = Math.round(basePoints * multiplier + bonusPoints);
+
+    return {
+      basePoints,
+      bonusPoints,
+      multiplier: Math.round(multiplier * 100) / 100,
+      totalPoints,
+      appliedModifiers
+    };
+  }
+
+  // Generate prediction analytics for user
+  async generatePredictionAnalytics(userId, leagueId) {
+    try {
+      console.log(`[ANALYTICS] Generating prediction analytics for user ${userId}`);
+
+      // Get user's prediction history
+      const predictionsSnapshot = await this.db
+        .collection('weeklyMatchPredictions')
+        .where('userId', '==', userId)
+        .where('leagueId', '==', leagueId)
+        .orderBy('createdAt', 'desc')
+        .get();
+
+      const predictions = predictionsSnapshot.docs.map(doc => 
+        WeeklyMatchPrediction.fromFirestore(doc)
+      );
+
+      // Calculate analytics
+      const analytics = {
+        totalPredictions: predictions.length,
+        correctPredictions: predictions.filter(p => p.isCorrect).length,
+        totalPointsEarned: predictions.reduce((sum, p) => sum + (p.pointsAwarded || 0), 0),
+        accuracyPercentage: 0,
+        averagePoints: 0,
+        predictionTypes: {},
+        recentPerformance: []
+      };
+
+      if (analytics.totalPredictions > 0) {
+        analytics.accuracyPercentage = (analytics.correctPredictions / analytics.totalPredictions) * 100;
+        analytics.averagePoints = analytics.totalPointsEarned / analytics.totalPredictions;
+      }
+
+      // Recent performance (last 10 predictions)
+      analytics.recentPerformance = predictions.slice(0, 10).map(p => ({
+        matchId: p.matchId,
+        isCorrect: p.isCorrect,
+        pointsAwarded: p.pointsAwarded || 0,
+        predictionType: p.predictionType || 'MATCH_RESULT',
+        createdAt: p.createdAt
+      }));
+
+      console.log(`[SUCCESS] Generated analytics for user ${userId}`);
+
+      return analytics;
+
+    } catch (error) {
+      console.error('[ERROR] Error generating prediction analytics:', error);
       throw error;
     }
   }

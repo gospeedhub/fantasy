@@ -5,8 +5,16 @@ class DataChangeListenerService {
     this.db = admin.firestore();
     this.listeners = new Map();
     this.isRunning = false;
-    this.processingQueue = new Set(); // Prevent duplicate processing
+    this.processingQueue = new Map(); // Enhanced queue with retry tracking
     this.eventHandlers = new Map();
+    this.retryConfig = {
+      maxRetries: 3,
+      backoffMultiplier: 2,
+      initialDelay: 1000,
+      maxDelay: 30000
+    };
+    this.batchSize = 50; // Process changes in batches
+    this.parallelLimit = 10; // Max concurrent operations
     
     // Initialize event handlers
     this.initializeEventHandlers();
@@ -20,9 +28,88 @@ class DataChangeListenerService {
     this.eventHandlers.set('match_completion', this.handleMatchCompletion.bind(this));
     this.eventHandlers.set('user_team_change', this.handleUserTeamChange.bind(this));
     this.eventHandlers.set('user_team_deletion', this.handleUserTeamDeletion.bind(this));
+    this.eventHandlers.set('user_change', this.handleUserChange.bind(this));
     this.eventHandlers.set('scoring_ruleset_change', this.handleScoringRulesetChange.bind(this));
     this.eventHandlers.set('standings_change', this.handleStandingsChange.bind(this));
     this.eventHandlers.set('seasonal_rankings_change', this.handleSeasonalRankingsChange.bind(this));
+  }
+
+  /**
+   * Enhanced retry mechanism with exponential backoff
+   */
+  async retryOperation(operation, context, retryCount = 0) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (retryCount >= this.retryConfig.maxRetries) {
+        console.error(`[ERROR] Max retries exceeded for ${context}:`, error);
+        await this.logAutomationEvent('max_retries_exceeded', {
+          context,
+          error: error.message,
+          retryCount
+        });
+        throw error;
+      }
+
+      const delay = Math.min(
+        this.retryConfig.initialDelay * Math.pow(this.retryConfig.backoffMultiplier, retryCount),
+        this.retryConfig.maxDelay
+      );
+
+      console.log(`[RETRY] Retrying ${context} in ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
+      
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return this.retryOperation(operation, context, retryCount + 1);
+    }
+  }
+
+  /**
+   * Process operations in parallel with concurrency limit
+   */
+  async processInParallel(operations, limit = this.parallelLimit) {
+    const results = [];
+    const executing = [];
+
+    for (const operation of operations) {
+      const promise = operation().then(result => {
+        executing.splice(executing.indexOf(promise), 1);
+        return result;
+      });
+
+      executing.push(promise);
+      results.push(promise);
+
+      if (executing.length >= limit) {
+        await Promise.race(executing);
+      }
+    }
+
+    return Promise.allSettled(results);
+  }
+
+  /**
+   * Process changes in batches for better performance
+   */
+  async processBatchChanges(changes, handler, context) {
+    const batches = [];
+    for (let i = 0; i < changes.length; i += this.batchSize) {
+      batches.push(changes.slice(i, i + this.batchSize));
+    }
+
+    const results = [];
+    for (const batch of batches) {
+      const batchOperations = batch.map(change => 
+        () => this.retryOperation(
+          () => handler(change),
+          `${context}_batch_${batch.indexOf(change)}`
+        )
+      );
+
+      const batchResults = await this.processInParallel(batchOperations);
+      results.push(...batchResults);
+    }
+
+    return results;
   }
 
   /**
@@ -78,12 +165,14 @@ class DataChangeListenerService {
   }
 
   /**
-   * Start listener for player match statistics changes
+   * Start listener for player match statistics changes (Optimized with parallel processing)
    */
   startPlayerStatsListener() {
-    console.log('[STARTING] Starting player stats listener...');
+    console.log('[STARTING] Starting optimized player stats listener...');
     
     let isInitialLoad = true;
+    let pendingChanges = [];
+    let batchTimeout = null;
     
     const listener = this.db.collection('player_match_stats')
       .onSnapshot((snapshot) => {
@@ -94,31 +183,87 @@ class DataChangeListenerService {
           return;
         }
         
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added' || change.type === 'modified') {
-            const data = change.doc.data();
-            const processingKey = `player_stats_${data.playerId}_${data.matchId}`;
-            
-            // Prevent duplicate processing
-            if (this.processingQueue.has(processingKey)) {
-              return;
+        // Collect changes for batch processing
+        const newChanges = snapshot.docChanges()
+          .filter(change => change.type === 'added' || change.type === 'modified')
+          .map(change => ({
+            type: change.type,
+            data: change.doc.data(),
+            processingKey: `player_stats_${change.doc.data().playerId}_${change.doc.data().matchId}`
+          }))
+          .filter(change => !this.processingQueue.has(change.processingKey));
+        
+        if (newChanges.length === 0) return;
+        
+        // Add to pending changes
+        pendingChanges.push(...newChanges);
+        
+        // Clear existing timeout
+        if (batchTimeout) {
+          clearTimeout(batchTimeout);
+        }
+        
+        // Process batch after short delay or when batch is full
+        if (pendingChanges.length >= this.batchSize) {
+          this.processPlayerStatsBatch([...pendingChanges]);
+          pendingChanges = [];
+        } else {
+          batchTimeout = setTimeout(() => {
+            if (pendingChanges.length > 0) {
+              this.processPlayerStatsBatch([...pendingChanges]);
+              pendingChanges = [];
             }
-            
-            this.processingQueue.add(processingKey);
-            
-            // Process asynchronously
-            this.handlePlayerStatsChange(data)
-              .finally(() => {
-                this.processingQueue.delete(processingKey);
-              });
-          }
-        });
+          }, 100); // Process batch after 100ms delay
+        }
       }, (error) => {
         console.error('[ERROR] Player stats listener error:', error);
       });
 
     this.listeners.set('player_stats', listener);
-    console.log('[SUCCESS] Player stats listener started');
+    console.log('[SUCCESS] Optimized player stats listener started');
+  }
+
+  /**
+   * Process player stats changes in parallel batches
+   */
+  async processPlayerStatsBatch(changes) {
+    console.log(`[BATCH] Processing ${changes.length} player stats changes in parallel`);
+    
+    // Add all changes to processing queue
+    changes.forEach(change => {
+      this.processingQueue.set(change.processingKey, {
+        timestamp: Date.now(),
+        retryCount: 0
+      });
+    });
+    
+    try {
+      const results = await this.processBatchChanges(
+        changes,
+        (change) => this.handlePlayerStatsChange(change.data),
+        'player_stats'
+      );
+      
+      // Log results
+      const successCount = results.filter(r => r.status === 'fulfilled').length;
+      const errorCount = results.filter(r => r.status === 'rejected').length;
+      
+      console.log(`[SUCCESS] Player stats batch processed: ${successCount} successful, ${errorCount} errors`);
+      
+      await this.logAutomationEvent('player_stats_batch_processed', {
+        totalChanges: changes.length,
+        successCount,
+        errorCount
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error processing player stats batch:', error);
+    } finally {
+      // Clean up processing queue
+      changes.forEach(change => {
+        this.processingQueue.delete(change.processingKey);
+      });
+    }
   }
 
   /**
@@ -139,7 +284,10 @@ class DataChangeListenerService {
               return;
             }
             
-            this.processingQueue.add(processingKey);
+            this.processingQueue.set(processingKey, {
+              timestamp: Date.now(),
+              retryCount: 0
+            });
             
             this.handleMatchCompletion(data)
               .finally(() => {
@@ -156,12 +304,14 @@ class DataChangeListenerService {
   }
 
   /**
-   * Start listener for user team changes
+   * Start listener for user team changes (Optimized with parallel processing)
    */
   startUserTeamChangeListener() {
-    console.log('[STARTING] Starting user team change listener...');
+    console.log('[STARTING] Starting optimized user team change listener...');
     
     let isInitialLoad = true;
+    let pendingChanges = [];
+    let batchTimeout = null;
     
     const listener = this.db.collection('userTeams')
       .onSnapshot((snapshot) => {
@@ -172,44 +322,109 @@ class DataChangeListenerService {
           return;
         }
         
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added' || change.type === 'modified') {
-            const data = change.doc.data();
-            const processingKey = `user_team_${data.userId}`;
-            
-            if (this.processingQueue.has(processingKey)) {
-              return;
+        // Collect changes for batch processing
+        const newChanges = snapshot.docChanges()
+          .map(change => ({
+            type: change.type,
+            data: change.doc.data(),
+            processingKey: change.type === 'removed' 
+              ? `user_team_deletion_${change.doc.data().userId}`
+              : `user_team_${change.doc.data().userId}`
+          }))
+          .filter(change => !this.processingQueue.has(change.processingKey));
+        
+        if (newChanges.length === 0) return;
+        
+        // Add to pending changes
+        pendingChanges.push(...newChanges);
+        
+        // Clear existing timeout
+        if (batchTimeout) {
+          clearTimeout(batchTimeout);
+        }
+        
+        // Process batch after short delay or when batch is full
+        if (pendingChanges.length >= this.batchSize) {
+          this.processUserTeamBatch([...pendingChanges]);
+          pendingChanges = [];
+        } else {
+          batchTimeout = setTimeout(() => {
+            if (pendingChanges.length > 0) {
+              this.processUserTeamBatch([...pendingChanges]);
+              pendingChanges = [];
             }
-            
-            this.processingQueue.add(processingKey);
-            
-            this.handleUserTeamChange(data)
-              .finally(() => {
-                this.processingQueue.delete(processingKey);
-              });
-          } else if (change.type === 'removed') {
-            // Handle team deletion
-            const data = change.doc.data();
-            const processingKey = `user_team_deletion_${data.userId}`;
-            
-            if (this.processingQueue.has(processingKey)) {
-              return;
-            }
-            
-            this.processingQueue.add(processingKey);
-            
-            this.handleUserTeamDeletion(data)
-              .finally(() => {
-                this.processingQueue.delete(processingKey);
-              });
-          }
-        });
+          }, 150); // Process batch after 150ms delay
+        }
       }, (error) => {
         console.error('[ERROR] User team change listener error:', error);
       });
 
     this.listeners.set('user_team', listener);
-    console.log('[SUCCESS] User team change listener started');
+    console.log('[SUCCESS] Optimized user team change listener started');
+  }
+
+  /**
+   * Process user team changes in parallel batches
+   */
+  async processUserTeamBatch(changes) {
+    console.log(`[BATCH] Processing ${changes.length} user team changes in parallel`);
+    
+    // Separate changes by type for different handling
+    const teamChanges = changes.filter(c => c.type === 'added' || c.type === 'modified');
+    const teamDeletions = changes.filter(c => c.type === 'removed');
+    
+    // Add all changes to processing queue
+    changes.forEach(change => {
+      this.processingQueue.set(change.processingKey, {
+        timestamp: Date.now(),
+        retryCount: 0
+      });
+    });
+    
+    try {
+      const results = [];
+      
+      // Process team changes and deletions in parallel
+      if (teamChanges.length > 0) {
+        const teamChangeResults = await this.processBatchChanges(
+          teamChanges,
+          (change) => this.handleUserTeamChange(change.data),
+          'user_team_change'
+        );
+        results.push(...teamChangeResults);
+      }
+      
+      if (teamDeletions.length > 0) {
+        const deletionResults = await this.processBatchChanges(
+          teamDeletions,
+          (change) => this.handleUserTeamDeletion(change.data),
+          'user_team_deletion'
+        );
+        results.push(...deletionResults);
+      }
+      
+      // Log results
+      const successCount = results.filter(r => r.status === 'fulfilled').length;
+      const errorCount = results.filter(r => r.status === 'rejected').length;
+      
+      console.log(`[SUCCESS] User team batch processed: ${successCount} successful, ${errorCount} errors`);
+      
+      await this.logAutomationEvent('user_team_batch_processed', {
+        totalChanges: changes.length,
+        teamChanges: teamChanges.length,
+        teamDeletions: teamDeletions.length,
+        successCount,
+        errorCount
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error processing user team batch:', error);
+    } finally {
+      // Clean up processing queue
+      changes.forEach(change => {
+        this.processingQueue.delete(change.processingKey);
+      });
+    }
   }
 
   /**
@@ -238,7 +453,10 @@ class DataChangeListenerService {
               return;
             }
             
-            this.processingQueue.add(processingKey);
+            this.processingQueue.set(processingKey, {
+              timestamp: Date.now(),
+              retryCount: 0
+            });
             
             this.handleUserChange(data)
               .finally(() => {
@@ -281,7 +499,10 @@ class DataChangeListenerService {
               return;
             }
             
-            this.processingQueue.add(processingKey);
+            this.processingQueue.set(processingKey, {
+              timestamp: Date.now(),
+              retryCount: 0
+            });
             
             this.handleScoringRulesetChange(data)
               .finally(() => {
@@ -325,7 +546,10 @@ class DataChangeListenerService {
               return;
             }
             
-            this.processingQueue.add(processingKey);
+            this.processingQueue.set(processingKey, {
+              timestamp: Date.now(),
+              retryCount: 0
+            });
             
             this.handleStandingsChange({
               collectionName,
@@ -372,7 +596,10 @@ class DataChangeListenerService {
             return;
           }
           
-          this.processingQueue.add(processingKey);
+          this.processingQueue.set(processingKey, {
+            timestamp: Date.now(),
+            retryCount: 0
+          });
           
           this.handleSeasonalRankingsChange({
             changeType: change.type,
@@ -465,6 +692,12 @@ class DataChangeListenerService {
     try {
       console.log(`👥 Processing user team change: ${teamData.userId}`);
       
+      // Skip if team statistics are already computed (prevent duplicate processing)
+      if (teamData.lastStatisticsUpdate) {
+        console.log(`[SKIP] Team statistics already computed for ${teamData.userId}, skipping...`);
+        return;
+      }
+      
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
@@ -527,7 +760,7 @@ class DataChangeListenerService {
    */
   async handleUserChange(userData) {
     try {
-      console.log(`👤 Processing user profile change: ${userData.uid}`);
+      console.log(`[INFO] Processing user profile change: ${userData.uid}`);
       
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
@@ -541,40 +774,26 @@ class DataChangeListenerService {
       // Get current gameweek to update standings for all completed gameweeks
       const currentGameweek = await gameweekService.getCurrentGameweek();
       
-      // Update gameweek standings display names for all completed gameweeks (without recalculating points)
-      console.log(`[STATUS] Updating display names in gameweek standings for gameweeks 1-${currentGameweek} due to user profile change...`);
+      // Update gameweek standings display names for the specific user only
+      console.log(`[STATUS] Updating display names in gameweek standings for user ${userData.uid} in gameweeks 1-${currentGameweek}...`);
       for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
         try {
-          const isComplete = await gameweekService.isGameweekComplete(gameweek, '2025/26');
-          if (isComplete) {
-            console.log(`[REFRESHING] Updating display names in gameweek ${gameweek} standings...`);
-            await realTimeScoring.updateGameweekStandingsDisplayNames(gameweek, '2025/26');
-            console.log(`[SUCCESS] Updated display names in gameweek ${gameweek} standings`);
-          } else {
-            console.log(`[WARNING] Gameweek ${gameweek} is not complete, skipping`);
-          }
+          console.log(`[REFRESHING] Updating display name for user ${userData.uid} in gameweek ${gameweek} standings...`);
+          await realTimeScoring.updateUserDisplayNameInGameweekStandings(userData.uid, userData.displayName, gameweek, '2025/26');
+          console.log(`[SUCCESS] Updated display name for user ${userData.uid} in gameweek ${gameweek} standings`);
         } catch (error) {
-          console.log(`[WARNING] Error updating gameweek ${gameweek} standings display names: ${error.message}`);
+          console.log(`[WARNING] Error updating display name for user ${userData.uid} in gameweek ${gameweek}: ${error.message}`);
         }
       }
       
-      // Update overall standings collections (leaderboards, overallStandings)
-      console.log(`[STATUS] Updating overall standings collections due to user profile change...`);
-      const overallCollections = ['leaderboards', 'overallStandings'];
-      
-      for (const collectionName of overallCollections) {
-        try {
-          console.log(`[REFRESHING] Updating ${collectionName}...`);
-          await realTimeScoring.updateOverallStandingsCollection(collectionName, '2025/26');
-          console.log(`[SUCCESS] Updated ${collectionName}`);
+      // Update seasonal rankings display name for the specific user only
+      console.log(`[STATUS] Updating seasonal rankings display name for user ${userData.uid}...`);
+      try {
+        await realTimeScoring.updateUserDisplayNameInSeasonalRankings(userData.uid, userData.displayName, '2025/26');
+        console.log(`[SUCCESS] Updated seasonal rankings display name for user ${userData.uid}`);
         } catch (error) {
-          console.log(`[WARNING] Error updating ${collectionName}: ${error.message}`);
-        }
+        console.log(`[WARNING] Error updating seasonal rankings display name for user ${userData.uid}: ${error.message}`);
       }
-      
-      // Recalculate seasonal rankings to update display names
-      console.log('[SUCCESS] Recalculating seasonal rankings due to user profile change...');
-      await realTimeScoring.calculateSeasonalRankings('2025/26');
       
       // Log the event
       await this.logAutomationEvent('user_profile_change', {
