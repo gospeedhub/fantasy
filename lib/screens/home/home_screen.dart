@@ -700,8 +700,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 16),
           // Action buttons row: View More and Share
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Spacer(),
               // Share Button
               _buildShareButton(),
               const SizedBox(width: 12),
