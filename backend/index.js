@@ -534,31 +534,9 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       await batch.commit();
       console.log(`Successfully committed batch for user ${userId}`);
 
-      // Send notification for signup bonus if awarded
+      // Skip immediate notification - will be sent by frontend after FCM token registration
       if (signupBonusAwarded) {
-        try {
-          console.log(`📱 Sending signup bonus notification to user ${userId}`);
-          const FCMService = require('./services/FCMService');
-          const fcmService = new FCMService();
-          
-          // Use retry mechanism to handle FCM token timing issues
-          await fcmService.sendNotificationToUserId(
-            userId,
-            '🎉 Welcome Bonus Earned!',
-            '🎁Congratulations! You\'ve earned 30 points for joining Fantasy League!',
-            {
-              type: 'signup_bonus',
-              points: '30',
-              timestamp: Date.now().toString()
-            },
-            5, // maxRetries: 5 attempts
-            2000 // retryDelay: 2 seconds between retries
-          );
-          console.log(`✅ Signup bonus notification sent to user ${userId}`);
-        } catch (notificationError) {
-          console.error(`❌ Failed to send signup bonus notification to user ${userId}:`, notificationError);
-          // Don't throw error - notification failure shouldn't break signup
-        }
+        console.log(`📱 Signup bonus awarded to user ${userId} - notification will be sent after FCM token registration`);
       }
     } catch (batchError) {
       console.error(`Batch operation failed for user ${userId}:`, batchError);
@@ -664,6 +642,64 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
     res.status(500).json({ 
       error: 'Failed to delete account. Please try again or contact support.',
       details: error.message
+    });
+  }
+});
+
+// ==================== WELCOME NOTIFICATION API ENDPOINTS ====================
+
+// Send welcome notification (triggered by frontend after FCM token registration)
+app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    console.log(`[WELCOME NOTIFICATION] Welcome notification request for user: ${userId}`);
+    
+    // Check if user has received signup bonus
+    const userDoc = await db.collection('users').doc(userId).get();
+    if (!userDoc.exists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    const userData = userDoc.data();
+    const hasReceivedSignupBonus = userData.hasReceivedSignupBonus || false;
+    
+    if (!hasReceivedSignupBonus) {
+      return res.status(400).json({ 
+        error: 'User has not received signup bonus',
+        message: 'Welcome notification can only be sent for users with signup bonus'
+      });
+    }
+    
+    // Send welcome notification
+    const FCMService = require('./services/FCMService');
+    const fcmService = new FCMService();
+    
+    await fcmService.sendNotificationToUserId(
+      userId,
+      '🎉 Welcome Bonus Earned!',
+      '🎁Congratulations! You\'ve earned 30 points for joining Fantasy League!',
+      {
+        type: 'signup_bonus',
+        points: '30',
+        timestamp: Date.now().toString()
+      },
+      3, // maxRetries: 3 attempts
+      1000 // retryDelay: 1 second between retries
+    );
+    
+    console.log(`✅ Welcome notification sent to user ${userId}`);
+    
+    res.json({
+      success: true,
+      message: 'Welcome notification sent successfully',
+      userId: userId
+    });
+    
+  } catch (error) {
+    console.error(`❌ Failed to send welcome notification:`, error);
+    res.status(500).json({
+      error: 'Failed to send welcome notification',
+      message: error.message
     });
   }
 });
@@ -2870,6 +2906,10 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('\n Draft Reminder Endpoints:');
   console.log('  GET  /api/draft-reminders/stats');
   console.log('  POST /api/draft-reminders/cleanup');
+
+  // Welcome Notification API Endpoints
+  console.log('\n Welcome Notification Endpoints:');
+  console.log('  POST /api/notifications/send-welcome');
 
   // Inactivity Reminder API Endpoints
   console.log('\n Inactivity Reminder Endpoints:');

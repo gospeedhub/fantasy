@@ -8,6 +8,7 @@ import 'dart:async';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
 import 'fcm_service.dart'; // Added for FCM token management
+import 'notification_service.dart'; // Added for welcome notification
 import 'activity_tracking_service.dart'; // Added for activity tracking
 
 class AuthService extends GetxController {
@@ -103,6 +104,9 @@ class AuthService extends GetxController {
           print(
             '[SUCCESS] [AuthService] FCM token saved successfully for user: $userId',
           );
+
+          // Send welcome notification after FCM token is registered
+          await _sendWelcomeNotificationIfNeeded(userId);
         } else {
           print(
             '[WARNING] [AuthService] No FCM token available to save for user: $userId',
@@ -129,6 +133,21 @@ class AuthService extends GetxController {
       print(
         '[ERROR] [AuthService] Error saving FCM token for user $userId: $e',
       );
+    }
+  }
+
+  // Send welcome notification if user is new (has signup bonus)
+  Future<void> _sendWelcomeNotificationIfNeeded(String userId) async {
+    try {
+      // Check if this is a new user by checking if they have signup bonus
+      // We'll call the backend endpoint which will check this
+      if (Get.isRegistered<NotificationService>()) {
+        final notificationService = Get.find<NotificationService>();
+        await notificationService.sendWelcomeNotification();
+      }
+    } catch (e) {
+      print('[ERROR] [AuthService] Error sending welcome notification: $e');
+      // Don't throw error - this shouldn't break the login flow
     }
   }
 

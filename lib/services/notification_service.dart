@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../models/notification_model.dart';
+import 'api_service.dart';
 
 class NotificationService extends GetxController {
   static const String _notificationsKey = 'fantasy_notifications_v1';
@@ -405,4 +406,37 @@ class NotificationService extends GetxController {
 
   List<NotificationData> getNotificationsByType(NotificationType type) =>
       notifications.where((n) => n.type == type).toList();
+
+  /// Send welcome notification after FCM token registration
+  Future<bool> sendWelcomeNotification() async {
+    try {
+      print(
+        '[INFO] Sending welcome notification after FCM token registration...',
+      );
+
+      if (!Get.isRegistered<ApiService>()) {
+        print('[ERROR] ApiService not registered');
+        return false;
+      }
+
+      final apiService = Get.find<ApiService>();
+      final response = await apiService.post(
+        '/api/notifications/send-welcome',
+        body: {},
+      );
+
+      if (response.success) {
+        print('[SUCCESS] Welcome notification sent successfully');
+        return true;
+      } else {
+        print(
+          '[ERROR] Failed to send welcome notification: ${response.message}',
+        );
+        return false;
+      }
+    } catch (e) {
+      print('[ERROR] Error sending welcome notification: $e');
+      return false;
+    }
+  }
 }
