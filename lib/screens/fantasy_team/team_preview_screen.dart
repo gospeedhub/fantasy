@@ -385,13 +385,14 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                                         ),
                                       );
 
-                                      // Wait a moment for the snackbar to show, then navigate to team management
+                                      // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
                                       await Future.delayed(
                                         const Duration(milliseconds: 300),
                                       );
-                                      Get.offNamed(
-                                        '/team-management',
-                                      ); // Navigate to team management screen
+                                      Get.offAllNamed(
+                                        '/main',
+                                        arguments: {'initialIndex': 1},
+                                      ); // Navigate to MainScreen with My Team tab
                                     } else {
                                       // Show error message
                                       Get.snackbar(

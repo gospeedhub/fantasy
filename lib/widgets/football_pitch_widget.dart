@@ -105,103 +105,69 @@ class FootballPitchWidget extends StatelessWidget {
     final midPlayers = players.where((p) => p.position == 'MID').toList();
     final fwdPlayers = players.where((p) => p.position == 'FWD').toList();
 
-    // Position players based on formation using the same coordinate system as drawings
-    int positionIndex = 0;
+    // Use role-based positioning instead of sequential filling
+    for (final formationPos in formationPositions) {
+      PremierLeaguePlayer? playerToPlace;
 
-    // Goalkeeper
-    if (gkPlayers.isNotEmpty && positionIndex < formationPositions.length) {
-      final pos = formationPositions[positionIndex];
-      positionedPlayers.add(
-        Positioned(
-          left: pos.x * pitchWidth - playerOffset,
-          top: pos.y * pitchHeight - playerOffset,
-          child: SizedBox(
-            width: playerSize,
-            height: playerSize,
-            child: PlayerOnPitchWidget(
-              player: gkPlayers.first,
-              onTap: interactive ? onPlayerTap : null,
-              onSubstitute: interactive ? onPlayerSubstitute : null,
+      // Find the appropriate player for this formation position
+      switch (formationPos.position) {
+        case 'GK':
+          if (gkPlayers.isNotEmpty) {
+            playerToPlace = gkPlayers.first;
+          }
+          break;
+        case 'LB':
+        case 'CB':
+        case 'RB':
+          // For any defender role, use the next available defender
+          if (defPlayers.isNotEmpty) {
+            playerToPlace = defPlayers.first;
+            defPlayers.removeAt(0); // Remove to avoid duplicate placement
+          }
+          break;
+        case 'LWB':
+        case 'RWB':
+        case 'LM':
+        case 'CM':
+        case 'RM':
+        case 'CDM':
+        case 'CAM':
+          // For any midfielder role (including wing-backs), use the next available midfielder
+          if (midPlayers.isNotEmpty) {
+            playerToPlace = midPlayers.first;
+            midPlayers.removeAt(0); // Remove to avoid duplicate placement
+          }
+          break;
+        case 'LW':
+        case 'ST':
+        case 'RW':
+        case 'CF':
+          // For any forward role, use the next available forward
+          if (fwdPlayers.isNotEmpty) {
+            playerToPlace = fwdPlayers.first;
+            fwdPlayers.removeAt(0); // Remove to avoid duplicate placement
+          }
+          break;
+      }
+
+      // Only place a player if we found one for this position
+      if (playerToPlace != null) {
+        positionedPlayers.add(
+          Positioned(
+            left: formationPos.x * pitchWidth - playerOffset,
+            top: formationPos.y * pitchHeight - playerOffset,
+            child: SizedBox(
+              width: playerSize,
+              height: playerSize,
+              child: PlayerOnPitchWidget(
+                player: playerToPlace,
+                onTap: interactive ? onPlayerTap : null,
+                onSubstitute: interactive ? onPlayerSubstitute : null,
+              ),
             ),
           ),
-        ),
-      );
-      positionIndex++;
-    }
-
-    // Defenders
-    for (
-      int i = 0;
-      i < defPlayers.length && positionIndex < formationPositions.length;
-      i++
-    ) {
-      final pos = formationPositions[positionIndex];
-      positionedPlayers.add(
-        Positioned(
-          left: pos.x * pitchWidth - playerOffset,
-          top: pos.y * pitchHeight - playerOffset,
-          child: SizedBox(
-            width: playerSize,
-            height: playerSize,
-            child: PlayerOnPitchWidget(
-              player: defPlayers[i],
-              onTap: interactive ? onPlayerTap : null,
-              onSubstitute: interactive ? onPlayerSubstitute : null,
-            ),
-          ),
-        ),
-      );
-      positionIndex++;
-    }
-
-    // Midfielders
-    for (
-      int i = 0;
-      i < midPlayers.length && positionIndex < formationPositions.length;
-      i++
-    ) {
-      final pos = formationPositions[positionIndex];
-      positionedPlayers.add(
-        Positioned(
-          left: pos.x * pitchWidth - playerOffset,
-          top: pos.y * pitchHeight - playerOffset,
-          child: SizedBox(
-            width: playerSize,
-            height: playerSize,
-            child: PlayerOnPitchWidget(
-              player: midPlayers[i],
-              onTap: interactive ? onPlayerTap : null,
-              onSubstitute: interactive ? onPlayerSubstitute : null,
-            ),
-          ),
-        ),
-      );
-      positionIndex++;
-    }
-
-    // Forwards
-    for (
-      int i = 0;
-      i < fwdPlayers.length && positionIndex < formationPositions.length;
-      i++
-    ) {
-      final pos = formationPositions[positionIndex];
-      positionedPlayers.add(
-        Positioned(
-          left: pos.x * pitchWidth - playerOffset,
-          top: pos.y * pitchHeight - playerOffset,
-          child: SizedBox(
-            width: playerSize,
-            height: playerSize,
-            child: PlayerOnPitchWidget(
-              player: fwdPlayers[i],
-              onTap: interactive ? onPlayerTap : null,
-              onSubstitute: interactive ? onPlayerSubstitute : null,
-            ),
-          ),
-        ),
-      );
-      positionIndex++;
+        );
+      }
     }
 
     return positionedPlayers;
@@ -648,17 +614,17 @@ class FormationConfig {
         return [
           // Goalkeeper
           PlayerPosition('GK', 0.5, 0.9),
-          // Defenders
+          // Defenders (3 center backs)
           PlayerPosition('CB', 0.25, 0.72),
           PlayerPosition('CB', 0.5, 0.7),
           PlayerPosition('CB', 0.75, 0.72),
-          // Midfielders
-          PlayerPosition('LWB', 0.1, 0.5),
+          // Midfielders (5 midfielders: LM, RM, CM, CM, CM)
+          PlayerPosition('LM', 0.15, 0.5),
           PlayerPosition('CM', 0.3, 0.48),
           PlayerPosition('CM', 0.5, 0.5),
           PlayerPosition('CM', 0.7, 0.48),
-          PlayerPosition('RWB', 0.9, 0.5),
-          // Forwards
+          PlayerPosition('RM', 0.85, 0.5),
+          // Forwards (2 strikers)
           PlayerPosition('ST', 0.35, 0.2),
           PlayerPosition('ST', 0.65, 0.2),
         ];
@@ -698,6 +664,42 @@ class FormationConfig {
           // Forwards
           PlayerPosition('ST', 0.35, 0.2),
           PlayerPosition('ST', 0.65, 0.2),
+        ];
+      case '3-4-3':
+        return [
+          // Goalkeeper
+          PlayerPosition('GK', 0.5, 0.9),
+          // Defenders (3 center backs)
+          PlayerPosition('CB', 0.25, 0.72),
+          PlayerPosition('CB', 0.5, 0.7),
+          PlayerPosition('CB', 0.75, 0.72),
+          // Midfielders (4 midfielders)
+          PlayerPosition('LM', 0.15, 0.45),
+          PlayerPosition('CM', 0.35, 0.47),
+          PlayerPosition('CM', 0.65, 0.47),
+          PlayerPosition('RM', 0.85, 0.45),
+          // Forwards (3 forwards)
+          PlayerPosition('LW', 0.2, 0.2),
+          PlayerPosition('ST', 0.5, 0.15),
+          PlayerPosition('RW', 0.8, 0.2),
+        ];
+      case '4-5-1':
+        return [
+          // Goalkeeper
+          PlayerPosition('GK', 0.5, 0.9),
+          // Defenders (4 defenders)
+          PlayerPosition('LB', 0.15, 0.7),
+          PlayerPosition('CB', 0.35, 0.72),
+          PlayerPosition('CB', 0.65, 0.72),
+          PlayerPosition('RB', 0.85, 0.7),
+          // Midfielders (5 midfielders: LM, CM, CM, CM, RM)
+          PlayerPosition('LM', 0.15, 0.5),
+          PlayerPosition('CM', 0.3, 0.48),
+          PlayerPosition('CM', 0.5, 0.5),
+          PlayerPosition('CM', 0.7, 0.48),
+          PlayerPosition('RM', 0.85, 0.5),
+          // Forward (1 striker)
+          PlayerPosition('ST', 0.5, 0.2),
         ];
       default:
         // Default to 4-4-2

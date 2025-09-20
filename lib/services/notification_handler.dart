@@ -1,13 +1,10 @@
 import 'package:get/get.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'fcm_service.dart';
-import 'notification_service.dart';
 import 'settings_service.dart';
 
 class NotificationHandler extends GetxController {
   final FCMService _fcmService = Get.find<FCMService>();
-  final NotificationService _notificationService =
-      Get.find<NotificationService>();
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
@@ -380,19 +377,10 @@ class NotificationHandler extends GetxController {
     }
   }
 
-  /// Test notification functionality
-  Future<void> testNotification() async {
-    await showFCMNotification(
-      title: 'Test Notification',
-      body: 'This is a test notification from Fantasy League',
-      data: {'type': 'test'},
-    );
-  }
-
   /// Check if notifications are enabled
   bool get areNotificationsEnabled => _fcmService.hasPermission.value;
 
-  /// Get FCM token for testing
+  /// Get FCM token
   String? get fcmToken => _fcmService.getCurrentToken();
 
   /// Set up settings service
@@ -401,7 +389,9 @@ class NotificationHandler extends GetxController {
       _settingsService = Get.find<SettingsService>();
       print('🔔 [NotificationHandler] Settings service connected');
     } catch (e) {
-      print('[WARNING] [NotificationHandler] Settings service not available: $e');
+      print(
+        '[WARNING] [NotificationHandler] Settings service not available: $e',
+      );
     }
   }
 

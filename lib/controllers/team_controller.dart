@@ -10,6 +10,7 @@ import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/activity_tracking_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -179,10 +180,14 @@ class TeamController extends GetxController {
         _coachStorageKey = _baseCoachStorageKey;
         _teamNameStorageKey = _baseTeamNameStorageKey;
 
-        print('[WARNING] TeamController: No user ID found, using base storage keys');
+        print(
+          '[WARNING] TeamController: No user ID found, using base storage keys',
+        );
       }
     } catch (e) {
-      print('[ERROR] TeamController: Error initializing user-specific keys: $e');
+      print(
+        '[ERROR] TeamController: Error initializing user-specific keys: $e',
+      );
       // Fallback to base keys
       _storageKey = _baseStorageKey;
       _formationStorageKey = _baseFormationStorageKey;
@@ -211,7 +216,9 @@ class TeamController extends GetxController {
     // Check if all selected players are from the same team
     for (final player in selected) {
       if (player.teamId != expectedTeamId) {
-        debugPrint('[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+        debugPrint(
+          '[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
+        );
         return false;
       }
     }
@@ -219,12 +226,16 @@ class TeamController extends GetxController {
     // Check substitutes as well
     for (final player in substitutes) {
       if (player.teamId != expectedTeamId) {
-        debugPrint('[ERROR] TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}');
+        debugPrint(
+          '[ERROR] TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
+        );
         return false;
       }
     }
-    
-    debugPrint('[SUCCESS] TeamController: Team integrity validated - all players from team $expectedTeamId');
+
+    debugPrint(
+      '[SUCCESS] TeamController: Team integrity validated - all players from team $expectedTeamId',
+    );
 
     return true;
   }
@@ -734,7 +745,9 @@ class TeamController extends GetxController {
 
   // Clear team data for fresh team building (when switching teams)
   void clearTeamForNewSelection() {
-    debugPrint('[REFRESHING] TeamController: Clearing team data for new team selection');
+    debugPrint(
+      '[REFRESHING] TeamController: Clearing team data for new team selection',
+    );
     _clearTeamDataInternal();
     hasTeam.value = false; // Reset team state
   }
@@ -788,7 +801,7 @@ class TeamController extends GetxController {
     );
   }
 
-  // Formation management
+  // Formation management with validation and user guidance
   void selectFormation(Formation formation) {
     // Check if in view mode
     if (isViewMode.value) {
@@ -801,10 +814,210 @@ class TeamController extends GetxController {
       return;
     }
 
-    selectedFormation.value = formation;
+    // Check if this is a formation change (not initial selection)
+    final isFormationChange =
+        selectedFormation.value != null &&
+        selectedFormation.value!.name != formation.name;
+
+    // Validate formation compatibility and provide guidance
+    final validationResult = _validateFormationChange(formation);
+
+    if (validationResult['isCompatible']) {
+      // Formation is compatible, allow change
+      selectedFormation.value = formation;
+
+      if (isFormationChange) {
+        Get.snackbar(
+          'Formation Changed',
+          'Switched to ${formation.name} formation successfully!',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+      }
+    } else {
+      // Formation incompatible, show guidance but still allow change
+      selectedFormation.value = formation;
+
+      if (isFormationChange) {
+        // Show detailed message with colored instructions
+        _showFormationChangeSnackbar(validationResult['message']);
+      }
+    }
+  }
+
+  // Validate formation change and provide user guidance
+  Map<String, dynamic> _validateFormationChange(Formation newFormation) {
+    final currentPlayers = selected;
+    final currentCounts = <String, int>{
+      'GK': currentPlayers.where((p) => p.position == 'GK').length,
+      'DEF': currentPlayers.where((p) => p.position == 'DEF').length,
+      'MID': currentPlayers.where((p) => p.position == 'MID').length,
+      'FWD': currentPlayers.where((p) => p.position == 'FWD').length,
+    };
+
+    final requiredCounts = newFormation.positions;
+    final issues = <String>[];
+    final suggestions = <String>[];
+
+    // Check each position requirement
+    for (final entry in requiredCounts.entries) {
+      final position = entry.key;
+      final required = entry.value;
+      final current = currentCounts[position] ?? 0;
+
+      if (current < required) {
+        final needed = required - current;
+        issues.add('Need $needed more ${position}${needed > 1 ? 's' : ''}');
+        suggestions.add('Add $needed ${position}${needed > 1 ? 's' : ''}');
+      } else if (current > required) {
+        final excess = current - required;
+        issues.add('Too many ${position}s (remove $excess)');
+        suggestions.add('Remove $excess ${position}${excess > 1 ? 's' : ''}');
+      }
+    }
+
+    // Generate specific and explicit guidance message
+    String message;
+    if (issues.isEmpty) {
+      message =
+          'Formation ${newFormation.name} is perfect for your current team!';
+      return {'isCompatible': true, 'message': message};
+    } else {
+      // Create explicit instructions for each position
+      final explicitInstructions = <String>[];
+
+      for (final entry in requiredCounts.entries) {
+        final position = entry.key;
+        final required = entry.value;
+        final current = currentCounts[position] ?? 0;
+
+        if (current < required) {
+          final needed = required - current;
+          explicitInstructions.add(
+            'Add $needed ${position}${needed > 1 ? 's' : ''}',
+          );
+        } else if (current > required) {
+          final excess = current - required;
+          explicitInstructions.add(
+            'Remove $excess ${position}${excess > 1 ? 's' : ''}',
+          );
+        }
+      }
+
+      // Separate add and remove instructions
+      final addInstructions = explicitInstructions
+          .where((s) => s.startsWith('Add'))
+          .toList();
+      final removeInstructions = explicitInstructions
+          .where((s) => s.startsWith('Remove'))
+          .toList();
+
+      // Create comprehensive message with both add and remove instructions
+      final instructionParts = <String>[];
+      if (addInstructions.isNotEmpty) {
+        instructionParts.add('${addInstructions.join(', ')}');
+      }
+      if (removeInstructions.isNotEmpty) {
+        instructionParts.add('${removeInstructions.join(', ')}');
+      }
+
+      message =
+          'To complete ${newFormation.name}: ${instructionParts.join(', ')}';
+
+      return {
+        'isCompatible': false,
+        'message': message,
+        'addInstructions': addInstructions,
+        'removeInstructions': removeInstructions,
+      };
+    }
   }
 
   Formation? get currentFormation => selectedFormation.value;
+
+  // Show formation change snackbar with colored instructions
+  void _showFormationChangeSnackbar(String message) {
+    Get.snackbar(
+      'Formation Changed',
+      message,
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 4),
+      snackPosition: SnackPosition.TOP,
+      margin: const EdgeInsets.all(16),
+      borderRadius: 12,
+      icon: const Icon(Icons.sports_soccer, color: Colors.white, size: 24),
+      shouldIconPulse: false,
+      // Add custom styling for the message text
+      messageText: RichText(
+        text: TextSpan(
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          children: _buildColoredTextSpans(message),
+        ),
+      ),
+    );
+  }
+
+  // Build colored text spans for add/remove instructions
+  List<TextSpan> _buildColoredTextSpans(String message) {
+    final spans = <TextSpan>[];
+    final parts = message.split(' ');
+
+    for (int i = 0; i < parts.length; i++) {
+      final part = parts[i];
+
+      if (part.startsWith('Add')) {
+        // Find the complete add instruction
+        final addInstruction = <String>[];
+        while (i < parts.length &&
+            !parts[i].startsWith('Remove') &&
+            !parts[i].startsWith('To')) {
+          addInstruction.add(parts[i]);
+          i++;
+        }
+        i--; // Adjust for the loop increment
+
+        spans.add(
+          TextSpan(
+            text: '${addInstruction.join(' ')} ',
+            style: const TextStyle(
+              color: Colors.green,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      } else if (part.startsWith('Remove')) {
+        // Find the complete remove instruction
+        final removeInstruction = <String>[];
+        while (i < parts.length &&
+            !parts[i].startsWith('Add') &&
+            !parts[i].startsWith('To')) {
+          removeInstruction.add(parts[i]);
+          i++;
+        }
+        i--; // Adjust for the loop increment
+
+        spans.add(
+          TextSpan(
+            text: '${removeInstruction.join(' ')} ',
+            style: const TextStyle(
+              color: Colors.red,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      } else {
+        spans.add(TextSpan(text: '$part '));
+      }
+    }
+
+    return spans;
+  }
 
   // Coach management
   void selectCoach(Coach coach) {
@@ -892,7 +1105,7 @@ class TeamController extends GetxController {
     return true;
   }
 
-  // Get formation validation message
+  // Get formation validation message with actionable guidance
   String get formationValidationMessage {
     if (selectedFormation.value == null)
       return 'Default formation (4-4-2) applied automatically';
@@ -901,7 +1114,9 @@ class TeamController extends GetxController {
 
     final formation = selectedFormation.value!;
     final issues = <String>[];
+    final suggestions = <String>[];
 
+    // Analyze current team composition
     for (final entry in formation.positions.entries) {
       final currentCount = selected
           .where((p) => p.position == entry.key)
@@ -909,13 +1124,51 @@ class TeamController extends GetxController {
       if (currentCount < entry.value) {
         final needed = entry.value - currentCount;
         issues.add('Need $needed more ${entry.key}${needed > 1 ? 's' : ''}');
+        suggestions.add('Add $needed ${entry.key}${needed > 1 ? 's' : ''}');
       } else if (currentCount > entry.value) {
         final excess = currentCount - entry.value;
         issues.add('Too many ${entry.key}s (remove $excess)');
+        suggestions.add('Remove $excess ${entry.key}${excess > 1 ? 's' : ''}');
       }
     }
 
     if (issues.isEmpty) return 'Formation complete!';
+
+    // Create explicit instructions for each position
+    final explicitInstructions = <String>[];
+
+    for (final entry in formation.positions.entries) {
+      final position = entry.key;
+      final required = entry.value;
+      final current = selected.where((p) => p.position == position).length;
+
+      if (current < required) {
+        final needed = required - current;
+        explicitInstructions.add(
+          'Add $needed ${position}${needed > 1 ? 's' : ''}',
+        );
+      } else if (current > required) {
+        final excess = current - required;
+        explicitInstructions.add(
+          'Remove $excess ${position}${excess > 1 ? 's' : ''}',
+        );
+      }
+    }
+
+    // Prioritize adding over removing for better user experience
+    final addInstructions = explicitInstructions
+        .where((s) => s.startsWith('Add'))
+        .toList();
+    final removeInstructions = explicitInstructions
+        .where((s) => s.startsWith('Remove'))
+        .toList();
+
+    if (addInstructions.isNotEmpty) {
+      return 'To complete ${formation.name}: ${addInstructions.join(', ')}';
+    } else if (removeInstructions.isNotEmpty) {
+      return 'To complete ${formation.name}: ${removeInstructions.join(', ')}';
+    }
+
     return issues.join(', ');
   }
 
@@ -1002,7 +1255,9 @@ class TeamController extends GetxController {
   Future<bool> saveGeneralFantasyTeam() async {
     try {
       if (!isFormationComplete) {
-        print('[ERROR] TeamController: Cannot save - team formation incomplete');
+        print(
+          '[ERROR] TeamController: Cannot save - team formation incomplete',
+        );
         return false;
       }
 
@@ -1059,6 +1314,9 @@ class TeamController extends GetxController {
 
         // Clear draft team since we now have a saved team
         await _clearDraftTeamState();
+
+        // Track team save activity
+        Get.find<ActivityTrackingService>().trackTeamActivity('save');
 
         // Don't show snackbar here - let the calling screen handle it
         return true;
@@ -1164,11 +1422,14 @@ class TeamController extends GetxController {
       // Clear any existing draft team (no need to reset to draft state)
       await _clearDraftTeamState();
 
-      
-      print('[SUCCESS] TeamController: General fantasy team deleted successfully');
+      print(
+        '[SUCCESS] TeamController: General fantasy team deleted successfully',
+      );
       return true;
     } catch (e) {
-      print('[ERROR] TeamController: Failed to delete general fantasy team: $e');
+      print(
+        '[ERROR] TeamController: Failed to delete general fantasy team: $e',
+      );
       Get.snackbar(
         'Error',
         'Failed to delete team: $e',
@@ -1337,8 +1598,7 @@ class TeamController extends GetxController {
       // Also clear any old global storage keys to prevent data leakage
       _clearOldGlobalStorageKeys();
 
-     print('[SUCCESS] TeamController: All team data cleared');
-
+      print('[SUCCESS] TeamController: All team data cleared');
     } catch (e) {
       print('[ERROR] TeamController: Error clearing data: $e');
     }
@@ -1400,7 +1660,9 @@ class TeamController extends GetxController {
       print('[DEBUG] TeamController: AuthService found: true');
 
       final currentUser = authService.currentUser;
-      print('[DEBUG] TeamController: Current user: ${currentUser?.email ?? 'null'}');
+      print(
+        '[DEBUG] TeamController: Current user: ${currentUser?.email ?? 'null'}',
+      );
       print('[DEBUG] TeamController: User UID: ${currentUser?.uid ?? 'null'}');
       print('[DEBUG] TeamController: Is signed in: ${authService.isSignedIn}');
 
@@ -1442,9 +1704,9 @@ class TeamController extends GetxController {
         // Update reactive draft team info
         await _updateDraftTeamInfo();
 
-        
-        print('[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}');
-
+        print(
+          '[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}',
+        );
       } else {
         // Fallback to local storage
         final localDraftTeam = await DraftTeamService.loadDraftTeam();
@@ -1462,9 +1724,9 @@ class TeamController extends GetxController {
           // Update reactive draft team info
           await _updateDraftTeamInfo();
 
-          
-          print('[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}');
-
+          print(
+            '[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}',
+          );
         } else {
           // Defer reactive updates to avoid build phase conflicts
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1510,9 +1772,9 @@ class TeamController extends GetxController {
       // Update reactive draft team info immediately
       await _updateDraftTeamInfo();
 
-      
-      print('[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}');
-
+      print(
+        '[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}',
+      );
     } catch (e) {
       print('[ERROR] Error auto-saving draft team: $e');
     }
@@ -1535,9 +1797,10 @@ class TeamController extends GetxController {
 
     // User is switching teams - clear all previous state
 
-    print('[REFRESHING] TeamController: User switching from team $currentTeamId to $newTeamId');
-    
- 
+    print(
+      '[REFRESHING] TeamController: User switching from team $currentTeamId to $newTeamId',
+    );
+
     try {
       // Clear draft team from Firebase and local storage
       await clearDraftTeam();
@@ -1548,9 +1811,10 @@ class TeamController extends GetxController {
       // Set new team
       setSelectedTeam(newTeamId);
 
-      print('[SUCCESS] TeamController: Successfully cleared previous team state and set new team');
+      print(
+        '[SUCCESS] TeamController: Successfully cleared previous team state and set new team',
+      );
 
-     
       return true;
     } catch (e) {
       print('[ERROR] TeamController: Error handling team change: $e');
@@ -1581,9 +1845,7 @@ class TeamController extends GetxController {
       // Restore players (this doesn't trigger reactive updates)
       await _restorePlayersFromDraft(draftTeam);
 
-      
       print('[SUCCESS] Team state restored from draft');
-
     } catch (e) {
       print('[ERROR] Error restoring from draft team: $e');
     }
@@ -1625,10 +1887,9 @@ class TeamController extends GetxController {
         }
       }
 
-      
-      print('[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes');
-
-   
+      print(
+        '[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes',
+      );
     } catch (e) {
       print('[ERROR] Error restoring players from draft: $e');
     }
@@ -1711,9 +1972,7 @@ class TeamController extends GetxController {
       // Clear current team state (this will handle the refund)
       await clearAllTeamData();
 
-      
       print('[SUCCESS] Draft team cleared from Firebase and local storage');
-
     } catch (e) {
       print('[ERROR] Error clearing draft team: $e');
     }
@@ -1806,11 +2065,34 @@ class TeamController extends GetxController {
       hasDraftTeam.value = false;
       selectedTeamId.value = null;
 
-      
       print('[SUCCESS] Draft team state cleared after team save');
-
     } catch (e) {
       print('[ERROR] Error clearing draft team state: $e');
     }
   }
+
+  /// Reset to draft state when team is deleted
+  Future<void> _resetToDraftState() async {
+    try {
+      // Clear any existing draft
+      await _clearDraftTeamState();
+
+      // Reset team building state
+      selected.clear();
+      substitutes.clear();
+      selectedFormation.value = null;
+      selectedCoach.value = null;
+      teamName.value = 'My Team';
+      selectedTeamId.value = null;
+
+      // Ensure we're in draft mode
+      hasDraftTeam.value = false;
+      currentDraftTeam.value = null;
+
+      print('[SUCCESS] Reset to draft state after team deletion');
+    } catch (e) {
+      print('[ERROR] Error resetting to draft state: $e');
+    }
+  }
+
 }

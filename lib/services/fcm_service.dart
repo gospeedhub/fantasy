@@ -29,11 +29,11 @@ class FCMService extends GetxController {
     RemoteMessage message,
   ) async {
     print(
-      '🔔 [FCM Background] Received background message: ${message.messageId}',
+      ' [FCM Background] Received background message: ${message.messageId}',
     );
-    print('🔔 [FCM Background] Title: ${message.notification?.title}');
-    print('🔔 [FCM Background] Body: ${message.notification?.body}');
-    print('🔔 [FCM Background] Data: ${message.data}');
+    print('[FCM Background] Title: ${message.notification?.title}');
+    print(' [FCM Background] Body: ${message.notification?.body}');
+    print(' [FCM Background] Data: ${message.data}');
 
     // Handle background notification logic here
     // Note: You cannot show UI or use GetX controllers in background handler
@@ -165,10 +165,10 @@ class FCMService extends GetxController {
   void _setupMessageHandlers() {
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print('🔔 [FCM Foreground] Received message: ${message.messageId}');
-      print('🔔 [FCM Foreground] Title: ${message.notification?.title}');
-      print('🔔 [FCM Foreground] Body: ${message.notification?.body}');
-      print('🔔 [FCM Foreground] Data: ${message.data}');
+      print(' [FCM Foreground] Received message: ${message.messageId}');
+      print(' [FCM Foreground] Title: ${message.notification?.title}');
+      print(' [FCM Foreground] Body: ${message.notification?.body}');
+      print(' [FCM Foreground] Data: ${message.data}');
 
       // Show local notification when app is in foreground
       _showLocalNotification(message);
@@ -176,9 +176,7 @@ class FCMService extends GetxController {
 
     // Handle notification tap when app is in background
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print(
-        '🔔 [FCM Background Tap] Notification tapped: ${message.messageId}',
-      );
+      print(' [FCM Background Tap] Notification tapped: ${message.messageId}');
       _handleNotificationTap(message);
     });
 
@@ -186,7 +184,7 @@ class FCMService extends GetxController {
     _firebaseMessaging.getInitialMessage().then((RemoteMessage? message) {
       if (message != null) {
         print(
-          '🔔 [FCM Terminated Tap] App opened from notification: ${message.messageId}',
+          ' [FCM Terminated Tap] App opened from notification: ${message.messageId}',
         );
         _handleNotificationTap(message);
       }
@@ -194,7 +192,9 @@ class FCMService extends GetxController {
 
     // Handle token refresh
     _firebaseMessaging.onTokenRefresh.listen((String token) {
-      print('[INFO] [FCMService] Token refreshed: ${token.substring(0, 20)}...');
+      print(
+        '[INFO] [FCMService] Token refreshed: ${token.substring(0, 20)}...',
+      );
       fcmToken.value = token;
       _box.write(_fcmTokenKey, token);
 
@@ -226,7 +226,7 @@ class FCMService extends GetxController {
       // Check if user has enabled notifications in app settings
       if (!_shouldShowNotification()) {
         print(
-          '🔔 [FCMService] Notification blocked - user has disabled notifications in app settings',
+          ' [FCMService] Notification blocked - user has disabled notifications in app settings',
         );
         return;
       }
@@ -240,15 +240,15 @@ class FCMService extends GetxController {
         data: message.data,
       );
 
-      print('🔔 [FCMService] Local notification shown for foreground message');
+      print(' [FCMService] Local notification shown for foreground message');
     } catch (e) {
       print('[ERROR] [FCMService] Error showing local notification: $e');
     }
   }
 
   void _handleNotificationTap(RemoteMessage message) {
-    print('🔔 [FCMService] Handling notification tap');
-    print('🔔 [FCMService] Data: ${message.data}');
+    print(' [FCMService] Handling notification tap');
+    print(' [FCMService] Data: ${message.data}');
 
     // Handle deep linking based on notification data
     final data = message.data;
@@ -320,7 +320,9 @@ class FCMService extends GetxController {
   Future<bool> subscribeToTopic(String topic) async {
     try {
       if (!hasPermission.value) {
-        print('[WARNING] [FCMService] Cannot subscribe to topic - no permission');
+        print(
+          '[WARNING] [FCMService] Cannot subscribe to topic - no permission',
+        );
         return false;
       }
 

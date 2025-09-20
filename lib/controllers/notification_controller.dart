@@ -24,7 +24,9 @@ class NotificationController extends GetxController {
       _notificationService = Get.find<NotificationService>();
       _bindToService();
     } catch (e) {
-      print('[ERROR] [NotificationController] Error finding NotificationService: $e');
+      print(
+        '[ERROR] [NotificationController] Error finding NotificationService: $e',
+      );
       // Fallback: create the service if not found
       _notificationService = Get.put(NotificationService(), permanent: true);
       _bindToService();
@@ -86,7 +88,9 @@ class NotificationController extends GetxController {
         imageUrl: imageUrl,
       );
     } catch (e) {
-      print('[ERROR] [NotificationController] Error showing points notification: $e');
+      print(
+        '[ERROR] [NotificationController] Error showing points notification: $e',
+      );
       Get.snackbar(
         'Error',
         'Failed to show notification',
@@ -167,35 +171,6 @@ class NotificationController extends GetxController {
     }
   }
 
-  Future<void> showDemoNotification() async {
-    // Check if push notifications are enabled
-    if (!_isPushNotificationsEnabled()) {
-      _showPushNotificationsDisabledMessage();
-      return;
-    }
-
-    isLoading.value = true;
-    try {
-      await _notificationService.showDemoNotification();
-      Get.snackbar(
-        'Success',
-        'Demo notification sent!',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Get.theme.primaryColor,
-        colorText: Get.theme.colorScheme.onPrimary,
-      );
-    } catch (e) {
-      print('[ERROR] [NotificationController] Error showing demo notification: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to show demo notification',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
   Future<void> markAsRead(String notificationId) async {
     try {
       await _notificationService.markAsRead(notificationId);
@@ -239,7 +214,9 @@ class NotificationController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
-      print('[ERROR] [NotificationController] Error clearing notifications: $e');
+      print(
+        '[ERROR] [NotificationController] Error clearing notifications: $e',
+      );
       Get.snackbar(
         'Error',
         'Failed to clear notifications',
@@ -267,51 +244,4 @@ class NotificationController extends GetxController {
 
   List<NotificationData> getNotificationsByType(NotificationType type) =>
       _notificationService.getNotificationsByType(type);
-
-  // Demo methods for testing different notification types
-  Future<void> showTestPointsNotification() async {
-    await showPointsNotification(
-      pointsGained: 15,
-      playerName: 'Mohamed Salah',
-      reason: 'Goal scored',
-      imageUrl: null,
-    );
-  }
-
-  Future<void> showTestAchievementNotification() async {
-    await showAchievementNotification(
-      achievementName: 'First Goal',
-      achievementDescription:
-          'Your player scored their first goal of the season!',
-      reward: '50 bonus points',
-      imageUrl: null,
-    );
-  }
-
-  Future<void> showTestLeagueNotification() async {
-    await showGeneralNotification(
-      title: 'League Update [STATUS]',
-      body: 'You moved up to 3rd place in your league!',
-      priority: NotificationPriority.high,
-      payload: {'type': 'league_update', 'position': 3},
-    );
-  }
-
-  Future<void> showTestPredictionNotification() async {
-    await showGeneralNotification(
-      title: 'Prediction Result [TARGET]',
-      body: 'Your prediction was correct! You earned 10 points.',
-      priority: NotificationPriority.normal,
-      payload: {'type': 'prediction_result', 'points': 10},
-    );
-  }
-
-  Future<void> showTestReferralNotification() async {
-    await showGeneralNotification(
-      title: 'Referral Bonus [GIFT]',
-      body: 'Your friend joined the league! You earned 25 bonus points.',
-      priority: NotificationPriority.high,
-      payload: {'type': 'referral_bonus', 'points': 25},
-    );
-  }
 }

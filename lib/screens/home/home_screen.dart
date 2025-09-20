@@ -17,6 +17,9 @@ import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
 import '../admin/weekly_endpoints_screen.dart';
 import '../../controllers/team_controller.dart';
+import '../../services/smart_invite_service.dart';
+import '../../services/activity_tracking_service.dart';
+import '../../services/welcome_back_dialog_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -47,6 +50,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // Initialize team state on first load
     _initializeTeamState();
 
+    // Track home screen view and check welcome back conditions
+    Get.find<ActivityTrackingService>().trackScreenViewWithWelcomeBack(
+      'home',
+      context,
+    );
+
     // Initialize fixtures controller immediately
     if (!Get.isRegistered<FixturesController>()) {
       Get.put(FixturesController(), permanent: true);
@@ -72,7 +81,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startAutoSlide() {
-
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (mounted) {
         try {
@@ -85,7 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
           debugPrint('[WARNING] HomeScreen: CarouselSlider not ready - $e');
         }
       }
-
     });
   }
 
@@ -210,6 +217,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          // Test button for welcome back dialog
+          IconButton(
+            icon: const Icon(Icons.handshake, color: Colors.white),
+            onPressed: () => _testWelcomeBackDialog(context),
+            tooltip: 'Test Welcome Back Dialog',
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
@@ -266,6 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
 
               // ============== Your Team ==============
+              // Dynamic team card that shows different content based on team status:
+              // - No team: Shows "Draft Team" card
+              // - Incomplete draft: Shows "Continue Draft" or "Start Drafting" card
+              // - Complete team: Hides card completely (access via bottom nav "My Team" tab)
               _buildYourTeamCard(context, hasTeam),
 
               const SizedBox(height: 20),
@@ -536,18 +553,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Builds the welcome and rewards card for the home screen carousel.
-  /// 
+  ///
   /// This card serves as the primary welcome message for new users and highlights
   /// the core fantasy league features including team drafting, point earning,
   /// and reward unlocking. It uses a gold accent color to emphasize the premium
   /// nature of the fantasy league experience.
-  /// 
+  ///
   /// [context] The build context for the widget
   /// Returns a FantasyCard widget with welcome content and styling
   Widget _buildRewardsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/premmier.jpg',
-      title: "Welcome to the Challenge! [CHAMPION]",
+      title: "Welcome to the Challenge!🏆",
       subtitle:
           "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
       location: "Fantasy League",
@@ -561,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPointsCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/teams.jpg',
-      title: "Score Big, Rise Higher! [GOAL] [FIRE]",
+      title: "Score Big, Rise Higher! ⚽🔥",
       subtitle: "Predict matches, invite friends & collect points.",
       location: "20 Teams Competing",
       dateRange: "Weekly Fixtures",
@@ -574,7 +591,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPrizesCard(BuildContext context) {
     return FantasyCard(
       bgImage: 'lib/assets/images/Onscreen/matches.jpg',
-      title: "Real Prizes Await [GIFT]",
+      title: "Real Prizes Await 🎁",
       subtitle: "Compete for weekly & seasonal grand prizes.",
       location: "Global Leaderboard",
       dateRange: "Every Game Week",
@@ -649,7 +666,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Line separator
           Container(height: 1, color: Colors.white.withOpacity(0.3)),
           const SizedBox(height: 16),
-          // Bottom row: Rank, Current Week, and View More button
+          // Bottom row: Rank and Current Week
           Row(
             children: [
               // Rank
@@ -669,7 +686,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   isLarge: false,
                 ),
               ),
-              const SizedBox(width: 16),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Action buttons row: View More and Share
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Share Button
+              _buildShareButton(),
+              const SizedBox(width: 12),
               // View More Button
               _buildViewMoreButton(),
             ],
@@ -734,6 +761,60 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildShareButton() {
+    return GestureDetector(
+      onTap: _sharePoints,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Share',
+              style: GoogleFonts.poppins(
+                color: AppTheme.primaryColor,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.share, color: AppTheme.primaryColor, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _sharePoints() async {
+    try {
+      // Use the smart invite service for intelligent sharing - same as referral system
+      final smartInviteService = Get.find<SmartInviteService>();
+      final authService = Get.find<AuthService>();
+      final currentUser = authService.currentUser;
+      final referralController = _safeFind<ReferralController>();
+
+      if (currentUser != null &&
+          referralController?.stats.value?.inviteCode != null) {
+        await smartInviteService.shareSmartInviteLink(
+          referrerId: currentUser.uid,
+          inviteCode: referralController!.stats.value!.inviteCode!,
+          customMessage: 'Join me on Fantasy League!',
+        );
+      } else {
+        // User or invite code not available, show error
+        Get.snackbar('Error', 'User or invite code not available');
+        print('Error: User or invite code not available for sharing');
+      }
+    } catch (e) {
+      print('Error using smart invite service: $e');
+      Get.snackbar('Error', 'Failed to share invite link: $e');
+    }
   }
 
   String _getUserPoints(
@@ -903,6 +984,15 @@ class _HomeScreenState extends State<HomeScreen> {
       final hasDraft = _teamController.hasDraftTeam.value;
       final draftInfo = _teamController.draftTeamInfo.value;
 
+      // Check if team is complete (has saved team and is in view mode)
+      final isTeamComplete = hasTeam && _teamController.isViewMode.value;
+
+      // Hide entire card if team is complete
+      // Complete teams should access management via bottom navigation "My Team" tab
+      if (isTeamComplete) {
+        return const SizedBox.shrink();
+      }
+
       Color color;
       String title;
       String subtitle;
@@ -911,7 +1001,7 @@ class _HomeScreenState extends State<HomeScreen> {
       VoidCallback onPressed;
 
       if (hasTeam) {
-        // User has a complete team
+        // User has a complete team (but not in view mode - should not reach here due to above check)
         color = Colors.green;
         title = 'Manage Your Team';
         subtitle = 'View and manage your fantasy team';
@@ -1816,5 +1906,30 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  /// Test method to show welcome back dialog
+  void _testWelcomeBackDialog(BuildContext context) {
+    try {
+      final welcomeBackService = Get.find<WelcomeBackDialogService>();
+
+      // Use the new test method that simulates returning after 7+ days
+      welcomeBackService.testShowDialogAsReturningUser(context);
+
+      Get.snackbar(
+        'Test Dialog',
+        'Simulating user returning after 7+ days - Welcome back dialog triggered',
+        backgroundColor: Colors.blue,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Failed to show test dialog: $e',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
   }
 }
