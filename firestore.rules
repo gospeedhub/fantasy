@@ -76,6 +76,41 @@ service cloud.firestore {
       allow write: if false; // Only backend can cache players
     }
     
+    // Players collection - allow read for all authenticated users (needed for team management)
+    match /players/{playerId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update players
+    }
+    
+    // Draft teams - users can read and write their own draft teams
+    match /draft_teams/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Player statistics - allow read for all authenticated users (needed for team management)
+    match /playerStatistics/{playerId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update player statistics
+    }
+    
+    // Player season totals - allow read for all authenticated users (needed for team management)
+    match /player_season_totals/{playerId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update season totals
+    }
+    
+    // Player match points - allow read for all authenticated users (needed for team management)
+    match /player_match_points/{pointId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update match points
+    }
+    
+    // Team management stats - users can read their own team management data
+    match /teamManagementStats/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false; // Only backend can update team management stats
+    }
+    
     // API usage - allow read for all authenticated users (needed for monitoring)
     match /apiUsage/{usageId} {
       allow read: if request.auth != null;

@@ -32,6 +32,7 @@ import '../screens/fantasy_team/team_statistics_screen.dart';
 import '../screens/league/epl_team_selection_screen.dart';
 import '../screens/fantasy_team/team_management_screen.dart';
 import '../screens/team_performance/team_performance_screen.dart';
+import '../screens/awards/awards_screen.dart';
 
 import '../screens/main/main_screen.dart';
 import '../screens/points/points_analysis_screen.dart';
@@ -72,6 +73,7 @@ class AppRoutes {
 
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';
+  static const awards = '/awards';
 
   static const main = '/main';
 
@@ -159,5 +161,6 @@ class AppRoutes {
     ),
     GetPage(name: teamPerformance, page: () => const TeamPerformanceScreen()),
     GetPage(name: pointsAnalysis, page: () => const PointsAnalysisScreen()),
+    GetPage(name: awards, page: () => const AwardsScreen()),
   ];
 }

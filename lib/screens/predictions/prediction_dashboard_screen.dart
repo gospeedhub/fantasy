@@ -5,6 +5,7 @@ import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import 'predictions_screen.dart';
+import 'prediction_results_screen.dart';
 
 class PredictionDashboardScreen extends StatefulWidget {
   const PredictionDashboardScreen({Key? key}) : super(key: key);
@@ -687,11 +688,11 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                 SizedBox(
                   width: itemWidth,
                   child: _buildActionCard(
-                    'View All',
-                    'See all predictions',
-                    Icons.list,
+                    'View Results',
+                    'See prediction results',
+                    Icons.analytics,
                     Colors.green,
-                    () => _navigateToPredictions(0),
+                    () => _navigateToPredictionResults(),
                   ),
                 ),
                 SizedBox(
@@ -788,6 +789,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
   void _navigateToPredictions(int initialIndex) {
     Get.to(() => const PredictionsScreen());
+  }
+
+  void _navigateToPredictionResults() {
+    Get.to(() => const PredictionResultsScreen());
   }
 
   void _navigateToLiveMatches() {

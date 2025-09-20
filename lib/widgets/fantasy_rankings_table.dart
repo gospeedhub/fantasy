@@ -10,6 +10,7 @@ import '../../controllers/weekly_performance_controller.dart';
 class RealTimeFantasyRankingsTable extends StatefulWidget {
   final String selectedViewType; // 'seasonal' or 'weekly'
   final int selectedWeek; // For weekly view
+  final List<Map<String, dynamic>>? leaderboardData; // Pre-filtered leaderboard data
   final Function(String)? onViewTypeChanged;
   final Function(int)? onWeekChanged;
 
@@ -17,6 +18,7 @@ class RealTimeFantasyRankingsTable extends StatefulWidget {
     Key? key,
     required this.selectedViewType,
     required this.selectedWeek,
+    this.leaderboardData,
     this.onViewTypeChanged,
     this.onWeekChanged,
   }) : super(key: key);
@@ -478,18 +480,31 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         return _buildErrorState();
       }
 
-      final rankings = widget.selectedViewType == 'seasonal'
-          ? _controller.seasonalRankings
-          : _controller.weeklyStandings;
+      // ALWAYS use controller's reactive data for real-time updates
+      // Only use passed data as fallback if controller data is empty
+      List<Map<String, dynamic>> rankings;
+      
+      if (widget.selectedViewType == 'seasonal') {
+        rankings = _controller.seasonalRankings.isNotEmpty 
+            ? _controller.seasonalRankings 
+            : (widget.leaderboardData ?? []);
+      } else {
+        rankings = _controller.weeklyStandings.isNotEmpty 
+            ? _controller.weeklyStandings 
+            : (widget.leaderboardData ?? []);
+      }
 
       if (rankings.isEmpty) {
         return _buildEmptyState();
       }
 
+      // Show top 20 users in their natural order
+      final processedRankings = _getTop20Rankings(rankings);
+
       return ListView.builder(
-        itemCount: rankings.length,
+        itemCount: processedRankings.length,
         itemBuilder: (context, index) {
-          final player = rankings[index];
+          final player = processedRankings[index];
           final isCurrentUser = (player['userId']?.toString() ?? '') == _currentUserId;
           
           return AnimatedContainer(
@@ -500,6 +515,12 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         },
       );
     });
+  }
+
+  /// Show top 20 users in their natural order
+  List<Map<String, dynamic>> _getTop20Rankings(List<Map<String, dynamic>> rankings) {
+    // Simply show top 20 users in their natural order
+    return rankings.take(20).toList();
   }
 
   /// Get position change for a player safely
@@ -753,6 +774,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () {
+              // Trigger parent widget to reload data
               if (widget.selectedViewType == 'seasonal') {
                 _controller.loadSeasonalRankings();
               } else {

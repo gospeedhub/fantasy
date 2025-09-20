@@ -181,8 +181,12 @@ class UserTeamService {
         console.log(`[INFO] Team had ${pointsToRemove} points that will be removed`);
       }
       
-      // Delete team document
+      // Delete team document from userTeams collection
       await this.db.collection('userTeams').doc(userId).delete();
+      
+      // Delete team management statistics from teamManagementStats collection
+      console.log(`[DELETE] Deleting team management statistics for user: ${userId}`);
+      await this.db.collection('teamManagementStats').doc(userId).delete();
       
       // Remove team points if any
       if (pointsToRemove > 0) {
@@ -190,6 +194,12 @@ class UserTeamService {
         const userPointsService = new UserPointsService();
         await userPointsService.removeUserTeamPoints(userId, pointsToRemove, 'Team deleted');
       }
+      
+      // Trigger comprehensive cleanup via RealTimeScoringService
+      console.log(`[CLEANUP] Triggering comprehensive cleanup for deleted team: ${userId}`);
+      const RealTimeScoringService = require('./RealTimeScoringService');
+      const realTimeScoringService = new RealTimeScoringService();
+      await realTimeScoringService.processUserTeamDeletion(userId, teamData);
       
       console.log(`[SUCCESS] General fantasy team deleted successfully for user: ${userId}`);
       return { success: true, message: 'Team deleted successfully' };

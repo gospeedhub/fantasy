@@ -17,12 +17,21 @@ class AutomationService {
     this.realTimeScoring = new RealTimeScoringService();
     this.mockDataService = new MockDataService();
     
-    // Intelligent automation capabilities integrated directly
+    // Enhanced automation capabilities with parallel processing
     this.cache = new Map(); // Simple cache for performance
     this.cacheTimeout = 30 * 60 * 1000; // 30 minutes
-    // Mock data tracking removed as requested
     this.dataHealthStatus = new Map(); // Track data health
-    this.processingQueue = new Set(); // Prevent duplicate processing
+    this.processingQueue = new Map(); // Enhanced queue with retry tracking
+    this.batchSize = 100; // Increased batch size for better performance
+    this.parallelLimit = 15; // Max concurrent operations
+    
+    // Enhanced retry configuration
+    this.retryConfig = {
+      maxRetries: 3,
+      backoffMultiplier: 2,
+      initialDelay: 1000,
+      maxDelay: 30000
+    };
     
     this.isRunning = false;
     this.realTimeEnabled = false;
@@ -35,12 +44,13 @@ class AutomationService {
       dataHealthMonitoring: this.getEnvBoolean('ENABLE_DATA_HEALTH_MONITORING', true),
       cacheCleanup: this.getEnvBoolean('ENABLE_CACHE_CLEANUP', true),
       startupValidation: this.getEnvBoolean('ENABLE_STARTUP_VALIDATION', true),
-      batchProcessing: this.getEnvBoolean('ENABLE_BATCH_PROCESSING', true)
+      batchProcessing: this.getEnvBoolean('ENABLE_BATCH_PROCESSING', true),
+      parallelProcessing: this.getEnvBoolean('ENABLE_PARALLEL_PROCESSING', true),
+      retryMechanisms: this.getEnvBoolean('ENABLE_RETRY_MECHANISMS', true)
     };
     
     // Master switch for all intelligent features
     this.intelligentModeEnabled = this.getEnvBoolean('ENABLE_INTELLIGENT_FEATURES', true);
-    // Initial mock data scan flag removed as requested
   }
 
   /**
@@ -53,6 +63,79 @@ class AutomationService {
     const value = process.env[envVar];
     if (value === undefined) return defaultValue;
     return value.toLowerCase() === 'true';
+  }
+
+  /**
+   * Enhanced retry mechanism with exponential backoff
+   */
+  async retryOperation(operation, context, retryCount = 0) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (retryCount >= this.retryConfig.maxRetries) {
+        console.error(`[ERROR] Max retries exceeded for ${context}:`, error);
+        await this.logAutomationEvent('max_retries_exceeded', {
+          context,
+          error: error.message,
+          retryCount
+        });
+        throw error;
+      }
+
+      const delay = Math.min(
+        this.retryConfig.initialDelay * Math.pow(this.retryConfig.backoffMultiplier, retryCount),
+        this.retryConfig.maxDelay
+      );
+
+      console.log(`[RETRY] Retrying ${context} in ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
+      
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return this.retryOperation(operation, context, retryCount + 1);
+    }
+  }
+
+  /**
+   * Process operations in parallel with concurrency limit
+   */
+  async processInParallel(operations, limit = this.parallelLimit) {
+    const results = [];
+    const executing = [];
+
+    for (const operation of operations) {
+      const promise = operation().then(result => {
+        executing.splice(executing.indexOf(promise), 1);
+        return result;
+      });
+
+      executing.push(promise);
+      results.push(promise);
+
+      if (executing.length >= limit) {
+        await Promise.race(executing);
+      }
+    }
+
+    return Promise.allSettled(results);
+  }
+
+  /**
+   * Process operations in batches for better performance
+   */
+  async processInBatches(operations, batchSize = this.batchSize) {
+    const results = [];
+    
+    for (let i = 0; i < operations.length; i += batchSize) {
+      const batch = operations.slice(i, i + batchSize);
+      const batchResults = await this.processInParallel(batch);
+      results.push(...batchResults);
+      
+      // Small delay between batches to prevent overwhelming the system
+      if (i + batchSize < operations.length) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+    
+    return results;
   }
 
   /**
@@ -160,47 +243,66 @@ class AutomationService {
   }
 
   /**
-   * Run daily points calculation
+   * Run daily points calculation (Optimized with parallel processing)
    */
   async runDailyPointsCalculation() {
     try {
-      console.log('[REFRESHING] AutomationService: Starting daily points calculation...');
+      console.log('[REFRESHING] AutomationService: Starting optimized daily points calculation...');
 
-      // Get current gameweek
-      const currentGameweek = await this.gameweekService.getCurrentGameweek();
+      // Get current gameweek with retry mechanism
+      const currentGameweek = await this.retryOperation(
+        () => this.gameweekService.getCurrentGameweek(),
+        'get_current_gameweek'
+      );
       
-      // Check if current gameweek is complete
-      const isComplete = await this.gameweekService.isGameweekComplete(currentGameweek);
+      // Check if current gameweek is complete with retry mechanism
+      const isComplete = await this.retryOperation(
+        () => this.gameweekService.isGameweekComplete(currentGameweek),
+        'check_gameweek_completion'
+      );
       
       if (isComplete) {
-        console.log(`[SUCCESS] Gameweek ${currentGameweek} is complete, calculating points...`);
+        console.log(`[SUCCESS] Gameweek ${currentGameweek} is complete, calculating points with parallel processing...`);
         
-        // Calculate weekly points for current gameweek
-        const result = await this.weeklyPointsService.calculateWeeklyPoints(currentGameweek);
+        // Calculate weekly points for current gameweek with retry mechanism
+        const result = await this.retryOperation(
+          () => this.weeklyPointsService.calculateWeeklyPoints(currentGameweek),
+          'calculate_weekly_points'
+        );
         
         if (result.success) {
-          console.log(`[SUCCESS] Daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
+          console.log(`[SUCCESS] Optimized daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
           
           // Log to automation log
-          await this.logAutomationEvent('daily_points_calculation', {
+          await this.logAutomationEvent('optimized_daily_points_calculation', {
             gameweek: currentGameweek,
             successCount: result.successCount,
             errorCount: result.errorCount,
-            totalUsers: result.totalUsers
+            totalUsers: result.totalUsers,
+            processingType: 'parallel'
           });
         } else {
-          console.error(`[ERROR] Daily calculation failed for Gameweek ${currentGameweek}`);
+          console.error(`[ERROR] Optimized daily calculation failed for Gameweek ${currentGameweek}`);
+          await this.logAutomationEvent('optimized_daily_points_calculation_failed', {
+            gameweek: currentGameweek,
+            error: result.error || 'Unknown error'
+          });
         }
       } else {
         console.log(`⏳ Gameweek ${currentGameweek} is not complete yet, skipping calculation`);
+        await this.logAutomationEvent('gameweek_not_complete', {
+          gameweek: currentGameweek,
+          status: 'skipped'
+        });
       }
     } catch (error) {
-      console.error('[ERROR] AutomationService: Error in daily points calculation:', error);
+      console.error('[ERROR] AutomationService: Error in optimized daily points calculation:', error);
       
       // Log error to automation log
-      await this.logAutomationEvent('daily_points_calculation_error', {
+      await this.logAutomationEvent('optimized_daily_points_calculation_error', {
         error: error.message,
-        timestamp: new Date()
+        timestamp: new Date(),
+        processingType: 'parallel'
       });
     }
   }

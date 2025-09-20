@@ -85,6 +85,7 @@ class WeeklyMatchPrediction {
   constructor(data = {}) {
     this.id = data.id || '';
     this.userId = data.userId || '';
+    this.leagueId = data.leagueId || '';
     this.matchId = data.matchId || '';
     this.homeTeamId = data.homeTeamId || '';
     this.homeTeamName = data.homeTeamName || '';
@@ -93,21 +94,37 @@ class WeeklyMatchPrediction {
     this.predictedResult = data.predictedResult || ''; // 'HOME_WIN', 'AWAY_WIN', 'DRAW'
     this.predictedHomeScore = data.predictedHomeScore || null;
     this.predictedAwayScore = data.predictedAwayScore || null;
+    
+    // Enhanced prediction features
+    this.predictionType = data.predictionType || 'MATCH_RESULT'; // 'MATCH_RESULT', 'PLAYER_PERFORMANCE', 'ADVANCED_PREDICTION'
+    this.confidence = data.confidence || 5; // 1-10 confidence level
+    this.playerId = data.playerId || null; // For player performance predictions
+    this.playerPredictionType = data.playerPredictionType || null; // 'GOAL_SCORER', 'ASSIST_PROVIDER', 'CLEAN_SHEET', etc.
+    
+    // Scoring and results
+    this.isCorrect = data.isCorrect || false;
+    this.pointsAwarded = data.pointsAwarded || 0;
+    this.scoringBreakdown = data.scoringBreakdown || {};
+    this.calculationDetails = data.calculationDetails || {};
+    
+    // Actual results
+    this.actualResult = data.actualResult || null;
+    this.actualHomeScore = data.actualHomeScore || null;
+    this.actualAwayScore = data.actualAwayScore || null;
+    
+    // Metadata
     this.reason = data.reason || '';
     this.matchKickoff = data.matchKickoff || null;
     this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
     this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
-    this.isCorrect = data.isCorrect || false;
-    this.pointsAwarded = data.pointsAwarded || 0;
-    this.actualResult = data.actualResult || null;
-    this.actualHomeScore = data.actualHomeScore || null;
-    this.actualAwayScore = data.actualAwayScore || null;
+    this.processedAt = data.processedAt || null;
   }
 
   // Convert to Firestore document
   toFirestore() {
     return {
       userId: this.userId,
+      leagueId: this.leagueId,
       matchId: this.matchId,
       homeTeamId: this.homeTeamId,
       homeTeamName: this.homeTeamName,
@@ -116,15 +133,22 @@ class WeeklyMatchPrediction {
       predictedResult: this.predictedResult,
       predictedHomeScore: this.predictedHomeScore,
       predictedAwayScore: this.predictedAwayScore,
+      predictionType: this.predictionType,
+      confidence: this.confidence,
+      playerId: this.playerId,
+      playerPredictionType: this.playerPredictionType,
+      isCorrect: this.isCorrect,
+      pointsAwarded: this.pointsAwarded,
+      scoringBreakdown: this.scoringBreakdown,
+      calculationDetails: this.calculationDetails,
+      actualResult: this.actualResult,
+      actualHomeScore: this.actualHomeScore,
+      actualAwayScore: this.actualAwayScore,
       reason: this.reason,
       matchKickoff: this.matchKickoff,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
-      isCorrect: this.isCorrect,
-      pointsAwarded: this.pointsAwarded,
-      actualResult: this.actualResult,
-      actualHomeScore: this.actualHomeScore,
-      actualAwayScore: this.actualAwayScore
+      processedAt: this.processedAt
     };
   }
 
@@ -134,6 +158,7 @@ class WeeklyMatchPrediction {
     return new WeeklyMatchPrediction({
       id: doc.id,
       userId: data.userId,
+      leagueId: data.leagueId,
       matchId: data.matchId,
       homeTeamId: data.homeTeamId,
       homeTeamName: data.homeTeamName,
@@ -142,15 +167,22 @@ class WeeklyMatchPrediction {
       predictedResult: data.predictedResult,
       predictedHomeScore: data.predictedHomeScore,
       predictedAwayScore: data.predictedAwayScore,
+      predictionType: data.predictionType,
+      confidence: data.confidence,
+      playerId: data.playerId,
+      playerPredictionType: data.playerPredictionType,
+      isCorrect: data.isCorrect,
+      pointsAwarded: data.pointsAwarded,
+      scoringBreakdown: data.scoringBreakdown,
+      calculationDetails: data.calculationDetails,
+      actualResult: data.actualResult,
+      actualHomeScore: data.actualHomeScore,
+      actualAwayScore: data.actualAwayScore,
       reason: data.reason,
       matchKickoff: data.matchKickoff,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
-      isCorrect: data.isCorrect,
-      pointsAwarded: data.pointsAwarded,
-      actualResult: data.actualResult,
-      actualHomeScore: data.actualHomeScore,
-      actualAwayScore: data.actualAwayScore
+      processedAt: data.processedAt
     });
   }
 
@@ -239,6 +271,69 @@ class WeeklyMatchPrediction {
     }
     return 'TBD';
   }
+
+  // Get confidence level display
+  getConfidenceDisplay() {
+    if (this.confidence <= 3) return 'Low';
+    if (this.confidence <= 6) return 'Medium';
+    if (this.confidence <= 8) return 'High';
+    return 'Very High';
+  }
+
+  // Get prediction type display
+  getPredictionTypeDisplay() {
+    switch (this.predictionType) {
+      case 'MATCH_RESULT': return 'Match Result';
+      case 'PLAYER_PERFORMANCE': return 'Player Performance';
+      case 'ADVANCED_PREDICTION': return 'Advanced Prediction';
+      default: return this.predictionType;
+    }
+  }
+
+  // Get total potential points for this prediction
+  getTotalPotentialPoints() {
+    let totalPoints = 0;
+    
+    // Base match prediction points
+    if (this.predictionType === 'MATCH_RESULT') {
+      totalPoints += 5; // Maximum for exact score
+    }
+    
+    // Player prediction points
+    if (this.playerPredictionType) {
+      switch (this.playerPredictionType) {
+        case 'GOAL_SCORER':
+          totalPoints += 6; // Maximum for GK/DEF goal
+          break;
+        case 'ASSIST_PROVIDER':
+          totalPoints += 3;
+          break;
+        case 'CLEAN_SHEET':
+          totalPoints += 4; // Maximum for GK/DEF
+          break;
+        case 'FIRST_GOAL_SCORER':
+          totalPoints += 8;
+          break;
+      }
+    }
+    
+    return totalPoints;
+  }
+
+  // Get prediction summary
+  getPredictionSummary() {
+    return {
+      id: this.id,
+      matchId: this.matchId,
+      predictionType: this.predictionType,
+      confidence: this.confidence,
+      confidenceLevel: this.getConfidenceDisplay(),
+      potentialPoints: this.getTotalPotentialPoints(),
+      isCorrect: this.isCorrect,
+      pointsAwarded: this.pointsAwarded,
+      createdAt: this.createdAt
+    };
+  }
 }
 
 class PredictionStats {
@@ -251,6 +346,18 @@ class PredictionStats {
     this.correctWeeklyPredictions = data.correctWeeklyPredictions || 0;
     this.totalPointsEarned = data.totalPointsEarned || 0;
     this.accuracyPercentage = data.accuracyPercentage || 0.0;
+    
+    // Enhanced streak tracking
+    this.currentStreak = data.currentStreak || 0;
+    this.bestStreak = data.bestStreak || 0;
+    this.longestCorrectStreak = data.longestCorrectStreak || 0;
+    this.longestIncorrectStreak = data.longestIncorrectStreak || 0;
+    
+    // Confidence statistics
+    this.averageConfidence = data.averageConfidence || 0.0;
+    this.highConfidencePredictions = data.highConfidencePredictions || 0;
+    this.highConfidenceAccuracy = data.highConfidenceAccuracy || 0.0;
+    
     this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
   }
 
@@ -265,6 +372,13 @@ class PredictionStats {
       correctWeeklyPredictions: this.correctWeeklyPredictions,
       totalPointsEarned: this.totalPointsEarned,
       accuracyPercentage: this.accuracyPercentage,
+      currentStreak: this.currentStreak,
+      bestStreak: this.bestStreak,
+      longestCorrectStreak: this.longestCorrectStreak,
+      longestIncorrectStreak: this.longestIncorrectStreak,
+      averageConfidence: this.averageConfidence,
+      highConfidencePredictions: this.highConfidencePredictions,
+      highConfidenceAccuracy: this.highConfidenceAccuracy,
       updatedAt: this.updatedAt
     };
   }
@@ -281,6 +395,13 @@ class PredictionStats {
       correctWeeklyPredictions: data.correctWeeklyPredictions,
       totalPointsEarned: data.totalPointsEarned,
       accuracyPercentage: data.accuracyPercentage,
+      currentStreak: data.currentStreak,
+      bestStreak: data.bestStreak,
+      longestCorrectStreak: data.longestCorrectStreak,
+      longestIncorrectStreak: data.longestIncorrectStreak,
+      averageConfidence: data.averageConfidence,
+      highConfidencePredictions: data.highConfidencePredictions,
+      highConfidenceAccuracy: data.highConfidenceAccuracy,
       updatedAt: data.updatedAt
     });
   }
@@ -295,7 +416,7 @@ class PredictionStats {
   }
 
   // Update stats with new prediction result
-  updateWithPrediction(isCorrect, pointsEarned, isSeasonPrediction = false) {
+  updateWithPrediction(isCorrect, pointsEarned, isSeasonPrediction = false, confidence = 5) {
     if (isSeasonPrediction) {
       this.totalSeasonPredictions++;
       if (isCorrect) this.correctSeasonPredictions++;
@@ -306,6 +427,29 @@ class PredictionStats {
     
     this.totalPointsEarned += pointsEarned;
     this.accuracyPercentage = this.calculateAccuracyPercentage();
+    
+    // Update streak tracking
+    if (isCorrect) {
+      this.currentStreak++;
+      this.bestStreak = Math.max(this.bestStreak, this.currentStreak);
+      this.longestCorrectStreak = Math.max(this.longestCorrectStreak, this.currentStreak);
+    } else {
+      this.currentStreak = 0;
+      this.longestIncorrectStreak = Math.max(this.longestIncorrectStreak, this.currentStreak);
+    }
+    
+    // Update confidence statistics
+    const totalPredictions = this.totalSeasonPredictions + this.totalWeeklyPredictions;
+    this.averageConfidence = ((this.averageConfidence * (totalPredictions - 1)) + confidence) / totalPredictions;
+    
+    if (confidence >= 8) {
+      this.highConfidencePredictions++;
+      // Update high confidence accuracy
+      const highConfidenceCorrect = this.correctSeasonPredictions + this.correctWeeklyPredictions;
+      this.highConfidenceAccuracy = this.highConfidencePredictions > 0 ? 
+        (highConfidenceCorrect / this.highConfidencePredictions) * 100 : 0;
+    }
+    
     this.updatedAt = admin.firestore.FieldValue.serverTimestamp();
   }
 }
