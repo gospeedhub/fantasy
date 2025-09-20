@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../models/notification_model.dart';
+import 'api_service.dart';
 
 class NotificationService extends GetxController {
   static const String _notificationsKey = 'fantasy_notifications_v1';
@@ -26,7 +27,7 @@ class NotificationService extends GetxController {
 
   Future<void> _initializeNotifications() async {
     try {
-      print('🔔 [NotificationService] Initializing notifications...');
+      print(' [NotificationService] Initializing notifications...');
 
       // Android initialization settings
       const AndroidInitializationSettings initializationSettingsAndroid =
@@ -58,9 +59,13 @@ class NotificationService extends GetxController {
       await _createNotificationChannels();
 
       isInitialized.value = true;
-      print('[SUCCESS] [NotificationService] Notifications initialized successfully');
+      print(
+        '[SUCCESS] [NotificationService] Notifications initialized successfully',
+      );
     } catch (e) {
-      print('[ERROR] [NotificationService] Error initializing notifications: $e');
+      print(
+        '[ERROR] [NotificationService] Error initializing notifications: $e',
+      );
     }
   }
 
@@ -87,7 +92,7 @@ class NotificationService extends GetxController {
 
       _box.write(_permissionsKey, hasPermission.value);
       print(
-        '🔔 [NotificationService] Permission granted: ${hasPermission.value}',
+        ' [NotificationService] Permission granted: ${hasPermission.value}',
       );
     } catch (e) {
       print('[ERROR] [NotificationService] Error requesting permissions: $e');
@@ -142,7 +147,9 @@ class NotificationService extends GetxController {
 
       print('[SUCCESS] [NotificationService] Notification channels created');
     } catch (e) {
-      print('[ERROR] [NotificationService] Error creating notification channels: $e');
+      print(
+        '[ERROR] [NotificationService] Error creating notification channels: $e',
+      );
     }
   }
 
@@ -151,11 +158,13 @@ class NotificationService extends GetxController {
       final String? payload = response.payload;
       if (payload != null) {
         // Handle notification tap based on payload
-        print('🔔 [NotificationService] Notification tapped: $payload');
+        print(' [NotificationService] Notification tapped: $payload');
         // You can add navigation logic here based on the payload
       }
     } catch (e) {
-      print('[ERROR] [NotificationService] Error handling notification tap: $e');
+      print(
+        '[ERROR] [NotificationService] Error handling notification tap: $e',
+      );
     }
   }
 
@@ -337,15 +346,6 @@ class NotificationService extends GetxController {
     await showNotification(notification);
   }
 
-  // Demo method for testing
-  Future<void> showDemoNotification() async {
-    await showGeneralNotification(
-      title: 'Demo Notification [SUCCESS]',
-      body: 'This is a test notification from your Fantasy League app!',
-      priority: NotificationPriority.high,
-    );
-  }
-
   // Notification management methods
 
   Future<void> markAsRead(String notificationId) async {
@@ -357,7 +357,9 @@ class NotificationService extends GetxController {
         await _saveNotifications();
       }
     } catch (e) {
-      print('[ERROR] [NotificationService] Error marking notification as read: $e');
+      print(
+        '[ERROR] [NotificationService] Error marking notification as read: $e',
+      );
     }
   }
 
@@ -404,4 +406,37 @@ class NotificationService extends GetxController {
 
   List<NotificationData> getNotificationsByType(NotificationType type) =>
       notifications.where((n) => n.type == type).toList();
+
+  /// Send welcome notification after FCM token registration
+  Future<bool> sendWelcomeNotification() async {
+    try {
+      print(
+        '[INFO] Sending welcome notification after FCM token registration...',
+      );
+
+      if (!Get.isRegistered<ApiService>()) {
+        print('[ERROR] ApiService not registered');
+        return false;
+      }
+
+      final apiService = Get.find<ApiService>();
+      final response = await apiService.post(
+        '/api/notifications/send-welcome',
+        body: {},
+      );
+
+      if (response.success) {
+        print('[SUCCESS] Welcome notification sent successfully');
+        return true;
+      } else {
+        print(
+          '[ERROR] Failed to send welcome notification: ${response.message}',
+        );
+        return false;
+      }
+    } catch (e) {
+      print('[ERROR] Error sending welcome notification: $e');
+      return false;
+    }
+  }
 }

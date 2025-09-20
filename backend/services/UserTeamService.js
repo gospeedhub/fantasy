@@ -122,8 +122,8 @@ class UserTeamService {
           
           await fcmService.sendNotificationToUserId(
             userId,
-            '[SUCCESS] Team Creation Bonus!',
-            'Amazing! You\'ve earned 20 points for creating your first fantasy team!',
+            '🎉 Team Creation Bonus!',
+            'Amazing! You\'ve earned 20 points for creating your first fantasy team! 🏆',
             {
               type: 'draft_bonus',
               points: '20',

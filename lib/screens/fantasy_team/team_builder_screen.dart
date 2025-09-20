@@ -10,6 +10,7 @@ import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/drafting_points_controller.dart';
+import '../../services/activity_tracking_service.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
@@ -61,6 +62,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _loadData();
+
+    // Track team builder screen view and check welcome back conditions
+    Get.find<ActivityTrackingService>().trackScreenViewWithWelcomeBack(
+      'team_builder',
+      context,
+    );
   }
 
   @override
@@ -93,13 +100,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-      
+
       await _teamController.initializeDraftTeam();
       bool hasDraftToRestore = _teamController.hasDraftTeam.value;
 
@@ -149,7 +156,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         _availablePlayers = players;
         _isLoading = false;
       });
-      
+
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
@@ -161,7 +168,15 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       );
 
       if (hasDraftToRestore) {
-        _selectedFormation = _teamController.selectedFormation.value;
+        // Find matching formation object from formations list to ensure consistency
+        final controllerFormation = _teamController.selectedFormation.value;
+        try {
+          _selectedFormation = formations.firstWhere(
+            (f) => f.name == controllerFormation?.name,
+          );
+        } catch (e) {
+          _selectedFormation = formations.isNotEmpty ? formations.first : null;
+        }
         _selectedCoach = _teamController.selectedCoach.value;
         debugPrint('[SUCCESS] TeamBuilderScreen: Restored draft team state');
       } else {
@@ -206,7 +221,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       return matchesSearch && matchesPosition;
     }).toList();
   }
-
 
   Future<String?> _showTeamNamingDialog() {
     final TextEditingController _teamNameController = TextEditingController();
@@ -304,7 +318,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 // Save the general fantasy team
 
                 final success = await _teamController.saveGeneralFantasyTeam();
-                
 
                 // Close loading dialog
                 Get.back();
@@ -319,11 +332,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     duration: const Duration(milliseconds: 1500),
                   );
 
-                  // Wait a moment for the snackbar to show, then navigate to team management
+                  // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
                   await Future.delayed(const Duration(milliseconds: 300));
-                  Get.offNamed(
-                    '/team-management',
-                  ); // Navigate to team management screen
+                  Get.offAllNamed(
+                    '/main',
+                    arguments: {'initialIndex': 1},
+                  ); // Navigate to MainScreen with My Team tab
                 } else {
                   // Show error message
                   Get.snackbar(
@@ -362,7 +376,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }),
     ];
   }
-
 
   IconData _getPositionIconFromMainClass(String position) {
     switch (position) {
@@ -1045,9 +1058,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-
-
-
   Color _getPositionColor(String position) {
     switch (position) {
       case 'GK':
@@ -1062,7 +1072,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         return Colors.grey;
     }
   }
-
 
   // Show team summary dialog
   void _showTeamSummaryDialog() {
@@ -1083,9 +1092,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-
                 // Formation Section
-
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -1094,7 +1101,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     border: Border.all(
                       color: AppTheme.primaryColor.withValues(alpha: 0.3),
                       width: 1,
-
                     ),
                   ),
                   child: Column(
@@ -1360,13 +1366,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     ],
                   ),
                 ),
-              
-              const SizedBox(height: 16),
-              
+
+                const SizedBox(height: 16),
+
                 // NEW: Drafting Points Section
                 Obx(() {
-                  final draftingController = _safeFind<DraftingPointsController>();
-                  
+                  final draftingController =
+                      _safeFind<DraftingPointsController>();
+
                   if (draftingController == null) {
                     return Container(
                       padding: const EdgeInsets.all(16),
@@ -1380,7 +1387,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       ),
                     );
                   }
-                  
+
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -1396,7 +1403,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.account_balance_wallet, color: Colors.white, size: 20),
+                            Icon(
+                              Icons.account_balance_wallet,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                             const SizedBox(width: 8),
                             const Text(
                               'Drafting Points',
@@ -1417,7 +1428,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   Text(
                                     'Used',
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.8),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.8,
+                                      ),
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1438,7 +1451,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   Text(
                                     'Available',
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.8),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.8,
+                                      ),
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1460,8 +1475,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
                             value: draftingController.usagePercentage,
-                            backgroundColor: Colors.white.withValues(alpha: 0.3),
-                            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.3,
+                            ),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                             minHeight: 8,
                           ),
                         ),
@@ -1477,239 +1496,232 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     ),
                   );
                 }),
-              
-              const SizedBox(height: 16),
-              
-              // Team Section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.green.withValues(alpha: 0.3),
-                    width: 1,
+
+                const SizedBox(height: 16),
+
+                // Team Section
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.green.withValues(alpha: 0.3),
+                      width: 1,
+                    ),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.people,
-                          color: Colors.green,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Team Progress',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Selected',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                '${_teamController.selected.length}/11',
-                                style: TextStyle(
-                                  color: Colors.green,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Total Team',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                '${_teamController.totalTeamSize}/14',
-                                style: TextStyle(
-                                  color: Colors.green,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: _teamController.selected.length / 11,
-                        backgroundColor: Colors.green.withValues(alpha: 0.3),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Colors.green,
-                        ),
-                        minHeight: 8,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Substitutes Section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.purple.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.purple.withValues(alpha: 0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.swap_horiz,
-                          color: Colors.purple,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Substitutes',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.purple,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Substitutes',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                '${_teamController.substitutes.length}/3',
-                                style: TextStyle(
-                                  color: Colors.purple,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-
-                                ),
-                              ),
-                            ],
-                          ),
-
-                        ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                'Total Team',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                '${_teamController.totalTeamSize}/14',
-                                style: TextStyle(
-                                  color: Colors.purple,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (_teamController.substitutes.isNotEmpty) ...[
-                      Text(
-                        'Substitute Players:',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey[700],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ..._teamController.substitutes
-                          .map(
-                            (player) => Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    _getPositionIconFromMainClass(
-                                      player.position,
-                                    ),
-                                    color: Colors.purple,
-                                    size: 16,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      '${player.name} (${player.position})',
-                                      style: const TextStyle(fontSize: 14),
-                                    ),
-                                  ),
-                                  Text(
-                                    player.pointsDisplay,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.purple[700],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.people, color: Colors.green, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Team Progress',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green,
                             ),
-                          )
-                          .toList(),
-
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Selected',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  '${_teamController.selected.length}/11',
+                                  style: TextStyle(
+                                    color: Colors.green,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Total Team',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  '${_teamController.totalTeamSize}/14',
+                                  style: TextStyle(
+                                    color: Colors.green,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: _teamController.selected.length / 11,
+                          backgroundColor: Colors.green.withValues(alpha: 0.3),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Colors.green,
+                          ),
+                          minHeight: 8,
+                        ),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 16),
+
+                // Substitutes Section
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.purple.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.purple.withValues(alpha: 0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.swap_horiz,
+                            color: Colors.purple,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Substitutes',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.purple,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Substitutes',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  '${_teamController.substitutes.length}/3',
+                                  style: TextStyle(
+                                    color: Colors.purple,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Total Team',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  '${_teamController.totalTeamSize}/14',
+                                  style: TextStyle(
+                                    color: Colors.purple,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (_teamController.substitutes.isNotEmpty) ...[
+                        Text(
+                          'Substitute Players:',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ..._teamController.substitutes
+                            .map(
+                              (player) => Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _getPositionIconFromMainClass(
+                                        player.position,
+                                      ),
+                                      color: Colors.purple,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '${player.name} (${player.position})',
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                    Text(
+                                      player.pointsDisplay,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.purple[700],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
         actions: [
           TextButton(
@@ -1721,14 +1733,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-
   // Show drafting points details dialog
   void _showBudgetDialog() {
     showDialog(
       context: context,
       builder: (context) => Obx(() {
         final draftingController = _safeFind<DraftingPointsController>();
-        
+
         if (draftingController == null) {
           return AlertDialog(
             title: const Text('Loading...'),
@@ -1741,7 +1752,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             ],
           );
         }
-        
+
         return AlertDialog(
           title: Row(
             children: [
@@ -1786,8 +1797,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   borderRadius: BorderRadius.circular(6),
                                   child: LinearProgressIndicator(
                                     value: _teamController.usedBudgetPercent,
-                                    backgroundColor: Colors.white.withValues(alpha: 0.3),
-                                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                    backgroundColor: Colors.white.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          Colors.white,
+                                        ),
                                     minHeight: 6,
                                   ),
                                 ),
@@ -1859,7 +1875,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       _buildStatItem(
                         icon: Icons.stars,
                         label: 'Avg Points',
-                        value: '${_teamController.averagePlayerPoints.toStringAsFixed(0)}',
+                        value:
+                            '${_teamController.averagePlayerPoints.toStringAsFixed(0)}',
                         color: Colors.orange,
                       ),
                   ],
@@ -1916,7 +1933,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         ),
       ],
     );
-
   }
 
   // Show coach selection dialog
@@ -2063,9 +2079,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
-  // Show formation selection dialog
+  // Show formation selection dialog with proper object matching
   void _showFormationDialog() {
-    Formation? tempSelectedFormation = _selectedFormation;
+    // Find the matching formation object from _formations list to avoid dropdown crash
+    Formation? tempSelectedFormation;
+    try {
+      tempSelectedFormation = _formations.firstWhere(
+        (f) => f.name == _selectedFormation?.name,
+      );
+    } catch (e) {
+      tempSelectedFormation = _formations.isNotEmpty ? _formations.first : null;
+    }
 
     showDialog(
       context: context,
@@ -2319,16 +2343,15 @@ class _PlayerCard extends StatelessWidget {
     Formation? selectedFormation,
     bool isInTeam,
   ) {
-
     if (isInTeam) return true; // Can always remove if already in team
 
     // Check if we already have 11 players in starting XI
     if (teamController.selected.length >= 11) {
       return false;
     }
-    
-    if (selectedFormation == null) return true; // Can add if no formation selected
 
+    if (selectedFormation == null)
+      return true; // Can add if no formation selected
 
     final requiredCount = selectedFormation.positions[position] ?? 0;
     final currentCount = teamController.selected
@@ -2340,9 +2363,7 @@ class _PlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     final teamController = Get.find<TeamController>();
-    
 
     return Obx(() {
       final isInTeam = teamController.isInTeam(player.id);
@@ -2366,9 +2387,7 @@ class _PlayerCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-
               // Player photo
-
               Container(
                 width: 50,
                 height: 50,
@@ -2409,7 +2428,6 @@ class _PlayerCard extends StatelessWidget {
               const SizedBox(width: 12),
 
               // Player info
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2426,7 +2444,6 @@ class _PlayerCard extends StatelessWidget {
                     const SizedBox(height: 3),
 
                     // Position and team row
-
                     Row(
                       children: [
                         Container(
@@ -2473,7 +2490,6 @@ class _PlayerCard extends StatelessWidget {
                     const SizedBox(height: 6),
 
                     // Age and cost row
-
                     Row(
                       children: [
                         Text(
@@ -2534,9 +2550,7 @@ class _PlayerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-
                   // Points display
-
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -2566,50 +2580,68 @@ class _PlayerCard extends StatelessWidget {
                     width: 70,
                     height: 32,
                     child: Tooltip(
-                      message: !_canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !isInTeam
-                        ? 'Position ${player.position} is full'
-                        : '',
-                      child: Obx(() => ElevatedButton(
-                        onPressed: _canAddPlayer(player.position, teamController, selectedFormation, isInTeam) && !teamController.isPlayerOperationLoading.value
-                          ? () async {
-                              if (isInTeam) {
-                                await teamController.removePlayer(player.id);
-                              } else {
-                                await teamController.addPlayer(player);
-                              }
-                            }
-                          : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isInTeam
-                              ? Colors.red
-                              : (_canAddPlayer(
-                                      player.position,
-                                      teamController,
-                                      selectedFormation,
-                                      isInTeam,
-                                    )
-                                    ? AppTheme.accentColor
-                                    : Colors.grey),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.grey.withValues(
-                            alpha: 0.5,
+                      message:
+                          !_canAddPlayer(
+                                player.position,
+                                teamController,
+                                selectedFormation,
+                                isInTeam,
+                              ) &&
+                              !isInTeam
+                          ? 'Position ${player.position} is full'
+                          : '',
+                      child: Obx(
+                        () => ElevatedButton(
+                          onPressed:
+                              _canAddPlayer(
+                                    player.position,
+                                    teamController,
+                                    selectedFormation,
+                                    isInTeam,
+                                  ) &&
+                                  !teamController.isPlayerOperationLoading.value
+                              ? () async {
+                                  if (isInTeam) {
+                                    await teamController.removePlayer(
+                                      player.id,
+                                    );
+                                  } else {
+                                    await teamController.addPlayer(player);
+                                  }
+                                }
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isInTeam
+                                ? Colors.red
+                                : (_canAddPlayer(
+                                        player.position,
+                                        teamController,
+                                        selectedFormation,
+                                        isInTeam,
+                                      )
+                                      ? AppTheme.accentColor
+                                      : Colors.grey),
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: Colors.grey.withValues(
+                              alpha: 0.5,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
+                          child: Text(
+                            isInTeam ? 'Remove' : 'Add',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          isInTeam ? 'Remove' : 'Add',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      )),
+                      ),
                     ),
                   ),
                   if (!isInTeam &&

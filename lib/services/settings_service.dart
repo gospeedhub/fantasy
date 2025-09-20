@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:get/get.dart';
 import 'fcm_service.dart';
 
@@ -73,10 +74,26 @@ class SettingsService extends GetxService {
           print('[ERROR] Notification permission denied');
           Get.snackbar(
             'Permission Required',
-            'Please enable notifications in your device settings to receive updates.',
+            'Please enable notifications in your device settings .',
             snackPosition: SnackPosition.TOP,
             backgroundColor: Get.theme.colorScheme.error,
             colorText: Colors.white,
+            duration: const Duration(seconds: 7),
+            mainButton: TextButton(
+              onPressed: () async {
+                // Close the snackbar first
+                Get.closeCurrentSnackbar();
+                // Open app settings
+                await openAppSettings();
+              },
+              child: const Text(
+                'Go to Settings',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           );
           return false;
         }

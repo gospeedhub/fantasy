@@ -226,7 +226,9 @@ class ApiService {
           retryDelay *= 2; // Exponential backoff
           continue;
         } else {
-          print('[ERROR] ApiService: $operation failed after $attempt attempts: $e');
+          print(
+            '[ERROR] ApiService: $operation failed after $attempt attempts: $e',
+          );
           rethrow;
         }
       }
@@ -549,7 +551,9 @@ class ApiService {
 
   /// Get all Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
-    debugPrint('[REFRESHING] ApiService: Calling GET $_premierLeagueBaseUrl/teams');
+    debugPrint(
+      '[REFRESHING] ApiService: Calling GET $_premierLeagueBaseUrl/teams',
+    );
     final data = await _get(
       '$_premierLeagueBaseUrl/teams',
       requiresAuth: false,
@@ -558,10 +562,14 @@ class ApiService {
 
     if (data['success'] == true && data['data'] != null) {
       final teamsList = data['data'] as List;
-      debugPrint('[SUCCESS] ApiService: Found ${teamsList.length} teams in response');
+      debugPrint(
+        '[SUCCESS] ApiService: Found ${teamsList.length} teams in response',
+      );
 
       final teams = teamsList.map((team) {
-        debugPrint('[REFRESHING] ApiService: Processing team: ${team.toString()}');
+        debugPrint(
+          '[REFRESHING] ApiService: Processing team: ${team.toString()}',
+        );
         return PremierLeagueTeam.fromJson(team);
       }).toList();
 
@@ -590,7 +598,9 @@ class ApiService {
 
   /// Get live match updates
   Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
-    debugPrint('[REFRESHING] ApiService: Calling GET $_predictionBaseUrl/live-matches');
+    debugPrint(
+      '[REFRESHING] ApiService: Calling GET $_predictionBaseUrl/live-matches',
+    );
 
     final data = await _get(
       '$_predictionBaseUrl/live-matches',
@@ -603,7 +613,9 @@ class ApiService {
 
     if (data['success'] == true && data['data'] != null) {
       final liveMatchesList = data['data'] as List;
-      debugPrint('[SUCCESS] ApiService: Found ${liveMatchesList.length} live matches');
+      debugPrint(
+        '[SUCCESS] ApiService: Found ${liveMatchesList.length} live matches',
+      );
       return List<Map<String, dynamic>>.from(liveMatchesList);
     }
 
@@ -1477,5 +1489,15 @@ class ApiService {
   /// Firebase status
   Future<Map<String, dynamic>> firebaseStatus() async {
     return await _get('/firebase-status', requiresAuth: false);
+  }
+
+  // ============================================================================
+  // USER ACTIVITY TRACKING
+  // ============================================================================
+
+  /// Update user activity timestamp
+  /// Called when user opens app or performs any activity
+  Future<Map<String, dynamic>> updateUserActivity() async {
+    return await _post('/user/update-activity', body: {}, requiresAuth: true);
   }
 }
