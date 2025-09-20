@@ -10,6 +10,7 @@ import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/drafting_points_controller.dart';
+import '../../controllers/team_management_controller.dart';
 import 'team_preview_screen.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
@@ -310,6 +311,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Get.back();
 
                 if (success) {
+                  // Mark that team was just saved for processing state
+                  try {
+                    final teamManagementController = Get.find<TeamManagementController>();
+                    teamManagementController.markTeamJustSaved();
+                  } catch (e) {
+                    print('[DEBUG] Could not mark team as just saved: $e');
+                  }
+                  
                   // Show success message
                   Get.snackbar(
                     'Success',

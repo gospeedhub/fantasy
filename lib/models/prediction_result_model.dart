@@ -1,0 +1,203 @@
+class PredictionResult {
+  final String id;
+  final String type; // 'season' or 'weekly'
+  final String title;
+  final String subtitle;
+  final String prediction;
+  final String reason;
+  final bool isCorrect;
+  final int pointsAwarded;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final String status; // 'correct', 'incorrect', 'pending'
+  final String iconName;
+  final String colorName;
+
+  const PredictionResult({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.subtitle,
+    required this.prediction,
+    required this.reason,
+    required this.isCorrect,
+    required this.pointsAwarded,
+    required this.createdAt,
+    this.updatedAt,
+    required this.status,
+    required this.iconName,
+    required this.colorName,
+  });
+
+  factory PredictionResult.fromFirestore(Map<String, dynamic> data, String docId) {
+    return PredictionResult(
+      id: docId,
+      type: data['type'] ?? '',
+      title: data['title'] ?? '',
+      subtitle: data['subtitle'] ?? '',
+      prediction: data['prediction'] ?? '',
+      reason: data['reason'] ?? '',
+      isCorrect: data['isCorrect'] ?? false,
+      pointsAwarded: data['pointsAwarded'] ?? 0,
+      createdAt: _parseDateTime(data['createdAt']),
+      updatedAt: data['updatedAt'] != null ? _parseDateTime(data['updatedAt']) : null,
+      status: data['status'] ?? 'pending',
+      iconName: data['iconName'] ?? '',
+      colorName: data['colorName'] ?? '',
+    );
+  }
+
+  static DateTime _parseDateTime(dynamic timestamp) {
+    if (timestamp == null) return DateTime.now();
+    if (timestamp is Map<String, dynamic>) {
+      return DateTime.fromMillisecondsSinceEpoch(
+        (timestamp['_seconds'] as int) * 1000 + 
+        ((timestamp['_nanoseconds'] as int) / 1000000).round()
+      );
+    }
+    return DateTime.now();
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type,
+      'title': title,
+      'subtitle': subtitle,
+      'prediction': prediction,
+      'reason': reason,
+      'isCorrect': isCorrect,
+      'pointsAwarded': pointsAwarded,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
+      'status': status,
+      'iconName': iconName,
+      'colorName': colorName,
+    };
+  }
+
+  PredictionResult copyWith({
+    String? id,
+    String? type,
+    String? title,
+    String? subtitle,
+    String? prediction,
+    String? reason,
+    bool? isCorrect,
+    int? pointsAwarded,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? status,
+    String? iconName,
+    String? colorName,
+  }) {
+    return PredictionResult(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      prediction: prediction ?? this.prediction,
+      reason: reason ?? this.reason,
+      isCorrect: isCorrect ?? this.isCorrect,
+      pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      status: status ?? this.status,
+      iconName: iconName ?? this.iconName,
+      colorName: colorName ?? this.colorName,
+    );
+  }
+}
+
+class PredictionResultFilter {
+  final String searchQuery;
+  final String statusFilter;
+  final String typeFilter;
+
+  const PredictionResultFilter({
+    this.searchQuery = '',
+    this.statusFilter = 'all',
+    this.typeFilter = 'all',
+  });
+
+  PredictionResultFilter copyWith({
+    String? searchQuery,
+    String? statusFilter,
+    String? typeFilter,
+  }) {
+    return PredictionResultFilter(
+      searchQuery: searchQuery ?? this.searchQuery,
+      statusFilter: statusFilter ?? this.statusFilter,
+      typeFilter: typeFilter ?? this.typeFilter,
+    );
+  }
+}
+
+class PredictionResultState {
+  final List<PredictionResult> allPredictions;
+  final List<PredictionResult> seasonPredictions;
+  final List<PredictionResult> weeklyPredictions;
+  final bool isLoading;
+  final String errorMessage;
+  final PredictionResultFilter filter;
+
+  const PredictionResultState({
+    this.allPredictions = const [],
+    this.seasonPredictions = const [],
+    this.weeklyPredictions = const [],
+    this.isLoading = false,
+    this.errorMessage = '',
+    this.filter = const PredictionResultFilter(),
+  });
+
+  PredictionResultState copyWith({
+    List<PredictionResult>? allPredictions,
+    List<PredictionResult>? seasonPredictions,
+    List<PredictionResult>? weeklyPredictions,
+    bool? isLoading,
+    String? errorMessage,
+    PredictionResultFilter? filter,
+  }) {
+    return PredictionResultState(
+      allPredictions: allPredictions ?? this.allPredictions,
+      seasonPredictions: seasonPredictions ?? this.seasonPredictions,
+      weeklyPredictions: weeklyPredictions ?? this.weeklyPredictions,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: errorMessage ?? this.errorMessage,
+      filter: filter ?? this.filter,
+    );
+  }
+
+  List<PredictionResult> getFilteredPredictions(int tabIndex) {
+    List<PredictionResult> predictions = [];
+    
+    switch (tabIndex) {
+      case 0:
+        predictions = allPredictions;
+        break;
+      case 1:
+        predictions = seasonPredictions;
+        break;
+      case 2:
+        predictions = weeklyPredictions;
+        break;
+    }
+
+    // Apply search filter
+    if (filter.searchQuery.isNotEmpty) {
+      predictions = predictions.where((prediction) {
+        return prediction.subtitle.toLowerCase().contains(filter.searchQuery.toLowerCase()) ||
+               prediction.reason.toLowerCase().contains(filter.searchQuery.toLowerCase());
+      }).toList();
+    }
+
+    // Apply status filter
+    if (filter.statusFilter != 'all') {
+      predictions = predictions.where((prediction) {
+        return prediction.status == filter.statusFilter;
+      }).toList();
+    }
+
+    return predictions;
+  }
+}

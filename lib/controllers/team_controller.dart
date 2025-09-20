@@ -614,6 +614,34 @@ class TeamController extends GetxController {
   // Loading state for player operations to prevent race conditions
   final RxBool isPlayerOperationLoading = false.obs;
 
+  // Method to update draft team state from Firestore
+  void updateDraftTeamState(Map<String, dynamic> draftData) {
+    try {
+      // Update draft team observable - create DraftTeam object manually
+      currentDraftTeam.value = DraftTeam(
+        teamId: draftData['teamId'] as String?,
+        teamName: draftData['teamName'] ?? 'My Team',
+        selectedPlayerIds: List<String>.from(draftData['selectedPlayerIds'] ?? []),
+        substitutePlayerIds: List<String>.from(draftData['substitutePlayerIds'] ?? []),
+        formation: draftData['formation'] != null ? Formation.fromJson(draftData['formation']) : null,
+        coach: draftData['coach'] != null ? Coach.fromJson(draftData['coach']) : null,
+        totalTeamValue: draftData['totalTeamValue']?.toInt() ?? 0,
+        remainingBudget: draftData['remainingBudget']?.toInt() ?? 50,
+        lastSavedAt: draftData['lastSavedAt'] != null 
+            ? DateTime.parse(draftData['lastSavedAt'])
+            : DateTime.now(),
+        isComplete: draftData['isComplete'] ?? false,
+        captainId: draftData['captainId'] as String?,
+        viceCaptainId: draftData['viceCaptainId'] as String?,
+      );
+      hasDraftTeam.value = true;
+      
+      print('[SUCCESS] Draft team state updated from Firestore');
+    } catch (e) {
+      print('[ERROR] Error updating draft team state: $e');
+    }
+  }
+
   Future<void> clearTeam() async {
     // Check if in view mode
     if (isViewMode.value) {
@@ -1133,8 +1161,8 @@ class TeamController extends GetxController {
       hasTeam.value = false; // Update team state
       forceClearAllTeamData(); // Force clear regardless of view mode
 
-      // Reset to draft state - clear any existing draft and allow new drafting
-      await _resetToDraftState();
+      // Clear any existing draft team (no need to reset to draft state)
+      await _clearDraftTeamState();
 
       
       print('[SUCCESS] TeamController: General fantasy team deleted successfully');
@@ -1783,32 +1811,6 @@ class TeamController extends GetxController {
 
     } catch (e) {
       print('[ERROR] Error clearing draft team state: $e');
-    }
-  }
-
-  /// Reset to draft state when team is deleted
-  Future<void> _resetToDraftState() async {
-    try {
-      // Clear any existing draft
-      await _clearDraftTeamState();
-
-      // Reset team building state
-      selected.clear();
-      substitutes.clear();
-      selectedFormation.value = null;
-      selectedCoach.value = null;
-      teamName.value = 'My Team';
-      selectedTeamId.value = null;
-
-      // Ensure we're in draft mode
-      hasDraftTeam.value = false;
-      currentDraftTeam.value = null;
-
-      
-      print('[SUCCESS] Reset to draft state after team deletion');
-
-    } catch (e) {
-      print('[ERROR] Error resetting to draft state: $e');
     }
   }
 }

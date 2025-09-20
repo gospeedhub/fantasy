@@ -381,7 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Get.to(() => const PremierLeagueTeamsScreen());
         break;
       case 2: // Prizes card
-        _showAllFixtures(context);
+        Get.toNamed('/awards');
         break;
     }
   }
@@ -393,20 +393,11 @@ class _HomeScreenState extends State<HomeScreen> {
     required String subtitle,
     required String location,
     required String dateRange,
-
     required Color accentColor,
+    VoidCallback? onTap, // Make onTap optional
   }) {
     return GestureDetector(
-      onTap: () {
-        Get.snackbar(
-          '[COMING SOON] Feature Coming Soon!',
-          'This exciting feature is in development. Stay tuned!',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
-        );
-      },
+      onTap: onTap, // Use the provided onTap or null
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),

@@ -3,8 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
-import '../../services/premier_league_service.dart';
-import '../../services/scoring_service.dart';
+import '../../controllers/team_management_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import 'team_preview_screen.dart';
 import 'team_builder_screen.dart';
@@ -20,17 +19,8 @@ class TeamManagementScreen extends StatefulWidget {
 class _TeamManagementScreenState extends State<TeamManagementScreen>
     with TickerProviderStateMixin {
   late TeamController _teamController;
-  late PremierLeagueService _service;
-  final ScoringService _scoringService = ScoringService();
-
+  late TeamManagementController _teamManagementController;
   late TabController _tabController;
-  bool _isLoading = true;
-  bool _isDeleting = false; // Flag to prevent UI glitches during deletion
-  List<PremierLeaguePlayer> _selectedPlayers = [];
-  List<PremierLeaguePlayer> _substitutes = [];
-  Map<String, dynamic> _teamStats = {};
-  double _totalScore = 0.0;
-  String _teamName = 'My Team';
 
   @override
   void initState() {
@@ -39,21 +29,39 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     // Initialize controllers safely
     try {
       _teamController = Get.find<TeamController>();
-      _service = Get.find<PremierLeagueService>();
     } catch (e) {
-      print('[ERROR] Error initializing controllers: $e');
-      // Handle the case where controllers are not available
+      print('[ERROR] Error initializing TeamController: $e');
       Get.snackbar(
         'Error',
-        'Controllers not initialized. Please restart the app.',
+        'Team controller not initialized. Please restart the app.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
       return;
     }
 
+    try {
+      _teamManagementController = Get.find<TeamManagementController>();
+    } catch (e) {
+      print('[ERROR] Error initializing TeamManagementController: $e');
+      // Try to register it manually as a fallback
+      try {
+        Get.put(TeamManagementController(), permanent: true);
+        _teamManagementController = Get.find<TeamManagementController>();
+        print('[SUCCESS] TeamManagementController registered manually');
+      } catch (fallbackError) {
+        print('[ERROR] Failed to register TeamManagementController manually: $fallbackError');
+      Get.snackbar(
+        'Error',
+          'Team management controller not available. Please restart the app.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+        return;
+      }
+    }
+
     _tabController = TabController(length: 3, vsync: this);
-    _loadTeamData();
   }
 
   @override
@@ -62,206 +70,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     super.dispose();
   }
 
-  Future<void> _loadTeamData() async {
-    try {
-      setState(() {
-        _isLoading = true;
-      });
 
-      // First, try to load the saved team from Firebase
-      final teamLoaded = await _teamController.loadGeneralFantasyTeam();
 
-      // Initialize draft team state
-      await _teamController.initializeDraftTeam();
 
-      if (teamLoaded) {
-        // Team loaded successfully from Firebase
-        final teamData = _teamController.currentSavedTeam.value;
-        if (teamData != null) {
-          _teamName = teamData.teamName;
-          await _loadPlayersWithStats(
-            teamData.selectedPlayers,
-            teamData.substitutes,
-          );
-          print(
-            '[SUCCESS] Team loaded from Firebase: ${_selectedPlayers.length} selected, ${_substitutes.length} substitutes',
-          );
-        } else {
-          // Use current controller state as fallback
-          _selectedPlayers = List.from(_teamController.selected);
-          _substitutes = [];
-          _teamName = _teamController.teamName.value;
-          print('[WARNING] Team data loaded but no saved team found');
-        }
-      } else {
-        // No saved team found, use current controller state
-        _selectedPlayers = List.from(_teamController.selected);
-        _substitutes = [];
-        _teamName = _teamController.teamName.value;
-        print(
-          '[WARNING] No saved team found, using current state: ${_selectedPlayers.length} players',
-        );
-      }
-
-      // Calculate team stats
-      await _calculateTeamStats();
-
-      setState(() {
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      print('[ERROR] Error loading team data: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to load team data: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  Future<void> _loadPlayersWithStats(
-    List<String> selectedPlayerIds,
-    List<String> substituteIds,
-  ) async {
-    try {
-      // Load selected players with stats
-      final selectedFutures = selectedPlayerIds.map(_fetchPlayerWithStats);
-      final selectedPlayers = (await Future.wait(
-        selectedFutures,
-      )).whereType<PremierLeaguePlayer>().toList();
-
-      // Load substitutes with stats
-      final substituteFutures = substituteIds.map(_fetchPlayerWithStats);
-      final substitutes = (await Future.wait(
-        substituteFutures,
-      )).whereType<PremierLeaguePlayer>().toList();
-
-      setState(() {
-        _selectedPlayers = selectedPlayers;
-        _substitutes = substitutes;
-      });
-    } catch (e) {
-      print('[ERROR] Error loading players with stats: $e');
-      // Fallback to basic player data
-      final selectedPlayers = <PremierLeaguePlayer>[];
-      final substitutes = <PremierLeaguePlayer>[];
-
-      for (final playerId in selectedPlayerIds) {
-        try {
-          final player = await _service.getPlayerDetails(playerId);
-          selectedPlayers.add(player);
-        } catch (e) {
-          print('[ERROR] Error loading player $playerId: $e');
-        }
-      }
-
-      for (final playerId in substituteIds) {
-        try {
-          final player = await _service.getPlayerDetails(playerId);
-          substitutes.add(player);
-        } catch (e) {
-          print('[ERROR] Error loading substitute $playerId: $e');
-        }
-      }
-
-      setState(() {
-        _selectedPlayers = selectedPlayers;
-        _substitutes = substitutes;
-      });
-    }
-  }
-
-  Future<PremierLeaguePlayer?> _fetchPlayerWithStats(String playerId) async {
-    try {
-      // Get basic player details first
-      final player = await _service.getPlayerDetails(playerId);
-
-      // Then get scoring stats
-      final stats = await _scoringService.getPlayerStatistics(playerId);
-      final fantasy = stats['fantasy'] as Map<String, dynamic>?;
-      final total = (fantasy?['pointsTotal'] as num?)?.toInt() ?? 0;
-
-      // Return player with updated total points
-      return PremierLeaguePlayer(
-        id: player.id,
-        name: player.name,
-        position: player.position,
-        teamId: player.teamId,
-        teamName: player.teamName,
-        teamShortName: player.teamShortName,
-        nationality: player.nationality,
-        age: player.age,
-        price: player.price,
-        points: player.points,
-        imageUrl: player.imageUrl,
-        photoUrl: player.photoUrl,
-        stats: player.stats,
-        isInjured: player.isInjured,
-        injuryStatus: player.injuryStatus,
-        form: player.form,
-        totalPoints: total,
-      );
-    } catch (e) {
-      debugPrint('Error loading player $playerId: $e');
-      // Try at least the base details as a fallback
-      try {
-        return await _service.getPlayerDetails(playerId);
-      } catch (fallback) {
-        debugPrint('Fallback failed for $playerId: $fallback');
-        return null;
-      }
-    }
-  }
-
-  Future<void> _calculateTeamStats() async {
-    final allPlayers = [..._selectedPlayers, ..._substitutes];
-
-    final totalFantasyPoints = allPlayers.fold<int>(
-      0,
-      (sum, p) => sum + p.totalPoints,
-    );
-
-    final averagePoints = allPlayers.isNotEmpty
-        ? totalFantasyPoints / allPlayers.length
-        : 0.0;
-
-    final sorted = List<PremierLeaguePlayer>.from(allPlayers)
-      ..sort((a, b) => b.totalPoints.compareTo(a.totalPoints));
-    final topPerformers = sorted.take(3).toList();
-
-    // Calculate position distribution
-    Map<String, int> positionCount = {};
-    Map<String, double> positionScores = {};
-
-    for (var player in allPlayers) {
-      positionCount[player.position] =
-          (positionCount[player.position] ?? 0) + 1;
-      positionScores[player.position] =
-          (positionScores[player.position] ?? 0.0) +
-          player.totalPoints.toDouble();
-    }
-
-    setState(() {
-      _totalScore = totalFantasyPoints.toDouble();
-      _teamStats = {
-        'totalFantasyPoints': totalFantasyPoints,
-        'averagePoints': averagePoints,
-        'topPerformers': topPerformers,
-        'totalPlayers': allPlayers.length,
-        'selectedPlayersCount': _selectedPlayers.length,
-        'substitutesCount': _substitutes.length,
-        'positionCount': positionCount,
-        'positionScores': positionScores,
-        'totalScore': totalFantasyPoints.toDouble(),
-        'playerCount': allPlayers.length,
-        'averageScore': averagePoints,
-      };
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -281,14 +92,34 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+      body: Obx(() {
+        print('[DEBUG] TeamManagementScreen build - isAuthenticated: ${_teamManagementController.isAuthenticated}');
+        print('[DEBUG] TeamManagementScreen build - isLoading: ${_teamManagementController.isLoading.value}');
+        print('[DEBUG] TeamManagementScreen build - hasTeam: ${_teamManagementController.hasTeam.value}');
+        
+        // Check authentication state
+        if (!_teamManagementController.isAuthenticated) {
+          print('[DEBUG] Showing unauthenticated state');
+          return _buildUnauthenticatedState();
+        }
+        
+        return _teamManagementController.isLoading.value
+          ? _buildProcessingState()
           : Obx(() {
               try {
-                if (_teamController.selected.isEmpty &&
-                    _teamController.substitutes.isEmpty) {
-                  return _buildNoTeamState();
-                } else {
+                print('[DEBUG] Inside Obx - hasTeam: ${_teamManagementController.hasTeam.value}');
+                print('[DEBUG] Inside Obx - hasDraftTeam: ${_teamController.hasDraftTeam.value}');
+                print('[DEBUG] Inside Obx - showProcessingState: ${_teamManagementController.showProcessingState.value}');
+                
+                // Check if we should show processing state (team was just saved) - PRIORITY CHECK
+                if (_teamManagementController.showProcessingState.value) {
+                  print('[DEBUG] Showing processing state');
+                  return _buildProcessingState();
+                }
+                
+                // Check if user has a complete team
+                if (_teamManagementController.hasTeam.value) {
+                  print('[DEBUG] Showing team management tabs');
                   return Column(
                     children: [
                       // Custom TabBar with white background
@@ -338,6 +169,16 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     ],
                   );
                 }
+                // Check if user has a draft team but no complete team
+                else if (_teamController.hasDraftTeam.value) {
+                  print('[DEBUG] Showing draft team state');
+                  return _buildDraftTeamState();
+                }
+                // No team and no draft
+                else {
+                  print('[DEBUG] Showing no team state');
+                  return _buildNoTeamState();
+                }
               } catch (e) {
                 print('[ERROR] Error accessing controllers: $e');
                 return Center(
@@ -376,8 +217,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                 );
               }
+            });
             }),
-
     );
   }
 
@@ -481,11 +322,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Close the dialog first
       Get.back();
 
-      // Set deleting flag to prevent UI glitches
-      setState(() {
-        _isDeleting = true;
-      });
-
       // Show loading indicator
       Get.dialog(
         const Center(child: CircularProgressIndicator()),
@@ -501,17 +337,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       }
 
       if (success) {
-        // Clear local UI state immediately to prevent glitches
-        setState(() {
-          _selectedPlayers.clear();
-          _substitutes.clear();
-          _teamStats.clear();
-          _totalScore = 0.0;
-          _teamName = 'My Team';
-          _isDeleting = false; // Reset deleting flag
-          _isLoading = false; // Ensure loading state is false after deletion
-        });
-
         // Show success message
         Get.snackbar(
           'Team Deleted',
@@ -525,10 +350,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         await Future.delayed(const Duration(milliseconds: 300));
         Get.back(); // Go back to previous screen (likely home)
       } else {
-        // Reset deleting flag on failure
-        setState(() {
-          _isDeleting = false;
-        });
         // Show error message if deletion failed
         Get.snackbar(
           'Error',
@@ -543,12 +364,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         Get.back();
       }
 
-      // Reset deleting flag on error
-      setState(() {
-        _isDeleting = false;
-        _isLoading = false; // Ensure loading state is false on error
-      });
-
       Get.snackbar(
         'Error',
         'Failed to delete team: $e',
@@ -556,6 +371,97 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         colorText: Colors.white,
       );
     }
+  }
+
+  Widget _buildDraftTeamState() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          // Draft Status Card
+          _buildDraftStatusCard(),
+          const SizedBox(height: 16),
+          // Draft Team Actions
+          _buildDraftTeamActions(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDraftTeamActions() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Complete Your Team',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Finish drafting your team to start managing it and competing in the fantasy league.',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => _continueDraft(),
+                  icon: const Icon(Icons.edit, size: 18),
+                  label: const Text('Continue Draft'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showDeleteDraftDialog(),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Delete Draft'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red[600],
+                    side: BorderSide(color: Colors.red[300]!),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildNoTeamState() {
@@ -602,8 +508,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           // Draft Status Card (if applicable)
           Obx(() {
-            if (!_isDeleting &&
-                _teamController.hasDraftTeam.value &&
+            if (_teamController.hasDraftTeam.value &&
                 !_teamController.hasTeam.value) {
               return Column(
                 children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
@@ -613,7 +518,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // Team Score Card (only show if there's a saved team)
           Obx(() {
-            if (!_isDeleting && _teamController.hasTeam.value) {
+            if (_teamController.hasTeam.value) {
               return Column(
                 children: [
                   _buildTeamScoreCard(),
@@ -630,9 +535,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // No Team State (when there's no team and no draft)
           Obx(() {
-            if (_isDeleting ||
-                (!_teamController.hasTeam.value &&
-                    !_teamController.hasDraftTeam.value)) {
+            if (!_teamController.hasTeam.value &&
+                !_teamController.hasDraftTeam.value) {
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -673,7 +577,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -736,11 +640,11 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
                 // Status grid
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -789,47 +693,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                 ),
 
-                const SizedBox(height: 20),
-
-                // Action buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => _continueDraft(),
-                        icon: const Icon(Icons.edit, size: 18),
-                        label: const Text('Continue Draft'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.blue.shade700,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _showDeleteDraftDialog(),
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        label: const Text('Delete'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(
-                            color: Colors.white.withOpacity(0.5),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -866,6 +729,74 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+
+  Widget _buildUnauthenticatedState() {
+    return Center(
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 64,
+              color: Colors.grey[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Authentication Required',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey[800],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Please log in to manage your team',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Colors.grey[600],
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => Get.offAllNamed('/login'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accentColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                'Go to Login',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1033,11 +964,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
   Future<void> _deleteDraftTeam() async {
     try {
-      // Set deleting flag to prevent UI glitches
-      setState(() {
-        _isDeleting = true;
-      });
-
       // Show loading indicator
       Get.dialog(
         const Center(child: CircularProgressIndicator()),
@@ -1052,17 +978,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         Get.back();
       }
 
-      // Clear local UI state immediately to prevent glitches
-      setState(() {
-        _selectedPlayers.clear();
-        _substitutes.clear();
-        _teamStats.clear();
-        _totalScore = 0.0;
-        _teamName = 'My Team';
-        _isDeleting = false; // Reset deleting flag
-        _isLoading = false; // Ensure loading state is false after deletion
-      });
-
       // Show success message
       Get.snackbar(
         'Draft Deleted',
@@ -1076,12 +991,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       if (Get.isDialogOpen == true) {
         Get.back();
       }
-
-      // Reset deleting flag on error
-      setState(() {
-        _isDeleting = false;
-        _isLoading = false; // Ensure loading state is false on error
-      });
 
       // Show error message
       Get.snackbar(
@@ -1123,7 +1032,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _teamName,
+                  _teamManagementController.teamName.value,
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -1143,7 +1052,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            _totalScore.toStringAsFixed(1),
+            _teamManagementController.totalScore.value.toStringAsFixed(1),
             style: GoogleFonts.poppins(
               fontSize: 32,
               fontWeight: FontWeight.bold,
@@ -1153,13 +1062,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 16),
           Row(
             children: [
-              _buildStatItem('Starting XI', _selectedPlayers.length.toString()),
+                _buildStatItem('Starting XI', _teamManagementController.selectedPlayers.length.toString()),
               const SizedBox(width: 24),
-              _buildStatItem('Substitutes', _substitutes.length.toString()),
+                _buildStatItem('Substitutes', _teamManagementController.substitutes.length.toString()),
               const SizedBox(width: 24),
               _buildStatItem(
                 'Avg Score',
-                (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1),
+                  _teamManagementController.getAverageScore().toStringAsFixed(1),
               ),
             ],
           ),
@@ -1391,21 +1300,21 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         );
       }
 
-      final allPlayers = [..._selectedPlayers, ..._substitutes];
+      final allPlayers = [..._teamManagementController.selectedPlayers, ..._teamManagementController.substitutes];
 
       return ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: allPlayers.length + 2, // +2 for section headers
         itemBuilder: (context, index) {
           if (index == 0) {
-            return _buildSectionHeader('Starting XI', _selectedPlayers.length);
-          } else if (index == _selectedPlayers.length + 1) {
-            return _buildSectionHeader('Substitutes', _substitutes.length);
-          } else if (index <= _selectedPlayers.length) {
-            final player = _selectedPlayers[index - 1];
+            return _buildSectionHeader('Starting XI', _teamManagementController.selectedPlayers.length);
+          } else if (index == _teamManagementController.selectedPlayers.length + 1) {
+            return _buildSectionHeader('Substitutes', _teamManagementController.substitutes.length);
+          } else if (index <= _teamManagementController.selectedPlayers.length) {
+            final player = _teamManagementController.selectedPlayers[index - 1];
             return _buildPlayerCard(player, isSubstitute: false);
           } else {
-            final player = _substitutes[index - _selectedPlayers.length - 2];
+            final player = _teamManagementController.substitutes[index - _teamManagementController.selectedPlayers.length - 2];
             return _buildPlayerCard(player, isSubstitute: true);
           }
         },
@@ -1664,7 +1573,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       child: _buildStatCard(
                         context,
                         title: 'Total Points',
-                        value: '${_teamStats['totalFantasyPoints'] ?? 0}',
+                        value: '${_teamManagementController.teamStatistics['totalFantasyPoints'] ?? 0}',
                         icon: Icons.emoji_events_outlined,
                         color: AppTheme.accentColor,
                       ),
@@ -1679,8 +1588,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       child: _buildStatCard(
                         context,
                         title: 'Average Points',
-                        value:
-                            '${(_teamStats['averagePoints'] ?? 0.0).toStringAsFixed(1)}',
+                        value: '${_teamManagementController.getAverageScore().toStringAsFixed(1)}',
                         icon: Icons.trending_up,
                         color: AppTheme.primaryColor,
                       ),
@@ -1695,7 +1603,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       child: _buildStatCard(
                         context,
                         title: 'Players',
-                        value: '${_teamStats['totalPlayers'] ?? 0}',
+                        value: '${_teamManagementController.getTotalPlayers()}',
                         icon: Icons.groups_2,
                         color: Colors.green,
                       ),
@@ -1744,8 +1652,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildTopPerformersCard() {
-    final topPerformers =
-        _teamStats['topPerformers'] as List<PremierLeaguePlayer>? ?? [];
+    final topPerformers = _teamManagementController.getTopPerformers();
 
     return SizedBox(
       height: 280,
@@ -1881,8 +1788,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   Widget _buildPositionDistributionCard() {
-    final positionCount =
-        _teamStats['positionCount'] as Map<String, int>? ?? {};
+    final positionCount = _teamManagementController.getPositionDistribution();
 
     return SizedBox(
       height: 220,
@@ -1998,14 +1904,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   Expanded(
                     child: _buildPerformanceMetric(
                       'Total Score',
-                      _totalScore.toStringAsFixed(1),
+                      _teamManagementController.totalScore.value.toStringAsFixed(1),
                       Icons.star,
                     ),
                   ),
                   Expanded(
                     child: _buildPerformanceMetric(
                       'Average Score',
-                      (_teamStats['averageScore'] ?? 0.0).toStringAsFixed(1),
+                      _teamManagementController.getAverageScore().toStringAsFixed(1),
                       Icons.trending_up,
                     ),
                   ),
@@ -2040,6 +1946,141 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             color: Colors.grey[600],
           ),
           textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProcessingState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Animated loading indicator
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryColor.withOpacity(0.1),
+                  AppTheme.accentColor.withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+              ),
+            ),
+          ),
+          
+          const SizedBox(height: 32),
+          
+          // Professional loading message
+          Text(
+            'Setting Up Your Team',
+            style: GoogleFonts.poppins(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+          
+          const SizedBox(height: 16),
+          
+          Text(
+            'We\'re calculating your team statistics and updating the leaderboards. This will only take a moment.',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          
+          const SizedBox(height: 24),
+          
+          // Processing steps indicator
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _buildProcessingStep('Calculating Team Scores', true),
+                const SizedBox(height: 12),
+                _buildProcessingStep('Updating Standings', true),
+                const SizedBox(height: 12),
+                _buildProcessingStep('Computing Statistics', true),
+                const SizedBox(height: 12),
+                _buildProcessingStep('Finalizing Data', false),
+              ],
+            ),
+          ),
+          
+          const SizedBox(height: 32),
+          
+          // Estimated time
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'Estimated time: 10-15 seconds',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProcessingStep(String step, bool completed) {
+    return Row(
+      children: [
+        Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: completed ? AppTheme.accentColor : Colors.grey[300],
+          ),
+          child: completed
+              ? const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 12,
+                )
+              : const SizedBox(),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          step,
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: completed ? AppTheme.accentColor : Colors.grey[500],
+          ),
         ),
       ],
     );

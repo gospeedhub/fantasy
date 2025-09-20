@@ -150,6 +150,9 @@ class WeeklyPerformanceController extends GetxController {
       print('[ERROR] Error loading available gameweeks: $e');
       // Fallback to empty list if error occurs
       availableGameweeks.value = [];
+    } finally {
+      // Ensure loading state is reset
+      isLoading.value = false;
     }
   }
 
@@ -315,6 +318,19 @@ class WeeklyPerformanceController extends GetxController {
   /// Change selected gameweek
   void changeGameweek(int gameweek) {
     selectedGameweek.value = gameweek;
+    // Trigger data reload for the new gameweek
+    loadWeeklyStandings(gameweek);
+  }
+
+  /// Change view type and reload appropriate data
+  void changeViewType(String viewType) {
+    if (viewType == 'weekly') {
+      loadWeeklyStandings(selectedGameweek.value);
+    } else {
+      // For seasonal view, just ensure loading is false since Firebase stream handles the data
+      isLoading.value = false;
+      debugPrint('[INFO] Switched to seasonal view - Firebase stream will handle data updates');
+    }
   }
 
   /// Get user's rank in current standings
@@ -454,13 +470,34 @@ class WeeklyPerformanceController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
 
-      // This will be handled by the Firebase stream
-      // The stream will automatically update seasonalRankings
       debugPrint('[INFO] WeeklyPerformanceController: Loading seasonal rankings from Firebase stream');
+      
+      // Check if we already have data from Firebase stream
+      if (seasonalRankings.isNotEmpty) {
+        debugPrint('[INFO] Seasonal rankings already available from Firebase stream: ${seasonalRankings.length} entries');
+        isLoading.value = false;
+        return;
+      }
+      
+      // If no data, wait a bit for Firebase stream to populate
+      int attempts = 0;
+      while (seasonalRankings.isEmpty && attempts < 10) {
+        await Future.delayed(const Duration(milliseconds: 200));
+        attempts++;
+        debugPrint('[DEBUG] Waiting for seasonal rankings data... attempt $attempts');
+      }
+      
+      isLoading.value = false;
+      
+      if (seasonalRankings.isEmpty) {
+        debugPrint('[WARNING] No seasonal rankings data available after waiting');
+        // Don't set error message, just show empty state
+      } else {
+        debugPrint('[SUCCESS] Seasonal rankings loaded: ${seasonalRankings.length} entries');
+      }
     } catch (e) {
       errorMessage.value = 'Failed to load seasonal rankings: $e';
       debugPrint('[ERROR] WeeklyPerformanceController: Failed to load seasonal rankings - $e');
-    } finally {
       isLoading.value = false;
     }
   }
@@ -508,6 +545,7 @@ class WeeklyPerformanceController extends GetxController {
 
   /// Setup seasonal rankings Firebase stream
   void _setupSeasonalStream() {
+    debugPrint('[INFO] WeeklyPerformanceController: Setting up seasonal rankings Firebase stream');
     _seasonalStream = _firestore
         .collection('seasonalRankings')
         .snapshots()
@@ -515,6 +553,7 @@ class WeeklyPerformanceController extends GetxController {
           _onSeasonalRankingsUpdate,
           onError: _onSeasonalRankingsError,
         );
+    debugPrint('[SUCCESS] WeeklyPerformanceController: Seasonal rankings Firebase stream set up');
   }
 
   /// Handle weekly standings updates from Firebase
@@ -581,10 +620,12 @@ class WeeklyPerformanceController extends GetxController {
   /// Handle seasonal rankings updates from Firebase
   void _onSeasonalRankingsUpdate(QuerySnapshot snapshot) {
     try {
-      print('[INFO] WeeklyPerformanceController: Seasonal rankings update received');
+      print('[INFO] WeeklyPerformanceController: Seasonal rankings update received - ${snapshot.docs.length} documents');
       
       if (snapshot.docs.isEmpty) {
         print('[WARNING] No seasonal rankings documents found');
+        // Set loading to false if no data
+        isLoading.value = false;
         return;
       }
 
@@ -608,11 +649,13 @@ class WeeklyPerformanceController extends GetxController {
       seasonalRankings.value = rankings;
       isConnected.value = true;
       lastUpdateTime.value = _formatTimeAgo(DateTime.now());
+      isLoading.value = false; // Ensure loading is false when data is received
 
       print('[SUCCESS] Seasonal rankings updated: ${rankings.length} entries');
     } catch (e) {
       print('[ERROR] WeeklyPerformanceController: Error processing seasonal rankings update: $e');
       errorMessage.value = 'Failed to process seasonal rankings update: $e';
+      isLoading.value = false; // Ensure loading is false on error
     }
   }
 

@@ -19,10 +19,11 @@ import 'services/notification_service.dart';
 import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
-import 'services/firebase_points_service.dart';
+import 'services/points_analysis_service.dart';
 import 'controllers/firebase_standings_controller.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
+import 'controllers/team_management_controller.dart';
 import 'controllers/points_controller.dart';
 import 'controllers/referral_controller.dart';
 import 'controllers/scoring_controller.dart';
@@ -123,8 +124,9 @@ void main() async {
     Get.put(SettingsService(), permanent: true);
     print('[SUCCESS] SettingsService initialized');
 
-    Get.put(FirebasePointsService(), permanent: true);
-    print('[SUCCESS] FirebasePointsService initialized');
+    Get.put(PointsAnalysisService(), permanent: true);
+    print('[SUCCESS] PointsAnalysisService initialized');
+
 
     // Initialize controllers (depend on services) - with individual error handling
     try {
@@ -132,6 +134,13 @@ void main() async {
       print('[SUCCESS] TeamController initialized');
     } catch (e) {
       print('[ERROR] Failed to initialize TeamController: $e');
+    }
+
+    try {
+      Get.put(TeamManagementController(), permanent: true);
+      print('[SUCCESS] TeamManagementController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize TeamManagementController: $e');
     }
 
     try {
@@ -191,10 +200,10 @@ void main() async {
     }
 
     try {
-      Get.put(FirebasePointsService(), permanent: true);
-      print('[SUCCESS] FirebasePointsService initialized');
+      Get.put(PointsAnalysisService(), permanent: true);
+      print('[SUCCESS] PointsAnalysisService initialized');
     } catch (e) {
-      print('[ERROR] Failed to initialize FirebasePointsService: $e');
+      print('[ERROR] Failed to initialize PointsAnalysisService: $e');
     }
 
     try {

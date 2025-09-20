@@ -2,46 +2,144 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import '../models/points_analysis_model.dart' as analysis;
 import '../models/user_model.dart';
 import '../models/points_transaction_model.dart';
 import '../models/user_team_model.dart';
 
-/// Comprehensive Firebase service for points analysis
-/// Provides direct access to Firebase data for accurate point calculations
-class FirebasePointsService extends GetxService {
+/// Comprehensive service for points analysis with Firebase integration
+/// Combines business logic and data access in one service
+class PointsAnalysisService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   /// Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
+  /// Calculate weekly average points
+  static double calculateWeeklyAverage(List<analysis.WeeklyPerformance> performance) {
+    if (performance.isEmpty) return 0.0;
+    final totalPoints = performance.fold(0, (sum, week) => sum + week.points);
+    return totalPoints / performance.length;
+  }
+  
+  /// Get best week points
+  static int getBestWeekPoints(List<analysis.WeeklyPerformance> performance) {
+    if (performance.isEmpty) return 0;
+    return performance.map((w) => w.points).reduce((a, b) => a > b ? a : b);
+  }
+  
+  /// Get worst week points
+  static int getWorstWeekPoints(List<analysis.WeeklyPerformance> performance) {
+    if (performance.isEmpty) return 0;
+    return performance.map((w) => w.points).reduce((a, b) => a < b ? a : b);
+  }
+  
+  /// Calculate performance statistics
+  static Map<String, dynamic> calculatePerformanceStats(List<analysis.WeeklyPerformance> performance) {
+    if (performance.isEmpty) {
+      return {
+        'totalWeeks': 0,
+        'averagePoints': 0.0,
+        'bestWeek': 0,
+        'worstWeek': 0,
+      };
+    }
+    
+    final totalWeeks = performance.length;
+    final totalPoints = performance.fold(0, (sum, week) => sum + week.points);
+    final averagePoints = totalPoints / totalWeeks;
+    final bestWeek = getBestWeekPoints(performance);
+    final worstWeek = getWorstWeekPoints(performance);
+    
+    return {
+      'totalWeeks': totalWeeks,
+      'averagePoints': averagePoints,
+      'bestWeek': bestWeek,
+      'worstWeek': worstWeek,
+    };
+  }
+  
+  /// Format date for display
+  static String formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    
+    if (difference.inDays == 0) {
+      return 'Today';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays} days ago';
+    } else {
+      return '${date.day}/${date.month}/${date.year}';
+    }
+  }
+  
+  /// Get transaction color based on type
+  static String getTransactionColor(analysis.TransactionType type) {
+    switch (type) {
+      case analysis.TransactionType.signup:
+        return 'green';
+      case analysis.TransactionType.draft:
+        return 'blue';
+      case analysis.TransactionType.referral:
+        return 'purple';
+      case analysis.TransactionType.prediction:
+        return 'orange';
+      case analysis.TransactionType.teamPerformance:
+        return 'teal';
+      case analysis.TransactionType.other:
+        return 'grey';
+    }
+  }
+  
+  /// Get transaction icon based on type
+  static String getTransactionIcon(analysis.TransactionType type) {
+    switch (type) {
+      case analysis.TransactionType.signup:
+        return 'person_add';
+      case analysis.TransactionType.draft:
+        return 'sports_soccer';
+      case analysis.TransactionType.referral:
+        return 'share';
+      case analysis.TransactionType.prediction:
+        return 'psychology';
+      case analysis.TransactionType.teamPerformance:
+        return 'trending_up';
+      case analysis.TransactionType.other:
+        return 'more_horiz';
+    }
+  }
+
+  // ==================== FIREBASE DATA ACCESS METHODS ====================
 
   /// Get comprehensive user data including all point sources
   Future<UserModel?> getUserData() async {
     try {
       final userId = currentUserId;
       if (userId == null) {
-        debugPrint('[WARNING] FirebasePointsService: No authenticated user for user data');
+        debugPrint('[WARNING] PointsAnalysisService: No authenticated user for user data');
         return null;
       }
 
-      debugPrint('[INFO] FirebasePointsService: Fetching user data for: $userId');
+      debugPrint('[INFO] PointsAnalysisService: Fetching user data for: $userId');
 
       final doc = await _firestore.collection('users').doc(userId).get();
       if (!doc.exists) {
-        debugPrint('[WARNING] FirebasePointsService: User document does not exist');
+        debugPrint('[WARNING] PointsAnalysisService: User document does not exist');
         return null;
       }
 
       final userData = doc.data()!;
-      debugPrint('[INFO] FirebasePointsService: User data retrieved: $userData');
-      debugPrint('[INFO] FirebasePointsService: Raw signupBonus: ${userData['signupBonus']}, Raw draftBonus: ${userData['draftBonus']}');
+      debugPrint('[INFO] PointsAnalysisService: User data retrieved: $userData');
+      debugPrint('[INFO] PointsAnalysisService: Raw signupBonus: ${userData['signupBonus']}, Raw draftBonus: ${userData['draftBonus']}');
       
       final userModel = UserModel.fromMap(userData);
-      debugPrint('[INFO] FirebasePointsService: UserModel created - TotalPoints: ${userModel.totalPoints}, SignupBonus: ${userModel.signupBonus}, DraftBonus: ${userModel.draftBonus}');
+      debugPrint('[INFO] PointsAnalysisService: UserModel created - TotalPoints: ${userModel.totalPoints}, SignupBonus: ${userModel.signupBonus}, DraftBonus: ${userModel.draftBonus}');
       
       return userModel;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to fetch user data - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to fetch user data - $e');
       return null;
     }
   }
@@ -62,7 +160,7 @@ class FirebasePointsService extends GetxService {
           .map((doc) => PointsTransactionModel.fromMap(doc.data()))
           .toList();
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to fetch points transactions - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to fetch points transactions - $e');
       return [];
     }
   }
@@ -82,7 +180,7 @@ class FirebasePointsService extends GetxService {
           .map((doc) => UserTeam.fromJson(doc.data()))
           .toList();
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to fetch user teams - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to fetch user teams - $e');
       return [];
     }
   }
@@ -92,24 +190,25 @@ class FirebasePointsService extends GetxService {
     try {
       final userId = currentUserId;
       if (userId == null) {
-        debugPrint('[WARNING] FirebasePointsService: No authenticated user for team performance');
+        debugPrint('[WARNING] PointsAnalysisService: No authenticated user for team performance');
         return 0;
       }
 
-      debugPrint('[INFO] FirebasePointsService: Fetching team scores for user: $userId');
+      debugPrint('[INFO] PointsAnalysisService: Fetching team scores for user: $userId');
 
-      // Get team scores for the user from teamscores collection
+      // Get team scores for the user from teamScores collection
       final snapshot = await _firestore
           .collection('teamScores')
           .where('userId', isEqualTo: userId)
+          .where('season', isEqualTo: '2025-26')
           .get();
 
       if (snapshot.docs.isEmpty) {
-        debugPrint('[WARNING] FirebasePointsService: No team scores found for user');
+        debugPrint('[WARNING] PointsAnalysisService: No team scores found for user');
         return 0;
       }
 
-      debugPrint('[INFO] FirebasePointsService: Found ${snapshot.docs.length} team score records');
+      debugPrint('[INFO] PointsAnalysisService: Found ${snapshot.docs.length} team score records');
 
       // Sum up all team scores
       int totalPoints = 0;
@@ -118,13 +217,13 @@ class FirebasePointsService extends GetxService {
         final gameweekPoints = (data['totalScore'] ?? data['points'] ?? data['score'] ?? data['teamScore'] ?? 0) as int;
         totalPoints += gameweekPoints;
         
-        debugPrint('[INFO] FirebasePointsService: Gameweek ${data['gameweek'] ?? 'unknown'}: $gameweekPoints points');
+        debugPrint('[INFO] PointsAnalysisService: Gameweek ${data['gameweek'] ?? 'unknown'}: $gameweekPoints points');
       }
 
-      debugPrint('[INFO] FirebasePointsService: Total team performance points: $totalPoints');
+      debugPrint('[INFO] PointsAnalysisService: Total team performance points: $totalPoints');
       return totalPoints;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to calculate team performance points - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to calculate team performance points - $e');
       return 0;
     }
   }
@@ -149,7 +248,7 @@ class FirebasePointsService extends GetxService {
 
       return totalPoints;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to fetch referral points - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to fetch referral points - $e');
       return 0;
     }
   }
@@ -164,7 +263,7 @@ class FirebasePointsService extends GetxService {
       // For now, return 0 as prediction system may not be fully implemented
       return 0;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to fetch prediction points - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to fetch prediction points - $e');
       return 0;
     }
   }
@@ -172,11 +271,11 @@ class FirebasePointsService extends GetxService {
   /// Get comprehensive points breakdown
   Future<Map<String, int>> getPointsBreakdown() async {
     try {
-      debugPrint('[INFO] FirebasePointsService: Starting points breakdown calculation...');
+      debugPrint('[INFO] PointsAnalysisService: Starting points breakdown calculation...');
       
       final userData = await getUserData();
       if (userData == null) {
-        debugPrint('[WARNING] FirebasePointsService: No user data available for breakdown');
+        debugPrint('[WARNING] PointsAnalysisService: No user data available for breakdown');
         return {
           'totalPoints': 0,
           'teamPoints': 0,
@@ -188,25 +287,25 @@ class FirebasePointsService extends GetxService {
         };
       }
 
-      debugPrint('[INFO] FirebasePointsService: User data available - TotalPoints: ${userData.totalPoints}, SignupBonus: ${userData.signupBonus}, DraftBonus: ${userData.draftBonus}');
+      debugPrint('[INFO] PointsAnalysisService: User data available - TotalPoints: ${userData.totalPoints}, SignupBonus: ${userData.signupBonus}, DraftBonus: ${userData.draftBonus}');
 
       // Get team performance points
       final teamPoints = await getTeamPerformancePoints();
-      debugPrint('[INFO] FirebasePointsService: Team points calculated: $teamPoints');
+      debugPrint('[INFO] PointsAnalysisService: Team points calculated: $teamPoints');
       
       // Get referral points
       final referralPoints = await getReferralPoints();
-      debugPrint('[INFO] FirebasePointsService: Referral points calculated: $referralPoints');
+      debugPrint('[INFO] PointsAnalysisService: Referral points calculated: $referralPoints');
       
       // Get prediction points
       final predictionPoints = await getPredictionPoints();
-      debugPrint('[INFO] FirebasePointsService: Prediction points calculated: $predictionPoints');
+      debugPrint('[INFO] PointsAnalysisService: Prediction points calculated: $predictionPoints');
 
       // Calculate the real total points from all sources
       final calculatedTotalPoints = teamPoints + userData.signupBonus + userData.draftBonus + referralPoints + predictionPoints;
       
-      debugPrint('[INFO] FirebasePointsService: Points calculation - Stored total: ${userData.totalPoints}, Calculated total: $calculatedTotalPoints');
-      debugPrint('[INFO] FirebasePointsService: Breakdown - Team: $teamPoints, Signup: ${userData.signupBonus}, Draft: ${userData.draftBonus}, Referral: $referralPoints, Prediction: $predictionPoints');
+      debugPrint('[INFO] PointsAnalysisService: Points calculation - Stored total: ${userData.totalPoints}, Calculated total: $calculatedTotalPoints');
+      debugPrint('[INFO] PointsAnalysisService: Breakdown - Team: $teamPoints, Signup: ${userData.signupBonus}, Draft: ${userData.draftBonus}, Referral: $referralPoints, Prediction: $predictionPoints');
       
       final breakdown = {
         'totalPoints': calculatedTotalPoints, // Use calculated total instead of stored total
@@ -218,10 +317,10 @@ class FirebasePointsService extends GetxService {
         'otherPoints': 0, // No other points since we're calculating from all known sources
       };
 
-      debugPrint('[INFO] FirebasePointsService: Final breakdown: $breakdown');
+      debugPrint('[INFO] PointsAnalysisService: Final breakdown: $breakdown');
       return breakdown;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to get points breakdown - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get points breakdown - $e');
       return {
         'totalPoints': 0,
         'teamPoints': 0,
@@ -239,7 +338,7 @@ class FirebasePointsService extends GetxService {
     try {
       final userId = currentUserId;
       if (userId == null) {
-        debugPrint('[WARNING] FirebasePointsService: No authenticated user for ranking');
+        debugPrint('[WARNING] PointsAnalysisService: No authenticated user for ranking');
         return {
           'userRank': 1,
           'totalUsers': 1,
@@ -256,7 +355,7 @@ class FirebasePointsService extends GetxService {
           .get();
 
       if (snapshot.docs.isEmpty) {
-        debugPrint('[WARNING] FirebasePointsService: No users found for ranking');
+        debugPrint('[WARNING] PointsAnalysisService: No users found for ranking');
         return {
           'userRank': 1,
           'totalUsers': 1,
@@ -281,7 +380,7 @@ class FirebasePointsService extends GetxService {
       }
 
       if (userRank == 0) {
-        debugPrint('[WARNING] FirebasePointsService: Current user not found in ranking');
+        debugPrint('[WARNING] PointsAnalysisService: Current user not found in ranking');
         return {
           'userRank': 1,
           'totalUsers': totalUsers,
@@ -307,7 +406,7 @@ class FirebasePointsService extends GetxService {
         'pointsBelowLeader': leaderPoints - userPoints,
       };
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to get user ranking - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get user ranking - $e');
       return {
         'userRank': 1,
         'totalUsers': 1,
@@ -322,14 +421,52 @@ class FirebasePointsService extends GetxService {
   Future<List<Map<String, dynamic>>> getWeeklyPerformance() async {
     try {
       final userId = currentUserId;
-      if (userId == null) return [];
+      if (userId == null) {
+        debugPrint('[WARNING] PointsAnalysisService: No authenticated user for weekly performance');
+        return [];
+      }
 
-      // This would require a more complex implementation
-      // For now, return empty list as weekly performance tracking
-      // would need to be implemented based on your gameweek system
-      return [];
+      debugPrint('[INFO] PointsAnalysisService: Fetching weekly performance for user: $userId');
+
+      // Get team scores for the user from teamScores collection
+      final snapshot = await _firestore
+          .collection('teamScores')
+          .where('userId', isEqualTo: userId)
+          .where('season', isEqualTo: '2025-26')
+          .orderBy('gameweek', descending: false)
+          .get();
+
+      if (snapshot.docs.isEmpty) {
+        debugPrint('[WARNING] PointsAnalysisService: No team scores found for weekly performance');
+        return [];
+      }
+
+      debugPrint('[INFO] PointsAnalysisService: Found ${snapshot.docs.length} team score records for weekly performance');
+
+      // Convert team scores to weekly performance data
+      List<Map<String, dynamic>> weeklyPerformance = [];
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final gameweek = data['gameweek'] ?? 0;
+        final points = (data['totalScore'] ?? data['points'] ?? data['score'] ?? data['teamScore'] ?? 0) as int;
+        
+        debugPrint('[INFO] PointsAnalysisService: Processing gameweek $gameweek with $points points');
+        debugPrint('[DEBUG] PointsAnalysisService: Raw data: $data');
+        
+        weeklyPerformance.add({
+          'gameweek': gameweek,
+          'points': points,
+          'rank': 0, // Will be calculated separately if needed
+          'averagePoints': 0.0, // Will be calculated separately if needed
+          'totalUsers': 0, // Will be calculated separately if needed
+        });
+      }
+
+      debugPrint('[SUCCESS] PointsAnalysisService: Weekly performance data prepared: ${weeklyPerformance.length} gameweeks');
+      debugPrint('[DEBUG] PointsAnalysisService: Final weekly performance data: $weeklyPerformance');
+      return weeklyPerformance;
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to get weekly performance - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get weekly performance - $e');
       return [];
     }
   }
@@ -345,7 +482,7 @@ class FirebasePointsService extends GetxService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to update user total points - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to update user total points - $e');
     }
   }
 
@@ -378,7 +515,7 @@ class FirebasePointsService extends GetxService {
         await updateUserTotalPoints(userData.totalPoints + points);
       }
     } catch (e) {
-      debugPrint('[ERROR] FirebasePointsService: Failed to add points transaction - $e');
+      debugPrint('[ERROR] PointsAnalysisService: Failed to add points transaction - $e');
     }
   }
 
