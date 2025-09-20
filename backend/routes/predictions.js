@@ -418,17 +418,18 @@ router.put('/weekly-match/:predictionId', async (req, res) => {
   }
 });
 
-// Process match results (admin only)
+// Enhanced match result processing with sophisticated scoring
 router.post('/process-match-result', async (req, res) => {
   try {
-    const { matchId, actualResult, actualHomeScore, actualAwayScore } = req.body;
+    const { matchId, actualResult, actualHomeScore, actualAwayScore, matchData = {} } = req.body;
     
     const predictionService = new PredictionService();
-    await predictionService.processMatchResult(matchId, actualResult, actualHomeScore, actualAwayScore);
+    const result = await predictionService.processMatchResult(matchId, actualResult, actualHomeScore, actualAwayScore, matchData);
     
     res.json({
       success: true,
-      message: 'Match result processed successfully'
+      data: result,
+      message: `Match result processed successfully. ${result.processed} predictions processed with ${result.accuracy}% accuracy`
     });
   } catch (error) {
     console.error('Error processing match result:', error);
@@ -453,6 +454,123 @@ router.post('/process-season-end', async (req, res) => {
     });
   } catch (error) {
     console.error('Error processing season end:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Process player statistics for player-specific predictions
+router.post('/process-player-stats', async (req, res) => {
+  try {
+    const { playerId, matchId, stats } = req.body;
+
+    if (!playerId || !matchId || !stats) {
+      return res.status(400).json({
+        success: false,
+        error: 'Player ID, Match ID, and stats are required'
+      });
+    }
+
+    const predictionService = new PredictionService();
+    const result = await predictionService.processPlayerStatistics(playerId, matchId, stats);
+
+    res.json({
+      success: true,
+      data: result,
+      message: `Player statistics processed successfully. ${result.processed} player predictions processed`
+    });
+  } catch (error) {
+    console.error('Error processing player statistics:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get prediction analytics for user
+router.get('/analytics/:userId/:leagueId', async (req, res) => {
+  try {
+    const { userId, leagueId } = req.params;
+
+    if (!userId || !leagueId) {
+      return res.status(400).json({
+        success: false,
+        error: 'User ID and League ID are required'
+      });
+    }
+
+    const predictionService = new PredictionService();
+    const analytics = await predictionService.generatePredictionAnalytics(userId, leagueId);
+
+    res.json({
+      success: true,
+      data: analytics,
+      message: 'Prediction analytics retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting prediction analytics:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Calculate enhanced points for a prediction
+router.post('/calculate-points', async (req, res) => {
+  try {
+    const { prediction, matchData } = req.body;
+
+    if (!prediction || !matchData) {
+      return res.status(400).json({
+        success: false,
+        error: 'Prediction and match data are required'
+      });
+    }
+
+    const predictionService = new PredictionService();
+    const scoringResult = await predictionService.calculateEnhancedPoints(prediction, matchData);
+
+    res.json({
+      success: true,
+      data: scoringResult,
+      message: 'Points calculation completed'
+    });
+  } catch (error) {
+    console.error('Error calculating points:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get enhanced prediction leaderboard
+router.get('/leaderboard/:leagueId', async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+    const { limit = 50, sortBy = 'totalPointsEarned' } = req.query;
+
+    if (!leagueId) {
+      return res.status(400).json({
+        success: false,
+        error: 'League ID is required'
+      });
+    }
+
+    const predictionService = new PredictionService();
+    const leaderboard = await predictionService.getLeaguePredictionLeaderboard(leagueId);
+
+    res.json({
+      success: true,
+      data: leaderboard,
+      message: `Prediction leaderboard retrieved for league ${leagueId}`
+    });
+  } catch (error) {
+    console.error('Error getting prediction leaderboard:', error);
     res.status(500).json({
       success: false,
       error: error.message
