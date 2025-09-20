@@ -119,20 +119,20 @@ class FootballPitchWidget extends StatelessWidget {
         case 'LB':
         case 'CB':
         case 'RB':
-        case 'LWB':
-        case 'RWB':
           // For any defender role, use the next available defender
           if (defPlayers.isNotEmpty) {
             playerToPlace = defPlayers.first;
             defPlayers.removeAt(0); // Remove to avoid duplicate placement
           }
           break;
+        case 'LWB':
+        case 'RWB':
         case 'LM':
         case 'CM':
         case 'RM':
         case 'CDM':
         case 'CAM':
-          // For any midfielder role, use the next available midfielder
+          // For any midfielder role (including wing-backs), use the next available midfielder
           if (midPlayers.isNotEmpty) {
             playerToPlace = midPlayers.first;
             midPlayers.removeAt(0); // Remove to avoid duplicate placement
@@ -614,17 +614,17 @@ class FormationConfig {
         return [
           // Goalkeeper
           PlayerPosition('GK', 0.5, 0.9),
-          // Defenders
+          // Defenders (3 center backs)
           PlayerPosition('CB', 0.25, 0.72),
           PlayerPosition('CB', 0.5, 0.7),
           PlayerPosition('CB', 0.75, 0.72),
-          // Midfielders
-          PlayerPosition('LWB', 0.1, 0.5),
+          // Midfielders (5 midfielders: LM, RM, CM, CM, CM)
+          PlayerPosition('LM', 0.15, 0.5),
           PlayerPosition('CM', 0.3, 0.48),
           PlayerPosition('CM', 0.5, 0.5),
           PlayerPosition('CM', 0.7, 0.48),
-          PlayerPosition('RWB', 0.9, 0.5),
-          // Forwards
+          PlayerPosition('RM', 0.85, 0.5),
+          // Forwards (2 strikers)
           PlayerPosition('ST', 0.35, 0.2),
           PlayerPosition('ST', 0.65, 0.2),
         ];
@@ -682,6 +682,24 @@ class FormationConfig {
           PlayerPosition('LW', 0.2, 0.2),
           PlayerPosition('ST', 0.5, 0.15),
           PlayerPosition('RW', 0.8, 0.2),
+        ];
+      case '4-5-1':
+        return [
+          // Goalkeeper
+          PlayerPosition('GK', 0.5, 0.9),
+          // Defenders (4 defenders)
+          PlayerPosition('LB', 0.15, 0.7),
+          PlayerPosition('CB', 0.35, 0.72),
+          PlayerPosition('CB', 0.65, 0.72),
+          PlayerPosition('RB', 0.85, 0.7),
+          // Midfielders (5 midfielders: LM, CM, CM, CM, RM)
+          PlayerPosition('LM', 0.15, 0.5),
+          PlayerPosition('CM', 0.3, 0.48),
+          PlayerPosition('CM', 0.5, 0.5),
+          PlayerPosition('CM', 0.7, 0.48),
+          PlayerPosition('RM', 0.85, 0.5),
+          // Forward (1 striker)
+          PlayerPosition('ST', 0.5, 0.2),
         ];
       default:
         // Default to 4-4-2
