@@ -758,7 +758,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Share',
+              'Invite',
               style: GoogleFonts.poppins(
                 color: AppTheme.primaryColor,
                 fontSize: 14,

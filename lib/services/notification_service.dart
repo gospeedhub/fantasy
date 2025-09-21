@@ -18,6 +18,9 @@ class NotificationService extends GetxController {
   final RxList<NotificationData> notifications = <NotificationData>[].obs;
   final RxInt unreadCount = 0.obs;
 
+  // Flag to prevent duplicate welcome notifications during the same session
+  bool _welcomeNotificationInProgress = false;
+
   @override
   void onInit() {
     super.onInit();
@@ -381,6 +384,7 @@ class NotificationService extends GetxController {
     try {
       notifications.clear();
       unreadCount.value = 0;
+      _welcomeNotificationInProgress = false; // Reset progress flag
       await _saveNotifications();
     } catch (e) {
       print('[ERROR] [NotificationService] Error clearing notifications: $e');
@@ -407,6 +411,12 @@ class NotificationService extends GetxController {
   List<NotificationData> getNotificationsByType(NotificationType type) =>
       notifications.where((n) => n.type == type).toList();
 
+  /// Reset welcome notification progress flag (for testing or manual reset)
+  void resetWelcomeNotificationProgress() {
+    _welcomeNotificationInProgress = false;
+    print('[INFO] Welcome notification progress flag reset');
+  }
+
   /// Send welcome notification after FCM token registration
   Future<bool> sendWelcomeNotification() async {
     try {
@@ -414,8 +424,30 @@ class NotificationService extends GetxController {
         '[INFO] Sending welcome notification after FCM token registration...',
       );
 
+      // Prevent duplicate notifications during the same session
+      if (_welcomeNotificationInProgress) {
+        print(
+          '[INFO] Welcome notification already in progress, skipping duplicate...',
+        );
+        return true;
+      }
+
+      // Check if welcome notification was already sent locally (additional safety)
+      const String welcomeNotificationKey = 'welcome_notification_sent_v1';
+      final bool welcomeNotificationSent =
+          _box.read(welcomeNotificationKey) ?? false;
+
+      if (welcomeNotificationSent) {
+        print('[INFO] Welcome notification already sent locally, skipping...');
+        return true;
+      }
+
+      // Set flag to prevent concurrent calls
+      _welcomeNotificationInProgress = true;
+
       if (!Get.isRegistered<ApiService>()) {
         print('[ERROR] ApiService not registered');
+        _welcomeNotificationInProgress = false;
         return false;
       }
 
@@ -427,15 +459,22 @@ class NotificationService extends GetxController {
 
       if (response.success) {
         print('[SUCCESS] Welcome notification sent successfully');
+
+        // Mark as sent locally to prevent future attempts
+        await _box.write(welcomeNotificationKey, true);
+
+        _welcomeNotificationInProgress = false;
         return true;
       } else {
         print(
           '[ERROR] Failed to send welcome notification: ${response.message}',
         );
+        _welcomeNotificationInProgress = false;
         return false;
       }
     } catch (e) {
       print('[ERROR] Error sending welcome notification: $e');
+      _welcomeNotificationInProgress = false;
       return false;
     }
   }
