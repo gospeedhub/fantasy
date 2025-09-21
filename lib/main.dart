@@ -20,7 +20,7 @@ import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
-import 'services/firebase_points_service.dart';
+// import 'services/firebase_points_service.dart';
 import 'services/activity_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'controllers/firebase_standings_controller.dart';
@@ -132,7 +132,6 @@ void main() async {
     Get.put(PointsAnalysisService(), permanent: true);
     print('[SUCCESS] PointsAnalysisService initialized');
 
-
     Get.put(ActivityTrackingService(), permanent: true);
     print('[SUCCESS] ActivityTrackingService initialized');
 
@@ -226,6 +225,15 @@ void main() async {
 
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);
+
+    // Initialize team state after all controllers are ready
+    try {
+      final teamController = Get.find<TeamController>();
+      teamController.initializeTeamState();
+      print('[SUCCESS] TeamController state initialization started');
+    } catch (e) {
+      print('[ERROR] Failed to initialize TeamController state: $e');
+    }
 
     print('[SUCCESS] All services and controllers initialized successfully');
   } catch (e) {

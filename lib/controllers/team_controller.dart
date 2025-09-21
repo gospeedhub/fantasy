@@ -147,7 +147,7 @@ class TeamController extends GetxController {
     _restoreTeamNameFromStorage();
 
     // Initialize team state
-    _initializeTeamState();
+    initializeTeamState();
 
     // Persist on every change
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
@@ -196,13 +196,34 @@ class TeamController extends GetxController {
     }
   }
 
-  // Initialize team state on startup
-  Future<void> _initializeTeamState() async {
+  // Initialize team state on startup (only called once on app start)
+  Future<void> initializeTeamState() async {
+    if (_isInitialized) {
+      print('[DEBUG] TeamController: Already initialized, skipping');
+      return;
+    }
+
     try {
-      await loadGeneralFantasyTeam();
-      debugPrint('[SUCCESS] TeamController: Team state initialized');
+      // Set transition flag during initialization
+      _isTransitioning = true;
+      print('[DEBUG] TeamController: Starting initial state consistency check');
+
+      // Wait for both operations to complete atomically
+      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
+
+      // Clear transition flag and validate state
+      _isTransitioning = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _validateTeamState();
+      });
+
+      _isInitialized = true;
+      print('[SUCCESS] TeamController: Initial state consistency ensured');
     } catch (e) {
-      debugPrint('[ERROR] TeamController: Error initializing team state: $e');
+      print(
+        '[ERROR] TeamController: Error ensuring initial state consistency: $e',
+      );
+      _isTransitioning = false;
     }
   }
 
@@ -417,7 +438,11 @@ class TeamController extends GetxController {
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
-      _updateDraftTeamInfo();
+      if (_isTransitioning) {
+        _updateDraftTeamInfoSilently();
+      } else {
+        _updateDraftTeamInfo();
+      }
     }
   }
 
@@ -471,7 +496,11 @@ class TeamController extends GetxController {
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
-      _updateDraftTeamInfo();
+      if (_isTransitioning) {
+        _updateDraftTeamInfoSilently();
+      } else {
+        _updateDraftTeamInfo();
+      }
     }
   }
 
@@ -503,7 +532,11 @@ class TeamController extends GetxController {
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
-      _updateDraftTeamInfo();
+      if (_isTransitioning) {
+        _updateDraftTeamInfoSilently();
+      } else {
+        _updateDraftTeamInfo();
+      }
     }
   }
 
@@ -625,6 +658,12 @@ class TeamController extends GetxController {
   // Loading state for player operations to prevent race conditions
   final RxBool isPlayerOperationLoading = false.obs;
 
+  // Flag to prevent state validation during transitions
+  bool _isTransitioning = false;
+
+  // Initialization flag to prevent multiple initializations
+  bool _isInitialized = false;
+
   // Method to update draft team state from Firestore
   void updateDraftTeamState(Map<String, dynamic> draftData) {
     try {
@@ -632,13 +671,21 @@ class TeamController extends GetxController {
       currentDraftTeam.value = DraftTeam(
         teamId: draftData['teamId'] as String?,
         teamName: draftData['teamName'] ?? 'My Team',
-        selectedPlayerIds: List<String>.from(draftData['selectedPlayerIds'] ?? []),
-        substitutePlayerIds: List<String>.from(draftData['substitutePlayerIds'] ?? []),
-        formation: draftData['formation'] != null ? Formation.fromJson(draftData['formation']) : null,
-        coach: draftData['coach'] != null ? Coach.fromJson(draftData['coach']) : null,
+        selectedPlayerIds: List<String>.from(
+          draftData['selectedPlayerIds'] ?? [],
+        ),
+        substitutePlayerIds: List<String>.from(
+          draftData['substitutePlayerIds'] ?? [],
+        ),
+        formation: draftData['formation'] != null
+            ? Formation.fromJson(draftData['formation'])
+            : null,
+        coach: draftData['coach'] != null
+            ? Coach.fromJson(draftData['coach'])
+            : null,
         totalTeamValue: draftData['totalTeamValue']?.toInt() ?? 0,
         remainingBudget: draftData['remainingBudget']?.toInt() ?? 50,
-        lastSavedAt: draftData['lastSavedAt'] != null 
+        lastSavedAt: draftData['lastSavedAt'] != null
             ? DateTime.parse(draftData['lastSavedAt'])
             : DateTime.now(),
         isComplete: draftData['isComplete'] ?? false,
@@ -646,7 +693,7 @@ class TeamController extends GetxController {
         viceCaptainId: draftData['viceCaptainId'] as String?,
       );
       hasDraftTeam.value = true;
-      
+
       print('[SUCCESS] Draft team state updated from Firestore');
     } catch (e) {
       print('[ERROR] Error updating draft team state: $e');
@@ -1309,11 +1356,15 @@ class TeamController extends GetxController {
       if (savedTeamData.isNotEmpty) {
         final savedTeam = UserTeam.fromJson(savedTeamData);
         currentSavedTeam.value = savedTeam;
-        isViewMode.value = true; // Set to view mode after saving
-        hasTeam.value = true; // Update team state
+
+        // Use proper state transition
+        _transitionToCompleteTeam();
 
         // Clear draft team since we now have a saved team
-        await _clearDraftTeamState();
+        // Use addPostFrameCallback to ensure state transition completes first
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          await _clearDraftTeamState();
+        });
 
         // Track team save activity
         Get.find<ActivityTrackingService>().trackTeamActivity('save');
@@ -1368,14 +1419,18 @@ class TeamController extends GetxController {
 
         // Set current saved team
         currentSavedTeam.value = existingTeam;
-        isViewMode.value = existingTeam.isComplete;
-        hasTeam.value = true; // Update team state
+
+        // Use proper state transition based on team completion status
+        if (existingTeam.isComplete) {
+          _transitionToCompleteTeam();
+        } else {
+          _transitionToDraftMode();
+        }
 
         return true;
       } else {
         currentSavedTeam.value = null;
-        isViewMode.value = false;
-        hasTeam.value = false; // Update team state
+        _transitionToNoTeamState();
         return false;
       }
     } catch (e) {
@@ -1415,8 +1470,7 @@ class TeamController extends GetxController {
 
       // Always clear the team data after deletion attempt
       currentSavedTeam.value = null;
-      isViewMode.value = false;
-      hasTeam.value = false; // Update team state
+      _transitionToNoTeamState();
       forceClearAllTeamData(); // Force clear regardless of view mode
 
       // Clear any existing draft team (no need to reset to draft state)
@@ -1644,7 +1698,7 @@ class TeamController extends GetxController {
       _restoreTeamNameFromStorage();
 
       // Initialize team state for new user
-      _initializeTeamState();
+      initializeTeamState();
 
       print('[SUCCESS] TeamController: Reinitialized for new user');
     } catch (e) {
@@ -1694,15 +1748,15 @@ class TeamController extends GetxController {
         // Defer reactive updates to avoid build phase conflicts
         WidgetsBinding.instance.addPostFrameCallback((_) {
           currentDraftTeam.value = draftTeam;
-          hasDraftTeam.value = true;
+          _transitionToDraftMode();
           selectedTeamId.value = draftTeam.teamId;
         });
 
         // Restore team state from draft
         await _restoreFromDraftTeam(draftTeam);
 
-        // Update reactive draft team info
-        await _updateDraftTeamInfo();
+        // Update reactive draft team info silently during initialization
+        await _updateDraftTeamInfoSilently();
 
         print(
           '[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}',
@@ -1714,15 +1768,15 @@ class TeamController extends GetxController {
           // Defer reactive updates to avoid build phase conflicts
           WidgetsBinding.instance.addPostFrameCallback((_) {
             currentDraftTeam.value = localDraftTeam;
-            hasDraftTeam.value = true;
+            _transitionToDraftMode();
             selectedTeamId.value = localDraftTeam.teamId;
           });
 
           // Restore team state from draft
           await _restoreFromDraftTeam(localDraftTeam);
 
-          // Update reactive draft team info
-          await _updateDraftTeamInfo();
+          // Update reactive draft team info silently during initialization
+          await _updateDraftTeamInfoSilently();
 
           print(
             '[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}',
@@ -1730,7 +1784,7 @@ class TeamController extends GetxController {
         } else {
           // Defer reactive updates to avoid build phase conflicts
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            hasDraftTeam.value = false;
+            _transitionToNoTeamState();
           });
           print('[INFO] No draft team found');
         }
@@ -1739,7 +1793,7 @@ class TeamController extends GetxController {
       print('[ERROR] Error initializing draft team: $e');
       // Defer reactive updates to avoid build phase conflicts
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        hasDraftTeam.value = false;
+        _transitionToNoTeamState();
       });
     }
   }
@@ -1769,8 +1823,8 @@ class TeamController extends GetxController {
       currentDraftTeam.value = draftTeam;
       hasDraftTeam.value = true;
 
-      // Update reactive draft team info immediately
-      await _updateDraftTeamInfo();
+      // Update reactive draft team info immediately (silently during auto-save)
+      await _updateDraftTeamInfoSilently();
 
       print(
         '[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}',
@@ -1988,10 +2042,146 @@ class TeamController extends GetxController {
     try {
       final info = await DraftTeamService.getDraftTeamInfo();
       draftTeamInfo.value = info;
+
+      // Only validate state consistency if not transitioning
+      if (!_isTransitioning) {
+        _validateTeamState();
+      }
     } catch (e) {
       print('[ERROR] Error updating draft team info: $e');
       draftTeamInfo.value = null;
     }
+  }
+
+  /// Safely update draft team info without validation (for use during transitions)
+  Future<void> _updateDraftTeamInfoSilently() async {
+    try {
+      final info = await DraftTeamService.getDraftTeamInfo();
+      draftTeamInfo.value = info;
+      print('[DEBUG] Draft team info updated silently');
+    } catch (e) {
+      print('[ERROR] Error updating draft team info silently: $e');
+      draftTeamInfo.value = null;
+    }
+  }
+
+  /// Validate team state consistency
+  void _validateTeamState() {
+    // Skip validation during state transitions to prevent flickering
+    if (_isTransitioning) {
+      print('[DEBUG] Skipping state validation during transition');
+      return;
+    }
+
+    // If hasTeam is true, isViewMode should be true
+    if (hasTeam.value && !isViewMode.value) {
+      print('[WARNING] State inconsistency: hasTeam=true but isViewMode=false');
+      isViewMode.value = true;
+    }
+
+    // If hasDraftTeam is true, should have valid draft info
+    if (hasDraftTeam.value && draftTeamInfo.value == null) {
+      print(
+        '[WARNING] State inconsistency: hasDraftTeam=true but draftTeamInfo=null',
+      );
+      // Try to reload draft team info
+      _updateDraftTeamInfo();
+    }
+
+    // If team is complete, should not have draft team
+    if (hasTeam.value && isViewMode.value && hasDraftTeam.value) {
+      print(
+        '[WARNING] State inconsistency: Complete team but still has draft team',
+      );
+      hasDraftTeam.value = false;
+      draftTeamInfo.value = null;
+    }
+  }
+
+  /// Force refresh all team states (for pull-to-refresh)
+  Future<void> forceRefresh() async {
+    print('[DEBUG] TeamController: Force refreshing all team states');
+    _isInitialized = false; // Allow re-initialization
+    await initializeTeamState();
+  }
+
+  /// Ensure state consistency during initialization
+  Future<void> ensureStateConsistency() async {
+    try {
+      // Set transition flag during initialization
+      _isTransitioning = true;
+
+      // Wait for both operations to complete
+      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
+
+      // Clear transition flag and validate state
+      _isTransitioning = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _validateTeamState();
+      });
+
+      print('[SUCCESS] Team state consistency ensured');
+    } catch (e) {
+      print('[ERROR] Error ensuring state consistency: $e');
+      _isTransitioning = false;
+    }
+  }
+
+  /// Transition to complete team state
+  void _transitionToCompleteTeam() {
+    _isTransitioning = true;
+    print('[DEBUG] Starting transition to complete team state');
+
+    hasTeam.value = true;
+    isViewMode.value = true;
+    hasDraftTeam.value = false;
+    draftTeamInfo.value = null;
+
+    // Defer validation to next frame to ensure all state changes are complete
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isTransitioning = false;
+      _validateTeamState();
+    });
+
+    print('[INFO] Transitioned to complete team state');
+  }
+
+  /// Transition to draft mode
+  void _transitionToDraftMode() {
+    _isTransitioning = true;
+    print('[DEBUG] Starting transition to draft mode');
+
+    hasTeam.value = false;
+    isViewMode.value = false;
+    hasDraftTeam.value = true;
+    // Keep draftTeamInfo.value
+
+    // Defer validation to next frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isTransitioning = false;
+      _validateTeamState();
+    });
+
+    print('[INFO] Transitioned to draft mode');
+  }
+
+  /// Transition to no team state
+  void _transitionToNoTeamState() {
+    _isTransitioning = true;
+    print('[DEBUG] Starting transition to no team state');
+
+    hasTeam.value = false;
+    isViewMode.value = false;
+    hasDraftTeam.value = false;
+    draftTeamInfo.value = null;
+
+    // Defer validation to next frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isTransitioning = false;
+      _validateTeamState();
+    });
+
+    print('[INFO] Transitioned to no team state');
   }
 
   /// Check if user has incomplete draft
@@ -2054,6 +2244,11 @@ class TeamController extends GetxController {
   /// Clear draft team state when team is saved
   Future<void> _clearDraftTeamState() async {
     try {
+      print('[DEBUG] Starting draft team state clearing');
+
+      // Set transition flag to prevent validation during clearing
+      _isTransitioning = true;
+
       // Clear from Firebase
       await _deleteDraftTeamFromFirebase();
 
@@ -2068,31 +2263,12 @@ class TeamController extends GetxController {
       print('[SUCCESS] Draft team state cleared after team save');
     } catch (e) {
       print('[ERROR] Error clearing draft team state: $e');
+    } finally {
+      // Clear transition flag and validate state
+      _isTransitioning = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _validateTeamState();
+      });
     }
   }
-
-  /// Reset to draft state when team is deleted
-  Future<void> _resetToDraftState() async {
-    try {
-      // Clear any existing draft
-      await _clearDraftTeamState();
-
-      // Reset team building state
-      selected.clear();
-      substitutes.clear();
-      selectedFormation.value = null;
-      selectedCoach.value = null;
-      teamName.value = 'My Team';
-      selectedTeamId.value = null;
-
-      // Ensure we're in draft mode
-      hasDraftTeam.value = false;
-      currentDraftTeam.value = null;
-
-      print('[SUCCESS] Reset to draft state after team deletion');
-    } catch (e) {
-      print('[ERROR] Error resetting to draft state: $e');
-    }
-  }
-
 }
