@@ -146,12 +146,6 @@ class WelcomeBackDialogService extends GetxController {
             ),
             const SizedBox(height: 12),
             Text(
-              "The league is buzzing and predictions are waiting 👀",
-              style: GoogleFonts.poppins(fontSize: 15, color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
               "Let's keep up and earn those rewards 🎁⚽",
               style: GoogleFonts.poppins(
                 fontSize: 15,
@@ -259,147 +253,9 @@ class WelcomeBackDialogService extends GetxController {
     }
   }
 
-  /// Reset session (for testing or manual reset)
-  void resetSession() {
-    _currentSessionId = _generateSessionId();
-    _isDialogShownInSession.value = false;
-    print('[WelcomeBackDialog] Session reset: $_currentSessionId');
-  }
-
   /// Get current session ID
   String? get currentSessionId => _currentSessionId;
 
   /// Check if dialog was shown in current session
   bool get isDialogShownInSession => _isDialogShownInSession.value;
-
-  /// Force show dialog (for testing)
-  void forceShowDialog(BuildContext context) {
-    _isDialogShownInSession.value = false;
-    _storage.remove(_sessionKey);
-    showWelcomeBackDialog(context);
-  }
-
-  /// Test method that simulates user returning after 7+ days
-  void testShowDialogAsReturningUser(BuildContext context) {
-    print(
-      '[WelcomeBackDialog] Test mode: Simulating user returning after 7+ days',
-    );
-
-    // Reset session state to allow dialog to show
-    _isDialogShownInSession.value = false;
-    _storage.remove(_sessionKey);
-
-    // Show the dialog directly (bypassing all checks)
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-        title: Text(
-          "😅 Been away, champ?",
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-            color: Colors.grey[800],
-          ),
-          textAlign: TextAlign.center,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Text(
-              "We've got some catching up to do! ⚡",
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey[700],
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              "The league is buzzing and predictions are waiting 👀",
-              style: GoogleFonts.poppins(fontSize: 15, color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              "Let's keep up and earn those rewards 🎁⚽",
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey[700],
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _markDialogAsShownForSession();
-                    },
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      "🙌 Catch Up Later",
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 2,
-                    ),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _markDialogAsShownForSession();
-                      _navigateToPredictions();
-                    },
-                    child: Text(
-                      "👉 Make Predictions",
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // Mark as shown for this session
-    _markDialogAsShownForSession();
-  }
 }

@@ -19,7 +19,6 @@ import '../admin/weekly_endpoints_screen.dart';
 import '../../controllers/team_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/activity_tracking_service.dart';
-import '../../services/welcome_back_dialog_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -199,12 +198,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
-          // Test button for welcome back dialog
-          IconButton(
-            icon: const Icon(Icons.handshake, color: Colors.white),
-            onPressed: () => _testWelcomeBackDialog(context),
-            tooltip: 'Test Welcome Back Dialog',
-          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
@@ -1904,30 +1897,5 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-  }
-
-  /// Test method to show welcome back dialog
-  void _testWelcomeBackDialog(BuildContext context) {
-    try {
-      final welcomeBackService = Get.find<WelcomeBackDialogService>();
-
-      // Use the new test method that simulates returning after 7+ days
-      welcomeBackService.testShowDialogAsReturningUser(context);
-
-      Get.snackbar(
-        'Test Dialog',
-        'Simulating user returning after 7+ days - Welcome back dialog triggered',
-        backgroundColor: Colors.blue,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to show test dialog: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
   }
 }
