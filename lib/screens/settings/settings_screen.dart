@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import '../../controllers/settings_controller.dart';
 import '../../theme/theme.dart';
 
@@ -62,6 +63,15 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          // Test crash for Crashlytics
+          FirebaseCrashlytics.instance.crash();
+        },
+        backgroundColor: Colors.red,
+        child: const Icon(Icons.bug_report, color: Colors.white),
+        tooltip: 'Test Crash',
       ),
     );
   }

@@ -19,7 +19,6 @@ import '../fantasy_team/team_builder_screen.dart';
 import '../../controllers/team_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/activity_tracking_service.dart';
-import '../../services/welcome_back_dialog_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -45,11 +44,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // Start auto-sliding
     _startAutoSlide();
 
-    // Get team controller
+    // Get controllers
     _teamController = Get.find<TeamController>();
-
-    // Initialize team state on first load
-    _initializeTeamState();
 
     // Track home screen view and check welcome back conditions
     Get.find<ActivityTrackingService>().trackScreenViewWithWelcomeBack(
@@ -126,28 +122,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _initializeTeamState() async {
-    try {
-      // Load team state once on initialization
-      await _teamController.loadGeneralFantasyTeam();
-
-      // Initialize draft team state
-      await _teamController.initializeDraftTeam();
-
-      debugPrint('[SUCCESS] HomeScreen: Team and draft state initialized');
-    } catch (e) {
-      debugPrint('[ERROR] HomeScreen: Error initializing team state: $e');
-    }
-  }
-
   Future<void> _refreshAll() async {
     final auth = Get.find<AuthService>();
     await auth.refreshCurrentUser();
     await _safeFind<ReferralController>()?.refreshAllData();
 
-    // Refresh both team and draft states
-    await _teamController.loadGeneralFantasyTeam();
-    await _teamController.initializeDraftTeam();
+    // Refresh team state using the global state controller
+    await _teamController.forceRefresh();
   }
 
   @override
@@ -227,12 +208,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
-          // Test button for welcome back dialog
-          IconButton(
-            icon: const Icon(Icons.handshake, color: Colors.white),
-            onPressed: () => _testWelcomeBackDialog(context),
-            tooltip: 'Test Welcome Back Dialog',
-          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
@@ -787,7 +762,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Share',
+              'Invite',
               style: GoogleFonts.poppins(
                 color: AppTheme.primaryColor,
                 fontSize: 14,
@@ -991,16 +966,23 @@ class _HomeScreenState extends State<HomeScreen> {
   // -------------------------------------------------------------
   Widget _buildYourTeamCard(BuildContext context, bool hasTeam) {
     return Obx(() {
-      // Check for draft team status reactively
+      // Check for draft team status reactively using TeamController
       final hasDraft = _teamController.hasDraftTeam.value;
       final draftInfo = _teamController.draftTeamInfo.value;
+      final isViewMode = _teamController.isViewMode.value;
+
+      // Debug logging for state analysis
+      debugPrint(
+        '[DEBUG] Card State: hasTeam=$hasTeam, hasDraft=$hasDraft, isViewMode=$isViewMode, draftInfo=${draftInfo != null}',
+      );
 
       // Check if team is complete (has saved team and is in view mode)
-      final isTeamComplete = hasTeam && _teamController.isViewMode.value;
+      final isTeamComplete = hasTeam && isViewMode;
 
       // Hide entire card if team is complete
       // Complete teams should access management via bottom navigation "My Team" tab
       if (isTeamComplete) {
+        debugPrint('[DEBUG] Card hidden: Team is complete');
         return const SizedBox.shrink();
       }
 
@@ -1011,19 +993,25 @@ class _HomeScreenState extends State<HomeScreen> {
       String buttonText;
       VoidCallback onPressed;
 
-      if (hasTeam) {
-        // User has a complete team (but not in view mode - should not reach here due to above check)
+      if (hasTeam && !isViewMode) {
+        // User has a team but not in view mode (editing mode)
         color = Colors.green;
         title = 'Manage Your Team';
         subtitle = 'View and manage your fantasy team';
         icon = Icons.settings;
         buttonText = 'Open';
         onPressed = () => Get.toNamed('/team-management');
+        debugPrint('[DEBUG] Card state: Manage team mode');
       } else if (hasDraft && draftInfo != null) {
         // User has an incomplete draft
-        final playerCount = draftInfo['playerCount'] ?? 0;
+        final playerCount =
+            draftInfo['playerCount'] ?? 0; // Only starting XI count
+        debugPrint(
+          '[DEBUG] Card state: Draft mode with $playerCount starting XI players',
+        );
+
         if (playerCount > 0) {
-          // User has some players selected
+          // User has some players selected in starting XI
           color = Colors.orange;
           title = 'Continue Draft';
           subtitle = 'Complete your team draft ($playerCount/11 players)';
@@ -1031,7 +1019,7 @@ class _HomeScreenState extends State<HomeScreen> {
           buttonText = 'Continue';
           onPressed = () => _continueDraftTeam(draftInfo);
         } else {
-          // User has a draft but no players selected - treat as new draft
+          // User has a draft but no players selected in starting XI - treat as new draft
           color = Colors.purple;
           title = 'Start Drafting';
           subtitle = 'Choose an EPL team and draft your players';
@@ -1047,6 +1035,9 @@ class _HomeScreenState extends State<HomeScreen> {
         icon = Icons.edit;
         buttonText = 'Start';
         onPressed = () => Get.to(() => const EPLTeamSelectionScreen());
+        debugPrint(
+          '[DEBUG] Card state: No team or draft - showing start option',
+        );
       }
 
       return Container(
@@ -1917,30 +1908,5 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-  }
-
-  /// Test method to show welcome back dialog
-  void _testWelcomeBackDialog(BuildContext context) {
-    try {
-      final welcomeBackService = Get.find<WelcomeBackDialogService>();
-
-      // Use the new test method that simulates returning after 7+ days
-      welcomeBackService.testShowDialogAsReturningUser(context);
-
-      Get.snackbar(
-        'Test Dialog',
-        'Simulating user returning after 7+ days - Welcome back dialog triggered',
-        backgroundColor: Colors.blue,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to show test dialog: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
   }
 }

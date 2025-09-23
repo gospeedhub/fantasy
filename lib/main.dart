@@ -1,7 +1,11 @@
 // import 'package:fantasy_league/controllers/fixtures_controller.dart';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
@@ -71,6 +75,23 @@ void main() async {
     );
     await Future.delayed(const Duration(milliseconds: 500));
     print('[SUCCESS] [Firebase Init] Firebase ready delay completed');
+
+    // Initialize Analytics and Crashlytics
+    try {
+      // Set up Crashlytics error handling
+      FlutterError.onError =
+          FirebaseCrashlytics.instance.recordFlutterFatalError;
+
+      // Pass all uncaught asynchronous errors to Crashlytics
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
+
+      print('[SUCCESS] Firebase Analytics and Crashlytics initialized');
+    } catch (e) {
+      print('[ERROR] Error initializing Analytics/Crashlytics: $e');
+    }
   } catch (e) {
     print('[ERROR] Error during Firebase initialization: $e');
     // Continue anyway - some features might not work
@@ -130,7 +151,6 @@ void main() async {
 
     Get.put(PointsAnalysisService(), permanent: true);
     print('[SUCCESS] PointsAnalysisService initialized');
-
 
     Get.put(ActivityTrackingService(), permanent: true);
     print('[SUCCESS] ActivityTrackingService initialized');
@@ -225,6 +245,15 @@ void main() async {
 
     // Initialize deep linking system
     _initializeDeepLinking(deepLinkService);
+
+    // Initialize team state after all controllers are ready
+    try {
+      final teamController = Get.find<TeamController>();
+      teamController.initializeTeamState();
+      print('[SUCCESS] TeamController state initialization started');
+    } catch (e) {
+      print('[ERROR] Failed to initialize TeamController state: $e');
+    }
 
     print('[SUCCESS] All services and controllers initialized successfully');
   } catch (e) {

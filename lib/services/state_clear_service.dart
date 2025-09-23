@@ -11,6 +11,7 @@ import '../services/smart_invite_service.dart';
 import '../services/premier_league_service.dart';
 import '../services/fcm_service.dart';
 import '../services/app_launch_service.dart';
+import '../services/notification_service.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
 class StateClearService {
@@ -33,9 +34,7 @@ class StateClearService {
       // Clear local storage
       await _clearLocalStorage();
 
-      
       print('[SUCCESS] StateClearService: All user state cleared successfully');
-
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing user state: $e');
     }
@@ -64,7 +63,9 @@ class StateClearService {
         print('[SUCCESS] ReferralController ready for new user');
       }
 
-      print('[SUCCESS] StateClearService: Controllers reinitialized for new user');
+      print(
+        '[SUCCESS] StateClearService: Controllers reinitialized for new user',
+      );
     } catch (e) {
       print('[ERROR] StateClearService: Error reinitializing for new user: $e');
     }
@@ -146,6 +147,13 @@ class StateClearService {
         premierLeagueService.clearAllData();
         print('[SUCCESS] PremierLeagueService cleared');
       }
+
+      // Clear NotificationService
+      if (Get.isRegistered<NotificationService>()) {
+        final notificationService = Get.find<NotificationService>();
+        await notificationService.clearAllNotifications();
+        print('[SUCCESS] NotificationService cleared');
+      }
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing services: $e');
     }
@@ -182,6 +190,11 @@ class StateClearService {
         'user_predictions_v1',
         'prediction_history_v1',
 
+        // NotificationService keys
+        'welcome_notification_sent_v1',
+        'fantasy_notifications_v1',
+        'notification_permissions_v1',
+
         // Service keys
         'profile_picture_url_v1',
         'smart_invite_data_v1',
@@ -210,10 +223,7 @@ class StateClearService {
         }
       }
 
-      
       print('[SUCCESS] Local storage cleared');
-      
-
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing local storage: $e');
     }
@@ -229,7 +239,9 @@ class StateClearService {
         await fcmService.clearToken();
         print('[SUCCESS] FCM token cleared');
       } else {
-        print('[WARNING] FCMService not registered, skipping FCM token clearing');
+        print(
+          '[WARNING] FCMService not registered, skipping FCM token clearing',
+        );
       }
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing FCM token: $e');
@@ -250,6 +262,9 @@ class StateClearService {
       'profile_',
       'invite_',
       'cached_',
+      'welcome_',
+      'notification_',
+      'fcm_',
     ];
 
     return userSpecificPatterns.any(
@@ -260,9 +275,9 @@ class StateClearService {
   /// Reset app to initial state (useful for testing)
   static Future<void> resetAppToInitialState() async {
     try {
-
-      print('[REFRESHING] StateClearService: Resetting app to initial state...');
-      
+      print(
+        '[REFRESHING] StateClearService: Resetting app to initial state...',
+      );
 
       await clearAllUserState();
 

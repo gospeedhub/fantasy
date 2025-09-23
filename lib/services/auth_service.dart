@@ -146,7 +146,21 @@ class AuthService extends GetxController {
       // We'll call the backend endpoint which will check this
       if (Get.isRegistered<NotificationService>()) {
         final notificationService = Get.find<NotificationService>();
-        await notificationService.sendWelcomeNotification();
+        final success = await notificationService.sendWelcomeNotification();
+
+        if (success) {
+          print(
+            '[SUCCESS] [AuthService] Welcome notification sent successfully for user: $userId',
+          );
+        } else {
+          print(
+            '[INFO] [AuthService] Welcome notification not sent (already sent or user not eligible)',
+          );
+        }
+      } else {
+        print(
+          '[WARNING] [AuthService] NotificationService not registered, skipping welcome notification',
+        );
       }
     } catch (e) {
       print('[ERROR] [AuthService] Error sending welcome notification: $e');

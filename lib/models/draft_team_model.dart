@@ -52,11 +52,13 @@ class DraftTeam {
       teamName: json['teamName'] as String? ?? 'My Team',
       selectedPlayerIds: List<String>.from(json['selectedPlayerIds'] ?? []),
       substitutePlayerIds: List<String>.from(json['substitutePlayerIds'] ?? []),
-      formation: json['formation'] != null ? Formation.fromJson(json['formation']) : null,
+      formation: json['formation'] != null
+          ? Formation.fromJson(json['formation'])
+          : null,
       coach: json['coach'] != null ? Coach.fromJson(json['coach']) : null,
       totalTeamValue: json['totalTeamValue'] as int? ?? 0,
       remainingBudget: json['remainingBudget'] as int? ?? 50,
-      lastSavedAt: json['lastSavedAt'] != null 
+      lastSavedAt: json['lastSavedAt'] != null
           ? DateTime.parse(json['lastSavedAt'])
           : DateTime.now(),
       isComplete: json['isComplete'] as bool? ?? false,
@@ -114,32 +116,33 @@ class DraftTeam {
 
   // Helper methods
   int get totalPlayers => selectedPlayerIds.length + substitutePlayerIds.length;
-  bool get hasPlayers => selectedPlayerIds.isNotEmpty || substitutePlayerIds.isNotEmpty;
+  bool get hasPlayers =>
+      selectedPlayerIds.isNotEmpty || substitutePlayerIds.isNotEmpty;
   bool get hasFormation => formation != null;
   bool get hasCoach => coach != null;
   bool get hasCaptain => captainId != null && captainId!.isNotEmpty;
   bool get hasViceCaptain => viceCaptainId != null && viceCaptainId!.isNotEmpty;
   bool get isBudgetExceeded => remainingBudget < 0;
   bool get isBudgetFull => remainingBudget == 0;
-  
+
   // Check if draft meets minimum requirements for completion
   bool get meetsMinimumRequirements {
     return selectedPlayerIds.length == 11 && // Must have 11 starting players
-           !isBudgetExceeded && // Must not exceed budget
-           hasFormation && // Must have formation
-           hasCoach; // Must have coach
+        !isBudgetExceeded && // Must not exceed budget
+        hasFormation && // Must have formation
+        hasCoach; // Must have coach
   }
 
   // Get completion percentage
   double get completionPercentage {
     int totalRequirements = 4; // 11 players, formation, coach, budget
     int completedRequirements = 0;
-    
+
     if (selectedPlayerIds.length == 11) completedRequirements++;
     if (hasFormation) completedRequirements++;
     if (hasCoach) completedRequirements++;
     if (!isBudgetExceeded) completedRequirements++;
-    
+
     return completedRequirements / totalRequirements;
   }
 
@@ -148,9 +151,12 @@ class DraftTeam {
     if (isComplete) return 'Team Complete';
     if (meetsMinimumRequirements) return 'Ready to Complete';
     if (selectedPlayerIds.length == 11) return 'Need Formation & Coach';
-    if (hasFormation && hasCoach) return 'Need ${11 - selectedPlayerIds.length} More Players';
-    if (hasFormation) return 'Need Coach & ${11 - selectedPlayerIds.length} Players';
-    if (hasCoach) return 'Need Formation & ${11 - selectedPlayerIds.length} Players';
+    if (hasFormation && hasCoach)
+      return 'Need ${11 - selectedPlayerIds.length} More Players';
+    if (hasFormation)
+      return 'Need Coach & ${11 - selectedPlayerIds.length} Players';
+    if (hasCoach)
+      return 'Need Formation & ${11 - selectedPlayerIds.length} Players';
     return 'Building Team...';
   }
 
@@ -171,7 +177,7 @@ class DraftTeamService {
       // Save to Firebase via API using the real API service
       final apiService = Get.find<ApiService>();
       await apiService.saveDraftTeam(draftTeam.toJson());
-      
+
       // Also save to local storage as backup
       await _storage.write(_storageKey, draftTeam.toJson());
       print('[SUCCESS] Draft team saved to Firebase: ${draftTeam.teamName}');
@@ -193,23 +199,29 @@ class DraftTeamService {
       // Try to load from Firebase first using the real API service
       final apiService = Get.find<ApiService>();
       final response = await apiService.getDraftTeam();
-      
+
       if (response != null) {
         final draftTeam = DraftTeam.fromJson(response);
         // Update local storage with Firebase data
         await _storage.write(_storageKey, draftTeam.toJson());
-        print('[SUCCESS] Draft team loaded from Firebase: ${draftTeam.teamName}');
+        print(
+          '[SUCCESS] Draft team loaded from Firebase: ${draftTeam.teamName}',
+        );
         return draftTeam;
       }
-      
+
       // Fallback to local storage
       final localData = _storage.read(_storageKey);
       if (localData != null) {
-        final draftTeam = DraftTeam.fromJson(Map<String, dynamic>.from(localData));
-        print('[SUCCESS] Draft team loaded from local storage: ${draftTeam.teamName}');
+        final draftTeam = DraftTeam.fromJson(
+          Map<String, dynamic>.from(localData),
+        );
+        print(
+          '[SUCCESS] Draft team loaded from local storage: ${draftTeam.teamName}',
+        );
         return draftTeam;
       }
-      
+
       print('[INFO] No draft team found');
       return null;
     } catch (e) {
@@ -245,7 +257,7 @@ class DraftTeamService {
       // Clear from Firebase using the real API service
       final apiService = Get.find<ApiService>();
       await apiService.deleteDraftTeam();
-      
+
       // Clear from local storage
       await _storage.remove(_storageKey);
       print('[SUCCESS] Draft team cleared from Firebase and local storage');
@@ -266,29 +278,45 @@ class DraftTeamService {
     try {
       final apiService = Get.find<ApiService>();
       final response = await apiService.getDraftTeam();
-      
+
       if (response != null) {
+        final startingXICount =
+            (response['selectedPlayerIds'] as List?)?.length ?? 0;
+        final substituteCount =
+            (response['substitutePlayerIds'] as List?)?.length ?? 0;
+
         return {
           'teamId': response['teamId'],
           'teamName': response['teamName'],
-          'playerCount': (response['selectedPlayerIds'] as List?)?.length ?? 0,
-          'substituteCount': (response['substitutePlayerIds'] as List?)?.length ?? 0,
+          'playerCount':
+              startingXICount, // Only count starting XI for card visibility
+          'substituteCount': substituteCount,
+          'totalPlayerCount':
+              startingXICount + substituteCount, // Total for other purposes
           'hasFormation': response['formation'] != null,
           'hasCoach': response['coach'] != null,
           'isComplete': response['isComplete'] ?? false,
           'lastSavedAt': response['lastSavedAt'],
         };
       }
-      
+
       // Fallback to local storage
       final data = _storage.read(_storageKey);
       if (data != null) {
         final map = Map<String, dynamic>.from(data);
+        final startingXICount =
+            (map['selectedPlayerIds'] as List?)?.length ?? 0;
+        final substituteCount =
+            (map['substitutePlayerIds'] as List?)?.length ?? 0;
+
         return {
           'teamId': map['teamId'],
           'teamName': map['teamName'],
-          'playerCount': (map['selectedPlayerIds'] as List?)?.length ?? 0,
-          'substituteCount': (map['substitutePlayerIds'] as List?)?.length ?? 0,
+          'playerCount':
+              startingXICount, // Only count starting XI for card visibility
+          'substituteCount': substituteCount,
+          'totalPlayerCount':
+              startingXICount + substituteCount, // Total for other purposes
           'hasFormation': map['formation'] != null,
           'hasCoach': map['coach'] != null,
           'isComplete': map['isComplete'] ?? false,
@@ -300,5 +328,4 @@ class DraftTeamService {
     }
     return null;
   }
-
 }

@@ -678,25 +678,58 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
 
 // ==================== WELCOME NOTIFICATION API ENDPOINTS ====================
 
+// Session-level flag to prevent duplicate welcome notifications
+const welcomeNotificationInProgress = new Set();
+
 // Send welcome notification (triggered by frontend after FCM token registration)
 app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) => {
   try {
     const userId = req.user.uid;
     console.log(`[WELCOME NOTIFICATION] Welcome notification request for user: ${userId}`);
     
-    // Check if user has received signup bonus
-    const userDoc = await db.collection('users').doc(userId).get();
-    if (!userDoc.exists) {
-      return res.status(404).json({ error: 'User not found' });
+    // Check if welcome notification is already in progress for this user
+    if (welcomeNotificationInProgress.has(userId)) {
+      console.log(`[WELCOME NOTIFICATION] Welcome notification already in progress for user: ${userId}`);
+      return res.status(200).json({
+        success: true,
+        message: 'Welcome notification already in progress',
+        inProgress: true,
+        userId: userId
+      });
     }
+    
+    // Add user to in-progress set
+    welcomeNotificationInProgress.add(userId);
+    
+    try {
+      // Check if user has received signup bonus
+      const userDoc = await db.collection('users').doc(userId).get();
+      if (!userDoc.exists) {
+        welcomeNotificationInProgress.delete(userId);
+        return res.status(404).json({ error: 'User not found' });
+      }
     
     const userData = userDoc.data();
     const hasReceivedSignupBonus = userData.hasReceivedSignupBonus || false;
+    const welcomeNotificationSent = userData.welcomeNotificationSent || false;
     
     if (!hasReceivedSignupBonus) {
+      welcomeNotificationInProgress.delete(userId);
       return res.status(400).json({ 
         error: 'User has not received signup bonus',
         message: 'Welcome notification can only be sent for users with signup bonus'
+      });
+    }
+    
+    // Check if welcome notification was already sent
+    if (welcomeNotificationSent) {
+      console.log(`[WELCOME NOTIFICATION] Welcome notification already sent to user: ${userId}`);
+      welcomeNotificationInProgress.delete(userId);
+      return res.status(200).json({
+        success: true,
+        message: 'Welcome notification already sent',
+        userId: userId,
+        alreadySent: true
       });
     }
     
@@ -717,16 +750,35 @@ app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) =
       1000 // retryDelay: 1 second between retries
     );
     
-    console.log(`✅ Welcome notification sent to user ${userId}`);
-    
-    res.json({
-      success: true,
-      message: 'Welcome notification sent successfully',
-      userId: userId
+    // Mark welcome notification as sent to prevent duplicates
+    await db.collection('users').doc(userId).update({
+      welcomeNotificationSent: true,
+      welcomeNotificationSentAt: admin.firestore.FieldValue.serverTimestamp()
     });
+    
+    console.log(`✅ Welcome notification sent to user ${userId} and marked as sent`);
+    
+      res.json({
+        success: true,
+        message: 'Welcome notification sent successfully',
+        userId: userId
+      });
+      
+    } catch (error) {
+      console.error(`❌ Failed to send welcome notification:`, error);
+      res.status(500).json({
+        error: 'Failed to send welcome notification',
+        message: error.message
+      });
+    } finally {
+      // Always remove user from in-progress set
+      welcomeNotificationInProgress.delete(userId);
+    }
     
   } catch (error) {
     console.error(`❌ Failed to send welcome notification:`, error);
+    // Remove user from in-progress set on outer catch as well
+    welcomeNotificationInProgress.delete(userId);
     res.status(500).json({
       error: 'Failed to send welcome notification',
       message: error.message

@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/team_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/user_team_model.dart';
-import '../../models/formation_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/football_pitch_widget.dart';
@@ -149,30 +148,6 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
     );
   }
 
-  UserTeam _createUserTeamFromCurrentState(TeamController team) {
-    final defaultFormation = Formation(
-      id: 'default',
-      name: '4-4-2',
-      positions: {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2},
-      description: 'Default formation',
-    );
-
-    return UserTeam(
-      userId: 'current_user_id', // Get from auth service
-      leagueId: null, // null for general fantasy team
-      teamName: team.teamName.value,
-      formation: team.selectedFormation.value ?? defaultFormation,
-      selectedPlayers: team.selected.map((p) => p.id).toList(),
-      substitutes: team.substitutes.map((p) => p.id).toList(),
-      captain: null, // TODO: Implement captain selection
-      viceCaptain: null, // TODO: Implement vice-captain selection
-      totalTeamValue: team.usedBudget,
-      remainingBudget: team.remainingBudget,
-      lastUpdatedAt: DateTime.now(),
-      isComplete: team.isFormationComplete,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final TeamController team = Get.find<TeamController>();
@@ -300,8 +275,6 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _BudgetHeader(team: team),
-                      const SizedBox(height: 24),
                       _CoachSection(team: team),
                       const SizedBox(height: 24),
                       Container(
@@ -320,33 +293,18 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      _TeamStats(team: team),
-                      const SizedBox(height: 24),
                       _PlayerList(team: team),
                       const SizedBox(height: 24),
                       _SubstitutesSection(team: team),
                       const SizedBox(height: 24),
                       Row(
                         children: [
-                          // Only show Save Team button if not in view mode (i.e., when drafting)
-                          if (!widget.isViewMode) ...[
+                          // Only show Save Team button if not in view mode AND team formation is complete
+                          if (!widget.isViewMode &&
+                              team.isFormationComplete) ...[
                             Expanded(
                               child: ElevatedButton.icon(
                                 onPressed: () async {
-                                  // Check if team formation is complete before proceeding
-                                  if (!team.isFormationComplete) {
-                                    Get.snackbar(
-                                      'Incomplete Team',
-                                      'Please complete your team formation (11 players required) before saving.',
-                                      backgroundColor: Colors.red,
-                                      colorText: Colors.white,
-                                      duration: const Duration(
-                                        milliseconds: 1500,
-                                      ),
-                                    );
-                                    return;
-                                  }
-
                                   // Show team naming dialog if team name is default
                                   if (team.teamName.value == 'My Team') {
                                     final newTeamName =
@@ -438,267 +396,41 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                             const SizedBox(width: 12),
                           ],
                           // View Statistics button (always shown)
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                // Create a UserTeam object from current team state
-                                final userTeam =
-                                    _createUserTeamFromCurrentState(team);
-                                Get.toNamed(
-                                  '/team-statistics',
-                                  arguments: {
-                                    'team': userTeam,
-                                    'leagueId': null, // General fantasy team
-                                  },
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.primaryColor,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 32,
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(25),
-                                ),
-                              ),
-                              icon: const Icon(Icons.analytics),
-                              label: const Text('View Statistics'),
-                            ),
-                          ),
+                          // Expanded(
+                          //   child: ElevatedButton.icon(
+                          //     onPressed: () {
+                          //       // Create a UserTeam object from current team state
+                          //       final userTeam =
+                          //           _createUserTeamFromCurrentState(team);
+                          //       Get.toNamed(
+                          //         '/team-statistics',
+                          //         arguments: {
+                          //           'team': userTeam,
+                          //           'leagueId': null, // General fantasy team
+                          //         },
+                          //       );
+                          //     },
+                          //     style: ElevatedButton.styleFrom(
+                          //       backgroundColor: AppTheme.primaryColor,
+                          //       foregroundColor: Colors.white,
+                          //       padding: const EdgeInsets.symmetric(
+                          //         horizontal: 32,
+                          //         vertical: 16,
+                          //       ),
+                          //       shape: RoundedRectangleBorder(
+                          //         borderRadius: BorderRadius.circular(25),
+                          //       ),
+                          //     ),
+                          //     icon: const Icon(Icons.analytics),
+                          //     label: const Text('View Statistics'),
+                          //   ),
+                          // ),
                         ],
                       ),
                     ],
                   ),
                 );
               }),
-      ),
-    );
-  }
-}
-
-class _BudgetHeader extends StatelessWidget {
-  final TeamController team;
-  const _BudgetHeader({required this.team});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.accentColor],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.account_balance_wallet,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Team Points Budget',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${team.selected.length}/11',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-
-          // Budget metrics row
-          Row(
-            children: [
-              Expanded(
-                child: _BudgetMetricCard(
-                  label: 'Used Points',
-                  value: team.usedBudgetDisplay,
-                  icon: Icons.trending_up,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _BudgetMetricCard(
-                  label: 'Remaining Points',
-                  value: team.remainingBudgetDisplay,
-                  icon: Icons.trending_down,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // Progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: team.usedBudgetPercent,
-              backgroundColor: Colors.white.withOpacity(0.3),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-              minHeight: 10,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Team info row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Formation
-              if (team.selected.isNotEmpty)
-                Row(
-                  children: [
-                    Icon(Icons.sports_soccer, color: Colors.white70, size: 18),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Formation: ${team.selectedFormation.value?.name ?? team.formationDisplay}',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-
-              // Budget status
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: team.budgetStatusColor.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  team.budgetStatus,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Average score
-          if (team.selected.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.stars, color: Colors.white70, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  'Average Points: ${team.averagePlayerPoints.toStringAsFixed(1)}',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// Budget metric card widget
-class _BudgetMetricCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _BudgetMetricCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 150,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              color: color,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              color: color.withOpacity(0.8),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -794,6 +526,15 @@ class _CoachSection extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Formation: ${team.selectedFormation.value?.name ?? team.formationDisplay}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -816,15 +557,6 @@ class _CoachSection extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                           color: Colors.orange[700],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      coach.pointsDisplay,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -1159,152 +891,6 @@ class _SubstitutesSection extends StatelessWidget {
       default:
         return Colors.grey;
     }
-  }
-}
-
-class _TeamStats extends StatelessWidget {
-  final TeamController team;
-  const _TeamStats({required this.team});
-
-  @override
-  Widget build(BuildContext context) {
-    final players = team.selected;
-    if (players.isEmpty) return const SizedBox.shrink();
-
-    final avgPoints =
-        players.map((p) => p.points).reduce((a, b) => a + b) / players.length;
-    final totalPoints = players.map((p) => p.points).reduce((a, b) => a + b);
-    final avgForm =
-        players.map((p) => p.form).reduce((a, b) => a + b) / players.length;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.analytics, color: AppTheme.primaryColor, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                'Team Statistics',
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  title: 'Average Points',
-                  value: '${avgPoints.toStringAsFixed(1)}',
-                  icon: Icons.stars,
-                  color: Colors.purple,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _StatCard(
-                  title: 'Total Points',
-                  value: '$totalPoints',
-                  icon: Icons.emoji_events,
-                  color: Colors.amber,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  title: 'Average Form',
-                  value: '${avgForm.toStringAsFixed(1)}',
-                  icon: Icons.trending_up,
-                  color: Colors.green,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _StatCard(
-                  title: 'Team Size',
-                  value: '${team.totalTeamSize}/14',
-                  icon: Icons.people,
-                  color: Colors.blue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: color.withOpacity(0.8),
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
   }
 }
 
