@@ -58,6 +58,8 @@ dependencies:
   flutter_animate: ^4.5.2
   flutter_local_notifications: ^17.2.3
   firebase_messaging: ^15.1.3
+  firebase_analytics: ^11.3.3
+  firebase_crashlytics: ^4.1.3
   permission_handler: ^11.3.1
   
   
@@ -102,6 +104,7 @@ flutter:
     - lib/assets/svgs/teambuild.svg
     - lib/assets/svgs/google.svg
     - lib/assets/svgs/apple.svg
+    - lib/assets/svgs/formation.svg
     - lib/assets/svgs/premierlogo.svg
     - lib/assets/svgs/forgot_password.svg
     - lib/assets/svgs/create_new_password.svg

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/formation_model.dart';
@@ -9,7 +10,6 @@ import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
-import '../../controllers/drafting_points_controller.dart';
 import '../../controllers/team_management_controller.dart';
 import '../../services/activity_tracking_service.dart';
 import 'team_preview_screen.dart';
@@ -326,12 +326,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 if (success) {
                   // Mark that team was just saved for processing state
                   try {
-                    final teamManagementController = Get.find<TeamManagementController>();
+                    final teamManagementController =
+                        Get.find<TeamManagementController>();
                     teamManagementController.markTeamJustSaved();
                   } catch (e) {
                     print('[DEBUG] Could not mark team as just saved: $e');
                   }
-                  
+
                   // Show success message
                   Get.snackbar(
                     'Success',
@@ -531,55 +532,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.sports_soccer, color: Colors.white),
-            tooltip: 'Formation Settings',
-            onSelected: (value) {
-              if (value == 'formation') {
-                _showFormationDialog();
-              } else if (value == 'coach') {
-                _showCoachDialog();
-              } else if (value == 'budget') {
-                _showBudgetDialog();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'formation',
-                child: Row(
-                  children: [
-                    Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
-                    const SizedBox(width: 8),
-                    const Text('Formation'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'coach',
-                child: Row(
-                  children: [
-                    Icon(Icons.person, color: Colors.orange),
-                    const SizedBox(width: 8),
-                    const Text('Coach'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'budget',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet,
-                      color: AppTheme.accentColor,
-                    ),
-                    const SizedBox(width: 8),
-                    const Text('Budget'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 8),
           IconButton(
             icon: const Icon(Icons.preview),
             onPressed: () => Get.to(() => const TeamPreviewScreen()),
@@ -710,6 +662,82 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Formation Settings Button
+              PopupMenuButton<String>(
+                tooltip: 'Formation Settings',
+                onSelected: (value) {
+                  if (value == 'formation') {
+                    _showFormationDialog();
+                  } else if (value == 'coach') {
+                    _showCoachDialog();
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'formation',
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          'lib/assets/svgs/formation.svg',
+                          width: 18,
+                          height: 18,
+                          colorFilter: ColorFilter.mode(
+                            AppTheme.primaryColor,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text('Formation'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'coach',
+                    child: Row(
+                      children: [
+                        Icon(Icons.person, color: Colors.orange),
+                        const SizedBox(width: 8),
+                        const Text('Coach'),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey[300]!, width: 1),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'lib/assets/svgs/formation.svg',
+                        width: 18,
+                        height: 18,
+                        colorFilter: ColorFilter.mode(
+                          Colors.grey[600]!,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Formation',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1281,233 +1309,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
                 const SizedBox(height: 16),
 
-                // Budget Section
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.account_balance_wallet,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Budget Status',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Used',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                Text(
-                                  _teamController.usedBudgetDisplay,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Remaining',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                Text(
-                                  _teamController.remainingBudgetDisplay,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: _teamController.usedBudgetPercent,
-                          backgroundColor: Colors.white.withValues(alpha: 0.3),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                          minHeight: 8,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // NEW: Drafting Points Section
-                Obx(() {
-                  final draftingController =
-                      _safeFind<DraftingPointsController>();
-
-                  if (draftingController == null) {
-                    return Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'Loading drafting points...',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    );
-                  }
-
-                  return Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.account_balance_wallet,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Drafting Points',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'Used',
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_teamController.usedBudget}/50',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'Available',
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_teamController.remainingBudget}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: draftingController.usagePercentage,
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.3,
-                            ),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                            minHeight: 8,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${(draftingController.usagePercentage * 100).toStringAsFixed(0)}% used',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-
-                const SizedBox(height: 16),
-
                 // Team Section
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -1743,206 +1544,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   }
 
   // Show drafting points details dialog
-  void _showBudgetDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => Obx(() {
-        final draftingController = _safeFind<DraftingPointsController>();
-
-        if (draftingController == null) {
-          return AlertDialog(
-            title: const Text('Loading...'),
-            content: const CircularProgressIndicator(),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
-              ),
-            ],
-          );
-        }
-
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(Icons.account_balance_wallet, color: AppTheme.accentColor),
-              const SizedBox(width: 8),
-              const Text('Drafting Points Details'),
-            ],
-          ),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Drafting Points Overview
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _BudgetMetric(
-                              label: 'Used Points',
-                              value: '${_teamController.usedBudget}/50',
-                              color: Colors.white,
-                              icon: Icons.trending_up,
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: LinearProgressIndicator(
-                                    value: _teamController.usedBudgetPercent,
-                                    backgroundColor: Colors.white.withValues(
-                                      alpha: 0.3,
-                                    ),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          Colors.white,
-                                        ),
-                                    minHeight: 6,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${(_teamController.usedBudgetPercent * 100).toStringAsFixed(0)}%',
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: _BudgetMetric(
-                              label: 'Available Points',
-                              value: '${_teamController.remainingBudget}',
-                              color: Colors.white,
-                              icon: Icons.trending_down,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getBudgetStatusColor().withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _teamController.budgetStatus,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // Team Stats
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatItem(
-                      icon: Icons.people,
-                      label: 'Players',
-                      value: '${_teamController.selected.length}/11',
-                      color: Colors.blue,
-                    ),
-                    if (_teamController.selected.isNotEmpty)
-                      _buildStatItem(
-                        icon: Icons.sports_soccer,
-                        label: 'Formation',
-                        value: _teamController.formationDisplay,
-                        color: Colors.green,
-                      ),
-                    if (_teamController.selected.isNotEmpty)
-                      _buildStatItem(
-                        icon: Icons.stars,
-                        label: 'Avg Points',
-                        value:
-                            '${_teamController.averagePlayerPoints.toStringAsFixed(0)}',
-                        color: Colors.orange,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      }),
-    );
-  }
-
-  // Helper method to get drafting points status color
-  Color _getBudgetStatusColor() {
-    if (_teamController.remainingBudget == 0) return Colors.red;
-    if (_teamController.usedBudgetPercent >= 0.9) return Colors.orange;
-    if (_teamController.usedBudgetPercent >= 0.7) return Colors.yellow;
-    return Colors.green;
-  }
-
-  // Helper method for building stat items in budget dialog
-  Widget _buildStatItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[600],
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14,
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
 
   // Show coach selection dialog
   void _showCoachDialog() {
@@ -2240,55 +1841,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           );
         },
       ),
-    );
-  }
-
-  // Helper method to safely find controllers
-  T? _safeFind<T>() {
-    try {
-      return Get.find<T>();
-    } catch (e) {
-      return null;
-    }
-  }
-}
-
-class _BudgetMetric extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final IconData icon;
-
-  const _BudgetMetric({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 16),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: color.withValues(alpha: 0.8),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 12,
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 }

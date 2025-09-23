@@ -149,7 +149,6 @@ class TeamController extends GetxController {
     // Initialize team state
     initializeTeamState();
 
-    // Persist on every change
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
     ever<List<PremierLeaguePlayer>>(substitutes, (_) => _persistToStorage());
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
@@ -1392,30 +1391,40 @@ class TeamController extends GetxController {
         // Load team data into controller
         teamName.value = existingTeam.teamName;
         selectedFormation.value = existingTeam.formation;
+
+        // Clear existing data first to prevent duplicates
         selected.clear();
         substitutes.clear();
 
-        // Load selected players
+        // Collect all selected players first, then assign all at once
+        final selectedPlayers = <PremierLeaguePlayer>[];
         for (final playerId in existingTeam.selectedPlayers) {
           try {
             final service = Get.find<PremierLeagueService>();
             final player = await service.getPlayerDetails(playerId);
-            selected.add(player);
+            selectedPlayers.add(player);
           } catch (e) {
             print('Could not load player $playerId: $e');
           }
         }
 
-        // Load substitutes
+        // Assign all selected players at once (triggers listener only once)
+        selected.assignAll(selectedPlayers);
+
+        // Collect all substitute players first, then assign all at once
+        final substitutePlayers = <PremierLeaguePlayer>[];
         for (final playerId in existingTeam.substitutes) {
           try {
             final service = Get.find<PremierLeagueService>();
             final player = await service.getPlayerDetails(playerId);
-            substitutes.add(player);
+            substitutePlayers.add(player);
           } catch (e) {
             print('Could not load player $playerId: $e');
           }
         }
+
+        // Assign all substitute players at once (triggers listener only once)
+        substitutes.assignAll(substitutePlayers);
 
         // Set current saved team
         currentSavedTeam.value = existingTeam;
@@ -1691,7 +1700,6 @@ class TeamController extends GetxController {
       // Reinitialize user-specific keys
       _initializeUserSpecificKeys();
 
-      // Restore data for the new user
       _restoreFromStorage();
       _restoreFormationFromStorage();
       _restoreCoachFromStorage();
@@ -1910,36 +1918,38 @@ class TeamController extends GetxController {
     try {
       final service = Get.find<PremierLeagueService>();
 
-      // Defer reactive updates to avoid build phase conflicts
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Clear current selections
-        selected.clear();
-        substitutes.clear();
-      });
-
-      // Load selected players
+      // Collect all selected players first
+      final selectedPlayers = <PremierLeaguePlayer>[];
       for (final playerId in draftTeam.selectedPlayerIds) {
         try {
           final player = await service.getPlayerDetails(playerId);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            selected.add(player);
-          });
+          selectedPlayers.add(player);
         } catch (e) {
           print('[ERROR] Error loading player $playerId: $e');
         }
       }
 
-      // Load substitute players
+      // Collect all substitute players first
+      final substitutePlayers = <PremierLeaguePlayer>[];
       for (final playerId in draftTeam.substitutePlayerIds) {
         try {
           final player = await service.getPlayerDetails(playerId);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            substitutes.add(player);
-          });
+          substitutePlayers.add(player);
         } catch (e) {
           print('[ERROR] Error loading substitute $playerId: $e');
         }
       }
+
+      // Defer reactive updates to avoid build phase conflicts and assign all at once
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Clear current selections
+        selected.clear();
+        substitutes.clear();
+
+        // Assign all players at once (triggers listener only once)
+        selected.assignAll(selectedPlayers);
+        substitutes.assignAll(substitutePlayers);
+      });
 
       print(
         '[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes',
