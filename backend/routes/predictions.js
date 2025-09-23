@@ -184,7 +184,6 @@ router.post('/season-winner', async (req, res) => {
     const { 
       predictedTeamId, 
       predictedTeamName, 
-      reason,
       predictedGoals,
       topScorer
     } = req.body;
@@ -201,7 +200,6 @@ router.post('/season-winner', async (req, res) => {
     const prediction = await predictionService.createSeasonWinnerPrediction({
       predictedTeamId,
       predictedTeamName,
-      reason,
       predictedGoals,
       topScorer
     }, userId);
@@ -224,15 +222,14 @@ router.post('/season-winner', async (req, res) => {
 router.post('/weekly-match', async (req, res) => {
   try {
     const { 
-      matchId, 
-      homeTeamId, 
-      homeTeamName, 
-      awayTeamId, 
+      matchId,
+      homeTeamId,
+      homeTeamName,
+      awayTeamId,
       awayTeamName,
       predictedResult,
       predictedHomeScore,
       predictedAwayScore,
-      reason,
       matchKickoff
     } = req.body;
     const userId = req.user?.uid || req.headers['user-id'];
@@ -254,7 +251,6 @@ router.post('/weekly-match', async (req, res) => {
       predictedResult,
       predictedHomeScore,
       predictedAwayScore,
-      reason,
       matchKickoff: new Date(matchKickoff)
     }, userId);
     

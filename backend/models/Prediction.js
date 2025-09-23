@@ -6,7 +6,6 @@ class SeasonWinnerPrediction {
     this.userId = data.userId || '';
     this.predictedTeamId = data.predictedTeamId || '';
     this.predictedTeamName = data.predictedTeamName || '';
-    this.reason = data.reason || '';
     this.predictedGoals = data.predictedGoals || null;
     this.topScorer = data.topScorer || null;
     this.actualGoals = data.actualGoals || null;
@@ -23,7 +22,6 @@ class SeasonWinnerPrediction {
       userId: this.userId,
       predictedTeamId: this.predictedTeamId,
       predictedTeamName: this.predictedTeamName,
-      reason: this.reason,
       predictedGoals: this.predictedGoals,
       topScorer: this.topScorer,
       actualGoals: this.actualGoals,
@@ -43,7 +41,6 @@ class SeasonWinnerPrediction {
       userId: data.userId,
       predictedTeamId: data.predictedTeamId,
       predictedTeamName: data.predictedTeamName,
-      reason: data.reason,
       predictedGoals: data.predictedGoals,
       topScorer: data.topScorer,
       actualGoals: data.actualGoals,
@@ -62,8 +59,6 @@ class SeasonWinnerPrediction {
     if (!this.userId) errors.push('User ID is required');
     if (!this.predictedTeamId) errors.push('Predicted team ID is required');
     if (!this.predictedTeamName) errors.push('Predicted team name is required');
-    if (!this.reason || this.reason.trim().length === 0) errors.push('Reason is required');
-    if (this.reason && this.reason.length > 500) errors.push('Reason must be 500 characters or less');
     
     // Validate goals prediction if provided
     if (this.predictedGoals !== null && this.predictedGoals !== undefined) {
@@ -113,7 +108,6 @@ class WeeklyMatchPrediction {
     this.actualAwayScore = data.actualAwayScore || null;
     
     // Metadata
-    this.reason = data.reason || '';
     this.matchKickoff = data.matchKickoff || null;
     this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
     this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
@@ -144,7 +138,6 @@ class WeeklyMatchPrediction {
       actualResult: this.actualResult,
       actualHomeScore: this.actualHomeScore,
       actualAwayScore: this.actualAwayScore,
-      reason: this.reason,
       matchKickoff: this.matchKickoff,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
@@ -178,7 +171,6 @@ class WeeklyMatchPrediction {
       actualResult: data.actualResult,
       actualHomeScore: data.actualHomeScore,
       actualAwayScore: data.actualAwayScore,
-      reason: data.reason,
       matchKickoff: data.matchKickoff,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
@@ -200,8 +192,6 @@ class WeeklyMatchPrediction {
     if (!['HOME_WIN', 'AWAY_WIN', 'DRAW'].includes(this.predictedResult)) {
       errors.push('Predicted result must be HOME_WIN, AWAY_WIN, or DRAW');
     }
-    if (!this.reason || this.reason.trim().length === 0) errors.push('Reason is required');
-    if (this.reason && this.reason.length > 500) errors.push('Reason must be 500 characters or less');
     if (!this.matchKickoff) errors.push('Match kickoff time is required');
     
     // Validate score predictions if provided
