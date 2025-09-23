@@ -6,6 +6,7 @@ import '../models/points_analysis_model.dart' as analysis;
 import '../models/user_model.dart';
 import '../models/points_transaction_model.dart';
 import '../models/user_team_model.dart';
+import '../constants/firestore_collections.dart';
 
 /// Comprehensive service for points analysis with Firebase integration
 /// Combines business logic and data access in one service
@@ -151,7 +152,7 @@ class PointsAnalysisService extends GetxService {
       if (userId == null) return [];
 
       final snapshot = await _firestore
-          .collection('pointsTransactions')
+          .collection(FirestoreCollections.pointsTransactions)
           .where('userId', isEqualTo: userId)
           .orderBy('createdAt', descending: true)
           .get();
@@ -172,7 +173,7 @@ class PointsAnalysisService extends GetxService {
       if (userId == null) return [];
 
       final snapshot = await _firestore
-          .collection('userTeams')
+          .collection(FirestoreCollections.userTeams)
           .where('userId', isEqualTo: userId)
           .get();
 
@@ -198,7 +199,7 @@ class PointsAnalysisService extends GetxService {
 
       // Get team scores for the user from teamScores collection
       final snapshot = await _firestore
-          .collection('teamScores')
+          .collection(FirestoreCollections.teamScores)
           .where('userId', isEqualTo: userId)
           .where('season', isEqualTo: '2025-26')
           .get();
@@ -235,7 +236,7 @@ class PointsAnalysisService extends GetxService {
       if (userId == null) return 0;
 
       final snapshot = await _firestore
-          .collection('referrals')
+          .collection(FirestoreCollections.referrals)
           .where('referrerId', isEqualTo: userId)
           .where('status', isEqualTo: 'completed')
           .get();
@@ -350,7 +351,7 @@ class PointsAnalysisService extends GetxService {
 
       // Get all users sorted by total points
       final snapshot = await _firestore
-          .collection('users')
+          .collection(FirestoreCollections.users)
           .orderBy('totalPoints', descending: true)
           .get();
 
@@ -430,7 +431,7 @@ class PointsAnalysisService extends GetxService {
 
       // Get team scores for the user from teamScores collection
       final snapshot = await _firestore
-          .collection('teamScores')
+          .collection(FirestoreCollections.teamScores)
           .where('userId', isEqualTo: userId)
           .where('season', isEqualTo: '2025-26')
           .orderBy('gameweek', descending: false)
@@ -527,7 +528,7 @@ class PointsAnalysisService extends GetxService {
     }
 
     return _firestore
-        .collection('users')
+        .collection(FirestoreCollections.users)
         .doc(userId)
         .snapshots()
         .map((snapshot) {
@@ -544,7 +545,7 @@ class PointsAnalysisService extends GetxService {
     }
 
     return _firestore
-        .collection('pointsTransactions')
+        .collection(FirestoreCollections.pointsTransactions)
         .where('userId', isEqualTo: userId)
         .orderBy('createdAt', descending: true)
         .snapshots()

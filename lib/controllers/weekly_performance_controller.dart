@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
+import '../constants/firestore_collections.dart';
 
 /// Ranking change data model for tracking position changes
 class RankingChange {
@@ -535,7 +536,7 @@ class WeeklyPerformanceController extends GetxController {
   /// Setup weekly standings Firebase stream
   void _setupWeeklyStream() {
     _weeklyStream = _firestore
-        .collection('gameweekStandings')
+        .collection(FirestoreCollections.gameweekStandings)
         .snapshots()
         .listen(
           _onWeeklyStandingsUpdate,
@@ -547,7 +548,7 @@ class WeeklyPerformanceController extends GetxController {
   void _setupSeasonalStream() {
     debugPrint('[INFO] WeeklyPerformanceController: Setting up seasonal rankings Firebase stream');
     _seasonalStream = _firestore
-        .collection('seasonalRankings')
+        .collection(FirestoreCollections.seasonalRankings)
         .snapshots()
         .listen(
           _onSeasonalRankingsUpdate,

@@ -200,7 +200,6 @@ class PredictionController extends GetxController {
   Future<bool> createSeasonWinnerPrediction({
     required String predictedTeamId,
     required String predictedTeamName,
-    required String reason,
     int? predictedGoals,
     String? topScorer,
   }) async {
@@ -211,7 +210,6 @@ class PredictionController extends GetxController {
       final prediction = await _predictionService.createSeasonWinnerPrediction(
         teamId: predictedTeamId,
         teamName: predictedTeamName,
-        reason: reason,
         predictedGoals: predictedGoals,
         topScorer: topScorer,
       );
@@ -282,7 +280,6 @@ class PredictionController extends GetxController {
     required String predictedResult,
     int? predictedHomeScore,
     int? predictedAwayScore,
-    required String reason,
     required DateTime matchKickoff,
   }) async {
     try {
@@ -298,7 +295,6 @@ class PredictionController extends GetxController {
         predictedResult: predictedResult,
         predictedHomeScore: predictedHomeScore,
         predictedAwayScore: predictedAwayScore,
-        reason: reason,
         matchKickoff: matchKickoff,
       );
 

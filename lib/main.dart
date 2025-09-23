@@ -20,7 +20,6 @@ import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
-import 'services/firebase_points_service.dart';
 import 'services/activity_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'controllers/firebase_standings_controller.dart';

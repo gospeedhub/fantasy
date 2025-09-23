@@ -1255,7 +1255,6 @@ class ApiService {
   Future<Map<String, dynamic>> createSeasonWinnerPrediction({
     required String teamId,
     required String teamName,
-    String? reason,
     int? predictedGoals,
     String? topScorer,
   }) async {
@@ -1264,7 +1263,6 @@ class ApiService {
       body: {
         'predictedTeamId': teamId,
         'predictedTeamName': teamName,
-        if (reason != null) 'reason': reason,
         if (predictedGoals != null) 'predictedGoals': predictedGoals,
         if (topScorer != null) 'topScorer': topScorer,
       },
@@ -1309,7 +1307,6 @@ class ApiService {
     required String predictedResult,
     int? predictedHomeScore,
     int? predictedAwayScore,
-    String? reason,
     required DateTime matchKickoff,
   }) async {
     final data = await _post(
@@ -1325,7 +1322,6 @@ class ApiService {
           'predictedHomeScore': predictedHomeScore,
         if (predictedAwayScore != null)
           'predictedAwayScore': predictedAwayScore,
-        if (reason != null) 'reason': reason,
         'matchKickoff': matchKickoff.toIso8601String(),
       },
     );

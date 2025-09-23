@@ -4,7 +4,6 @@ class PredictionResult {
   final String title;
   final String subtitle;
   final String prediction;
-  final String reason;
   final bool isCorrect;
   final int pointsAwarded;
   final DateTime createdAt;
@@ -19,7 +18,6 @@ class PredictionResult {
     required this.title,
     required this.subtitle,
     required this.prediction,
-    required this.reason,
     required this.isCorrect,
     required this.pointsAwarded,
     required this.createdAt,
@@ -36,7 +34,6 @@ class PredictionResult {
       title: data['title'] ?? '',
       subtitle: data['subtitle'] ?? '',
       prediction: data['prediction'] ?? '',
-      reason: data['reason'] ?? '',
       isCorrect: data['isCorrect'] ?? false,
       pointsAwarded: data['pointsAwarded'] ?? 0,
       createdAt: _parseDateTime(data['createdAt']),
@@ -65,7 +62,6 @@ class PredictionResult {
       'title': title,
       'subtitle': subtitle,
       'prediction': prediction,
-      'reason': reason,
       'isCorrect': isCorrect,
       'pointsAwarded': pointsAwarded,
       'createdAt': createdAt.toIso8601String(),
@@ -82,7 +78,6 @@ class PredictionResult {
     String? title,
     String? subtitle,
     String? prediction,
-    String? reason,
     bool? isCorrect,
     int? pointsAwarded,
     DateTime? createdAt,
@@ -97,7 +92,6 @@ class PredictionResult {
       title: title ?? this.title,
       subtitle: subtitle ?? this.subtitle,
       prediction: prediction ?? this.prediction,
-      reason: reason ?? this.reason,
       isCorrect: isCorrect ?? this.isCorrect,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       createdAt: createdAt ?? this.createdAt,
@@ -176,10 +170,10 @@ class PredictionResultState {
         predictions = allPredictions;
         break;
       case 1:
-        predictions = seasonPredictions;
+        predictions = weeklyPredictions;
         break;
       case 2:
-        predictions = weeklyPredictions;
+        predictions = seasonPredictions;
         break;
     }
 
@@ -187,7 +181,7 @@ class PredictionResultState {
     if (filter.searchQuery.isNotEmpty) {
       predictions = predictions.where((prediction) {
         return prediction.subtitle.toLowerCase().contains(filter.searchQuery.toLowerCase()) ||
-               prediction.reason.toLowerCase().contains(filter.searchQuery.toLowerCase());
+               prediction.prediction.toLowerCase().contains(filter.searchQuery.toLowerCase());
       }).toList();
     }
 
@@ -201,3 +195,4 @@ class PredictionResultState {
     return predictions;
   }
 }
+

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import '../../controllers/team_controller.dart';
 import '../../controllers/team_management_controller.dart';
+import '../../controllers/team_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import 'team_preview_screen.dart';
 import 'team_builder_screen.dart';
@@ -18,7 +18,6 @@ class TeamManagementScreen extends StatefulWidget {
 
 class _TeamManagementScreenState extends State<TeamManagementScreen>
     with TickerProviderStateMixin {
-  late TeamController _teamController;
   late TeamManagementController _teamManagementController;
   late TabController _tabController;
 
@@ -26,20 +25,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   void initState() {
     super.initState();
 
-    // Initialize controllers safely
-    try {
-      _teamController = Get.find<TeamController>();
-    } catch (e) {
-      print('[ERROR] Error initializing TeamController: $e');
-      Get.snackbar(
-        'Error',
-        'Team controller not initialized. Please restart the app.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
-
+    // Initialize only TeamManagementController (completely independent)
     try {
       _teamManagementController = Get.find<TeamManagementController>();
     } catch (e) {
@@ -51,12 +37,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         print('[SUCCESS] TeamManagementController registered manually');
       } catch (fallbackError) {
         print('[ERROR] Failed to register TeamManagementController manually: $fallbackError');
-      Get.snackbar(
-        'Error',
+        Get.snackbar(
+          'Error',
           'Team management controller not available. Please restart the app.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
         return;
       }
     }
@@ -108,7 +94,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           : Obx(() {
               try {
                 print('[DEBUG] Inside Obx - hasTeam: ${_teamManagementController.hasTeam.value}');
-                print('[DEBUG] Inside Obx - hasDraftTeam: ${_teamController.hasDraftTeam.value}');
+                print('[DEBUG] Inside Obx - hasDraftTeam: ${_teamManagementController.hasDraftTeam.value}');
                 print('[DEBUG] Inside Obx - showProcessingState: ${_teamManagementController.showProcessingState.value}');
                 
                 // Check if we should show processing state (team was just saved) - PRIORITY CHECK
@@ -170,7 +156,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   );
                 }
                 // Check if user has a draft team but no complete team
-                else if (_teamController.hasDraftTeam.value) {
+                else if (_teamManagementController.hasDraftTeam.value) {
                   print('[DEBUG] Showing draft team state');
                   return _buildDraftTeamState();
                 }
@@ -328,8 +314,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         barrierDismissible: false,
       );
 
-      // Delete the team
-      final success = await _teamController.deleteGeneralFantasyTeam();
+      // Delete the team using TeamManagementController (independent of backend)
+      final success = await _teamManagementController.deleteFantasyTeam();
 
       // Close loading dialog immediately
       if (Get.isDialogOpen == true) {
@@ -337,10 +323,30 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       }
 
       if (success) {
+        // IMPORTANT: Also clear TeamController state so team builder screen knows user can draft again
+        try {
+          final teamController = Get.find<TeamController>();
+          teamController.forceClearAllTeamData(); // Force clear without view mode check
+          
+          // Manually reset state variables since forceClearAllTeamData doesn't reset them
+          teamController.isViewMode.value = false;
+          teamController.hasTeam.value = false;
+          teamController.hasDraftTeam.value = false;
+          teamController.currentSavedTeam.value = null;
+          teamController.currentDraftTeam.value = null;
+          
+          // CRITICAL: Also clear any draft team data from storage to prevent restoration
+          await teamController.clearDraftTeamState();
+          
+          print('[SUCCESS] TeamController state and draft data forcefully cleared after team deletion');
+        } catch (e) {
+          print('[WARNING] Could not clear TeamController state: $e');
+        }
+
         // Show success message
         Get.snackbar(
           'Team Deleted',
-          'Your fantasy team has been deleted and drafting points refunded',
+          'Your fantasy team has been deleted successfully',
           backgroundColor: Colors.green,
           colorText: Colors.white,
           duration: const Duration(milliseconds: 2000),
@@ -508,8 +514,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         children: [
           // Draft Status Card (if applicable)
           Obx(() {
-            if (_teamController.hasDraftTeam.value &&
-                !_teamController.hasTeam.value) {
+            if (_teamManagementController.hasDraftTeam.value &&
+                !_teamManagementController.hasTeam.value) {
               return Column(
                 children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
               );
@@ -518,7 +524,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // Team Score Card (only show if there's a saved team)
           Obx(() {
-            if (_teamController.hasTeam.value) {
+            if (_teamManagementController.hasTeam.value) {
               return Column(
                 children: [
                   _buildTeamScoreCard(),
@@ -535,8 +541,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           }),
           // No Team State (when there's no team and no draft)
           Obx(() {
-            if (!_teamController.hasTeam.value &&
-                !_teamController.hasDraftTeam.value) {
+            if (!_teamManagementController.hasTeam.value &&
+                !_teamManagementController.hasDraftTeam.value) {
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -548,7 +554,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
 
   Widget _buildDraftStatusCard() {
     return FutureBuilder<Map<String, dynamic>?>(
-      future: _teamController.getDraftTeamInfo(),
+      future: _teamManagementController.getDraftTeamInfo(),
       builder: (context, snapshot) {
         final draftInfo = snapshot.data;
         if (draftInfo == null) return const SizedBox.shrink();
@@ -853,7 +859,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   }
 
   void _continueDraft() async {
-    final draftInfo = await _teamController.getDraftTeamInfo();
+    final draftInfo = await _teamManagementController.getDraftTeamInfo();
     if (draftInfo != null) {
       final teamId = draftInfo['teamId'] as String?;
       final teamName = draftInfo['teamName'] as String?;
@@ -970,8 +976,28 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         barrierDismissible: false,
       );
 
-      // Delete the draft team
-      await _teamController.clearDraftTeam();
+      // Delete the draft team using TeamManagementController (independent of backend)
+      await _teamManagementController.clearDraftTeam();
+
+      // IMPORTANT: Also clear TeamController draft state
+      try {
+        final teamController = Get.find<TeamController>();
+        teamController.forceClearAllTeamData(); // Force clear without view mode check
+        
+        // Manually reset state variables since forceClearAllTeamData doesn't reset them
+        teamController.isViewMode.value = false;
+        teamController.hasTeam.value = false;
+        teamController.hasDraftTeam.value = false;
+        teamController.currentSavedTeam.value = null;
+        teamController.currentDraftTeam.value = null;
+        
+        // CRITICAL: Also clear any draft team data from storage to prevent restoration
+        await teamController.clearDraftTeamState();
+        
+        print('[SUCCESS] TeamController draft state and storage data forcefully cleared after draft deletion');
+      } catch (e) {
+        print('[WARNING] Could not clear TeamController draft state: $e');
+      }
 
       // Close loading dialog immediately
       if (Get.isDialogOpen == true) {
@@ -981,7 +1007,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // Show success message
       Get.snackbar(
         'Draft Deleted',
-        'Your draft team has been deleted and drafting points refunded.',
+        'Your draft team has been deleted successfully.',
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 2),
@@ -1125,34 +1151,37 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          Obx(() {
-            final formation = _teamController.selectedFormation.value;
-            if (formation == null) {
-              return const Text('No formation selected');
-            }
+          FutureBuilder<Map<String, dynamic>?>(
+            future: _teamManagementController.getCurrentFormation(),
+            builder: (context, snapshot) {
+              final formation = snapshot.data;
+              if (formation == null) {
+                return const Text('No formation selected');
+              }
 
-            return Column(
-              children: [
-                Text(
-                  formation.name,
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.accentColor,
+              return Column(
+                children: [
+                  Text(
+                    formation['name'] ?? 'Unknown Formation',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.accentColor,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  formation.description,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey[700],
+                  const SizedBox(height: 8),
+                  Text(
+                    formation['description'] ?? 'Formation details not available',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[700],
+                    ),
                   ),
-                ),
-              ],
-            );
-          }),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -1275,7 +1304,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   Widget _buildPlayersTab() {
     return Obx(() {
       // Only show players if there's a saved team
-      if (!_teamController.hasTeam.value) {
+      if (!_teamManagementController.hasTeam.value) {
         return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1486,7 +1515,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   Widget _buildStatsTab() {
     return Obx(() {
       // Only show stats if there's a saved team
-      if (!_teamController.hasTeam.value) {
+      if (!_teamManagementController.hasTeam.value) {
         return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

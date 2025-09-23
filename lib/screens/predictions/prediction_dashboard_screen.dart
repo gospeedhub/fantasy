@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
+import '../../controllers/prediction_dashboard_controller.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import 'predictions_screen.dart';
@@ -16,26 +17,26 @@ class PredictionDashboardScreen extends StatefulWidget {
 }
 
 class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
-  final PredictionController _predictionController =
-      Get.find<PredictionController>();
+  late final PredictionController _predictionController;
+  late final PredictionDashboardController _dashboardController;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _predictionController = Get.find<PredictionController>();
+    _dashboardController = Get.put(PredictionDashboardController());
   }
 
   Future<void> _loadData() async {
     try {
-      await Future.wait([
-        _predictionController.getSeasonWinnerPrediction(),
-        _predictionController.getWeeklyMatchPredictionsByLeague(),
-        _predictionController.getUpcomingMatchesForPrediction(),
-        _predictionController.getPredictionStats(),
-      ]);
+      // Load performance data from Firestore (dashboard controller)
+      await _dashboardController.loadDashboardData();
+      
+      // Load upcoming matches from backend API (prediction controller)
+      await _predictionController.getUpcomingMatchesForPrediction();
     } catch (e) {
       // Keep quiet in release; show in debug
-      debugPrint('[ERROR] Error loading prediction data: $e');
+      debugPrint('[ERROR] Error loading prediction dashboard data: $e');
     }
   }
 
@@ -56,16 +57,16 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _loadData,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     onPressed: _loadData,
+        //     icon: const Icon(Icons.refresh),
+        //     tooltip: 'Refresh',
+        //   ),
+        // ],
       ),
       body: Obx(() {
-        if (_predictionController.isLoading.value) {
+        if (_dashboardController.isLoading.value || _predictionController.isLoading.value) {
           return const TeamListSkeleton();
         }
 
@@ -166,7 +167,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // Stats Overview (2-column grid)
   // ---------------------------
   Widget _buildStatsOverviewGrid() {
-    final stats = _predictionController.predictionStats.value;
+    final stats = _dashboardController.predictionStats.value;
     final totalPreds =
         (stats?.totalSeasonPredictions ?? 0) +
         (stats?.totalWeeklyPredictions ?? 0);
@@ -272,7 +273,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // ---------------------------
   Widget _buildSeasonPredictionSection() {
     final seasonPrediction =
-        _predictionController.currentSeasonPrediction.value;
+        _dashboardController.currentSeasonPrediction.value;
 
     return Container(
       width: double.infinity,
@@ -383,15 +384,6 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  // Reason
-                  Text(
-                    seasonPrediction.reason,
-                    // keep max lines to keep card tidy, but it's not the section the user complained about
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
                   if (seasonPrediction.predictedGoals != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -456,9 +448,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // Weekly Predictions (overflow-safe rows)
   // ---------------------------
   Widget _buildWeeklyPredictionsSection() {
-    final weeklyPredictions = _predictionController.weeklyPredictions;
-    final unpredictedMatches = _predictionController
-        .getUnpredictedUpcomingMatches();
+    final weeklyPredictions = _dashboardController.weeklyPredictions;
+    final unpredictedMatches = _predictionController.upcomingMatches;
 
     return Container(
       width: double.infinity,
@@ -604,7 +595,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
               const SizedBox(height: 4),
               Center(
                 child: TextButton(
-                  onPressed: () => _navigateToPredictions(0),
+                  onPressed: () => _navigateToPredictionResults(),
                   child: Text(
                     'View all ${weeklyPredictions.length} predictions',
                     maxLines: 1,

@@ -86,14 +86,27 @@ class PredictionResultController extends GetxController {
     final now = DateTime.now();
     final difference = now.difference(date);
     
+    // Debug logging to check what date we're receiving
+    print('[DEBUG] PredictionResultController.formatDate: Received date: $date');
+    print('[DEBUG] PredictionResultController.formatDate: Current time: $now');
+    print('[DEBUG] PredictionResultController.formatDate: Difference: $difference');
+    
     if (difference.inDays == 0) {
-      return 'Today ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      final result = 'Today ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      print('[DEBUG] PredictionResultController.formatDate: Result: $result');
+      return result;
     } else if (difference.inDays == 1) {
-      return 'Yesterday ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      final result = 'Yesterday ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      print('[DEBUG] PredictionResultController.formatDate: Result: $result');
+      return result;
     } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
+      final result = '${difference.inDays} days ago';
+      print('[DEBUG] PredictionResultController.formatDate: Result: $result');
+      return result;
     } else {
-      return '${date.day}/${date.month}/${date.year}';
+      final result = '${date.day}/${date.month}/${date.year}';
+      print('[DEBUG] PredictionResultController.formatDate: Result: $result');
+      return result;
     }
   }
 
@@ -162,3 +175,4 @@ class PredictionResultController extends GetxController {
     _state.value = newState;
   }
 }
+

@@ -15,7 +15,7 @@ import '../../controllers/weekly_performance_controller.dart';
 import '../premier_league/premier_league_teams_screen.dart';
 import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
-import '../admin/weekly_endpoints_screen.dart';
+// import '../admin/weekly_endpoints_screen.dart';
 import '../../controllers/team_controller.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/activity_tracking_service.dart';
@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late CarouselSliderController _carouselController;
   Timer? _timer;
   int _currentPage = 0;
+  bool _carouselInitialized = false;
 
   @override
   void initState() {
@@ -82,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _startAutoSlide() {
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (mounted) {
+      if (mounted && _carouselInitialized) {
         try {
           _currentPage = (_currentPage + 1) % 3;
           _carouselController.nextPage(
@@ -151,6 +152,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Mark carousel as initialized when build starts
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_carouselInitialized) {
+        setState(() {
+          _carouselInitialized = true;
+        });
+      }
+    });
+    
     final accent = AppTheme.accentColor;
     final authService = Get.find<AuthService>();
 
@@ -325,6 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPageChanged: (index, reason) {
               setState(() {
                 _currentPage = index;
+                _carouselInitialized = true; // Mark carousel as initialized
               });
               // Restart auto-slide after manual swipe
               _stopAutoSlide();
@@ -653,13 +664,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(width: 16),
               // Total Points
-              Expanded(
-                child: _buildPointsGridItem(
-                  label: 'Total Points',
-                  value: _getTotalPoints(referralController, pointsCtrl),
-                  isLarge: true,
-                ),
-              ),
+              // Expanded(
+              //   child: _buildPointsGridItem(
+              //     label: 'Total Points',
+              //     value: _getTotalPoints(referralController, pointsCtrl),
+              //     isLarge: true,
+              //   ),
+              // ),
             ],
           ),
           const SizedBox(height: 16),
@@ -830,16 +841,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${pointsCtrl.totalPoints.value}';
   }
 
-  String _getTotalPoints(
-    ReferralController? referralController,
-    PointsController pointsCtrl,
-  ) {
-    final draftingController = _safeFind<DraftingPointsController>();
-    if (draftingController != null) {
-      return '${draftingController.totalPoints.value}';
-    }
-    return '1,234'; // Fallback value as shown in image
-  }
+  // String _getTotalPoints(
+  //   ReferralController? referralController,
+  //   PointsController pointsCtrl,
+  // ) {
+  //   final draftingController = _safeFind<DraftingPointsController>();
+  //   if (draftingController != null) {
+  //     return '${draftingController.totalPoints.value}';
+  //   }
+  //   return '1,234'; // Fallback value as shown in image
+  // }
 
   String _getUserRank(ReferralController? referralController) {
     // Try to get rank from WeeklyPerformanceController (same as fantasy rankings)
@@ -1760,15 +1771,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.red,
                 onTap: () => Get.toNamed('/live-matches'),
               ),
-              _actionCard(
-                height: 180,
-                width: itemWidth,
-                icon: Icons.admin_panel_settings,
-                title: 'Weekly Endpoints',
-                subtitle: 'Manage weekly points and standings',
-                color: Colors.purple,
-                onTap: () => Get.to(() => const WeeklyEndpointsScreen()),
-              ),
+              // _actionCard(
+              //   height: 180,
+              //   width: itemWidth,
+              //   icon: Icons.admin_panel_settings,
+              //   title: 'Weekly Endpoints',
+              //   subtitle: 'Manage weekly points and standings',
+              //   color: Colors.purple,
+              //   onTap: () => Get.to(() => const WeeklyEndpointsScreen()),
+              // ),
             ];
 
             return Wrap(spacing: spacing, runSpacing: spacing, children: cards);

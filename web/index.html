@@ -18,19 +18,43 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Fantasy League - The Ultimate Fantasy Football Experience">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="fantasy_league">
+  <meta name="apple-mobile-web-app-title" content="Fantasy League">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>fantasy_league</title>
+  <title>Fantasy League</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  
+  <!-- Google Sign-In SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <!-- Firebase Configuration -->
+  <script>
+    // Your Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBv3OGy98JFkQaBeyPRkBvkF_flkuICPwM",
+      authDomain: "fantasy-league-b583f.firebaseapp.com",
+      projectId: "fantasy-league-b583f",
+      storageBucket: "fantasy-league-b583f.firebasestorage.app",
+      messagingSenderId: "513615214821",
+      appId: "1:513615214821:web:73572f0698187d5390bc0c",
+      measurementId: "G-MPDSL8ETT6"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
