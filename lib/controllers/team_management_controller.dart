@@ -3,16 +3,19 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/premier_league_player_model.dart';
 import '../services/auth_service.dart';
+import '../constants/firestore_collections.dart';
 
 /// Controller for managing team display and statistics
 /// Handles data fetching, processing, and state management for team management screen
 /// Uses the new teamManagementStats collection for all data
+/// COMPLETELY INDEPENDENT of TeamController and backend APIs
 class TeamManagementController extends GetxController {
   late AuthService _authService;
 
   // Observable state
   final RxBool isLoading = true.obs;
   final RxBool hasTeam = false.obs;
+  final RxBool hasDraftTeam = false.obs; // New: draft team state
   final RxBool showProcessingState = false.obs; // New: processing state flag
   final RxString teamName = 'My Team'.obs;
   final RxDouble totalScore = 0.0.obs;
@@ -148,7 +151,7 @@ class TeamManagementController extends GetxController {
     // Listen to teamManagementStats collection
     print('[DEBUG] Setting up listener for teamManagementStats/$_currentUserId');
     _teamManagementStatsStream = FirebaseFirestore.instance
-        .collection('teamManagementStats')
+        .collection(FirestoreCollections.teamManagementStats)
         .doc(_currentUserId!)
         .snapshots()
         .listen(
@@ -175,7 +178,7 @@ class TeamManagementController extends GetxController {
       
       // Check teamManagementStats collection
       final teamManagementDoc = await FirebaseFirestore.instance
-          .collection('teamManagementStats')
+          .collection(FirestoreCollections.teamManagementStats)
           .doc(_currentUserId!)
           .get();
       print('[DEBUG] teamManagementStats check: exists=${teamManagementDoc.exists}');
@@ -258,20 +261,26 @@ class TeamManagementController extends GetxController {
       // Add a small delay to ensure we catch the processing state
       await Future.delayed(const Duration(milliseconds: 500));
       
+      // Check team states
+      final states = await checkTeamStates();
+      hasTeam.value = states['hasTeam'] ?? false;
+      hasDraftTeam.value = states['hasDraftTeam'] ?? false;
+      
       // Check if user has a team in userTeams collection
       final userTeamDoc = await FirebaseFirestore.instance
-          .collection('userTeams')
+          .collection(FirestoreCollections.userTeams)
           .doc(_currentUserId!)
           .get();
       
       // Check if teamManagementStats doesn't exist yet
       final teamManagementDoc = await FirebaseFirestore.instance
-          .collection('teamManagementStats')
+          .collection(FirestoreCollections.teamManagementStats)
           .doc(_currentUserId!)
           .get();
       
       print('[DEBUG] userTeamDoc exists: ${userTeamDoc.exists}');
       print('[DEBUG] teamManagementDoc exists: ${teamManagementDoc.exists}');
+      print('[DEBUG] hasTeam: ${hasTeam.value}, hasDraftTeam: ${hasDraftTeam.value}');
       
       // If user has a team but no management stats, show processing state
       if (userTeamDoc.exists && !teamManagementDoc.exists) {
@@ -436,7 +445,7 @@ class TeamManagementController extends GetxController {
       isLoading.value = true;
       
       final teamDoc = await FirebaseFirestore.instance
-          .collection('teamManagementStats')
+          .collection(FirestoreCollections.teamManagementStats)
           .doc(_currentUserId!)
           .get();
       
@@ -472,7 +481,7 @@ class TeamManagementController extends GetxController {
     // Check teamManagementStats collection
     try {
       final teamDoc = await FirebaseFirestore.instance
-          .collection('teamManagementStats')
+          .collection(FirestoreCollections.teamManagementStats)
           .doc(_currentUserId!)
           .get();
       print('[DEBUG] teamManagementStats result: ${teamDoc.exists ? 'Found' : 'Not found'}');
@@ -495,4 +504,259 @@ class TeamManagementController extends GetxController {
 
   /// Get current user ID
   String? get currentUserId => _currentUserId;
+
+  // ============================================================================
+  // TEAM DELETION METHODS (INDEPENDENT OF BACKEND)
+  // ============================================================================
+
+  /// Delete the user's fantasy team completely (independent of backend)
+  Future<bool> deleteFantasyTeam() async {
+    if (_currentUserId == null) {
+      print('[ERROR] Cannot delete team: No user ID');
+      return false;
+    }
+
+    try {
+      print('[DEBUG] Deleting fantasy team for user: $_currentUserId');
+      
+      // Delete from userTeams collection
+      await FirebaseFirestore.instance
+          .collection(FirestoreCollections.userTeams)
+          .doc(_currentUserId!)
+          .delete();
+      
+      // Delete from teamManagementStats collection
+      await FirebaseFirestore.instance
+          .collection(FirestoreCollections.teamManagementStats)
+          .doc(_currentUserId!)
+          .delete();
+      
+      // Clear local state
+      hasTeam.value = false;
+      hasDraftTeam.value = false; // Ensure draft state is also cleared
+      selectedPlayers.clear();
+      substitutes.clear();
+      teamStatistics.clear();
+      totalScore.value = 0.0;
+      teamName.value = 'My Team';
+      showProcessingState.value = false; // Clear any processing state
+      
+      print('[SUCCESS] Fantasy team deleted successfully');
+      return true;
+    } catch (e) {
+      print('[ERROR] Failed to delete fantasy team: $e');
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // DRAFT TEAM MANAGEMENT METHODS (INDEPENDENT OF BACKEND)
+  // ============================================================================
+
+  /// Check if user has a draft team
+  Future<bool> checkHasDraftTeam() async {
+    if (_currentUserId == null) return false;
+    
+    try {
+      final draftDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .get();
+      return draftDoc.exists;
+    } catch (e) {
+      print('[ERROR] Error checking draft team: $e');
+      return false;
+    }
+  }
+
+  /// Get draft team information
+  Future<Map<String, dynamic>?> getDraftTeamInfo() async {
+    if (_currentUserId == null) return null;
+    
+    try {
+      final draftDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .get();
+      
+      if (!draftDoc.exists) return null;
+      
+      final data = draftDoc.data()!;
+      return {
+        'teamId': data['teamId'],
+        'teamName': data['teamName'],
+        'playerCount': (data['selectedPlayers'] as List?)?.length ?? 0,
+        'hasFormation': data['formation'] != null,
+        'hasCoach': data['coach'] != null,
+      };
+    } catch (e) {
+      print('[ERROR] Error getting draft team info: $e');
+      return null;
+    }
+  }
+
+  /// Clear draft team (independent of backend)
+  Future<void> clearDraftTeam() async {
+    if (_currentUserId == null) return;
+    
+    try {
+      print('[DEBUG] Clearing draft team for user: $_currentUserId');
+      
+      // Delete from draft_teams collection
+      await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .delete();
+      
+      // Update local state
+      hasDraftTeam.value = false;
+      
+      print('[SUCCESS] Draft team cleared successfully');
+    } catch (e) {
+      print('[ERROR] Failed to clear draft team: $e');
+    }
+  }
+
+  /// Clear draft team when team is successfully saved (call this after team save)
+  Future<void> clearDraftTeamAfterSave() async {
+    if (_currentUserId == null) return;
+    
+    try {
+      print('[DEBUG] Clearing draft team after successful save for user: $_currentUserId');
+      
+      // Delete from draft_teams collection
+      await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .delete();
+      
+      // Update local state
+      hasDraftTeam.value = false;
+      
+      print('[SUCCESS] Draft team cleared after save successfully');
+    } catch (e) {
+      print('[ERROR] Failed to clear draft team after save: $e');
+    }
+  }
+
+  /// Continue draft (get draft team data for team builder)
+  Future<Map<String, dynamic>?> getDraftTeamForBuilder() async {
+    if (_currentUserId == null) return null;
+    
+    try {
+      final draftDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .get();
+      
+      if (!draftDoc.exists) return null;
+      
+      final data = draftDoc.data()!;
+      return {
+        'teamId': data['teamId'],
+        'teamName': data['teamName'],
+        'selectedPlayers': data['selectedPlayers'] ?? [],
+        'substitutes': data['substitutes'] ?? [],
+        'formation': data['formation'],
+        'coach': data['coach'],
+      };
+    } catch (e) {
+      print('[ERROR] Error getting draft team for builder: $e');
+      return null;
+    }
+  }
+
+  // ============================================================================
+  // FORMATION MANAGEMENT (INDEPENDENT OF TEAMCONTROLLER)
+  // ============================================================================
+
+  /// Get current team formation from teamManagementStats
+  Future<Map<String, dynamic>?> getCurrentFormation() async {
+    if (_currentUserId == null) return null;
+    
+    try {
+      final teamDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.teamManagementStats)
+          .doc(_currentUserId!)
+          .get();
+      
+      if (!teamDoc.exists) return null;
+      
+      final data = teamDoc.data()!;
+      return data['formation'];
+    } catch (e) {
+      print('[ERROR] Error getting current formation: $e');
+      return null;
+    }
+  }
+
+  // ============================================================================
+  // UTILITY METHODS
+  // ============================================================================
+
+  /// Check if user has any team data (saved or draft)
+  Future<Map<String, bool>> checkTeamStates() async {
+    if (_currentUserId == null) {
+      return {'hasTeam': false, 'hasDraftTeam': false};
+    }
+    
+    try {
+      // Check for saved team in teamManagementStats (processed data)
+      final teamManagementDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.teamManagementStats)
+          .doc(_currentUserId!)
+          .get();
+      
+      // Check for raw team data in userTeams collection
+      final userTeamDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.userTeams)
+          .doc(_currentUserId!)
+          .get();
+      
+      // Check for draft team
+      final draftDoc = await FirebaseFirestore.instance
+          .collection(FirestoreCollections.draftTeams)
+          .doc(_currentUserId!)
+          .get();
+      
+      // User has a team if either processed data exists OR raw team data exists
+      final hasTeam = teamManagementDoc.exists || userTeamDoc.exists;
+      
+      print('[DEBUG] Team states check - teamManagement: ${teamManagementDoc.exists}, userTeam: ${userTeamDoc.exists}, draft: ${draftDoc.exists}');
+      
+      return {
+        'hasTeam': hasTeam,
+        'hasDraftTeam': draftDoc.exists,
+      };
+    } catch (e) {
+      print('[ERROR] Error checking team states: $e');
+      return {'hasTeam': false, 'hasDraftTeam': false};
+    }
+  }
+
+  /// Force refresh all team data
+  Future<void> forceRefreshTeamData() async {
+    if (_currentUserId == null) return;
+    
+    try {
+      isLoading.value = true;
+      
+      // Check team states
+      final states = await checkTeamStates();
+      hasTeam.value = states['hasTeam'] ?? false;
+      hasDraftTeam.value = states['hasDraftTeam'] ?? false;
+      
+      // If we have a team, reload the data
+      if (hasTeam.value) {
+        await refreshTeamData();
+      } else {
+        _handleNoTeamData();
+      }
+      
+      isLoading.value = false;
+    } catch (e) {
+      print('[ERROR] Error force refreshing team data: $e');
+      isLoading.value = false;
+    }
+  }
 }

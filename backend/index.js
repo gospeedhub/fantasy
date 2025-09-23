@@ -1312,13 +1312,9 @@ app.use('/api/api-football', apiFootballRoutes);
 const AutomationService = require('./services/AutomationService');
 const automationService = new AutomationService();
 
-// Start automation services (only in production or when explicitly enabled)
-if (process.env.NODE_ENV === 'production' || process.env.ENABLE_AUTOMATION === 'true') {
-  automationService.start();
-  console.log('🤖 Automation services started');
-} else {
-  console.log('🤖 Automation services disabled (set ENABLE_AUTOMATION=true to enable)');
-}
+// Start automation services (always enabled like other systems)
+automationService.start();
+console.log('[AUTOMATION SERVICE] Automation services started');
 
 // Premier League API endpoints
 const PremierLeagueService = require('./services/PremierLeagueService');
@@ -3127,8 +3123,8 @@ app.post('/api/user/update-activity', authenticateUser, async (req, res) => {
       timestamp: new Date().toISOString()
     });
   } catch (error) {
-    console.error('[USER ACTIVITY] Error updating user activity:', error);
-    
+    console.error('[USER ACTIVITY] Error updating user activity:', error);      
+
     res.status(500).json({
       success: false,
       error: 'Failed to update user activity: ' + error.message,
@@ -3136,3 +3132,242 @@ app.post('/api/user/update-activity', authenticateUser, async (req, res) => {
     });
   }
 });
+
+// ==================== TEST ENDPOINTS FOR PREDICTION FETCHING ====================
+
+// Test endpoint to fetch all predictions
+app.get('/api/test/fetch-all-predictions', async (req, res) => {
+  try {
+    console.log('🔍 Fetching all predictions from Firestore...\n');
+    
+    // Fetch weekly match predictions
+    const weeklySnapshot = await db.collection('weeklyMatchPredictions').get();
+    console.log('=== WEEKLY MATCH PREDICTIONS ===');
+    console.log(`Total predictions found: ${weeklySnapshot.size}\n`);
+    
+    const weeklyPredictions = [];
+    if (!weeklySnapshot.empty) {
+      weeklySnapshot.forEach(doc => {
+        const data = doc.data();
+        const prediction = {
+          id: doc.id,
+          userId: data.userId,
+          matchId: data.matchId,
+          homeTeamName: data.homeTeamName,
+          awayTeamName: data.awayTeamName,
+          predictedResult: data.predictedResult,
+          predictedHomeScore: data.predictedHomeScore,
+          predictedAwayScore: data.predictedAwayScore,
+          reason: data.reason,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt,
+          isCorrect: data.isCorrect,
+          pointsAwarded: data.pointsAwarded || 0,
+          actualResult: data.actualResult,
+          actualHomeScore: data.actualHomeScore,
+          actualAwayScore: data.actualAwayScore,
+          confidence: data.confidence || 5
+        };
+        weeklyPredictions.push(prediction);
+        
+        console.log(`Prediction ID: ${doc.id}`);
+        console.log(`User ID: ${data.userId}`);
+        console.log(`Match: ${data.homeTeamName} vs ${data.awayTeamName}`);
+        console.log(`Predicted: ${data.predictedResult} ${data.predictedHomeScore}-${data.predictedAwayScore}`);
+        console.log(`Created: ${data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt}`);
+        console.log(`Processed: ${data.isCorrect !== undefined ? data.isCorrect : 'Not processed'}`);
+        console.log(`Points: ${data.pointsAwarded || 0}`);
+        console.log(`Confidence: ${data.confidence || 5}`);
+        console.log('---');
+      });
+    }
+    
+    // Fetch season winner predictions
+    const seasonSnapshot = await db.collection('seasonWinnerPredictions').get();
+    console.log('\n=== SEASON WINNER PREDICTIONS ===');
+    console.log(`Total predictions found: ${seasonSnapshot.size}\n`);
+    
+    const seasonPredictions = [];
+    if (!seasonSnapshot.empty) {
+      seasonSnapshot.forEach(doc => {
+        const data = doc.data();
+        const prediction = {
+          id: doc.id,
+          userId: data.userId,
+          predictedTeamId: data.predictedTeamId,
+          predictedTeamName: data.predictedTeamName,
+          reason: data.reason,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt,
+          isCorrect: data.isCorrect,
+          pointsAwarded: data.pointsAwarded || 0
+        };
+        seasonPredictions.push(prediction);
+        
+        console.log(`Prediction ID: ${doc.id}`);
+        console.log(`User ID: ${data.userId}`);
+        console.log(`Predicted Winner: ${data.predictedTeamName}`);
+        console.log(`Created: ${data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt}`);
+        console.log(`Processed: ${data.isCorrect !== undefined ? data.isCorrect : 'Not processed'}`);
+        console.log(`Points: ${data.pointsAwarded || 0}`);
+        console.log('---');
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        weeklyPredictions,
+        seasonPredictions,
+        totalWeekly: weeklyPredictions.length,
+        totalSeason: seasonPredictions.length
+      },
+      message: 'Predictions fetched successfully'
+    });
+    
+  } catch (error) {
+    console.error('Error fetching predictions:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Test endpoint to generate mock results for predictions
+app.post('/api/test/generate-mock-results', async (req, res) => {
+  try {
+    const { predictions } = req.body;
+    
+    if (!predictions || !Array.isArray(predictions)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Predictions array is required'
+      });
+    }
+    
+    console.log('🎯 Generating mock results for predictions...\n');
+    
+    const mockResults = predictions.map((prediction, index) => {
+      console.log(`\n--- Mock Result ${index + 1} ---`);
+      console.log(`Match: ${prediction.homeTeamName} vs ${prediction.awayTeamName}`);
+      console.log(`User predicted: ${prediction.predictedResult} ${prediction.predictedHomeScore}-${prediction.predictedAwayScore}`);
+      
+      // Generate realistic mock results
+      const mockResult = generateMockMatchResult(prediction);
+      console.log(`Mock actual result: ${mockResult.actualResult} ${mockResult.actualHomeScore}-${mockResult.actualAwayScore}`);
+      
+      // Calculate expected points
+      const expectedPoints = calculateExpectedPoints(prediction, mockResult);
+      console.log(`Expected points: ${expectedPoints.points} (${expectedPoints.reason})`);
+      
+      return {
+        predictionId: prediction.id,
+        userId: prediction.userId,
+        matchId: prediction.matchId,
+        homeTeamName: prediction.homeTeamName,
+        awayTeamName: prediction.awayTeamName,
+        predictedResult: prediction.predictedResult,
+        predictedHomeScore: prediction.predictedHomeScore,
+        predictedAwayScore: prediction.predictedAwayScore,
+        actualResult: mockResult.actualResult,
+        actualHomeScore: mockResult.actualHomeScore,
+        actualAwayScore: mockResult.actualAwayScore,
+        expectedPoints: expectedPoints.points,
+        expectedReason: expectedPoints.reason,
+        isCorrect: expectedPoints.points > 0
+      };
+    });
+    
+    res.json({
+      success: true,
+      data: {
+        mockResults,
+        totalPredictions: predictions.length,
+        totalExpectedPoints: mockResults.reduce((sum, result) => sum + result.expectedPoints, 0)
+      },
+      message: 'Mock results generated successfully'
+    });
+    
+  } catch (error) {
+    console.error('Error generating mock results:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Helper functions for mock result generation
+function generateMockMatchResult(prediction) {
+  // Generate realistic mock results
+  const possibleResults = ['HOME_WIN', 'AWAY_WIN', 'DRAW'];
+  const actualResult = possibleResults[Math.floor(Math.random() * possibleResults.length)];
+  
+  let actualHomeScore, actualAwayScore;
+  
+  switch (actualResult) {
+    case 'HOME_WIN':
+      actualHomeScore = Math.floor(Math.random() * 3) + 1; // 1-3
+      actualAwayScore = Math.floor(Math.random() * actualHomeScore); // 0 to homeScore-1
+      break;
+    case 'AWAY_WIN':
+      actualAwayScore = Math.floor(Math.random() * 3) + 1; // 1-3
+      actualHomeScore = Math.floor(Math.random() * actualAwayScore); // 0 to awayScore-1
+      break;
+    case 'DRAW':
+      actualHomeScore = Math.floor(Math.random() * 3); // 0-2
+      actualAwayScore = actualHomeScore;
+      break;
+  }
+  
+  return {
+    actualResult,
+    actualHomeScore,
+    actualAwayScore
+  };
+}
+
+function calculateExpectedPoints(prediction, mockResult) {
+  const resultCorrect = prediction.predictedResult === mockResult.actualResult;
+  const scoreCorrect = prediction.predictedHomeScore === mockResult.actualHomeScore && 
+                      prediction.predictedAwayScore === mockResult.actualAwayScore;
+  
+  let points = 0;
+  let reason = '';
+  
+  if (scoreCorrect) {
+    points = 5; // Exact score
+    reason = 'Exact score prediction';
+    
+    // Apply confidence multiplier if high confidence
+    if (prediction.confidence >= 8) {
+      points = Math.round(points * 1.5);
+      reason += ' + High confidence bonus (1.5x)';
+    }
+    
+    // Apply early prediction bonus if made 24+ hours before
+    if (prediction.createdAt && prediction.matchKickoff) {
+      const hoursBefore = (new Date(prediction.matchKickoff) - new Date(prediction.createdAt)) / (1000 * 60 * 60);
+      if (hoursBefore >= 24) {
+        points = Math.round(points * 1.1);
+        reason += ' + Early prediction bonus (1.1x)';
+      }
+    }
+  } else if (resultCorrect) {
+    points = 3; // Correct result
+    reason = 'Correct result prediction';
+    
+    // Apply early prediction bonus if made 24+ hours before
+    if (prediction.createdAt && prediction.matchKickoff) {
+      const hoursBefore = (new Date(prediction.matchKickoff) - new Date(prediction.createdAt)) / (1000 * 60 * 60);
+      if (hoursBefore >= 24) {
+        points = Math.round(points * 1.1);
+        reason += ' + Early prediction bonus (1.1x)';
+      }
+    }
+  } else {
+    points = 0;
+    reason = 'Incorrect prediction';
+  }
+  
+  return { points, reason };
+}

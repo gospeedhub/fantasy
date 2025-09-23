@@ -22,7 +22,6 @@ class _SeasonWinnerPredictionScreenState
       Get.find<PredictionController>();
 
   // Form controllers
-  final TextEditingController _reasonController = TextEditingController();
   final TextEditingController _goalsController = TextEditingController();
   final TextEditingController _topScorerController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -50,7 +49,6 @@ class _SeasonWinnerPredictionScreenState
 
   @override
   void dispose() {
-    _reasonController.dispose();
     _goalsController.dispose();
     _topScorerController.dispose();
     super.dispose();
@@ -61,7 +59,6 @@ class _SeasonWinnerPredictionScreenState
     if (prediction != null) {
       _selectedTeamId = prediction.predictedTeamId;
       _selectedTeamName = prediction.predictedTeamName;
-      _reasonController.text = prediction.reason;
       _goalsController.text = prediction.predictedGoals?.toString() ?? '';
       _topScorerController.text = prediction.topScorer ?? '';
     }
@@ -82,7 +79,6 @@ class _SeasonWinnerPredictionScreenState
     setState(() {
       _isEditing = false;
     });
-    _reasonController.clear();
     _goalsController.clear();
     _topScorerController.clear();
     _selectedTeamId = null;
@@ -111,7 +107,6 @@ class _SeasonWinnerPredictionScreenState
       topScorer: _topScorerController.text.isNotEmpty
           ? _topScorerController.text.trim()
           : null,
-      reason: _reasonController.text.trim(),
     );
 
     if (success) {
@@ -282,12 +277,6 @@ class _SeasonWinnerPredictionScreenState
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              prediction.reason.isEmpty
-                                  ? 'No reason provided.'
-                                  : prediction.reason,
-                              style: const TextStyle(color: Colors.black87),
-                            ),
                             const SizedBox(height: 8),
                             if (prediction.predictedGoals != null)
                               Text(
@@ -561,32 +550,7 @@ class _SeasonWinnerPredictionScreenState
 
                   const SizedBox(height: 20),
 
-                  // Reason
-                  const Text(
-                    'Reason for Prediction',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _reasonController,
-                    maxLines: 4,
-                    maxLength: 500,
-                    decoration: InputDecoration(
-                      labelText: 'Why do you think they will win?',
-                      hintText: 'Explain your prediction...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    validator: (value) {
-                      final v = value?.trim() ?? '';
-                      if (v.isEmpty) return 'Please provide a reason';
-                      if (v.length < 10)
-                        return 'Reason must be at least 10 characters';
-                      return null;
-                    },
-                  ),
-
+                  
                   const SizedBox(height: 30),
 
                   // Action Buttons

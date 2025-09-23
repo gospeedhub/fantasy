@@ -372,21 +372,74 @@ class RealTimeScoringService {
       
       if (playerStatsSnapshot.empty) {
         console.log(`[WARNING] No player stats found for match ${matchId}`);
-        return;
+      } else {
+        console.log(`[DATA] Found ${playerStatsSnapshot.size} player stats for match ${matchId}`);
+        
+        // Process each player's stats
+        const processingPromises = [];
+        playerStatsSnapshot.forEach(doc => {
+          const playerStats = doc.data();
+          playerStats.gameweek = gameweek; // Ensure gameweek is set
+          processingPromises.push(this.processPlayerStatsRealtime(playerStats));
+        });
+        
+        // Process in batches to avoid overwhelming the system
+        await this.processInBatches(processingPromises, this.batchSize);
       }
       
-      console.log(`[DATA] Found ${playerStatsSnapshot.size} player stats for match ${matchId}`);
-      
-      // Process each player's stats
-      const processingPromises = [];
-      playerStatsSnapshot.forEach(doc => {
-        const playerStats = doc.data();
-        playerStats.gameweek = gameweek; // Ensure gameweek is set
-        processingPromises.push(this.processPlayerStatsRealtime(playerStats));
-      });
-      
-      // Process in batches to avoid overwhelming the system
-      await this.processInBatches(processingPromises, this.batchSize);
+      // ==================== PREDICTION PROCESSING ====================
+      // Process predictions for this match in parallel with player stats
+      try {
+        console.log(`[PREDICTIONS] Processing predictions for match: ${matchId}`);
+        
+        const PredictionService = require('./PredictionService');
+        const predictionService = new PredictionService();
+        
+        // Extract match result data for prediction processing
+        const matchDoc = await this.db.collection('matches').doc(matchId).get();
+        if (matchDoc.exists) {
+          const matchData = matchDoc.data();
+          
+          // Process predictions with actual match results
+          const predictionResult = await predictionService.processMatchResult(
+            matchId,
+            matchData.actualResult || 'UNKNOWN',
+            matchData.actualHomeScore || 0,
+            matchData.actualAwayScore || 0,
+            {
+              gameweek: gameweek,
+              homeTeamId: matchData.homeTeamId,
+              awayTeamId: matchData.awayTeamId,
+              homeTeamName: matchData.homeTeamName,
+              awayTeamName: matchData.awayTeamName,
+              kickoff: matchData.kickoff
+            }
+          );
+          
+          console.log(`[SUCCESS] Predictions processed: ${predictionResult.processed} predictions, ${predictionResult.accuracy}% accuracy`);
+          
+          // Log prediction processing success
+          await this.logProcessingEvent('prediction_processing_success', {
+            matchId,
+            gameweek,
+            processedPredictions: predictionResult.processed,
+            accuracy: predictionResult.accuracy,
+            totalPoints: predictionResult.totalPoints || 0
+          });
+        } else {
+          console.log(`[WARNING] Match document not found for prediction processing: ${matchId}`);
+        }
+      } catch (predictionError) {
+        console.error(`[ERROR] Error processing predictions for match ${matchId}:`, predictionError);
+        
+        // Log prediction processing error (don't fail the entire match processing)
+        await this.logProcessingEvent('prediction_processing_error', {
+          matchId,
+          gameweek,
+          error: predictionError.message
+        });
+      }
+      // ==================== END PREDICTION PROCESSING ====================
       
       // Update match status to indicate processing is complete
       await this.db.collection('matches').doc(matchId).update({

@@ -20,14 +20,12 @@ class PredictionService {
   Future<SeasonWinnerPrediction> createSeasonWinnerPrediction({
     required String teamId,
     required String teamName,
-    required String reason,
     int? predictedGoals,
     String? topScorer,
   }) async {
     final data = await _apiService.createSeasonWinnerPrediction(
       teamId: teamId,
       teamName: teamName,
-      reason: reason,
       predictedGoals: predictedGoals,
       topScorer: topScorer,
     );
@@ -56,7 +54,6 @@ class PredictionService {
     required String predictedResult,
     int? predictedHomeScore,
     int? predictedAwayScore,
-    required String reason,
     required DateTime matchKickoff,
   }) async {
     final data = await _apiService.createWeeklyMatchPrediction(
@@ -68,7 +65,6 @@ class PredictionService {
       predictedResult: predictedResult,
       predictedHomeScore: predictedHomeScore,
       predictedAwayScore: predictedAwayScore,
-      reason: reason,
       matchKickoff: matchKickoff,
     );
     return WeeklyMatchPrediction.fromJson(data);

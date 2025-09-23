@@ -5,7 +5,7 @@ const { onCall } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { randomInt } = require("crypto");
-const EmailService = require("./email-service");
+const EmailServiceManager = require("./email-service-manager");
 
 admin.initializeApp();
 setGlobalOptions({ maxInstances: 10 });
@@ -14,7 +14,7 @@ const OTP_COLLECTION = "emailOtps";
 const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
-const emailService = new EmailService();
+const emailServiceManager = new EmailServiceManager();
 
 function isValidEmail(email) {
   return /.+@.+\..+/.test(email);
@@ -70,9 +70,9 @@ exports.requestEmailOtp = onCall(async (request) => {
 
   try {
     // Send email with OTP if email service is configured
-    if (emailService.isConfigured()) {
-      await emailService.sendOTP(email, code);
-      logger.info(`OTP sent successfully to ${email}`);
+    if (emailServiceManager.isAnyServiceConfigured()) {
+      await emailServiceManager.sendOTP(email, code);
+      logger.info(`OTP sent successfully to ${email} using ${emailServiceManager.getCurrentService()}`);
     } else {
       logger.warn(`Email service not configured. OTP for ${email}: ${code}`);
     }
@@ -278,9 +278,9 @@ exports.requestPasswordResetOtp = onCall(async (request) => {
 
   try {
     // Send email with OTP if email service is configured
-    if (emailService.isConfigured()) {
-      await emailService.sendPasswordResetOTP(email, code);
-      logger.info(`Password reset OTP sent successfully to ${email}`);
+    if (emailServiceManager.isAnyServiceConfigured()) {
+      await emailServiceManager.sendPasswordResetOTP(email, code);
+      logger.info(`Password reset OTP sent successfully to ${email} using ${emailServiceManager.getCurrentService()}`);
     } else {
       logger.warn(`Email service not configured. Password reset OTP for ${email}: ${code}`);
     }
@@ -291,6 +291,74 @@ exports.requestPasswordResetOtp = onCall(async (request) => {
     // Clean up stored OTP if email fails
     await admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email).delete();
     throw new Error('Failed to send password reset code. Please try again.');
+  }
+});
+
+// Email Service Management Functions
+exports.getEmailServiceStatus = onCall(async (request) => {
+  try {
+    const status = emailServiceManager.getServiceStatus();
+    logger.info("Email service status:", status);
+    
+    return {
+      ok: true,
+      status: status,
+      message: `Current service: ${status.current}, Available services: ${emailServiceManager.getAvailableServices().join(', ')}`
+    };
+  } catch (error) {
+    logger.error("Failed to get email service status:", error);
+    return {
+      ok: false,
+      error: error.message
+    };
+  }
+});
+
+exports.switchEmailService = onCall(async (request) => {
+  const serviceName = String(request.data?.service || "").toLowerCase();
+  
+  if (!serviceName || !['gmail', 'sendgrid'].includes(serviceName)) {
+    throw new Error("Invalid service name. Use 'gmail' or 'sendgrid'");
+  }
+
+  try {
+    const success = serviceName === 'sendgrid' 
+      ? emailServiceManager.switchToSendGrid()
+      : emailServiceManager.switchToGmail();
+    
+    if (success) {
+      logger.info(`Email service switched to: ${serviceName}`);
+      return {
+        ok: true,
+        message: `Email service switched to ${serviceName}`,
+        currentService: emailServiceManager.getCurrentService()
+      };
+    } else {
+      throw new Error(`Failed to switch to ${serviceName}. Service not configured.`);
+    }
+  } catch (error) {
+    logger.error(`Failed to switch email service to ${serviceName}:`, error);
+    throw error;
+  }
+});
+
+exports.getAvailableEmailServices = onCall(async (request) => {
+  try {
+    const availableServices = emailServiceManager.getAvailableServices();
+    const currentService = emailServiceManager.getCurrentService();
+    
+    return {
+      ok: true,
+      availableServices: availableServices,
+      currentService: currentService,
+      message: `Available services: ${availableServices.join(', ')}, Current: ${currentService}`
+    };
+  } catch (error) {
+    logger.error("Failed to get available email services:", error);
+    return {
+      ok: false,
+      error: error.message
+    };
   }
 });
 

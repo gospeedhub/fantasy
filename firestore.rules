@@ -2,6 +2,9 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ============================================================================
+    // COLLECTION: users (see lib/constants/firestore_collections.dart)
+    // ============================================================================
     // Users collection - allow authenticated users to read for ranking and referral purposes
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
@@ -34,10 +37,14 @@ service cloud.firestore {
       allow write: if false; // Only backend can create transactions
     }
     
-    // User teams - users can read their own teams
-    match /userTeams/{teamId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow write: if request.auth != null && request.auth.uid == resource.data.userId;
+    // ============================================================================
+    // COLLECTION: userTeams (see lib/constants/firestore_collections.dart)
+    // ============================================================================
+    // User teams - users can read, write, and delete their own teams
+    match /userTeams/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
     // Player match stats - allow read for all authenticated users (needed for team performance calculation)
@@ -58,16 +65,34 @@ service cloud.firestore {
       allow write: if false; // Only backend can update standings
     }
     
+    // ============================================================================
+    // COLLECTION: gameweekStandings (see lib/constants/firestore_collections.dart)
+    // ============================================================================
     // Gameweek standings - allow read for all authenticated users (needed for fantasy rankings)
     match /gameweekStandings/{gameweekId} {
       allow read: if request.auth != null;
       allow write: if false; // Only backend can update gameweek standings
     }
     
+    // Allow collection-level queries for gameweek standings
+    match /gameweekStandings/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    
+    // ============================================================================
+    // COLLECTION: seasonalRankings (see lib/constants/firestore_collections.dart)
+    // ============================================================================
     // Seasonal rankings - allow read for all authenticated users (needed for fantasy rankings)
     match /seasonalRankings/{seasonId} {
       allow read: if request.auth != null;
       allow write: if false; // Only backend can update seasonal rankings
+    }
+    
+    // Allow collection-level queries for seasonal rankings
+    match /seasonalRankings/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
     
     // Cached players - allow read for all authenticated users (needed for team management)
@@ -105,16 +130,40 @@ service cloud.firestore {
       allow write: if false; // Only backend can update match points
     }
     
-    // Team management stats - users can read their own team management data
+    // ============================================================================
+    // COLLECTION: teamManagementStats (see lib/constants/firestore_collections.dart)
+    // ============================================================================
+    // Team management stats - users can read and delete their own team management data
     match /teamManagementStats/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false; // Only backend can update team management stats
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
     // API usage - allow read for all authenticated users (needed for monitoring)
     match /apiUsage/{usageId} {
       allow read: if request.auth != null;
       allow write: if false; // Only backend can log API usage
+    }
+    
+    // ============================================================================
+    // COLLECTION: seasonWinnerPredictions (see lib/constants/firestore_collections.dart)
+    // ============================================================================
+    // Season winner predictions - users can read and write their own predictions
+    match /seasonWinnerPredictions/{predictionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // ============================================================================
+    // COLLECTION: weeklyMatchPredictions (see lib/constants/firestore_collections.dart)
+    // ============================================================================
+    // Weekly match predictions - users can read and write their own predictions
+    match /weeklyMatchPredictions/{predictionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
     
     // Default deny all other documents

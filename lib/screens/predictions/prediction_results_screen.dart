@@ -50,28 +50,17 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _controller.refreshPredictionResults,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'All'),
-            Tab(text: 'Season'),
-            Tab(text: 'Weekly'),
-          ],
-        ),
+        // actions: [
+        //   IconButton(
+        //     onPressed: _controller.refreshPredictionResults,
+        //     icon: const Icon(Icons.refresh),
+        //     tooltip: 'Refresh',
+        //   ),
+        // ],
       ),
       body: Column(
         children: [
+          _buildTabSection(),
           _buildSearchAndFilterSection(),
           Expanded(
             child: Obx(() {
@@ -86,13 +75,31 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
               return TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildPredictionsList(0),
-                  _buildPredictionsList(1),
-                  _buildPredictionsList(2),
+                  _buildPredictionsList(0), // All
+                  _buildPredictionsList(1), // Weekly
+                  _buildPredictionsList(2), // Season
                 ],
               );
             }),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabSection() {
+    return Container(
+      color: Colors.white,
+      child: TabBar(
+        controller: _tabController,
+        indicatorColor: AppTheme.primaryColor,
+        labelColor: AppTheme.primaryColor,
+        unselectedLabelColor: Colors.grey.shade600,
+        indicatorWeight: 3,
+        tabs: const [
+          Tab(text: 'All'),
+          Tab(text: 'Weekly'),
+          Tab(text: 'Season'),
         ],
       ),
     );
@@ -323,25 +330,6 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                       color: Colors.black87,
                     ),
                   ),
-                  if (prediction.reason.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Reason:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      prediction.reason,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

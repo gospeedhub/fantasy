@@ -3,7 +3,6 @@ class SeasonWinnerPrediction {
   final String userId;
   final String predictedTeamId;
   final String predictedTeamName;
-  final String reason;
   final int? predictedGoals;
   final String? topScorer;
   final int? actualGoals;
@@ -18,7 +17,6 @@ class SeasonWinnerPrediction {
     required this.userId,
     required this.predictedTeamId,
     required this.predictedTeamName,
-    required this.reason,
     this.predictedGoals,
     this.topScorer,
     this.actualGoals,
@@ -35,7 +33,6 @@ class SeasonWinnerPrediction {
       userId: json['userId'] as String? ?? '',
       predictedTeamId: json['predictedTeamId'] as String? ?? '',
       predictedTeamName: json['predictedTeamName'] as String? ?? '',
-      reason: json['reason'] as String? ?? '',
       predictedGoals: json['predictedGoals'] as int?,
       topScorer: json['topScorer'] as String?,
       actualGoals: json['actualGoals'] as int?,
@@ -65,7 +62,6 @@ class SeasonWinnerPrediction {
       'userId': userId,
       'predictedTeamId': predictedTeamId,
       'predictedTeamName': predictedTeamName,
-      'reason': reason,
       'predictedGoals': predictedGoals,
       'topScorer': topScorer,
       'actualGoals': actualGoals,
@@ -82,7 +78,6 @@ class SeasonWinnerPrediction {
     String? userId,
     String? predictedTeamId,
     String? predictedTeamName,
-    String? reason,
     int? predictedGoals,
     String? topScorer,
     int? actualGoals,
@@ -97,7 +92,6 @@ class SeasonWinnerPrediction {
       userId: userId ?? this.userId,
       predictedTeamId: predictedTeamId ?? this.predictedTeamId,
       predictedTeamName: predictedTeamName ?? this.predictedTeamName,
-      reason: reason ?? this.reason,
       predictedGoals: predictedGoals ?? this.predictedGoals,
       topScorer: topScorer ?? this.topScorer,
       actualGoals: actualGoals ?? this.actualGoals,
@@ -121,7 +115,6 @@ class WeeklyMatchPrediction {
   final String predictedResult; // 'HOME_WIN', 'AWAY_WIN', 'DRAW'
   final int? predictedHomeScore;
   final int? predictedAwayScore;
-  final String reason;
   final DateTime matchKickoff;
   final DateTime createdAt;
   final DateTime? updatedAt;
@@ -142,7 +135,6 @@ class WeeklyMatchPrediction {
     required this.predictedResult,
     this.predictedHomeScore,
     this.predictedAwayScore,
-    required this.reason,
     required this.matchKickoff,
     required this.createdAt,
     this.updatedAt,
@@ -165,7 +157,6 @@ class WeeklyMatchPrediction {
       predictedResult: json['predictedResult'] as String? ?? '',
       predictedHomeScore: json['predictedHomeScore'] as int?,
       predictedAwayScore: json['predictedAwayScore'] as int?,
-      reason: json['reason'] as String? ?? '',
       matchKickoff: json['matchKickoff'] != null
           ? (json['matchKickoff'] is Map<String, dynamic>
               ? DateTime.fromMillisecondsSinceEpoch(
@@ -207,7 +198,6 @@ class WeeklyMatchPrediction {
       'predictedResult': predictedResult,
       'predictedHomeScore': predictedHomeScore,
       'predictedAwayScore': predictedAwayScore,
-      'reason': reason,
       'matchKickoff': matchKickoff.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
@@ -230,7 +220,6 @@ class WeeklyMatchPrediction {
     String? predictedResult,
     int? predictedHomeScore,
     int? predictedAwayScore,
-    String? reason,
     DateTime? matchKickoff,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -251,7 +240,6 @@ class WeeklyMatchPrediction {
       predictedResult: predictedResult ?? this.predictedResult,
       predictedHomeScore: predictedHomeScore ?? this.predictedHomeScore,
       predictedAwayScore: predictedAwayScore ?? this.predictedAwayScore,
-      reason: reason ?? this.reason,
       matchKickoff: matchKickoff ?? this.matchKickoff,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

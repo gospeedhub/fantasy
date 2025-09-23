@@ -2251,7 +2251,12 @@ class TeamController extends GetxController {
 
   // ==================== STATE MANAGEMENT HELPERS ====================
 
-  /// Clear draft team state when team is saved
+  /// Clear draft team state when team is saved (public method)
+  Future<void> clearDraftTeamState() async {
+    await _clearDraftTeamState();
+  }
+
+  /// Clear draft team state when team is saved (private implementation)
   Future<void> _clearDraftTeamState() async {
     try {
       print('[DEBUG] Starting draft team state clearing');

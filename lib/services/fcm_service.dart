@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'notification_handler.dart';
 import 'settings_service.dart';
+import '../constants/firestore_collections.dart';
 
 class FCMService extends GetxController {
   static const String _fcmTokenKey = 'fcm_token_v1';
@@ -145,7 +146,7 @@ class FCMService extends GetxController {
         '[INFO] [FCMService] Storing FCM token in Firestore for user: ${currentUserId.value}',
       );
 
-      await _firestore.collection('users').doc(currentUserId.value).update({
+      await _firestore.collection(FirestoreCollections.users).doc(currentUserId.value).update({
         'fcmToken': token,
         'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
         'lastSeen': FieldValue.serverTimestamp(),
@@ -367,7 +368,7 @@ class FCMService extends GetxController {
     try {
       if (currentUserId.value.isNotEmpty) {
         // Remove token from Firestore
-        await _firestore.collection('users').doc(currentUserId.value).update({
+        await _firestore.collection(FirestoreCollections.users).doc(currentUserId.value).update({
           'fcmToken': FieldValue.delete(),
           'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
         });
