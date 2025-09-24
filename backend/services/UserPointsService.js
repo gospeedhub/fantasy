@@ -3,12 +3,191 @@ const admin = require('firebase-admin');
 class UserPointsService {
   constructor() {
     this.db = admin.firestore();
+    this.batchSize = 500; // Optimized for 1M+ users
+    this.cache = new Map(); // Simple in-memory cache
+    this.cacheTimeout = 300000; // 5 minutes
   }
 
   /**
-   * Update user's team points and total points
+   * Get user's complete points summary in a single query (OPTIMIZED FOR 1M+ USERS)
    * @param {String} userId - User ID
-   * @param {Number} teamPoints - Points earned from team performance
+   * @returns {Promise<Object>} Complete points summary
+   */
+  async getUserPointsSummary(userId) {
+    try {
+      // Check cache first
+      const cacheKey = `user_points:${userId}`;
+      const cached = this.getFromCache(cacheKey);
+      if (cached) {
+        return cached;
+      }
+
+      // Single document read - all points data in one place
+      const doc = await this.db.collection('userPointsSummary').doc(userId).get();
+      
+      if (!doc.exists) {
+        // Initialize user if doesn't exist
+        await this.initializeUserPoints(userId);
+        return await this.getUserPointsSummary(userId);
+      }
+
+      const data = doc.data();
+      
+      // Cache the result
+      this.setCache(cacheKey, data);
+      
+      return {
+        userId: data.userId,
+        totalPoints: data.totalPoints || 0,
+        rank: data.rank || 0,
+        percentile: data.percentile || 0,
+        pointsBreakdown: data.pointsBreakdown || {
+          teamPerformance: 0,
+          signupBonus: 0,
+          draftBonus: 0,
+          referralPoints: 0,
+          predictionPoints: 0
+        },
+        lastUpdated: data.lastUpdated,
+        season: data.season || '2025/26'
+      };
+    } catch (error) {
+      console.error('[ERROR] Error getting user points summary:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update user points from any source with optimized batch processing
+   * @param {String} userId - User ID
+   * @param {String} source - Point source ('team_performance', 'referral', 'prediction', etc.)
+   * @param {Number} points - Points to add/subtract
+   * @param {Object} metadata - Additional data
+   */
+  async updateUserPoints(userId, source, points, metadata = {}) {
+    try {
+      const batch = this.db.batch();
+      
+      // Update userPointsSummary (NEW UNIFIED COLLECTION)
+      const summaryRef = this.db.collection('userPointsSummary').doc(userId);
+      batch.update(summaryRef, {
+        [`pointsBreakdown.${source}`]: admin.firestore.FieldValue.increment(points),
+        totalPoints: admin.firestore.FieldValue.increment(points),
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        _version: admin.firestore.FieldValue.increment(1)
+      });
+
+      // Create transaction record
+      const transactionRef = this.db.collection('userPointsTransactions').doc();
+      batch.set(transactionRef, {
+        id: transactionRef.id,
+        userId,
+        source,
+        points,
+        metadata,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      await batch.commit();
+      
+      // Invalidate cache
+      this.invalidateUserCache(userId);
+      
+      console.log(`[SUCCESS] Updated ${points} points for user ${userId} from ${source}`);
+      
+      return {
+        success: true,
+        userId,
+        pointsAdded: points,
+        source,
+        newTotal: await this.getUserTotalPoints(userId)
+      };
+    } catch (error) {
+      console.error('[ERROR] Error updating user points:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Initialize user points if they don't exist
+   */
+  async initializeUserPoints(userId) {
+    try {
+      const userDoc = await this.db.collection('users').doc(userId).get();
+      if (!userDoc.exists) {
+        throw new Error(`User ${userId} not found`);
+      }
+
+      const userData = userDoc.data();
+      
+      const initialPoints = {
+        userId,
+        totalPoints: userData.totalPoints || 0,
+        rank: 0,
+        percentile: 0,
+        pointsBreakdown: {
+          teamPerformance: 0,
+          signupBonus: userData.signupBonus || 0,
+          draftBonus: userData.draftBonus || 0,
+          referralPoints: 0,
+          predictionPoints: 0
+        },
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        season: '2025/26',
+        _version: 1
+      };
+
+      await this.db.collection('userPointsSummary').doc(userId).set(initialPoints);
+      
+      console.log(`[INIT] Initialized points for user ${userId}`);
+    } catch (error) {
+      console.error('[ERROR] Error initializing user points:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get user's total points quickly
+   */
+  async getUserTotalPoints(userId) {
+    try {
+      const doc = await this.db.collection('userPointsSummary').doc(userId).get();
+      return doc.exists ? doc.data().totalPoints : 0;
+    } catch (error) {
+      console.error('[ERROR] Error getting user total points:', error);
+      return 0;
+    }
+  }
+
+  // Cache helper methods
+  getFromCache(key) {
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.timestamp < this.cacheTimeout) {
+      return cached.data;
+    }
+    this.cache.delete(key);
+    return null;
+  }
+
+  setCache(key, data) {
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now()
+    });
+  }
+
+  invalidateUserCache(userId) {
+    const keys = [
+      `user_points:${userId}`,
+      `user_rank:${userId}`
+    ];
+    keys.forEach(key => this.cache.delete(key));
+  }
+
+  /**
+   * Update user team points (OPTIMIZED FOR 1M+ USERS)
+   * @param {String} userId - User ID
+   * @param {Number} teamPoints - Points to add
    * @param {String} season - Season identifier
    * @param {Number} gameweek - Gameweek number
    * @param {Object} metadata - Additional metadata

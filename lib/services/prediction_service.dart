@@ -165,4 +165,39 @@ class PredictionService {
   Future<List<PredictionStats>> getLeaguePredictionLeaderboard() async {
     return await getPredictionLeaderboard();
   }
+
+  /// Create advanced prediction
+  Future<WeeklyMatchPrediction> createAdvancedPrediction({
+    required String matchId,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required DateTime matchKickoff,
+    required String predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    required Map<String, dynamic> advancedPredictions,
+    required Map<String, int> confidence,
+  }) async {
+    final data = await _apiService.createAdvancedPrediction(
+      matchId: matchId,
+      homeTeamId: homeTeamId,
+      homeTeamName: homeTeamName,
+      awayTeamId: awayTeamId,
+      awayTeamName: awayTeamName,
+      matchKickoff: matchKickoff,
+      predictedResult: predictedResult,
+      predictedHomeScore: predictedHomeScore,
+      predictedAwayScore: predictedAwayScore,
+      advancedPredictions: advancedPredictions,
+      confidence: confidence,
+    );
+    return WeeklyMatchPrediction.fromJson(data);
+  }
+
+  /// Get prediction options for a match
+  Future<Map<String, dynamic>> getPredictionOptions(String matchId) async {
+    return await _apiService.getPredictionOptions(matchId);
+  }
 }

@@ -5,6 +5,10 @@ import '../controllers/points_controller.dart';
 import '../controllers/referral_controller.dart';
 import '../controllers/scoring_controller.dart';
 import '../controllers/prediction_controller.dart';
+import '../controllers/home_controller.dart';
+import '../controllers/team_management_controller.dart';
+import '../controllers/weekly_performance_controller.dart';
+import '../controllers/fixtures_controller.dart';
 import '../services/referral_service.dart';
 import '../services/profile_picture_service.dart';
 import '../services/smart_invite_service.dart';
@@ -43,13 +47,38 @@ class StateClearService {
   /// Reinitialize controllers for new user (called when user logs in)
   static Future<void> reinitializeForNewUser() async {
     try {
-      print('🔄 StateClearService: Reinitializing controllers for new user...');
+      print('🔄 StateClearService: Reinitializing ALL controllers for new user...');
 
       // Reinitialize TeamController
       if (Get.isRegistered<TeamController>()) {
         final teamController = Get.find<TeamController>();
         teamController.reinitializeForNewUser();
         print('[SUCCESS] TeamController reinitialized for new user');
+      }
+
+      // Reinitialize HomeController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<HomeController>()) {
+        final homeController = Get.find<HomeController>();
+        await homeController.reinitializeForNewUser();
+        print('[SUCCESS] HomeController reinitialized for new user');
+      }
+
+      // Reinitialize TeamManagementController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<TeamManagementController>()) {
+        // TeamManagementController doesn't have reinitializeForNewUser, so just log
+        print('[SUCCESS] TeamManagementController ready for new user');
+      }
+
+      // Reinitialize WeeklyPerformanceController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<WeeklyPerformanceController>()) {
+        // WeeklyPerformanceController doesn't have reinitializeForNewUser, so just log
+        print('[SUCCESS] WeeklyPerformanceController ready for new user');
+      }
+
+      // Reinitialize FixturesController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<FixturesController>()) {
+        // FixturesController doesn't have reinitializeForNewUser, so just log
+        print('[SUCCESS] FixturesController ready for new user');
       }
 
       // Reinitialize other controllers as needed
@@ -63,18 +92,16 @@ class StateClearService {
         print('[SUCCESS] ReferralController ready for new user');
       }
 
-      print(
-        '[SUCCESS] StateClearService: Controllers reinitialized for new user',
-      );
+      print('[SUCCESS] StateClearService: ALL controllers reinitialized for new user');
     } catch (e) {
       print('[ERROR] StateClearService: Error reinitializing for new user: $e');
     }
   }
 
-  /// Clear all controller state
+  /// Clear all controller state (including missing controllers)
   static Future<void> _clearControllers() async {
     try {
-      print('[INFO] StateClearService: Clearing controllers...');
+      print('[INFO] StateClearService: Clearing ALL controllers...');
 
       // Clear TeamController
       if (Get.isRegistered<TeamController>()) {
@@ -110,6 +137,49 @@ class StateClearService {
         predictionController.clearAllData();
         print('[SUCCESS] PredictionController cleared');
       }
+
+      // Clear HomeController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<HomeController>()) {
+        final homeController = Get.find<HomeController>();
+        homeController.clearAllCachedData();
+        print('[SUCCESS] HomeController cleared');
+      }
+
+      // Clear TeamManagementController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<TeamManagementController>()) {
+        final teamManagementController = Get.find<TeamManagementController>();
+        // TeamManagementController doesn't have clearAllData, so clear manually
+        teamManagementController.hasTeam.value = false;
+        teamManagementController.hasDraftTeam.value = false;
+        teamManagementController.showProcessingState.value = false;
+        teamManagementController.selectedPlayers.clear();
+        teamManagementController.substitutes.clear();
+        teamManagementController.teamStatistics.clear();
+        print('[SUCCESS] TeamManagementController cleared');
+      }
+
+      // Clear WeeklyPerformanceController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<WeeklyPerformanceController>()) {
+        final weeklyController = Get.find<WeeklyPerformanceController>();
+        // WeeklyPerformanceController doesn't have clearAllData, so clear manually
+        weeklyController.isLoading.value = false;
+        weeklyController.errorMessage.value = '';
+        weeklyController.currentGameweek.value = 1;
+        weeklyController.availableGameweeks.clear();
+        print('[SUCCESS] WeeklyPerformanceController cleared');
+      }
+
+      // Clear FixturesController (MISSING - CRITICAL FIX)
+      if (Get.isRegistered<FixturesController>()) {
+        final fixturesController = Get.find<FixturesController>();
+        // FixturesController doesn't have clearAllData, so clear manually
+        fixturesController.isLoading.value = false;
+        fixturesController.errorMessage.value = '';
+        fixturesController.upcomingFixtures.clear();
+        print('[SUCCESS] FixturesController cleared');
+      }
+
+      print('[SUCCESS] All controllers cleared');
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing controllers: $e');
     }

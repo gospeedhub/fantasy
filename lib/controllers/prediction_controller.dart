@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -474,6 +475,96 @@ class PredictionController extends GetxController {
       print('[SUCCESS] PredictionController: All prediction data cleared');
     } catch (e) {
       print('[ERROR] PredictionController: Error clearing data: $e');
+    }
+  }
+
+  /// Create advanced prediction
+  Future<bool> createAdvancedPrediction({
+    required String matchId,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required DateTime matchKickoff,
+    required String predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    required Map<String, dynamic> advancedPredictions,
+    required Map<String, int> confidence,
+  }) async {
+    try {
+      isCreatingPrediction.value = true;
+      clearError();
+      
+      print('🔮 PredictionController: Creating advanced prediction for match $matchId');
+
+      final prediction = await _predictionService.createAdvancedPrediction(
+        matchId: matchId,
+        homeTeamId: homeTeamId,
+        homeTeamName: homeTeamName,
+        awayTeamId: awayTeamId,
+        awayTeamName: awayTeamName,
+        matchKickoff: matchKickoff,
+        predictedResult: predictedResult,
+        predictedHomeScore: predictedHomeScore,
+        predictedAwayScore: predictedAwayScore,
+        advancedPredictions: advancedPredictions,
+        confidence: confidence,
+      );
+      
+      print('🔮 PredictionController: Advanced prediction created successfully: ${prediction.id}');
+      
+      // Update the list locally instead of full refresh
+      final existingIndex = weeklyPredictions.indexWhere((p) => p.id == prediction.id);
+      if (existingIndex >= 0) {
+        weeklyPredictions[existingIndex] = prediction;
+      } else {
+        weeklyPredictions.add(prediction);
+      }
+      
+      Get.snackbar(
+        'Success',
+        'Advanced prediction created successfully!',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+      );
+      
+      return true;
+    } catch (e) {
+      print('[ERROR] PredictionController: Error creating advanced prediction: $e');
+      errorMessage.value = e.toString();
+      Get.snackbar(
+        'Error',
+        'Failed to create advanced prediction: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    } finally {
+      isCreatingPrediction.value = false;
+    }
+  }
+
+  /// Get prediction options for a match
+  Future<Map<String, dynamic>?> getPredictionOptions(String matchId) async {
+    try {
+      isLoading.value = true;
+      clearError();
+      
+      print('🔮 PredictionController: Getting prediction options for match $matchId');
+      
+      final options = await _predictionService.getPredictionOptions(matchId);
+      
+      print('🔮 PredictionController: Retrieved prediction options successfully');
+      return options;
+    } catch (e) {
+      print('[ERROR] PredictionController: Error getting prediction options: $e');
+      errorMessage.value = e.toString();
+      return null;
+    } finally {
+      isLoading.value = false;
     }
   }
 }

@@ -226,6 +226,45 @@ class TeamController extends GetxController {
     }
   }
 
+  /// Initialize team state synchronously for immediate UI display
+  /// This method ensures team state is loaded before UI renders
+  Future<void> initializeTeamStateSynchronously() async {
+    try {
+      print('[INFO] TeamController: Starting synchronous team state initialization...');
+      
+      // Force re-initialization even if already initialized
+      _isInitialized = false;
+      
+      // Set transition flag during initialization
+      _isTransitioning = true;
+      
+      // Load team data in parallel for fastest response
+      await Future.wait([
+        loadGeneralFantasyTeam(),
+        initializeDraftTeam(),
+      ]);
+      
+      // Clear transition flag
+      _isTransitioning = false;
+      
+      // Mark as initialized
+      _isInitialized = true;
+      
+      print('[SUCCESS] TeamController: Synchronous team state initialization completed');
+      print('[DEBUG] TeamController: hasTeam=${hasTeam.value}, hasDraftTeam=${hasDraftTeam.value}, isViewMode=${isViewMode.value}');
+      
+    } catch (e) {
+      print('[ERROR] TeamController: Error in synchronous team state initialization: $e');
+      _isTransitioning = false;
+      _isInitialized = false;
+      
+      // Set fallback state on error
+      hasTeam.value = false;
+      hasDraftTeam.value = false;
+      isViewMode.value = false;
+    }
+  }
+
   // Validate team integrity - ensure all players are from the same team
   bool validateTeamIntegrity(String? expectedTeamId) {
     if (expectedTeamId == null) {
@@ -1790,19 +1829,30 @@ class TeamController extends GetxController {
             '[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}',
           );
         } else {
-          // Defer reactive updates to avoid build phase conflicts
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _transitionToNoTeamState();
-          });
-          print('[INFO] No draft team found');
+          // No draft team found - but check if user has a complete team
+          if (hasTeam.value && isViewMode.value) {
+            // User has a complete team, don't transition to no team state
+            print('[INFO] No draft team found, but user has complete team - keeping current state');
+          } else {
+            // User has no complete team either, transition to no team state
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _transitionToNoTeamState();
+            });
+            print('[INFO] No draft team found and no complete team - transitioning to no team state');
+          }
         }
       }
     } catch (e) {
       print('[ERROR] Error initializing draft team: $e');
-      // Defer reactive updates to avoid build phase conflicts
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _transitionToNoTeamState();
-      });
+      // Only transition to no team state if user doesn't have a complete team
+      if (!(hasTeam.value && isViewMode.value)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _transitionToNoTeamState();
+        });
+        print('[INFO] Error initializing draft team and no complete team - transitioning to no team state');
+      } else {
+        print('[INFO] Error initializing draft team, but user has complete team - keeping current state');
+      }
     }
   }
 
@@ -2042,15 +2092,34 @@ class TeamController extends GetxController {
     }
   }
 
-  /// Get draft team status info
+  // Request deduplication for draft team info
+  bool _isDraftTeamInfoLoading = false;
+  Future<Map<String, dynamic>?>? _pendingDraftTeamInfoRequest;
+
+  /// Get draft team status info with deduplication
   Future<Map<String, dynamic>?> getDraftTeamInfo() async {
-    return await DraftTeamService.getDraftTeamInfo();
+    // If already loading, return the pending request
+    if (_isDraftTeamInfoLoading && _pendingDraftTeamInfoRequest != null) {
+      return await _pendingDraftTeamInfoRequest!;
+    }
+
+    // If not loading, start new request
+    _isDraftTeamInfoLoading = true;
+    _pendingDraftTeamInfoRequest = DraftTeamService.getDraftTeamInfo();
+
+    try {
+      final result = await _pendingDraftTeamInfoRequest!;
+      return result;
+    } finally {
+      _isDraftTeamInfoLoading = false;
+      _pendingDraftTeamInfoRequest = null;
+    }
   }
 
-  /// Update reactive draft team info
+  /// Update reactive draft team info with deduplication
   Future<void> _updateDraftTeamInfo() async {
     try {
-      final info = await DraftTeamService.getDraftTeamInfo();
+      final info = await getDraftTeamInfo(); // Use deduplicated method
       draftTeamInfo.value = info;
 
       // Only validate state consistency if not transitioning
@@ -2066,7 +2135,7 @@ class TeamController extends GetxController {
   /// Safely update draft team info without validation (for use during transitions)
   Future<void> _updateDraftTeamInfoSilently() async {
     try {
-      final info = await DraftTeamService.getDraftTeamInfo();
+      final info = await getDraftTeamInfo(); // Use deduplicated method
       draftTeamInfo.value = info;
       print('[DEBUG] Draft team info updated silently');
     } catch (e) {

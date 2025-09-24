@@ -4,7 +4,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -26,7 +25,10 @@ import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
 import 'services/activity_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
+import 'services/home_service.dart';
 import 'controllers/firebase_standings_controller.dart';
+import 'controllers/home_controller.dart';
+import 'controllers/fixtures_controller.dart';
 import 'config/app_config.dart';
 import 'controllers/team_controller.dart';
 import 'controllers/team_management_controller.dart';
@@ -158,6 +160,10 @@ void main() async {
     Get.put(WelcomeBackDialogService(), permanent: true);
     print('[SUCCESS] WelcomeBackDialogService initialized');
 
+    Get.put(HomeService(), permanent: true);
+    print('[SUCCESS] HomeService initialized');
+
+
     // Initialize controllers (depend on services) - with individual error handling
     try {
       Get.put(TeamController(), permanent: true);
@@ -227,6 +233,20 @@ void main() async {
       print('[SUCCESS] DraftingPointsController initialized');
     } catch (e) {
       print('[ERROR] Failed to initialize DraftingPointsController: $e');
+    }
+
+    try {
+      Get.put(FixturesController(), permanent: true);
+      print('[SUCCESS] FixturesController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize FixturesController: $e');
+    }
+
+    try {
+      Get.put(HomeController(), permanent: true);
+      print('[SUCCESS] HomeController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize HomeController: $e');
     }
 
     try {

@@ -50,13 +50,7 @@ class ReferralStatsScreen extends StatelessWidget {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: () => referralController.refreshAllData(),
-            tooltip: 'Refresh',
-          ),
-        ],
+        
       ),
       body: RefreshIndicator(
         onRefresh: () => referralController.refreshAllData(),

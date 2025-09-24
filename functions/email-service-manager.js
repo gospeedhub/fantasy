@@ -140,3 +140,4 @@ class EmailServiceManager {
 }
 
 module.exports = EmailServiceManager;
+

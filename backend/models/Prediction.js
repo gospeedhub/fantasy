@@ -12,7 +12,7 @@ class SeasonWinnerPrediction {
     this.actualTopScorer = data.actualTopScorer || null;
     this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
     this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
-    this.isCorrect = data.isCorrect || false;
+    this.isCorrect = data.isCorrect !== undefined ? data.isCorrect : null;
     this.pointsAwarded = data.pointsAwarded || 0;
   }
 
@@ -96,8 +96,17 @@ class WeeklyMatchPrediction {
     this.playerId = data.playerId || null; // For player performance predictions
     this.playerPredictionType = data.playerPredictionType || null; // 'GOAL_SCORER', 'ASSIST_PROVIDER', 'CLEAN_SHEET', etc.
     
+    // More options prediction fields
+    this.moreOptions = data.moreOptions || {
+      totalGoals: null,           // Over/Under 2.5, 3.5, etc.
+      bothTeamsToScore: null,     // Yes/No
+      corners: null,              // Over/Under 8.5, 10.5, etc.
+    };
+    this.predictionOdds = data.predictionOdds || {}; // Store odds for each prediction
+    this.predictionConfidence = data.predictionConfidence || {}; // Confidence per prediction type
+    
     // Scoring and results
-    this.isCorrect = data.isCorrect || false;
+    this.isCorrect = data.isCorrect !== undefined ? data.isCorrect : null;
     this.pointsAwarded = data.pointsAwarded || 0;
     this.scoringBreakdown = data.scoringBreakdown || {};
     this.calculationDetails = data.calculationDetails || {};
@@ -131,6 +140,9 @@ class WeeklyMatchPrediction {
       confidence: this.confidence,
       playerId: this.playerId,
       playerPredictionType: this.playerPredictionType,
+      moreOptions: this.moreOptions,
+      predictionOdds: this.predictionOdds,
+      predictionConfidence: this.predictionConfidence,
       isCorrect: this.isCorrect,
       pointsAwarded: this.pointsAwarded,
       scoringBreakdown: this.scoringBreakdown,
@@ -164,6 +176,9 @@ class WeeklyMatchPrediction {
       confidence: data.confidence,
       playerId: data.playerId,
       playerPredictionType: data.playerPredictionType,
+      moreOptions: data.moreOptions,
+      predictionOdds: data.predictionOdds,
+      predictionConfidence: data.predictionConfidence,
       isCorrect: data.isCorrect,
       pointsAwarded: data.pointsAwarded,
       scoringBreakdown: data.scoringBreakdown,
@@ -323,6 +338,103 @@ class WeeklyMatchPrediction {
       pointsAwarded: this.pointsAwarded,
       createdAt: this.createdAt
     };
+  }
+
+  // Advanced prediction scoring methods
+  getTotalGoalsPoints(prediction) {
+    const pointsMap = {
+      'Over 1.5': 2,
+      'Over 2.5': 3,
+      'Over 3.5': 4,
+      'Under 2.5': 3,
+      'Under 3.5': 2,
+    };
+    return pointsMap[prediction] || 2;
+  }
+
+  getCornersPoints(prediction) {
+    const pointsMap = {
+      'Over 8.5': 2,
+      'Over 10.5': 3,
+      'Over 12.5': 4,
+      'Under 8.5': 3,
+      'Under 10.5': 2,
+    };
+    return pointsMap[prediction] || 2;
+  }
+
+  isTotalGoalsCorrect(prediction, actualGoals) {
+    if (prediction.startsWith('Over')) {
+      const threshold = parseFloat(prediction.split(' ')[1]);
+      return actualGoals > threshold;
+    } else if (prediction.startsWith('Under')) {
+      const threshold = parseFloat(prediction.split(' ')[1]);
+      return actualGoals < threshold;
+    }
+    return false;
+  }
+
+  isCornersCorrect(prediction, actualCorners) {
+    if (prediction.startsWith('Over')) {
+      const threshold = parseFloat(prediction.split(' ')[1]);
+      return actualCorners > threshold;
+    } else if (prediction.startsWith('Under')) {
+      const threshold = parseFloat(prediction.split(' ')[1]);
+      return actualCorners < threshold;
+    }
+    return false;
+  }
+
+  // Calculate advanced prediction points
+  calculateAdvancedPoints(matchData) {
+    const { actualHomeScore, actualAwayScore, matchStats = {} } = matchData;
+    let totalPoints = 0;
+    let breakdown = {};
+
+    // Total Goals prediction scoring
+    if (this.moreOptions.totalGoals) {
+      const actualTotalGoals = actualHomeScore + actualAwayScore;
+      const predictedTotalGoals = this.moreOptions.totalGoals;
+      
+      if (this.isTotalGoalsCorrect(predictedTotalGoals, actualTotalGoals)) {
+        const points = this.getTotalGoalsPoints(predictedTotalGoals);
+        totalPoints += points;
+        breakdown.totalGoals = points;
+      }
+    }
+
+    // Both Teams to Score prediction scoring
+    if (this.moreOptions.bothTeamsToScore !== null && this.moreOptions.bothTeamsToScore !== undefined) {
+      const actualBothTeamsScored = actualHomeScore > 0 && actualAwayScore > 0;
+      
+      // Convert string values to boolean for comparison
+      let predictedBothTeamsScored;
+      if (typeof this.moreOptions.bothTeamsToScore === 'string') {
+        predictedBothTeamsScored = this.moreOptions.bothTeamsToScore.toLowerCase() === 'yes';
+      } else {
+        predictedBothTeamsScored = this.moreOptions.bothTeamsToScore;
+      }
+      
+      if (predictedBothTeamsScored === actualBothTeamsScored) {
+        const points = 4; // Base points for correct BTTS prediction
+        totalPoints += points;
+        breakdown.bothTeamsToScore = points;
+      }
+    }
+
+    // Corners prediction scoring
+    if (this.moreOptions.corners) {
+      const actualCorners = matchStats.totalCorners || 0;
+      const predictedCorners = this.moreOptions.corners;
+      
+      if (this.isCornersCorrect(predictedCorners, actualCorners)) {
+        const points = this.getCornersPoints(predictedCorners);
+        totalPoints += points;
+        breakdown.corners = points;
+      }
+    }
+
+    return { totalPoints, breakdown, isCorrect: totalPoints > 0 };
   }
 }
 

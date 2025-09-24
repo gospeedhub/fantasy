@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../theme/theme.dart';
 import '../../widgets/main_bottom_nav.dart';
+import '../../controllers/home_controller.dart';
 import '../home/home_screen.dart';
 import '../fantasy_team/team_management_screen.dart';
 import '../referral/referral_stats_screen.dart';
@@ -24,6 +26,42 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: _currentIndex);
+    
+    // Trigger immediate data refresh when user lands on main screen (after login)
+    _triggerImmediateDataRefresh();
+  }
+
+  /// Trigger immediate data refresh for faster display of points, rank, and week
+  Future<void> _triggerImmediateDataRefresh() async {
+    try {
+      print('[INFO] MainScreen: Starting optimized immediate data refresh...');
+      
+      // Wait minimal time for UI to settle
+      await Future.delayed(const Duration(milliseconds: 50));
+      
+      // Get HomeController and trigger immediate refresh
+      if (Get.isRegistered<HomeController>()) {
+        final homeController = Get.find<HomeController>();
+        
+        // Trigger immediate refresh (this will load fresh data)
+        await homeController.refreshDataOnLogin();
+        
+        print('[SUCCESS] MainScreen: Immediate data refresh completed');
+      } else {
+        print('[WARNING] MainScreen: HomeController not registered yet');
+        
+        // Retry after a short delay
+        Future.delayed(const Duration(milliseconds: 200), () {
+          if (Get.isRegistered<HomeController>()) {
+            final homeController = Get.find<HomeController>();
+            homeController.refreshDataOnLogin();
+            print('[SUCCESS] MainScreen: Immediate data refresh completed on retry');
+          }
+        });
+      }
+    } catch (e) {
+      print('[ERROR] MainScreen: Failed to trigger immediate data refresh: $e');
+    }
   }
 
   @override

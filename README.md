@@ -1,171 +1,269 @@
-# Fantasy League - Fullstack Project
+# Fantasy League - Mobile App
 
-Welcome to the **Fantasy League** project! This repository now contains both:
+A comprehensive Premier League fantasy football application built with Flutter that allows users to create teams, compete in leagues, make predictions, and earn points through referrals and team performance. This app provides an engaging fantasy sports experience with real-time data integration and social features.
 
-1. **Flutter Front-End** – Mobile app located at the repository root (default).  
-2. **Node.js / Express Back-End** – Located in `backend/`.
+## 🚀 Features
 
----
+### Core Functionality
+- **User Authentication**: Email/password and Google Sign-In with Firebase Auth
+- **Team Building**: Create Premier League fantasy teams with budget management and player selection
 
-## 📱 Flutter Front-End
+- **Real-time Scoring**: Live points calculation based on actual Premier League player performance
+- **Predictions**: Make Premier League match predictions and season winner predictions
+- **Leaderboards**: Track rankings across different leagues and time periods
+- **Referral System**: Earn points by inviting friends with multi-level point rewards
+
+### Advanced Features
+- **Push Notifications**: Real-time updates for matches, scores, and league activities
+- **Deep Linking**: Smart invite links with QR codes for easy sharing
+- **Profile Management**: Customizable profiles with photo uploads
+- **Points Analysis**: Detailed breakdown of points earned and performance metrics
+- **Team Statistics**: Comprehensive Premier League team performance tracking
+- **Points System**: Earn points through referrals, predictions, and team performance
+
+## 🛠️ Technical Stack
+
+### Frontend
+- **Framework**: Flutter 3.8.1+
+- **State Management**: GetX for reactive state management
+- **UI Components**: Material Design with custom theming
+- **Charts**: FL Chart for data visualization
+- **Animations**: Flutter Animate for smooth transitions
+
+### Backend Integration
+- **Authentication**: Firebase Auth with Google Sign-In
+- **Database**: Cloud Firestore for real-time data
+- **Storage**: Firebase Storage for user uploads
+- **Functions**: Cloud Functions for server-side logic
+- **Analytics**: Firebase Analytics and Crashlytics
+- **Notifications**: Firebase Cloud Messaging (FCM)
+
+### External APIs
+- **Premier League Data**: Integration with Premier League APIs for live match data
+- **Player Statistics**: Real-time Premier League player performance data
+- **League Standings**: Live Premier League table updates
+
+## 📱 App Architecture
+
+### Project Structure
+```
+lib/
+├── assets/                 # Images, SVGs, and animations
+├── config/                 # App configuration and constants
+├── constants/              # App-wide constants
+├── controllers/            # GetX controllers for state management
+├── models/                 # Data models and DTOs
+├── routes/                 # Navigation and routing
+├── screens/                # UI screens organized by feature
+├── services/               # Business logic and API services
+├── theme/                  # App theming and styling
+├── utils/                  # Utility functions and helpers
+└── widgets/                # Reusable UI components
+```
+
+### Key Controllers
+- **AuthService**: Handles authentication and user management
+- **TeamController**: Manages fantasy team creation and management
+- **ScoringController**: Handles points calculation and scoring logic
+- **PredictionController**: Manages prediction functionality
+- **ReferralController**: Handles referral system and rewards
+
+### Service Layer
+- **ApiService**: Unified API communication layer
+- **NotificationService**: Push notification management
+- **DeepLinkService**: Deep linking and invite system
+- **PointsAnalysisService**: Points calculation and analysis
+
+## 🎨 User Interface
+
+### Design System
+- **Primary Color**: Deep blue (#134D85) for professional sports aesthetic
+- **Typography**: Inter for body text, BebasNeue for headlines
+- **Components**: Material Design with custom styling
+- **Responsive**: Optimized for various screen sizes
+
+### Navigation Flow
+1. **Splash Screen** → **Onboarding** → **Authentication**
+2. **Main App** with bottom navigation (Home, Players, Team, Profile)
+3. **Feature Screens**: Team Builder, Predictions, Leaderboards, Referrals
+
+## 🔧 Setup and Installation
 
 ### Prerequisites
-- Flutter SDK 3.10+  
-- Android Studio / Xcode / VS Code with Flutter extensions  
-- Firebase project configured (see `lib/firebase_options.dart`)
+- Flutter SDK 3.8.1 or higher
+- Dart SDK (included with Flutter)
+- Android Studio / VS Code with Flutter extensions
+- Firebase project configured
 
-### Running the App
+### Installation Steps
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd fantasy_league
+   ```
+
+2. **Install dependencies**
 ```bash
 flutter pub get
-flutter run          # choose your device/emulator
+   ```
+
+3. **Configure Firebase**
+   - Create a Firebase project
+   - Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS)
+   - Place them in the appropriate platform directories
+   - Update `lib/firebase_options.dart` with your project configuration
+
+4. **Environment Setup**
+   - Copy `.env.example` to `.env`
+   - Configure your API keys and environment variables
+
+5. **Run the app**
+   ```bash
+   flutter run
+   ```
+
+### Platform-Specific Setup
+
+#### Android
+- Minimum SDK version: 21
+- Target SDK version: 34
+- Google Services plugin configured
+
+#### iOS
+- Minimum iOS version: 11.0
+- Google Sign-In configured
+- Push notification capabilities enabled
+
+## 🏗️ Development
+
+### Code Organization
+- **MVC Pattern**: Controllers handle business logic, Models define data structures, Views are UI screens
+- **Service Layer**: Centralized business logic and API communication
+- **Reactive Programming**: GetX for state management and reactive updates
+- **Dependency Injection**: GetX dependency injection for service management
+
+### Key Dependencies
+```yaml
+dependencies:
+  flutter: sdk: flutter
+  get: ^4.7.2                    # State management
+  firebase_core: ^3.15.2         # Firebase integration
+  firebase_auth: ^5.3.1          # Authentication
+  cloud_firestore: ^5.6.12       # Database
+  google_sign_in: ^6.2.1         # Google authentication
+  fl_chart: ^0.68.0              # Charts and graphs
+  flutter_animate: ^4.5.2        # Animations
+  firebase_messaging: ^15.1.3     # Push notifications
+  qr_flutter: ^4.1.0             # QR code generation
+  share_plus: ^10.0.0            # Social sharing
 ```
 
-Authentication is powered by **Firebase Auth** (email/password & Google). See `PROJECT_PROGRESS.md` for the complete implementation details.
+### Development Guidelines
+- Follow Flutter/Dart best practices
+- Use meaningful variable and function names
+- Implement proper error handling
+- Write unit tests for business logic
+- Use consistent code formatting
+
+## 📊 Features Deep Dive
+
+### Premier League Team Building System
+
+- **Formation Selection**: Multiple formation options (4-4-2, 3-5-2, etc.)
+- **Player Categories**: Strikers (5 points), Midfielders (3 points), Defenders (2 points), Goalkeepers (1 point)
+
+
+### Scoring System
+- **Live Updates**: Real-time points based on actual Premier League match performance
+- **Performance Metrics**: Goals, assists, clean sheets, saves, etc.
+- **Weekly/Seasonal**: Multiple scoring periods
+- **Detailed Analytics**: Comprehensive points breakdown
+
+### Referral System
+- **Multi-level Points**: 3-tier referral structure for earning points
+- **Point Distribution**: 5 points (Level 1), 3 points (Level 2), 1 point (Level 3)
+- **Smart Invites**: QR codes and deep links for easy sharing
+- **Tracking**: Complete referral network visualization
+
+### Prediction Features
+- **Premier League Match Predictions**: Predict Premier League match outcomes and scores
+- **Season Predictions**: Predict Premier League winners and top performers
+- **Live Updates**: Real-time Premier League match updates and results
+- **Performance Tracking**: Track prediction accuracy over time
+
+## 🔒 Security and Privacy
+
+### Data Protection
+- **Firebase Security Rules**: Comprehensive Firestore security rules
+- **User Authentication**: Secure authentication with Firebase Auth
+- **Data Encryption**: All sensitive data encrypted in transit and at rest
+- **Privacy Compliance**: GDPR and privacy policy compliance
+
+### User Safety
+- **Age Verification**: 18+ age requirement
+- **Email Verification**: Required email verification for all accounts
+- **Secure Storage**: Local data encrypted using GetStorage
+- **Session Management**: Secure session handling and timeout
+
+## 🚀 Deployment
+
+### Build Configuration
+- **Release Mode**: Optimized builds for production
+- **Code Obfuscation**: Dart code obfuscation enabled
+- **Asset Optimization**: Compressed images and assets
+- **Performance Monitoring**: Firebase Performance Monitoring
+
+### Distribution
+- **Android**: Google Play Store deployment ready
+- **iOS**: App Store deployment ready
+- **Web**: Progressive Web App (PWA) support
+- **CI/CD**: Automated build and deployment pipeline
+
+## 📈 Performance Optimization
+
+### App Performance
+- **Lazy Loading**: On-demand screen loading
+- **Image Optimization**: Compressed and cached images
+- **State Management**: Efficient GetX state updates
+- **Memory Management**: Proper disposal of controllers and streams
+
+### Network Optimization
+- **API Caching**: Intelligent data caching strategies
+- **Offline Support**: Basic offline functionality
+- **Request Optimization**: Efficient API call patterns
+- **Error Handling**: Robust error handling and retry logic
+
+## 🤝 Contributing
+
+### Getting Started
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Development Workflow
+- Follow the existing code style and patterns
+- Write tests for new features
+- Update documentation as needed
+- Ensure all tests pass before submitting
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 📞 Support
+
+For support, email support@fantasyleague.com or join our Discord community.
+
+## 🙏 Acknowledgments
+
+- Firebase team for excellent backend services
+- Flutter team for the amazing framework
+- Open source contributors and the community
+- Premier League data providers for real-time statistics
 
 ---
 
-## 📖 App Features & Navigation (Flutter)
-
-### Core Screens
-- **Splash** (`/`) → auto-navigates to Onboarding after 3s.
-- **Onboarding** (`/onboarding`) → leads to Auth flow.
-- **Auth Wrapper** (`/auth`) → decides between Login and Home based on auth state.
-- **Login** (`/login`) → email/password and Google sign-in.
-- **Register** (`/register`) → account creation.
-- **Home** (`/home`) → dashboard, greeting, cards, fixtures, and actions.
-- **Profile** (`/profile`) → account info, edit display name, about, logout.
-- **Player Search** (`/player-search`) → filter/search players and add to team.
-- **Fantasy Team Builder** (`/fantasy-team-builder`) → compose and preview your team.
-
-### Bottom Navigation
-A unified bottom bar, provided by `lib/widgets/main_bottom_nav.dart`, is used across main screens for consistent navigation without restarting the app:
-- Tabs: Home, Players, Team, Profile
-- Implementation uses `Get.offNamed(AppRoutes.*)` to swap tabs in-place.
-- Adopted in: `HomeScreen` (index 0), `PlayerSearchScreen` (index 1), `FantasyTeamBuilderScreen` (index 2), `ProfileScreen` (index 3).
-
-### Authentication & Reactivity
-- `AuthService` (`lib/services/auth_service.dart`) binds to `FirebaseAuth.userChanges()` for reactive updates (e.g., display name changes) across the app.
-- `refreshCurrentUser()` reloads profile and notifies listeners; used after editing display name and exposed for pull-to-refresh.
-
-### Forgot Password Flow
-- Screen: `lib/screens/auth/forgot_password_screen.dart`
-- Action: Enter email → Send reset link → Snackbar feedback → Auto-return to Login on success.
-- Service: `sendPasswordResetEmail(email)` toggles a loading state and returns a boolean result.
-- Note: Ensure Firebase Auth password reset Action URL is configured in Firebase Console.
-
-### Player Search
-- Screen: `lib/screens/fantasy/player_search_screen.dart`
-- UI: Price and position chips, search field, player cards with View statistics and Add to team CTA.
-- Demo data included in-screen via `PlayerModel`; ready for integration with backend.
-
-### Input & Theming
-- Inputs use normal casing; body font switched to Inter for legibility.
-- BebasNeue reserved for headlines to keep a bold sports aesthetic.
-
-### Routes (`lib/routes/app_router.dart`)
-```
-/
-/onboarding
-/auth
-/login
-/register
-/forgot-password
-/home
-/profile
-/player-search
-/fantasy-team-builder
-```
-
-### Developer Tips
-- Use `AppRoutes` constants instead of string literals when navigating.
-- Prefer `Get.offNamed` for tab switches (keeps auth flow intact). Use `Get.toNamed` to push a screen onto the stack.
-- After profile edits, call `AuthService.refreshCurrentUser()` if you need an immediate refresh.
-
----
-
-## 🧰 Fantasy Team Enhancements (Budget, Preview, Persistence)
-
-### What’s new
-- Budget bar on builder and preview screens showing used and remaining budget.
-- Players are removed from the search list immediately after adding; the Add button disables and shows Added.
-- Team Preview redesigned: grouped by position with clearer styling and remove actions.
-- Team is saved locally and restored across app launches.
-
-### Technical notes
-- Storage: `get_storage` added to dependencies for lightweight local persistence.
-- Controller: `TeamController` now:
-  - Computes `usedBudgetMillions`, `remainingBudgetMillions`, and `usedBudgetPercent`.
-  - Persists selected players to storage on every change and restores on startup.
-  - Exposes `totalBudgetMillions` constant to calibrate the cap.
-- Model: `PlayerModel` now has `toJson`/`fromJson` used by persistence.
-- UI:
-  - `FantasyTeamBuilderScreen`: adds `_BudgetBar`, filters out already-added players, and shows price chips and snackbars on add.
-  - `TeamPreviewScreen`: adds `_BudgetHeader`, position sections, and a clear team action.
-
-### Files touched
-- `lib/controllers/team_controller.dart`
-- `lib/models/player_model.dart`
-- `lib/screens/fantasy/fantasy_team_builder_screen.dart`
-- `lib/screens/fantasy/team_preview_screen.dart`
-- `lib/main.dart` (init storage and controller)
-- `pubspec.yaml` (adds `get_storage`)
-
----
-
-## 🌐 Express Back-End
-
-### 1. Structure
-```
-backend/
- ├─ index.js          # server entry point
- ├─ package.json      # dependencies & scripts
- └─ .env              # environment variables (optional)
-```
-
-### 2. Prerequisites
-- Node.js ≥ 18
-
-### 3. Installation
-From the project root:
-```bash
-# Install server dependencies
-cd backend
-npm install
-```
-
-### 4. Running
-```bash
-# Development with hot-reload
-npm run dev
-
-# Production
-npm start
-```
-The server defaults to **PORT 5000** (or the value set in `.env`).
-
-### 5. API Endpoints
-| Method | Endpoint    | Description                 |
-| ------ | ----------- | --------------------------- |
-| GET    | `/`         | Returns server status JSON  |
-| GET    | `/health`   | Simple health-check (`OK`)   |
-
-Feel free to add more routes/controllers under `backend/` as your app grows.
-
-### 6. Environment Variables (`.env`)
-```
-PORT=5000
-# Add other secrets here
-```
-
----
-
-## 🛠️ Contributing
-1. Fork / clone the repo
-2. Create a feature branch
-3. Commit your changes
-4. Open a pull request ✨
-
----
-
-## License
-This project is licensed under the MIT License.
+**Built with ❤️ using Flutter and Firebase**

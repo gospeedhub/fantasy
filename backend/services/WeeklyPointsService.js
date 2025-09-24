@@ -1300,52 +1300,14 @@ class WeeklyPointsService {
     try {
       console.log(`[INFO] Getting gameweeks with standings for season: ${season}`);
       
-      const safeSeason = season.replace(/\//g, '-');
-      
-      // First try to get documents by season field (newer approach)
-      let snapshot = await this.db
+      // Since documents are stored with IDs like "1_2025-26", "2_2025-26", etc.
+      // we'll get all documents and filter by document ID pattern
+      const snapshot = await this.db
         .collection('gameweekStandings')
-        .where('season', '==', safeSeason)
         .get();
 
       let gameweeks = [];
-      
-      // If no documents found with season field, try alternative approaches
-      if (snapshot.empty) {
-        console.log(`[INFO] No documents found with season field '${safeSeason}', trying alternative approaches...`);
-        
-        // Try different season formats
-        const seasonFormats = [
-          season, // Original format: 2025/26
-          safeSeason, // Safe format: 2025-26
-          season.replace(/\//g, ''), // No separator: 202526
-          '2025-26', // Hardcoded fallback
-          '2025/26' // Another hardcoded fallback
-        ];
-        
-        for (const seasonFormat of seasonFormats) {
-          const safeFormat = seasonFormat.replace(/\//g, '-');
-          console.log(`[INFO] Trying season format: ${safeFormat}`);
-          
-          snapshot = await this.db
-            .collection('gameweekStandings')
-            .where('season', '==', safeFormat)
-            .get();
-            
-          if (!snapshot.empty) {
-            console.log(`[SUCCESS] Found documents with season format: ${safeFormat}`);
-            break;
-          }
-        }
-        
-        // If still no documents found, try without season filter (get all documents)
-        if (snapshot.empty) {
-          console.log(`[INFO] No documents found with any season format, getting all documents...`);
-          snapshot = await this.db
-            .collection('gameweekStandings')
-            .get();
-        }
-      }
+      const safeSeason = season.replace(/\//g, '-');
 
       snapshot.forEach(doc => {
         const data = doc.data();
@@ -1360,7 +1322,10 @@ class WeeklyPointsService {
           const parts = docId.split('_');
           if (parts.length >= 2) {
             const gameweekFromId = parseInt(parts[0]);
-            if (!isNaN(gameweekFromId) && gameweekFromId > 0) {
+            const seasonFromId = parts[1];
+            
+            // Only include if it matches the requested season
+            if (!isNaN(gameweekFromId) && gameweekFromId > 0 && seasonFromId === safeSeason) {
               gameweeks.push(gameweekFromId);
               console.log(`[FOUND] Gameweek ${gameweekFromId} found from document ID: ${docId}`);
             }

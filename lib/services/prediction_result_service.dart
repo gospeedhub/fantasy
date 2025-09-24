@@ -87,6 +87,7 @@ class PredictionResultService {
           title: 'Season Winner Prediction',
           subtitle: data['predictedTeamName'] ?? 'Unknown Team',
           prediction: data['predictedTeamName'] ?? 'Unknown Team',
+          actualResult: data['actualTeamName'], // Add actual result
           isCorrect: data['isCorrect'] ?? false,
           pointsAwarded: data['pointsAwarded'] ?? 0,
           createdAt: _parseDateTime(data['createdAt']),
@@ -121,6 +122,11 @@ class PredictionResultService {
           title: 'Weekly Prediction',
           subtitle: '${data['homeTeamName'] ?? 'Home'} vs ${data['awayTeamName'] ?? 'Away'}',
           prediction: _formatMatchPrediction(data),
+          actualResult: _formatActualMatchResult(data), // Add actual result
+          predictedHomeScore: data['predictedHomeScore'],
+          predictedAwayScore: data['predictedAwayScore'],
+          actualHomeScore: data['actualHomeScore'],
+          actualAwayScore: data['actualAwayScore'],
           isCorrect: data['isCorrect'] ?? false,
           pointsAwarded: data['pointsAwarded'] ?? 0,
           createdAt: _parseDateTime(data['createdAt']),
@@ -128,6 +134,8 @@ class PredictionResultService {
           status: _getPredictionStatus(data),
           iconName: 'sports_soccer',
           colorName: 'orange',
+          moreOptions: data['moreOptions'] ?? data['advancedPredictions'], // Handle both field names
+          actualMoreOptions: _formatActualMoreOptions(data), // Add actual more options
         );
       }).toList();
     } catch (e) {
@@ -138,6 +146,18 @@ class PredictionResultService {
 
   /// Determine prediction status based on data
   String _getPredictionStatus(Map<String, dynamic> data) {
+    // For seasonal predictions, check if season has finished
+    if (data['predictedTeamName'] != null) {
+      // This is a seasonal prediction
+      if (data['isCorrect'] == true) return 'correct';
+      // Only mark as incorrect if we have actual team name AND isCorrect is false
+      if (data['isCorrect'] == false && data['actualTeamName'] != null && data['actualTeamName'].toString().isNotEmpty) {
+        return 'incorrect';
+      }
+      return 'pending'; // Season hasn't finished yet or no actual result
+    }
+    
+    // For weekly predictions, check if match has finished
     if (data['isCorrect'] == true) return 'correct';
     if (data['isCorrect'] == false && data['actualResult'] != null) return 'incorrect';
     return 'pending';
@@ -156,6 +176,55 @@ class PredictionResultService {
     // Otherwise, show just the result
     final result = data['predictedResult'] ?? 'UNKNOWN';
     return result.replaceAll('_', ' ');
+  }
+
+  /// Format actual match result
+  String _formatActualMatchResult(Map<String, dynamic> data) {
+    final actualHomeScore = data['actualHomeScore'];
+    final actualAwayScore = data['actualAwayScore'];
+    
+    // If both actual scores are provided, show them
+    if (actualHomeScore != null && actualAwayScore != null) {
+      return '$actualHomeScore - $actualAwayScore';
+    }
+    
+    // Otherwise, show just the actual result
+    final actualResult = data['actualResult'] ?? 'UNKNOWN';
+    return actualResult.replaceAll('_', ' ');
+  }
+
+  /// Format actual more options results
+  Map<String, dynamic>? _formatActualMoreOptions(Map<String, dynamic> data) {
+    final matchStats = data['matchStats'];
+    final moreOptions = data['moreOptions'] ?? data['advancedPredictions'];
+    
+    if (moreOptions == null || moreOptions.isEmpty) {
+      return null;
+    }
+    
+    final actualHomeScore = data['actualHomeScore'] ?? 0;
+    final actualAwayScore = data['actualAwayScore'] ?? 0;
+    final totalGoals = actualHomeScore + actualAwayScore;
+    final bothTeamsScored = actualHomeScore > 0 && actualAwayScore > 0;
+    
+    // Only include actual results for options that were actually predicted
+    final actualResults = <String, dynamic>{};
+    
+    if (moreOptions.containsKey('totalGoals')) {
+      actualResults['totalGoals'] = totalGoals;
+    }
+    
+    if (moreOptions.containsKey('bothTeamsToScore')) {
+      actualResults['bothTeamsToScore'] = bothTeamsScored;
+    }
+    
+    if (moreOptions.containsKey('corners')) {
+      // Try to get corners from matchStats, or use a default value
+      final corners = matchStats != null ? (matchStats['totalCorners'] ?? 0) : 0;
+      actualResults['corners'] = corners;
+    }
+    
+    return actualResults.isNotEmpty ? actualResults : null;
   }
 
   /// Parse Firestore timestamp to DateTime

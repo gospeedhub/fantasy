@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../controllers/weekly_performance_controller.dart';
+import '../../controllers/firebase_fantasy_rankings_controller.dart';
 import '../../widgets/search_modal_widget.dart';
 import '../../widgets/fantasy_rankings_table.dart';
 
@@ -53,14 +53,15 @@ class FantasyLeagueRankingsTab extends StatefulWidget {
 
 class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
   final ScrollController _scrollController = ScrollController();
-  late final WeeklyPerformanceController _weeklyController;
+  late final FirebaseFantasyRankingsController _rankingsController;
 
   TextEditingController _searchController = TextEditingController();
 
   // View type and week selection
-  String _selectedViewType = 'seasonal'; // 'seasonal' or 'weekly'
+  String _selectedViewType = 'seasonal'; // Start with seasonal view as default
 
-  int _selectedWeek = 1; // Will be set dynamically from API
+  int _selectedWeek = 1; // Will be set to current gameweek from controller
+  List<int> _availableWeeks = [1, 2, 3, 4, 5, 6]; // Default fallback
 
   // Search modal state
   bool _showSearchModal = false;
@@ -74,29 +75,38 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       widget.onSearchCallbackRegistered!(() => showSearchModal());
     }
 
-    // Initialize controller with error handling
+    // Initialize Firebase rankings controller
     try {
-      _weeklyController = Get.find<WeeklyPerformanceController>();
-      debugPrint('[SUCCESS] FantasyLeagueRankingsTab: WeeklyPerformanceController found');
+      _rankingsController = Get.find<FirebaseFantasyRankingsController>();
+      debugPrint('[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController found');
     } catch (e) {
       debugPrint(
-        '[ERROR] FantasyLeagueRankingsTab: Failed to find WeeklyPerformanceController: $e',
+        '[ERROR] FantasyLeagueRankingsTab: Failed to find FirebaseFantasyRankingsController: $e',
       );
       // Try to put it if it doesn't exist
       try {
-        _weeklyController = Get.put(WeeklyPerformanceController());
-        debugPrint('[SUCCESS] FantasyLeagueRankingsTab: WeeklyPerformanceController created');
+        _rankingsController = Get.put(FirebaseFantasyRankingsController());
+        debugPrint('[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController created');
       } catch (putError) {
         debugPrint(
-          '[ERROR] FantasyLeagueRankingsTab: Failed to create WeeklyPerformanceController: $putError',
+          '[ERROR] FantasyLeagueRankingsTab: Failed to create FirebaseFantasyRankingsController: $putError',
         );
         rethrow;
       }
     }
 
-    // Let the controller handle all initialization
-    // The controller will load available weeks and set up Firebase streams in onInit()
-    debugPrint('[INFO] FantasyLeagueRankingsTab: Controller will handle initialization');
+    // Set selected week to current gameweek from controller
+    _selectedWeek = _rankingsController.currentGameweek;
+    debugPrint('[INFO] FantasyLeagueRankingsTab: Initialized with current gameweek: $_selectedWeek');
+    
+    // Force load current gameweek if it's still 1
+    if (_selectedWeek == 1) {
+      debugPrint('[INFO] FantasyLeagueRankingsTab: Gameweek is 1, forcing reload...');
+      _rankingsController.loadCurrentGameweek();
+    }
+    
+    // Load available weeks from Firebase data
+    _loadAvailableWeeks();
   }
 
   @override
@@ -121,67 +131,166 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     });
   }
 
+  /// Load available weeks from Firebase data
+  Future<void> _loadAvailableWeeks() async {
+    try {
+      final availableWeeks = await _rankingsController.getAvailableGameweeks();
+      if (availableWeeks.isNotEmpty) {
+        setState(() {
+          _availableWeeks = availableWeeks;
+        });
+        debugPrint('[INFO] FantasyLeagueRankingsTab: Loaded available weeks: $_availableWeeks');
+        
+        // Update selected week to the latest available if current week is not available
+        if (!_availableWeeks.contains(_selectedWeek) && _availableWeeks.isNotEmpty) {
+          final latestWeek = _availableWeeks.last;
+          setState(() {
+            _selectedWeek = latestWeek;
+          });
+          debugPrint('[INFO] FantasyLeagueRankingsTab: Updated selected week to latest available: $_selectedWeek');
+        }
+      }
+    } catch (e) {
+      debugPrint('[ERROR] FantasyLeagueRankingsTab: Failed to load available weeks: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      // Get available weeks from controller's reactive data
-      final availableWeeks = _weeklyController.availableGameweeks.toList();
-      
-      // Set selected week if not already set
-      if (_selectedWeek == 1 && availableWeeks.isNotEmpty) {
-        _selectedWeek = availableWeeks.last;
-    }
+      // Update selected week to current gameweek when controller is initialized
+      if (_rankingsController.isInitialized) {
+        final controllerGameweek = _rankingsController.currentGameweek;
+        if (_selectedWeek != controllerGameweek) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _selectedWeek = controllerGameweek;
+                debugPrint('[UPDATE] FantasyLeagueRankingsTab: Updated selected week to current gameweek: $_selectedWeek (View: $_selectedViewType)');
+              });
+            }
+          });
+        }
+      }
 
-    return Stack(
-      children: [
-        // Main content with real-time table
-        RealTimeFantasyRankingsTable(
-          selectedViewType: _selectedViewType,
-          selectedWeek: _selectedWeek,
+      // Check if controller is initialized
+      if (!_rankingsController.isInitialized) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Loading fantasy rankings...'),
+            ],
+          ),
+        );
+      }
+
+      // Get rankings data from controller
+      final weeklyRankings = _rankingsController.weeklyRankings;
+      final seasonalRankings = _rankingsController.seasonalRankings;
+
+      // Check if data is empty
+      if (_selectedViewType == 'weekly' && weeklyRankings.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.emoji_events, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text('No weekly rankings available'),
+            ],
+          ),
+        );
+      }
+
+      if (_selectedViewType == 'seasonal' && seasonalRankings.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.emoji_events, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text('No seasonal rankings available'),
+            ],
+          ),
+        );
+      }
+
+      return Stack(
+        children: [
+          // Main content with real-time table
+          RealTimeFantasyRankingsTable(
+            selectedViewType: _selectedViewType,
+            selectedWeek: _selectedWeek,
             leaderboardData: null, // Let the table use controller's reactive data directly
-          onViewTypeChanged: (viewType) async {
-            setState(() {
-              _selectedViewType = viewType;
-              _searchController.clear();
-            });
-              // Use controller's method to change view type
-              _weeklyController.changeViewType(viewType);
-          },
-          onWeekChanged: (week) async {
-            setState(() {
-              _selectedWeek = week;
-              _searchController.clear();
-            });
-              // Use controller's method to change gameweek
-              _weeklyController.changeGameweek(week);
-          },
-        ),
-        
-        // Search Modal Overlay
-        if (_showSearchModal)
-          Positioned.fill(
-            child: Container(
-              color: Colors.black.withOpacity(0.5),
-              child: Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: KeyboardDismissOnTap(
-                  child: SearchModalWidget(
-                    selectedViewType: _selectedViewType,
-                    selectedWeek: _selectedWeek,
-                    availableWeeks: availableWeeks,
-                    leaderboard: _selectedViewType == 'weekly' 
-                        ? _weeklyController.weeklyStandings.toList()
-                        : _weeklyController.seasonalRankings.toList(),
-                    onClose: _hideSearchModal,
+            onViewTypeChanged: (viewType) async {
+              setState(() {
+                _selectedViewType = viewType;
+                _searchController.clear();
+              });
+            },
+            onWeekChanged: (week) async {
+              setState(() {
+                _selectedWeek = week;
+                _searchController.clear();
+              });
+              // Update controller's current gameweek
+              _rankingsController.updateCurrentGameweek(week);
+            },
+          ),
+          
+          // Search Modal Overlay - Fixed for release builds
+          if (_showSearchModal)
+            Positioned.fill(
+              child: Material(
+                color: Colors.black.withOpacity(0.5),
+                child: GestureDetector(
+                  onTap: _hideSearchModal,
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.9,
+                          minHeight: MediaQuery.of(context).size.height * 0.5,
+                        ),
+                        child: KeyboardDismissOnTap(
+                          child: SearchModalWidget(
+                            selectedViewType: _selectedViewType,
+                            selectedWeek: _selectedWeek,
+                            availableWeeks: _availableWeeks,
+                            leaderboard: _selectedViewType == 'weekly' 
+                                ? weeklyRankings.map((r) => {
+                                    'userId': r.userId,
+                                    'userDisplayName': r.userDisplayName,
+                                    'teamName': r.teamName,
+                                    'rank': r.rank,
+                                    'totalPoints': r.totalPoints,
+                                    'gameweekPoints': r.gameweekPoints,
+                                  }).toList()
+                                : seasonalRankings.map((r) => {
+                                    'userId': r.userId,
+                                    'userDisplayName': r.userDisplayName,
+                                    'teamName': r.teamName,
+                                    'rank': r.rank,
+                                    'totalPoints': r.totalPoints,
+                                    'gameweekPoints': r.gameweekPoints,
+                                  }).toList(),
+                            onClose: _hideSearchModal,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
-    );
+        ],
+      );
     });
   }
 }

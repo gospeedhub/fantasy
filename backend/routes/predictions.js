@@ -574,4 +574,55 @@ router.get('/leaderboard/:leagueId', async (req, res) => {
   }
 });
 
+// Create advanced prediction
+router.post('/advanced', async (req, res) => {
+  try {
+    const predictionData = req.body;
+    const userId = req.user?.uid || req.headers['user-id'];
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User ID is required'
+      });
+    }
+    
+    const predictionService = new PredictionService();
+    const prediction = await predictionService.createAdvancedPrediction(predictionData, userId);
+    
+    res.json({
+      success: true,
+      data: prediction,
+      message: 'Advanced prediction created successfully'
+    });
+  } catch (error) {
+    console.error('Error creating advanced prediction:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get prediction options/odds for a match
+router.get('/options/:matchId', async (req, res) => {
+  try {
+    const { matchId } = req.params;
+    const predictionService = new PredictionService();
+    const options = await predictionService.getPredictionOptions(matchId);
+    
+    res.json({
+      success: true,
+      data: options,
+      message: 'Prediction options retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Error getting prediction options:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 module.exports = router;
