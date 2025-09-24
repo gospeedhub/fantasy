@@ -313,6 +313,50 @@ This email was sent because a password reset was requested for your Fantasy Leag
     `;
   }
 
+  /**
+   * Send weekly summary email
+   * @param {string} email - User email
+   * @param {string} displayName - User display name
+   * @param {string} htmlContent - HTML email content
+   * @param {string} textContent - Plain text email content
+   * @param {string} subject - Email subject
+   */
+  async sendWeeklySummary(email, displayName, htmlContent, textContent, subject) {
+    if (!this.apiKey) throw new Error("SendGrid service not configured");
+
+    console.log(`📧 SendGrid: Preparing to send weekly summary to ${email}`);
+
+    const msg = {
+      to: email,
+      from: {
+        email: this.fromEmail,
+        name: this.fromName
+      },
+      subject: subject,
+      text: textContent,
+      html: htmlContent,
+      // SendGrid specific settings
+      trackingSettings: {
+        clickTracking: {
+          enable: false,
+          enableText: false
+        },
+        openTracking: {
+          enable: false
+        }
+      }
+    };
+
+    try {
+      const result = await sgMail.send(msg);
+      console.log(`✅ SendGrid: Weekly summary sent successfully to ${email}`);
+      return result;
+    } catch (error) {
+      console.error(`❌ SendGrid: Failed to send weekly summary to ${email}:`, error);
+      throw error;
+    }
+  }
+
   isConfigured() {
     return !!this.apiKey;
   }

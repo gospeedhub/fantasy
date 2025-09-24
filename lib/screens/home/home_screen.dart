@@ -61,7 +61,7 @@ class HomeScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('AuthService not found: $e');
     }
-    
+
     final accent = AppTheme.accentColor;
 
     return AppBar(
@@ -232,9 +232,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+
   /// Creates the user's points display card with invite functionality
   /// Shows total points, current rank, and current gameweek
   Widget _buildPointsInviteSection(BuildContext context, HomeController controller) {
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(

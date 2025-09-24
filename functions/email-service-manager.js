@@ -112,6 +112,31 @@ class EmailServiceManager {
     if (this.sendGridService.isConfigured()) services.push('sendgrid');
     return services;
   }
+
+  /**
+   * Send weekly summary email
+   * @param {string} email - User email
+   * @param {string} displayName - User display name
+   * @param {string} htmlContent - HTML email content
+   * @param {string} textContent - Plain text email content
+   * @param {string} subject - Email subject
+   */
+  async sendWeeklySummary(email, displayName, htmlContent, textContent, subject) {
+    console.log(`📧 Sending weekly summary to ${email} using ${this.currentService} service`);
+    
+    try {
+      if (this.currentService === 'sendgrid') {
+        return await this.sendGridService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
+      } else if (this.currentService === 'gmail') {
+        return await this.gmailService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
+      } else {
+        throw new Error("No email service configured");
+      }
+    } catch (error) {
+      console.error(`❌ Failed to send weekly summary using ${this.currentService}:`, error.message);
+      throw error;
+    }
+  }
 }
 
 module.exports = EmailServiceManager;
