@@ -7,6 +7,7 @@ class DataChangeListenerService {
     this.isRunning = false;
     this.processingQueue = new Map(); // Enhanced queue with retry tracking
     this.eventHandlers = new Map();
+    this.userDisplayNames = new Map(); // Track previous displayName values
     this.retryConfig = {
       maxRetries: 3,
       backoffMultiplier: 2,
@@ -272,9 +273,18 @@ class DataChangeListenerService {
   startMatchCompletionListener() {
     console.log('[STARTING] Starting match completion listener...');
     
+    let isInitialLoad = true;
+    
     const listener = this.db.collection('matches')
       .where('status', '==', 'FT')
       .onSnapshot((snapshot) => {
+        // Skip processing on initial load to avoid processing existing data
+        if (isInitialLoad) {
+          console.log('[STATUS] Initial load detected, skipping existing completed matches...');
+          isInitialLoad = false;
+          return;
+        }
+        
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
             const data = change.doc.data();
@@ -439,7 +449,13 @@ class DataChangeListenerService {
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
         if (isInitialLoad) {
-          console.log('[STATUS] Initial load detected, skipping existing users...');
+          console.log('[STATUS] Initial load detected, initializing displayName tracking...');
+          // Initialize displayName tracking for all existing users
+          snapshot.docs.forEach(doc => {
+            const data = doc.data();
+            this.userDisplayNames.set(doc.id, data.displayName || '');
+          });
+          console.log(`[STATUS] Initialized displayName tracking for ${snapshot.docs.length} users`);
           isInitialLoad = false;
           return;
         }
@@ -453,15 +469,20 @@ class DataChangeListenerService {
               return;
             }
             
-            this.processingQueue.set(processingKey, {
-              timestamp: Date.now(),
-              retryCount: 0
-            });
-            
-            this.handleUserChange(data)
-              .finally(() => {
-                this.processingQueue.delete(processingKey);
+            // Only process if displayName specifically changed
+            if (this.isDisplayNameChange(change)) {
+              this.processingQueue.set(processingKey, {
+                timestamp: Date.now(),
+                retryCount: 0
               });
+              
+              this.handleUserChange(data)
+                .finally(() => {
+                  this.processingQueue.delete(processingKey);
+                });
+            } else {
+              console.log(`[SKIP] User ${change.doc.id} updated but displayName unchanged - skipping profile update processing`);
+            }
           }
         });
       }, (error) => {
@@ -753,6 +774,36 @@ class DataChangeListenerService {
         error: error.message
       });
     }
+  }
+
+  /**
+   * Check if the change is specifically a displayName change
+   * @param {Object} change - Firestore document change
+   * @returns {boolean} True if displayName changed
+   */
+  isDisplayNameChange(change) {
+    if (change.type !== 'modified') {
+      return false;
+    }
+
+    const userId = change.doc.id;
+    const newData = change.doc.data();
+    const newDisplayName = newData.displayName || '';
+    
+    // Get the previous displayName from our tracking
+    const previousDisplayName = this.userDisplayNames.get(userId) || '';
+    
+    // Update our tracking with the new displayName
+    this.userDisplayNames.set(userId, newDisplayName);
+    
+    // Check if displayName actually changed
+    const hasChanged = previousDisplayName !== newDisplayName;
+    
+    if (hasChanged) {
+      console.log(`[DETECTED] DisplayName change for user ${userId}: "${previousDisplayName}" → "${newDisplayName}"`);
+    }
+    
+    return hasChanged;
   }
 
   /**

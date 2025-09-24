@@ -419,6 +419,10 @@ class PredictionService {
     try {
       console.log('🔮 Processing match result with enhanced scoring:', { matchId, actualResult, actualHomeScore, actualAwayScore });
 
+      // Get match data including matchStats
+      const matchDoc = await this.db.collection('matches').doc(matchId).get();
+      const matchDataWithStats = matchDoc.exists ? matchDoc.data() : {};
+
       // Get all predictions for this match
       const snapshot = await this.db
         .collection('weeklyMatchPredictions')
@@ -442,6 +446,7 @@ class PredictionService {
             actualResult,
             actualHomeScore,
             actualAwayScore,
+            matchStats: matchDataWithStats.matchStats || {},
             ...matchData
           });
 
@@ -452,6 +457,7 @@ class PredictionService {
             actualResult,
             actualHomeScore,
             actualAwayScore,
+            matchStats: matchDataWithStats.matchStats || {}, // Store match stats for More Options
             scoringBreakdown: scoringResult.breakdown,
             calculationDetails: scoringResult.details,
             processedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -536,7 +542,8 @@ class PredictionService {
         actualHomeScore,
         actualAwayScore,
         playerStats = [],
-        events = []
+        events = [],
+        matchStats = {}
       } = matchData;
 
       let basePoints = 0;
@@ -544,11 +551,11 @@ class PredictionService {
       let multiplier = 1.0;
       let breakdown = {};
       let details = {
-        predictionType: 'MATCH_RESULT',
+        predictionType: prediction.predictionType || 'MATCH_RESULT',
         confidence: prediction.confidence || 5
       };
 
-      // Calculate base points for match result prediction
+      // Calculate base points for match result prediction (always calculate this)
       const resultCorrect = prediction.predictedResult === actualResult;
       const scoreCorrect = prediction.predictedHomeScore === actualHomeScore && 
                           prediction.predictedAwayScore === actualAwayScore;
@@ -565,6 +572,29 @@ class PredictionService {
         basePoints = 0; // Incorrect prediction
         breakdown.incorrect = 0;
         details.pointsType = 'INCORRECT';
+      }
+
+      // Calculate More Options points (if any More Options were predicted)
+      if (prediction.moreOptions && Object.keys(prediction.moreOptions).some(key => 
+        prediction.moreOptions[key] !== null && prediction.moreOptions[key] !== undefined && prediction.moreOptions[key] !== '')) {
+        
+        const advancedResult = prediction.calculateAdvancedPoints({
+          actualHomeScore,
+          actualAwayScore,
+          matchStats
+        });
+        
+        // Add More Options points to base points
+        basePoints += advancedResult.totalPoints;
+        breakdown = { ...breakdown, ...advancedResult.breakdown };
+        
+        if (details.pointsType === 'EXACT_SCORE') {
+          details.pointsType = 'EXACT_SCORE_WITH_MORE_OPTIONS';
+        } else if (details.pointsType === 'CORRECT_RESULT') {
+          details.pointsType = 'CORRECT_RESULT_WITH_MORE_OPTIONS';
+        } else {
+          details.pointsType = 'MORE_OPTIONS_ONLY';
+        }
       }
 
       // Apply confidence multiplier (if confidence >= 8)
@@ -926,6 +956,137 @@ class PredictionService {
       console.error('[ERROR] Error generating prediction analytics:', error);
       throw error;
     }
+  }
+
+  // Advanced prediction methods
+  async createAdvancedPrediction(predictionData, userId) {
+    try {
+      console.log('[PREDICTION] Creating advanced prediction:', { predictionData, userId });
+      
+      const prediction = new WeeklyMatchPrediction({
+        ...predictionData,
+        predictionType: 'ADVANCED_PREDICTION',
+        userId,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Validate prediction
+      const errors = prediction.validate();
+      if (errors.length > 0) {
+        throw new Error(`Validation failed: ${errors.join(', ')}`);
+      }
+
+      // Validate advanced predictions
+      const advancedErrors = this.validateAdvancedPredictions(prediction);
+      if (advancedErrors.length > 0) {
+        throw new Error(`Advanced prediction validation failed: ${advancedErrors.join(', ')}`);
+      }
+
+      // Check if prediction can still be made
+      if (!prediction.canPredict()) {
+        throw new Error('Cannot make prediction after match has started');
+      }
+
+      // Check if user already has a prediction for this match
+      const existingPrediction = await this.getWeeklyMatchPredictionByUser(userId, predictionData.matchId);
+      if (existingPrediction) {
+        throw new Error('User already has a prediction for this match');
+      }
+
+      // Create the prediction document
+      const docRef = await this.db.collection('weeklyMatchPredictions').add(prediction.toFirestore());
+      
+      // Get the created prediction
+      const createdDoc = await docRef.get();
+      const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
+      
+      console.log('[SUCCESS] Advanced prediction created successfully:', createdPrediction.id);
+      return createdPrediction;
+    } catch (error) {
+      console.error('[ERROR] Error creating advanced prediction:', error);
+      throw error;
+    }
+  }
+
+  // Get prediction options/odds for a match
+  async getPredictionOptions(matchId) {
+    try {
+      console.log(`[PREDICTION] Getting prediction options for match ${matchId}`);
+      
+      // Generate realistic odds for different prediction types
+      const options = {
+        totalGoals: [
+          { option: 'Over 1.5', odds: 1.25, points: 2 },
+          { option: 'Over 2.5', odds: 1.85, points: 3 },
+          { option: 'Over 3.5', odds: 3.20, points: 4 },
+          { option: 'Under 2.5', odds: 1.95, points: 3 },
+          { option: 'Under 3.5', odds: 1.35, points: 2 }
+        ],
+        bothTeamsToScore: [
+          { option: 'Yes', odds: 1.75, points: 4 },
+          { option: 'No', odds: 2.05, points: 4 }
+        ],
+        corners: [
+          { option: 'Over 8.5', odds: 1.45, points: 2 },
+          { option: 'Over 10.5', odds: 2.10, points: 3 },
+          { option: 'Over 12.5', odds: 3.50, points: 4 },
+          { option: 'Under 8.5', odds: 2.75, points: 3 },
+          { option: 'Under 10.5', odds: 1.65, points: 2 }
+        ],
+        firstHalfGoals: [
+          { option: 'Over 1.5', odds: 2.20, points: 3 },
+          { option: 'Under 1.5', odds: 1.65, points: 2 }
+        ],
+        cards: [
+          { option: 'Over 3.5', odds: 1.80, points: 3 },
+          { option: 'Under 3.5', odds: 1.95, points: 3 }
+        ]
+      };
+
+      console.log(`[SUCCESS] Generated prediction options for match ${matchId}`);
+      return options;
+    } catch (error) {
+      console.error('[ERROR] Error getting prediction options:', error);
+      throw error;
+    }
+  }
+
+  // Validate advanced predictions
+  validateAdvancedPredictions(prediction) {
+    const errors = [];
+    const { moreOptions } = prediction;
+
+    if (!moreOptions) {
+      errors.push('More options are required');
+      return errors;
+    }
+
+    // Validate total goals prediction
+    if (moreOptions.totalGoals) {
+      const validOptions = ['Over 1.5', 'Over 2.5', 'Over 3.5', 'Under 2.5', 'Under 3.5'];
+      if (!validOptions.includes(moreOptions.totalGoals)) {
+        errors.push('Invalid total goals prediction option');
+      }
+    }
+
+    // Validate both teams to score prediction
+    if (moreOptions.bothTeamsToScore !== null && moreOptions.bothTeamsToScore !== undefined) {
+      const validValues = ['Yes', 'No', true, false];
+      if (!validValues.includes(moreOptions.bothTeamsToScore)) {
+        errors.push('Both teams to score prediction must be Yes/No or true/false');
+      }
+    }
+
+    // Validate corners prediction
+    if (moreOptions.corners) {
+      const validOptions = ['Over 8.5', 'Over 10.5', 'Over 12.5', 'Under 8.5', 'Under 10.5'];
+      if (!validOptions.includes(moreOptions.corners)) {
+        errors.push('Invalid corners prediction option');
+      }
+    }
+
+    return errors;
   }
 }
 

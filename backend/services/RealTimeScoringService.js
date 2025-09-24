@@ -1277,7 +1277,98 @@ class RealTimeScoringService {
   }
 
   /**
-   * Calculate seasonal rankings for all user teams
+   * Efficient ranking update using batch processing (OPTIMIZED FOR 1M+ USERS)
+   * @param {String} userId - User ID
+   */
+  async updateUserRankingAsync(userId) {
+    try {
+      // Get user's current points
+      const userDoc = await this.db.collection('userPointsSummary').doc(userId).get();
+      if (!userDoc.exists) return;
+      
+      const userPoints = userDoc.data().totalPoints;
+      
+      // Count users with higher points (for ranking)
+      const higherPointsQuery = await this.db.collection('userPointsSummary')
+        .where('totalPoints', '>', userPoints)
+        .count()
+        .get();
+      
+      const rank = higherPointsQuery.data().count + 1;
+      
+      // Get total users for percentile
+      const totalUsersQuery = await this.db.collection('userPointsSummary').count().get();
+      const totalUsers = totalUsersQuery.data().count;
+      const percentile = totalUsers > 0 ? ((totalUsers - rank + 1) / totalUsers) * 100 : 0;
+      
+      // Update user's rank
+      await this.db.collection('userPointsSummary').doc(userId).update({
+        rank,
+        percentile: Math.round(percentile * 100) / 100
+      });
+      
+      console.log(`[RANKING] Updated rank for user ${userId}: ${rank}/${totalUsers} (${percentile.toFixed(1)}%)`);
+    } catch (error) {
+      console.error('[ERROR] Error updating user ranking:', error);
+    }
+  }
+
+  /**
+   * Batch update rankings for all users (OPTIMIZED FOR 1M+ USERS)
+   */
+  async batchUpdateAllRankings() {
+    try {
+      console.log('[RANKING] Starting batch ranking update for all users...');
+      
+      // Get all users sorted by points
+      const snapshot = await this.db.collection('userPointsSummary')
+        .orderBy('totalPoints', 'desc')
+        .get();
+      
+      const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const totalUsers = users.length;
+      
+      console.log(`[RANKING] Processing ${totalUsers} users`);
+      
+      // Process in batches
+      const batches = [];
+      for (let i = 0; i < users.length; i += this.batchSize) {
+        batches.push(users.slice(i, i + this.batchSize));
+      }
+      
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex];
+        const batchWrite = this.db.batch();
+        
+        batch.forEach((user, index) => {
+          const rank = (batchIndex * this.batchSize) + index + 1;
+          const percentile = totalUsers > 0 ? ((totalUsers - rank + 1) / totalUsers) * 100 : 0;
+          
+          batchWrite.update(this.db.collection('userPointsSummary').doc(user.id), {
+            rank,
+            percentile: Math.round(percentile * 100) / 100
+          });
+        });
+        
+        await batchWrite.commit();
+        console.log(`[RANKING] Processed batch ${batchIndex + 1}/${batches.length}`);
+      }
+      
+      console.log(`[SUCCESS] Ranking update completed for ${totalUsers} users`);
+      
+      return {
+        success: true,
+        totalUsers,
+        batchesProcessed: batches.length
+      };
+    } catch (error) {
+      console.error('[ERROR] Error in batch ranking update:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Calculate seasonal rankings (OPTIMIZED FOR 1M+ USERS)
    */
   async calculateSeasonalRankings(season = '2025/26') {
     try {

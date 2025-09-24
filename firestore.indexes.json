@@ -1,53 +1,35 @@
 {
   "indexes": [
     {
-      "collectionGroup": "referrals",
+      "collectionGroup": "userPointsSummary",
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "referrerId",
+          "fieldPath": "totalPoints",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "rank",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "userPointsSummary",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "season",
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "createdAt",
+          "fieldPath": "totalPoints",
           "order": "DESCENDING"
         }
       ]
     },
     {
-      "collectionGroup": "referrals",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "referredUserId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "createdAt",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "referrals",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "level",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "createdAt",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "pointsTransactions",
+      "collectionGroup": "userPointsTransactions",
       "queryScope": "COLLECTION",
       "fields": [
         {
@@ -60,13 +42,16 @@
         }
       ]
     },
-   
     {
-      "collectionGroup": "inviteCodes",
+      "collectionGroup": "userPointsTransactions",
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "isActive",
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "source",
           "order": "ASCENDING"
         },
         {
@@ -76,11 +61,47 @@
       ]
     },
     {
+      "collectionGroup": "teamScores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "season",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "gameweek",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "referrals",
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "referrerId",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "weeklyMatchPredictions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isCorrect",
           "order": "ASCENDING"
         },
         {
@@ -90,5 +111,26 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "userPointsSummary",
+      "fieldPath": "totalPoints",
+      "indexes": [
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "userPointsSummary",
+      "fieldPath": "rank",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        }
+      ]
+    }
+  ]
 }

@@ -37,6 +37,11 @@ class AutomationService {
     this.realTimeEnabled = false;
     this.intelligentModeEnabled = false;
     
+    // Startup grace period to ignore existing changes
+    this.startupGracePeriod = 30000; // 30 seconds
+    this.startupTime = Date.now();
+    this.isInStartupGracePeriod = true;
+    
     // Feature flags for selective disabling - now controlled by environment variables
     this.featureFlags = {
       caching: this.getEnvBoolean('ENABLE_CACHING', true),
@@ -63,6 +68,23 @@ class AutomationService {
     const value = process.env[envVar];
     if (value === undefined) return defaultValue;
     return value.toLowerCase() === 'true';
+  }
+
+  /**
+   * Check if we're currently in the startup grace period
+   * @returns {boolean} True if in startup grace period
+   */
+  isInStartupGracePeriod() {
+    const elapsed = Date.now() - this.startupTime;
+    return elapsed < this.startupGracePeriod;
+  }
+
+  /**
+   * End the startup grace period manually
+   */
+  endStartupGracePeriod() {
+    this.isInStartupGracePeriod = false;
+    console.log('[INFO] AutomationService: Startup grace period ended - now listening for changes');
   }
 
   /**
@@ -148,6 +170,9 @@ class AutomationService {
     }
 
     console.log('[INFO] AutomationService: Starting automation services...');
+    console.log(`[INFO] AutomationService: Startup grace period active for ${this.startupGracePeriod/1000} seconds`);
+    console.log('[INFO] AutomationService: Will ignore existing changes and only process NEW changes after grace period');
+    
     this.isRunning = true;
 
     // Schedule daily points calculation (2 AM daily)
@@ -164,6 +189,11 @@ class AutomationService {
 
     // Start intelligent automation features
     this.startIntelligentFeatures();
+
+    // Schedule grace period end
+    setTimeout(() => {
+      this.endStartupGracePeriod();
+    }, this.startupGracePeriod);
 
     console.log('[SUCCESS] AutomationService: All automation services started');
   }
@@ -638,9 +668,18 @@ class AutomationService {
    * Get automation status including real-time status
    */
   getAutomationStatus() {
+    const gracePeriodRemaining = Math.max(0, this.startupGracePeriod - (Date.now() - this.startupTime));
+    
     const baseStatus = {
       isRunning: this.isRunning,
       realTimeEnabled: this.realTimeEnabled,
+      startupGracePeriod: {
+        isActive: this.isInStartupGracePeriod(),
+        remainingMs: gracePeriodRemaining,
+        remainingSeconds: Math.ceil(gracePeriodRemaining / 1000),
+        totalDurationMs: this.startupGracePeriod,
+        totalDurationSeconds: this.startupGracePeriod / 1000
+      },
       timestamp: new Date().toISOString()
     };
 
@@ -922,6 +961,14 @@ class AutomationService {
     // Run startup validation after a short delay to allow other services to initialize
     setTimeout(async () => {
       console.log('[DEBUG] AutomationService: Running startup data validation...');
+      
+      // Check if we're still in startup grace period
+      if (this.isInStartupGracePeriod()) {
+        console.log('[INFO] AutomationService: Skipping startup validation - still in grace period');
+        console.log('[INFO] AutomationService: Will only listen for NEW changes after grace period ends');
+        return;
+      }
+      
       try {
         const validationResult = await this.validateAndFixDataAvailability();
         
@@ -949,6 +996,13 @@ class AutomationService {
   scheduleDataHealthMonitoring() {
     const task = cron.schedule('*/30 * * * *', async () => {
       console.log('[DEBUG] AutomationService: Running periodic data health check...');
+      
+      // Check if we're still in startup grace period
+      if (this.isInStartupGracePeriod()) {
+        console.log('[INFO] AutomationService: Skipping data health check - still in grace period');
+        return;
+      }
+      
       try {
         await this.performDataHealthCheck();
       } catch (error) {
