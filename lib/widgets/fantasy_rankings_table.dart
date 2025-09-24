@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/theme.dart';
-import '../../controllers/weekly_performance_controller.dart';
+import '../../controllers/firebase_fantasy_rankings_controller.dart';
 
 /// Real-time Fantasy League Rankings Table Widget
 /// Preserves the exact design of the original table while adding Firebase real-time updates
@@ -29,7 +29,7 @@ class RealTimeFantasyRankingsTable extends StatefulWidget {
 
 class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTable>
     with TickerProviderStateMixin {
-  late final WeeklyPerformanceController _controller;
+  late final FirebaseFantasyRankingsController _controller;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -43,9 +43,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
     
     // Initialize controller
     try {
-      _controller = Get.find<WeeklyPerformanceController>();
+      _controller = Get.find<FirebaseFantasyRankingsController>();
     } catch (e) {
-      _controller = Get.put(WeeklyPerformanceController());
+      _controller = Get.put(FirebaseFantasyRankingsController());
     }
 
     // Initialize animations
@@ -292,12 +292,12 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: _controller.isConnected.value
+        color: _controller.isConnected
             ? Colors.green.withOpacity(0.1)
             : Colors.red.withOpacity(0.1),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _controller.isConnected.value
+          color: _controller.isConnected
               ? Colors.green.withOpacity(0.3)
               : Colors.red.withOpacity(0.3),
         ),
@@ -309,23 +309,23 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: _controller.isConnected.value ? Colors.green : Colors.red,
+              color: _controller.isConnected ? Colors.green : Colors.red,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
           Text(
-            _controller.isConnected.value ? 'Live Updates' : 'Offline',
+            _controller.isConnected ? 'Live Updates' : 'Offline',
             style: GoogleFonts.poppins(
-              color: _controller.isConnected.value ? Colors.green[700] : Colors.red[700],
+              color: _controller.isConnected ? Colors.green[700] : Colors.red[700],
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
           ),
-          if (_controller.lastUpdateTime.value.isNotEmpty) ...[
+          if (_controller.lastUpdateTime.isNotEmpty) ...[
             const SizedBox(width: 8),
             Text(
-              '• ${_controller.lastUpdateTime.value}',
+              '• ${_controller.lastUpdateTime}',
               style: GoogleFonts.poppins(
                 color: Colors.grey[600],
                 fontSize: 11,
@@ -472,26 +472,17 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   /// Build scrollable rankings list with real-time updates
   Widget _buildRankingsList() {
     return Obx(() {
-      if (_controller.isLoading.value) {
+      if (!_controller.isInitialized) {
         return _buildLoadingState();
       }
 
-      if (_controller.errorMessage.value.isNotEmpty) {
-        return _buildErrorState();
-      }
-
-      // ALWAYS use controller's reactive data for real-time updates
-      // Only use passed data as fallback if controller data is empty
-      List<Map<String, dynamic>> rankings;
+      // Get rankings data from controller
+      List<FantasyRanking> rankings;
       
       if (widget.selectedViewType == 'seasonal') {
-        rankings = _controller.seasonalRankings.isNotEmpty 
-            ? _controller.seasonalRankings 
-            : (widget.leaderboardData ?? []);
+        rankings = _controller.seasonalRankings;
       } else {
-        rankings = _controller.weeklyStandings.isNotEmpty 
-            ? _controller.weeklyStandings 
-            : (widget.leaderboardData ?? []);
+        rankings = _controller.weeklyRankings;
       }
 
       if (rankings.isEmpty) {
@@ -504,13 +495,13 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       return ListView.builder(
         itemCount: processedRankings.length,
         itemBuilder: (context, index) {
-          final player = processedRankings[index];
-          final isCurrentUser = (player['userId']?.toString() ?? '') == _currentUserId;
+          final ranking = processedRankings[index];
+          final isCurrentUser = ranking.userId == _currentUserId;
           
           return AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
-            child: _buildRankingRow(player, index, isCurrentUser),
+            child: _buildRankingRow(ranking, index, isCurrentUser),
           );
         },
       );
@@ -518,19 +509,16 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   }
 
   /// Show top 20 users in their natural order
-  List<Map<String, dynamic>> _getTop20Rankings(List<Map<String, dynamic>> rankings) {
+  List<FantasyRanking> _getTop20Rankings(List<FantasyRanking> rankings) {
     // Simply show top 20 users in their natural order
     return rankings.take(20).toList();
   }
 
   /// Get position change for a player safely
-  RankingChange? _getPlayerChange(Map<String, dynamic> player) {
+  RankChange? _getPlayerChange(FantasyRanking ranking) {
     try {
-      final userId = player['userId'];
-      if (userId == null) return null;
-      
       return _controller.recentChanges.firstWhere(
-        (change) => change.userId == userId,
+        (change) => change.userId == ranking.userId,
       );
     } catch (e) {
       return null;
@@ -538,20 +526,20 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   }
 
   /// Build individual ranking row with position change animations
-  Widget _buildRankingRow(Map<String, dynamic> player, int index, bool isCurrentUser) {
-    // Safety check for player data
-    if (player.isEmpty) {
+  Widget _buildRankingRow(FantasyRanking ranking, int index, bool isCurrentUser) {
+    // Safety check for ranking data
+    if (ranking.userId.isEmpty) {
       return const SizedBox.shrink();
     }
 
     // Check for position changes
-    final userId = player['userId'];
-    final hasPositionChange = userId != null && _controller.recentChanges.any(
+    final userId = ranking.userId;
+    final hasPositionChange = userId.isNotEmpty && _controller.recentChanges.any(
       (change) => change.userId == userId,
     );
 
     // Get the change safely
-    final change = _getPlayerChange(player);
+    final change = _getPlayerChange(ranking);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 600),
@@ -563,7 +551,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         // Add subtle border for changed rows
         border: hasPositionChange && change != null
             ? Border.all(
-                color: change.isUp 
+                color: change.changeType == 'up' 
                     ? Colors.green.withOpacity(0.3)
                     : Colors.red.withOpacity(0.3),
                 width: 1,
@@ -573,7 +561,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         boxShadow: hasPositionChange && change != null
             ? [
                 BoxShadow(
-                  color: change.isUp 
+                  color: change.changeType == 'up' 
                       ? Colors.green.withOpacity(0.1)
                       : Colors.red.withOpacity(0.1),
                   blurRadius: 4,
@@ -588,7 +576,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           // Rank with position change indicator
           SizedBox(
             width: 40,
-            child: _buildRankWidget(player, isCurrentUser, hasPositionChange),
+            child: _buildRankWidget(ranking, isCurrentUser, hasPositionChange),
           ),
           const SizedBox(width: 8),
 
@@ -615,7 +603,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  (player['userDisplayName']?.toString() ?? player['name']?.toString() ?? 'Unknown'),
+                  ranking.userDisplayName,
                   style: GoogleFonts.poppins(
                     color: isCurrentUser ? Colors.green[700] : Colors.black87,
                     fontWeight: FontWeight.w500,
@@ -626,7 +614,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  (player['teamName']?.toString() ?? player['team']?.toString() ?? 'Unknown Team'),
+                  ranking.teamName,
                   style: GoogleFonts.poppins(
                     color: isCurrentUser ? Colors.green[600] : Colors.grey[600],
                     fontSize: 11,
@@ -648,16 +636,16 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
               decoration: BoxDecoration(
                 color: _getRatingColor(
                   widget.selectedViewType == 'seasonal' 
-                    ? (player['totalSeasonPoints'] ?? player['totalPoints'] ?? 0)
-                    : (player['totalPoints'] ?? player['rating'] ?? 0)
+                    ? ranking.totalPoints
+                    : ranking.gameweekPoints
                 ),
                 shape: BoxShape.circle,
               ),
               child: Center(
                 child: Text(
                   widget.selectedViewType == 'seasonal' 
-                    ? (player['totalSeasonPoints'] ?? player['totalPoints'] ?? 0).toString()
-                    : (player['totalPoints'] ?? player['rating'] ?? 0).toString(),
+                    ? ranking.totalPoints.toString()
+                    : ranking.gameweekPoints.toString(),
                   style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -674,8 +662,8 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   }
 
   /// Build rank widget with position change animations
-  Widget _buildRankWidget(Map<String, dynamic> player, bool isCurrentUser, bool hasPositionChange) {
-    final rank = player['rank'] ?? 0;
+  Widget _buildRankWidget(FantasyRanking ranking, bool isCurrentUser, bool hasPositionChange) {
+    final rank = ranking.rank;
     
     return Row(
       children: [
@@ -689,16 +677,16 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
             ),
           ),
         ),
-        if (hasPositionChange) _buildPositionChangeIndicator(player),
+        if (hasPositionChange) _buildPositionChangeIndicator(ranking),
       ],
     );
   }
 
   /// Build position change indicator
-  Widget _buildPositionChangeIndicator(Map<String, dynamic> player) {
+  Widget _buildPositionChangeIndicator(FantasyRanking ranking) {
     try {
-      final userId = player['userId'];
-      if (userId == null) return const SizedBox.shrink();
+      final userId = ranking.userId;
+      if (userId.isEmpty) return const SizedBox.shrink();
       
       final change = _controller.recentChanges.firstWhere(
         (change) => change.userId == userId,
@@ -713,11 +701,11 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         duration: const Duration(milliseconds: 500),
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: change.isUp ? Colors.green : Colors.red,
+          color: change.changeType == 'up' ? Colors.green : Colors.red,
           shape: BoxShape.circle,
         ),
         child: Icon(
-          change.isUp ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+          change.changeType == 'up' ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
           color: Colors.white,
           size: 12,
         ),
@@ -752,7 +740,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
 
   /// Build error state
   Widget _buildErrorState() {
-    return Obx(() => Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -763,7 +751,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           ),
           const SizedBox(height: 16),
           Text(
-            _controller.errorMessage.value,
+            'Failed to load rankings',
             style: GoogleFonts.poppins(
               color: Colors.grey[600],
               fontSize: 16,
@@ -774,18 +762,14 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () {
-              // Trigger parent widget to reload data
-              if (widget.selectedViewType == 'seasonal') {
-                _controller.loadSeasonalRankings();
-              } else {
-                _controller.loadWeeklyStandings(widget.selectedWeek);
-              }
+              // Restart the controller
+              _controller.onInit();
             },
             child: const Text('Retry'),
           ),
         ],
       ),
-    ));
+    );
   }
 
   /// Build empty state

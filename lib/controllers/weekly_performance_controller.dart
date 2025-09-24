@@ -83,22 +83,75 @@ class WeeklyPerformanceController extends GetxController {
   }
   
 
-  /// Load current gameweek
+  /// Load current gameweek with development override
   Future<void> loadCurrentGameweek() async {
     try {
       isLoading.value = true;
       errorMessage.value = '';
 
+      // Development override: Calculate current gameweek based on 2024/25 season
+      final developmentGameweek = _calculateDevelopmentGameweek();
+      if (developmentGameweek > 1) {
+        currentGameweek.value = developmentGameweek;
+        selectedGameweek.value = currentGameweek.value;
+        debugPrint('[SUCCESS] WeeklyPerformanceController: Using development gameweek: $developmentGameweek');
+        return;
+      }
+
       final response = await _apiService.get('/api/weekly/current-gameweek');
       if (response.success == true) {
         currentGameweek.value = response.data['current'] ?? 1;
         selectedGameweek.value = currentGameweek.value;
+      } else {
+        // Fallback to development calculation
+        currentGameweek.value = developmentGameweek;
+        selectedGameweek.value = currentGameweek.value;
+        debugPrint('[WARNING] WeeklyPerformanceController: Using development fallback gameweek: $developmentGameweek');
       }
     } catch (e) {
       errorMessage.value = 'Failed to load current gameweek: $e';
       print('Error loading current gameweek: $e');
+      
+      // Fallback to development calculation
+      final developmentGameweek = _calculateDevelopmentGameweek();
+      currentGameweek.value = developmentGameweek;
+      selectedGameweek.value = currentGameweek.value;
+      debugPrint('[WARNING] WeeklyPerformanceController: Using development fallback gameweek after error: $developmentGameweek');
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// Calculate current gameweek for development (2024/25 season)
+  int _calculateDevelopmentGameweek() {
+    try {
+      // 2024/25 Premier League Season Configuration
+      final seasonStart = DateTime(2024, 8, 17); // Premier League 2024/25 start date
+      const totalGameweeks = 38;
+      
+      final currentDate = DateTime.now();
+      
+      // Calculate weeks since season start
+      final weeksSinceStart = currentDate.difference(seasonStart).inDays ~/ 7;
+      int calculatedGameweek = (weeksSinceStart + 1).clamp(1, totalGameweeks);
+      
+      // Additional validation: Check if we're in the correct season
+      if (currentDate.isBefore(seasonStart)) {
+        debugPrint('[GAMEWEEK] Current date is before season start, returning gameweek 1');
+        return 1;
+      }
+      
+      final seasonEnd = seasonStart.add(Duration(days: totalGameweeks * 7));
+      if (currentDate.isAfter(seasonEnd)) {
+        debugPrint('[GAMEWEEK] Current date is after season end, returning gameweek $totalGameweeks');
+        return totalGameweeks;
+      }
+      
+      debugPrint('[GAMEWEEK] Development current gameweek: $calculatedGameweek (Date: ${currentDate.toIso8601String().split('T')[0]}, Season Start: ${seasonStart.toIso8601String().split('T')[0]}, Weeks Since Start: $weeksSinceStart)');
+      return calculatedGameweek;
+    } catch (error) {
+      debugPrint('[ERROR] Error calculating development gameweek: $error');
+      return 1; // Default to gameweek 1
     }
   }
 
@@ -198,7 +251,8 @@ class WeeklyPerformanceController extends GetxController {
             return safeStanding;
           }).toList();
           
-          weeklyStandings.value = safeStandings;
+          // Use incremental update instead of complete replacement
+          _updateStandingsIncrementally(safeStandings);
           print('[STATUS] Weekly standings loaded: ${weeklyStandings.length} items');
         } else {
           print('[WARNING] No standings key found in backend data');
@@ -284,6 +338,178 @@ class WeeklyPerformanceController extends GetxController {
       print('Error getting gameweek status: $e');
       return null;
     }
+  }
+
+  /// Update standings incrementally instead of complete replacement
+  void _updateStandingsIncrementally(List<Map<String, dynamic>> newStandings) {
+    final currentStandings = weeklyStandings.toList();
+    bool hasChanges = false;
+
+    // Check if we need to do a complete replacement (different length or major changes)
+    if (currentStandings.length != newStandings.length) {
+      weeklyStandings.value = newStandings;
+      print('[UPDATE] Complete standings replacement due to length change');
+      return;
+    }
+
+    // Update existing standings incrementally
+    for (int i = 0; i < newStandings.length; i++) {
+      final newStanding = newStandings[i];
+      final userId = newStanding['userId']?.toString();
+      
+      if (userId == null) continue;
+
+      // Find existing standing by userId
+      final existingIndex = currentStandings.indexWhere(
+        (standing) => standing['userId']?.toString() == userId
+      );
+
+      if (existingIndex != -1) {
+        final existingStanding = currentStandings[existingIndex];
+        
+        // Check if this standing has meaningful changes
+        if (_hasStandingChanged(existingStanding, newStanding)) {
+          currentStandings[existingIndex] = newStanding;
+          hasChanges = true;
+          print('[UPDATE] Updated standing for user: ${newStanding['userDisplayName']}');
+        }
+      } else {
+        // New user added
+        currentStandings.add(newStanding);
+        hasChanges = true;
+        print('[UPDATE] Added new user: ${newStanding['userDisplayName']}');
+      }
+    }
+
+    // Only update if there were changes
+    if (hasChanges) {
+      weeklyStandings.value = currentStandings;
+      print('[UPDATE] Incremental standings update completed');
+    } else {
+      print('[UPDATE] No changes detected, skipping update');
+    }
+  }
+
+  /// Check if a standing has meaningful changes
+  bool _hasStandingChanged(Map<String, dynamic> oldStanding, Map<String, dynamic> newStanding) {
+    // Compare key fields that matter for UI updates
+    final keyFields = ['rank', 'totalPoints', 'userDisplayName', 'teamName', 'gameweekPoints'];
+    
+    for (final field in keyFields) {
+      if (oldStanding[field] != newStanding[field]) {
+        return true;
+      }
+    }
+    
+    return false;
+  }
+
+  /// Update a single standing incrementally
+  void updateStanding(Map<String, dynamic> updatedStanding) {
+    final userId = updatedStanding['userId']?.toString();
+    if (userId == null) return;
+
+    final currentStandings = weeklyStandings.toList();
+    final index = currentStandings.indexWhere(
+      (standing) => standing['userId']?.toString() == userId
+    );
+
+    if (index != -1) {
+      currentStandings[index] = updatedStanding;
+      weeklyStandings.value = currentStandings;
+      print('[UPDATE] Single standing updated for user: ${updatedStanding['userDisplayName']}');
+    } else {
+      // Add new standing
+      currentStandings.add(updatedStanding);
+      weeklyStandings.value = currentStandings;
+      print('[UPDATE] New standing added for user: ${updatedStanding['userDisplayName']}');
+    }
+  }
+
+  /// Update seasonal rankings incrementally
+  void updateSeasonalRanking(Map<String, dynamic> updatedRanking) {
+    final userId = updatedRanking['userId']?.toString();
+    if (userId == null) return;
+
+    final currentRankings = seasonalRankings.toList();
+    final index = currentRankings.indexWhere(
+      (ranking) => ranking['userId']?.toString() == userId
+    );
+
+    if (index != -1) {
+      currentRankings[index] = updatedRanking;
+      seasonalRankings.value = currentRankings;
+      print('[UPDATE] Single seasonal ranking updated for user: ${updatedRanking['userDisplayName']}');
+    } else {
+      // Add new ranking
+      currentRankings.add(updatedRanking);
+      seasonalRankings.value = currentRankings;
+      print('[UPDATE] New seasonal ranking added for user: ${updatedRanking['userDisplayName']}');
+    }
+  }
+
+  /// Update seasonal rankings incrementally instead of complete replacement
+  void _updateSeasonalRankingsIncrementally(List<Map<String, dynamic>> newRankings) {
+    final currentRankings = seasonalRankings.toList();
+    bool hasChanges = false;
+
+    // Check if we need to do a complete replacement (different length or major changes)
+    if (currentRankings.length != newRankings.length) {
+      seasonalRankings.value = newRankings;
+      print('[UPDATE] Complete seasonal rankings replacement due to length change');
+      return;
+    }
+
+    // Update existing rankings incrementally
+    for (int i = 0; i < newRankings.length; i++) {
+      final newRanking = newRankings[i];
+      final userId = newRanking['userId']?.toString();
+      
+      if (userId == null) continue;
+
+      // Find existing ranking by userId
+      final existingIndex = currentRankings.indexWhere(
+        (ranking) => ranking['userId']?.toString() == userId
+      );
+
+      if (existingIndex != -1) {
+        final existingRanking = currentRankings[existingIndex];
+        
+        // Check if this ranking has meaningful changes
+        if (_hasRankingChanged(existingRanking, newRanking)) {
+          currentRankings[existingIndex] = newRanking;
+          hasChanges = true;
+          print('[UPDATE] Updated seasonal ranking for user: ${newRanking['userDisplayName']}');
+        }
+      } else {
+        // New user added
+        currentRankings.add(newRanking);
+        hasChanges = true;
+        print('[UPDATE] Added new user to seasonal rankings: ${newRanking['userDisplayName']}');
+      }
+    }
+
+    // Only update if there were changes
+    if (hasChanges) {
+      seasonalRankings.value = currentRankings;
+      print('[UPDATE] Incremental seasonal rankings update completed');
+    } else {
+      print('[UPDATE] No seasonal ranking changes detected, skipping update');
+    }
+  }
+
+  /// Check if a seasonal ranking has meaningful changes
+  bool _hasRankingChanged(Map<String, dynamic> oldRanking, Map<String, dynamic> newRanking) {
+    // Compare key fields that matter for UI updates
+    final keyFields = ['rank', 'totalPoints', 'userDisplayName', 'teamName', 'seasonPoints'];
+    
+    for (final field in keyFields) {
+      if (oldRanking[field] != newRanking[field]) {
+        return true;
+      }
+    }
+    
+    return false;
   }
 
   /// Get gameweek fixtures
@@ -646,8 +872,8 @@ class WeeklyPerformanceController extends GetxController {
       // Track changes before updating
       _trackSeasonalChanges(rankings);
 
-      // Update observables
-      seasonalRankings.value = rankings;
+      // Use incremental update instead of complete replacement
+      _updateSeasonalRankingsIncrementally(rankings);
       isConnected.value = true;
       lastUpdateTime.value = _formatTimeAgo(DateTime.now());
       isLoading.value = false; // Ensure loading is false when data is received

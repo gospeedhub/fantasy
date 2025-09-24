@@ -57,7 +57,12 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
 
-    _animationController.forward();
+    // Use post frame callback to ensure proper initialization in release builds
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _animationController.forward();
+      }
+    });
   }
 
   @override
@@ -567,6 +572,11 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
 
   @override
   Widget build(BuildContext context) {
+    // Safety check for release builds
+    if (!mounted) {
+      return const SizedBox.shrink();
+    }
+
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {

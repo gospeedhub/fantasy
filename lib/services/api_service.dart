@@ -1380,6 +1380,51 @@ class ApiService {
     throw Exception('Failed to fetch prediction leaderboard');
   }
 
+  /// Create advanced prediction
+  Future<Map<String, dynamic>> createAdvancedPrediction({
+    required String matchId,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required DateTime matchKickoff,
+    required String predictedResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    required Map<String, dynamic> advancedPredictions,
+    required Map<String, int> confidence,
+  }) async {
+    final data = await _post(
+      '$_predictionBaseUrl/advanced',
+      body: {
+        'matchId': matchId,
+        'homeTeamId': homeTeamId,
+        'homeTeamName': homeTeamName,
+        'awayTeamId': awayTeamId,
+        'awayTeamName': awayTeamName,
+        'matchKickoff': matchKickoff.toIso8601String(),
+        'predictedResult': predictedResult,
+        'predictedHomeScore': predictedHomeScore,
+        'predictedAwayScore': predictedAwayScore,
+        'moreOptions': advancedPredictions,
+        'predictionConfidence': confidence,
+      },
+    );
+    if (data['success'] == true && data['data'] != null) {
+      return data['data'];
+    }
+    throw Exception('Failed to create advanced prediction');
+  }
+
+  /// Get prediction options for a match
+  Future<Map<String, dynamic>> getPredictionOptions(String matchId) async {
+    final data = await _get('$_predictionBaseUrl/options/$matchId');
+    if (data['success'] == true && data['data'] != null) {
+      return data['data'];
+    }
+    throw Exception('Failed to fetch prediction options');
+  }
+
   // ============================================================================
   // REFERRAL ENDPOINTS
   // ============================================================================

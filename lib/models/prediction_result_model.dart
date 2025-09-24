@@ -4,6 +4,11 @@ class PredictionResult {
   final String title;
   final String subtitle;
   final String prediction;
+  final String? actualResult; // New field for actual results
+  final int? predictedHomeScore; // Predicted home team score
+  final int? predictedAwayScore; // Predicted away team score
+  final int? actualHomeScore; // Actual home team score
+  final int? actualAwayScore; // Actual away team score
   final bool isCorrect;
   final int pointsAwarded;
   final DateTime createdAt;
@@ -11,6 +16,8 @@ class PredictionResult {
   final String status; // 'correct', 'incorrect', 'pending'
   final String iconName;
   final String colorName;
+  final Map<String, dynamic>? moreOptions; // New field for additional prediction options
+  final Map<String, dynamic>? actualMoreOptions; // New field for actual additional results
 
   const PredictionResult({
     required this.id,
@@ -18,6 +25,11 @@ class PredictionResult {
     required this.title,
     required this.subtitle,
     required this.prediction,
+    this.actualResult,
+    this.predictedHomeScore,
+    this.predictedAwayScore,
+    this.actualHomeScore,
+    this.actualAwayScore,
     required this.isCorrect,
     required this.pointsAwarded,
     required this.createdAt,
@@ -25,6 +37,8 @@ class PredictionResult {
     required this.status,
     required this.iconName,
     required this.colorName,
+    this.moreOptions,
+    this.actualMoreOptions,
   });
 
   factory PredictionResult.fromFirestore(Map<String, dynamic> data, String docId) {
@@ -34,6 +48,11 @@ class PredictionResult {
       title: data['title'] ?? '',
       subtitle: data['subtitle'] ?? '',
       prediction: data['prediction'] ?? '',
+      actualResult: data['actualResult'],
+      predictedHomeScore: data['predictedHomeScore'],
+      predictedAwayScore: data['predictedAwayScore'],
+      actualHomeScore: data['actualHomeScore'],
+      actualAwayScore: data['actualAwayScore'],
       isCorrect: data['isCorrect'] ?? false,
       pointsAwarded: data['pointsAwarded'] ?? 0,
       createdAt: _parseDateTime(data['createdAt']),
@@ -41,6 +60,8 @@ class PredictionResult {
       status: data['status'] ?? 'pending',
       iconName: data['iconName'] ?? '',
       colorName: data['colorName'] ?? '',
+      moreOptions: data['moreOptions'],
+      actualMoreOptions: data['actualMoreOptions'],
     );
   }
 
@@ -62,6 +83,11 @@ class PredictionResult {
       'title': title,
       'subtitle': subtitle,
       'prediction': prediction,
+      'actualResult': actualResult,
+      'predictedHomeScore': predictedHomeScore,
+      'predictedAwayScore': predictedAwayScore,
+      'actualHomeScore': actualHomeScore,
+      'actualAwayScore': actualAwayScore,
       'isCorrect': isCorrect,
       'pointsAwarded': pointsAwarded,
       'createdAt': createdAt.toIso8601String(),
@@ -69,6 +95,8 @@ class PredictionResult {
       'status': status,
       'iconName': iconName,
       'colorName': colorName,
+      'moreOptions': moreOptions,
+      'actualMoreOptions': actualMoreOptions,
     };
   }
 
@@ -78,6 +106,11 @@ class PredictionResult {
     String? title,
     String? subtitle,
     String? prediction,
+    String? actualResult,
+    int? predictedHomeScore,
+    int? predictedAwayScore,
+    int? actualHomeScore,
+    int? actualAwayScore,
     bool? isCorrect,
     int? pointsAwarded,
     DateTime? createdAt,
@@ -85,6 +118,8 @@ class PredictionResult {
     String? status,
     String? iconName,
     String? colorName,
+    Map<String, dynamic>? moreOptions,
+    Map<String, dynamic>? actualMoreOptions,
   }) {
     return PredictionResult(
       id: id ?? this.id,
@@ -92,6 +127,11 @@ class PredictionResult {
       title: title ?? this.title,
       subtitle: subtitle ?? this.subtitle,
       prediction: prediction ?? this.prediction,
+      actualResult: actualResult ?? this.actualResult,
+      predictedHomeScore: predictedHomeScore ?? this.predictedHomeScore,
+      predictedAwayScore: predictedAwayScore ?? this.predictedAwayScore,
+      actualHomeScore: actualHomeScore ?? this.actualHomeScore,
+      actualAwayScore: actualAwayScore ?? this.actualAwayScore,
       isCorrect: isCorrect ?? this.isCorrect,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       createdAt: createdAt ?? this.createdAt,
@@ -99,6 +139,8 @@ class PredictionResult {
       status: status ?? this.status,
       iconName: iconName ?? this.iconName,
       colorName: colorName ?? this.colorName,
+      moreOptions: moreOptions ?? this.moreOptions,
+      actualMoreOptions: actualMoreOptions ?? this.actualMoreOptions,
     );
   }
 }

@@ -213,9 +213,6 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   }
 
   Widget _buildPredictionCard(PredictionResult prediction) {
-    final statusColor = _controller.getStatusColor(prediction.status);
-    final statusIcon = _controller.getStatusIcon(prediction.status);
-    final statusText = _controller.getStatusText(prediction.status);
     final predictionIcon = _controller.getPredictionIcon(prediction.iconName);
     final predictionColor = _controller.getPredictionColor(prediction.colorName);
 
@@ -276,63 +273,12 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(statusIcon, color: statusColor, size: 16),
-                      const SizedBox(width: 4),
-                      Text(
-                        statusText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 12),
             
-            // Prediction details
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Prediction:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    prediction.prediction,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // Prediction details by category
+            _buildPredictionDetailsByCategory(prediction),
             
             // Points and date row
             const SizedBox(height: 12),
@@ -378,6 +324,373 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         ),
       ),
     );
+  }
+
+  Widget _buildPredictionDetailsByCategory(PredictionResult prediction) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Match Result Prediction
+          _buildMatchResultPrediction(prediction),
+          
+          // Correct Score Prediction (if available)
+          if (_hasCorrectScorePrediction(prediction)) ...[
+            const SizedBox(height: 12),
+            _buildCorrectScorePrediction(prediction),
+          ],
+          
+          // More Options Results (if available)
+          if (prediction.moreOptions != null && prediction.moreOptions!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildMoreOptionsResults(prediction),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMatchResultPrediction(PredictionResult prediction) {
+    final predictedResult = _parseMatchResult(prediction.prediction);
+    final actualResult = prediction.actualResult != null 
+        ? _parseMatchResult(prediction.actualResult!) 
+        : null;
+    final isCorrect = actualResult != null && predictedResult == actualResult;
+    
+    return _buildPredictionCategory(
+      title: 'Match Result',
+      predictedValue: predictedResult,
+      actualValue: actualResult,
+      isCorrect: isCorrect,
+    );
+  }
+
+  Widget _buildCorrectScorePrediction(PredictionResult prediction) {
+    final predictedScore = '${prediction.predictedHomeScore} - ${prediction.predictedAwayScore}';
+    final actualScore = prediction.actualHomeScore != null && prediction.actualAwayScore != null 
+        ? '${prediction.actualHomeScore} - ${prediction.actualAwayScore}'
+        : null;
+    final isCorrect = actualScore != null && 
+        prediction.predictedHomeScore == prediction.actualHomeScore && 
+        prediction.predictedAwayScore == prediction.actualAwayScore;
+    
+    return _buildPredictionCategory(
+      title: 'Correct Score',
+      predictedValue: predictedScore,
+      actualValue: actualScore,
+      isCorrect: isCorrect,
+    );
+  }
+
+  Widget _buildPredictionCategory({
+    required String title,
+    required String predictedValue,
+    required String? actualValue,
+    required bool isCorrect,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isCorrect ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isCorrect ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  predictedValue,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actualValue != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Results:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    actualValue,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: isCorrect ? Colors.green : Colors.red,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Icon(
+            isCorrect ? Icons.check_circle : Icons.cancel,
+            size: 20,
+            color: isCorrect ? Colors.green : Colors.red,
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _hasCorrectScorePrediction(PredictionResult prediction) {
+    // Check if both predicted scores are available
+    return prediction.predictedHomeScore != null && prediction.predictedAwayScore != null;
+  }
+
+  String _parseMatchResult(String result) {
+    // Convert score format to match result
+    if (result.contains('-')) {
+      final parts = result.split('-');
+      if (parts.length == 2) {
+        final homeScore = int.tryParse(parts[0]);
+        final awayScore = int.tryParse(parts[1]);
+        
+        if (homeScore != null && awayScore != null) {
+          if (homeScore > awayScore) return 'Home Win';
+          if (awayScore > homeScore) return 'Away Win';
+          return 'Draw';
+        }
+      }
+    }
+    
+    // Handle text results
+    if (result.toUpperCase().contains('HOME')) return 'Home Win';
+    if (result.toUpperCase().contains('AWAY')) return 'Away Win';
+    if (result.toUpperCase().contains('DRAW')) return 'Draw';
+    
+    return result; // Return as-is if can't parse
+  }
+
+  Widget _buildMoreOptionsResults(PredictionResult prediction) {
+    if (prediction.moreOptions == null || prediction.moreOptions!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Filter out null/empty values
+    final validOptions = prediction.moreOptions!.entries
+        .where((entry) => entry.value != null && entry.value.toString().isNotEmpty)
+        .toList();
+
+    if (validOptions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'More Options:',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey.shade700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...validOptions.map((entry) {
+          final key = entry.key;
+          final predictedValue = entry.value.toString();
+          final actualValue = prediction.actualMoreOptions?[key];
+          final isCorrect = _isMoreOptionCorrect(key, predictedValue, actualValue);
+          
+          return Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: isCorrect ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isCorrect ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _formatMoreOptionLabel(key),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        predictedValue,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (actualValue != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Results:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _formatActualValue(key, actualValue),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: isCorrect ? Colors.green : Colors.red,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Results:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Pending',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                Icon(
+                  isCorrect ? Icons.check_circle : Icons.cancel,
+                  size: 20,
+                  color: isCorrect ? Colors.green : Colors.red,
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ],
+    );
+  }
+
+  String _formatMoreOptionLabel(String key) {
+    switch (key) {
+      case 'totalGoals':
+        return 'Total Goals';
+      case 'bothTeamsToScore':
+        return 'Both Teams Score';
+      case 'corners':
+        return 'Corners';
+      case 'firstHalfGoals':
+        return 'First Half Goals';
+      case 'cards':
+        return 'Cards';
+      default:
+        return key.replaceAll(RegExp(r'([A-Z])'), ' \$1').trim();
+    }
+  }
+
+  String _formatActualValue(String key, dynamic actualValue) {
+    switch (key) {
+      case 'bothTeamsToScore':
+        return actualValue ? 'Yes' : 'No';
+      case 'totalGoals':
+      case 'corners':
+        return actualValue.toString();
+      default:
+        return actualValue.toString();
+    }
+  }
+
+  bool _isMoreOptionCorrect(String key, dynamic predictedValue, dynamic actualValue) {
+    if (actualValue == null) return false;
+    
+    switch (key) {
+      case 'totalGoals':
+        return _isOverUnderCorrect(predictedValue, actualValue);
+      case 'corners':
+        return _isOverUnderCorrect(predictedValue, actualValue);
+      case 'bothTeamsToScore':
+        return _isBothTeamsToScoreCorrect(predictedValue, actualValue);
+      default:
+        return predictedValue == actualValue;
+    }
+  }
+
+  bool _isOverUnderCorrect(String predictedValue, int actualValue) {
+    if (predictedValue.startsWith('Over')) {
+      final threshold = double.parse(predictedValue.split(' ')[1]);
+      return actualValue > threshold;
+    } else if (predictedValue.startsWith('Under')) {
+      final threshold = double.parse(predictedValue.split(' ')[1]);
+      return actualValue < threshold;
+    }
+    return false;
+  }
+
+  bool _isBothTeamsToScoreCorrect(String predictedValue, bool actualValue) {
+    final predictedBool = predictedValue.toLowerCase() == 'yes';
+    return predictedBool == actualValue;
   }
 
   Widget _buildEmptyState() {

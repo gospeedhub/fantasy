@@ -123,6 +123,12 @@ class WeeklyMatchPrediction {
   final String? actualResult;
   final int? actualHomeScore;
   final int? actualAwayScore;
+  
+  // Advanced prediction fields
+  final Map<String, dynamic>? advancedPredictions;
+  final Map<String, double>? predictionOdds;
+  final Map<String, int>? predictionConfidence;
+  final String? predictionType;
 
   const WeeklyMatchPrediction({
     required this.id,
@@ -143,6 +149,10 @@ class WeeklyMatchPrediction {
     this.actualResult,
     this.actualHomeScore,
     this.actualAwayScore,
+    this.advancedPredictions,
+    this.predictionOdds,
+    this.predictionConfidence,
+    this.predictionType,
   });
 
   factory WeeklyMatchPrediction.fromJson(Map<String, dynamic> json) {
@@ -183,6 +193,14 @@ class WeeklyMatchPrediction {
       actualResult: json['actualResult'] as String?,
       actualHomeScore: json['actualHomeScore'] as int?,
       actualAwayScore: json['actualAwayScore'] as int?,
+      advancedPredictions: json['advancedPredictions'] as Map<String, dynamic>?,
+      predictionOdds: json['predictionOdds'] != null 
+          ? Map<String, double>.from(json['predictionOdds']) 
+          : null,
+      predictionConfidence: json['predictionConfidence'] != null 
+          ? Map<String, int>.from(json['predictionConfidence']) 
+          : null,
+      predictionType: json['predictionType'] as String?,
     );
   }
 
@@ -206,6 +224,10 @@ class WeeklyMatchPrediction {
       'actualResult': actualResult,
       'actualHomeScore': actualHomeScore,
       'actualAwayScore': actualAwayScore,
+      'advancedPredictions': advancedPredictions,
+      'predictionOdds': predictionOdds,
+      'predictionConfidence': predictionConfidence,
+      'predictionType': predictionType,
     };
   }
 
@@ -228,6 +250,10 @@ class WeeklyMatchPrediction {
     String? actualResult,
     int? actualHomeScore,
     int? actualAwayScore,
+    Map<String, dynamic>? advancedPredictions,
+    Map<String, double>? predictionOdds,
+    Map<String, int>? predictionConfidence,
+    String? predictionType,
   }) {
     return WeeklyMatchPrediction(
       id: id ?? this.id,
@@ -248,6 +274,10 @@ class WeeklyMatchPrediction {
       actualResult: actualResult ?? this.actualResult,
       actualHomeScore: actualHomeScore ?? this.actualHomeScore,
       actualAwayScore: actualAwayScore ?? this.actualAwayScore,
+      advancedPredictions: advancedPredictions ?? this.advancedPredictions,
+      predictionOdds: predictionOdds ?? this.predictionOdds,
+      predictionConfidence: predictionConfidence ?? this.predictionConfidence,
+      predictionType: predictionType ?? this.predictionType,
     );
   }
 
