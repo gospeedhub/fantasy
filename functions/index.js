@@ -2,10 +2,13 @@ require("dotenv").config(); // Load .env first
 
 const { setGlobalOptions } = require("firebase-functions");
 const { onCall } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { randomInt } = require("crypto");
 const EmailServiceManager = require("./email-service-manager");
+const WeeklyEmailDataService = require("./services/WeeklyEmailDataService");
+const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateService");
 
 admin.initializeApp();
 setGlobalOptions({ maxInstances: 10 });
@@ -449,7 +452,267 @@ exports.resetPassword = onCall(async (request) => {
     logger.info(`Password reset successfully for user ${userRecord.uid}`);
     return { ok: true, message: 'Password reset successfully' };
   } catch (error) {
-    logger.error("Error resetting password:", error);
     throw new Error("Failed to reset password. Please try again.");
+  }
+});
+
+// User Email Preferences Functions
+exports.updateEmailPreferences = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth?.uid) {
+    throw new Error("Unauthenticated");
+  }
+
+  const { preferences } = request.data || {};
+  
+  if (!preferences || typeof preferences !== 'object') {
+    throw new Error("Invalid preferences object");
+  }
+
+  try {
+    // Validate preferences structure
+    const validPreferences = {
+      weeklySummary: Boolean(preferences.weeklySummary),
+      gameweekReminders: Boolean(preferences.gameweekReminders),
+      transferDeadlines: Boolean(preferences.transferDeadlines),
+      leagueUpdates: Boolean(preferences.leagueUpdates)
+    };
+
+    // Update user document with email preferences
+    await admin.firestore().collection('users').doc(auth.uid).update({
+      emailNotifications: validPreferences,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    logger.info(`Email preferences updated for user ${auth.uid}:`, validPreferences);
+    
+    return {
+      success: true,
+      message: 'Email preferences updated successfully',
+      preferences: validPreferences
+    };
+
+  } catch (error) {
+    logger.error("Error updating email preferences:", error);
+    throw new Error("Failed to update email preferences. Please try again.");
+  }
+});
+
+exports.getEmailPreferences = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth?.uid) {
+    throw new Error("Unauthenticated");
+  }
+
+  try {
+    const userDoc = await admin.firestore().collection('users').doc(auth.uid).get();
+    
+    if (!userDoc.exists) {
+      throw new Error("User not found");
+    }
+
+    const userData = userDoc.data();
+    const preferences = userData.emailNotifications || {
+      weeklySummary: true,
+      gameweekReminders: true,
+      transferDeadlines: true,
+      leagueUpdates: true
+    };
+
+    return {
+      success: true,
+      preferences: preferences
+    };
+
+  } catch (error) {
+    logger.error("Error getting email preferences:", error);
+    throw new Error("Failed to get email preferences. Please try again.");
+  }
+});
+
+// Weekly Summary Email Functions
+exports.sendWeeklySummaryEmails = onSchedule({
+  schedule: "0 9 * * 1", // Every Monday at 9 AM
+  timeZone: "Europe/London",
+  memory: "1GiB",
+  timeoutSeconds: 540
+}, async (event) => {
+  const emailDataService = new WeeklyEmailDataService();
+  const templateService = new WeeklyEmailTemplateService();
+  
+  try {
+    logger.info("Starting weekly summary email process...");
+    
+    // Get current gameweek
+    const currentGameweek = await emailDataService.getCurrentGameweek();
+    logger.info(`Processing emails for Gameweek ${currentGameweek}`);
+    
+    // Get all users with weekly summary enabled
+    const usersSnapshot = await admin.firestore()
+      .collection('users')
+      .where('emailNotifications.weeklySummary', '==', true)
+      .get();
+    
+    logger.info(`Found ${usersSnapshot.size} users to send emails to`);
+    
+    let successCount = 0;
+    let errorCount = 0;
+    
+    // Process users in batches to avoid timeout
+    const batchSize = 10;
+    const users = usersSnapshot.docs;
+    
+    for (let i = 0; i < users.length; i += batchSize) {
+      const batch = users.slice(i, i + batchSize);
+      
+      const promises = batch.map(async (userDoc) => {
+        try {
+          const userId = userDoc.id;
+          const userData = userDoc.data();
+          
+          // Generate email data for this user
+          const emailData = await emailDataService.generateEmailDataForUser(userId, currentGameweek);
+          
+          if (!emailData) {
+            logger.warn(`No email data generated for user ${userId}`);
+            return;
+          }
+          
+          // Generate HTML and text versions
+          const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
+          const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
+          
+          // Send email using existing email service
+          await emailServiceManager.sendWeeklySummary(
+            userData.email,
+            emailData.displayName,
+            htmlContent,
+            textContent,
+            `Fantasy League - Gameweek ${currentGameweek} Summary`
+          );
+          
+          logger.info(`Weekly summary sent to ${userData.email}`);
+          successCount++;
+          
+        } catch (error) {
+          logger.error(`Failed to send email to user ${userDoc.id}:`, error);
+          errorCount++;
+        }
+      });
+      
+      // Wait for batch to complete
+      await Promise.allSettled(promises);
+      
+      // Small delay between batches to avoid rate limits
+      if (i + batchSize < users.length) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+    
+    logger.info(`Weekly summary emails completed. Success: ${successCount}, Errors: ${errorCount}`);
+    
+  } catch (error) {
+    logger.error("Error in weekly summary email process:", error);
+    throw error;
+  }
+});
+
+// Manual trigger for testing weekly summary emails
+exports.sendWeeklySummaryEmailsManual = onCall({
+  timeoutSeconds: 300, // 5 minutes timeout
+  memory: "1GiB"
+}, async (request) => {
+  // Temporarily removed auth check for testing
+  // const auth = request.auth;
+  // if (!auth?.uid) {
+  //   throw new Error("Unauthenticated");
+  // }
+  
+  const { gameweek, userId } = request.data || {};
+  
+  try {
+    const emailDataService = new WeeklyEmailDataService();
+    const templateService = new WeeklyEmailTemplateService();
+    
+    const targetGameweek = gameweek || await emailDataService.getCurrentGameweek();
+    
+    // If userId is provided, send to specific user only
+    if (userId) {
+      const userDoc = await admin.firestore().collection('users').doc(userId).get();
+      if (!userDoc.exists) {
+        throw new Error("User not found");
+      }
+      
+      const userData = userDoc.data();
+      const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
+      
+      if (!emailData) {
+        throw new Error("No email data generated for user");
+      }
+      
+      const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
+      const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
+      
+      await emailServiceManager.sendWeeklySummary(
+        userData.email,
+        emailData.displayName,
+        htmlContent,
+        textContent,
+        `Fantasy League - Gameweek ${targetGameweek} Summary`
+      );
+      
+      return {
+        success: true,
+        message: `Weekly summary sent to ${userData.email}`,
+        gameweek: targetGameweek
+      };
+    }
+    
+    // Get all users with weekly summary enabled
+    const usersSnapshot = await admin.firestore()
+      .collection('users')
+      .where('emailNotifications.weeklySummary', '==', true)
+      .get();
+    
+    let successCount = 0;
+    let errorCount = 0;
+    
+    for (const userDoc of usersSnapshot.docs) {
+      try {
+        const userId = userDoc.id;
+        const userData = userDoc.data();
+        
+        const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
+        
+        if (!emailData) continue;
+        
+        const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
+        const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
+        
+        await emailServiceManager.sendWeeklySummary(
+          userData.email,
+          emailData.displayName,
+          htmlContent,
+          textContent,
+          `Fantasy League - Gameweek ${targetGameweek} Summary`
+        );
+        
+        successCount++;
+        
+      } catch (error) {
+        logger.error(`Failed to send email to user ${userDoc.id}:`, error);
+        errorCount++;
+      }
+    }
+    
+    return {
+      success: true,
+      message: `Weekly summary emails sent. Success: ${successCount}, Errors: ${errorCount}`,
+      gameweek: targetGameweek
+    };
+    
+  } catch (error) {
+    logger.error("Error in manual weekly summary email:", error);
+    throw error;
   }
 });

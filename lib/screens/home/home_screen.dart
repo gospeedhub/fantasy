@@ -141,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     });
-    
+
     final accent = AppTheme.accentColor;
     final authService = Get.find<AuthService>();
 
@@ -365,28 +365,111 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: GestureDetector(
-          onTap: () => _handleWelcomeCardTap(context, index),
-          onPanDown: (_) => _stopAutoSlide(),
-          onPanEnd: (_) => _startAutoSlide(),
-          child: cards[index],
+        child: Stack(
+          children: [
+            cards[index],
+            _buildTransparentButton(
+              text: _getButtonText(index),
+              onTap: () => _handleButtonTap(context, index),
+              accentColor: _getAccentColor(index),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  void _handleWelcomeCardTap(BuildContext context, int index) {
+  void _handleButtonTap(BuildContext context, int index) {
+    _stopAutoSlide(); // Stop auto-slide when button is tapped
+
     switch (index) {
-      case 0: // Rewards card
-        Get.toNamed('/leaderboards');
+      case 0: // Welcome card - Show coming soon
+        Get.snackbar(
+          'Coming Soon',
+          'This feature is under development',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: AppTheme.primaryColor,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
         break;
-      case 1: // Points card
-        Get.to(() => const PremierLeagueTeamsScreen());
+      case 1: // Points card - Navigate to predictions
+        Get.toNamed('/predictions');
         break;
-      case 2: // Prizes card
+      case 2: // Prizes card - Navigate to awards
         Get.toNamed('/awards');
         break;
     }
+
+    // Restart auto-slide after a delay
+    Future.delayed(const Duration(seconds: 3), () {
+      _startAutoSlide();
+    });
+  }
+
+  String _getButtonText(int index) {
+    switch (index) {
+      case 0:
+        return 'See How';
+      case 1:
+        return 'Prediction';
+      case 2:
+        return 'Reward';
+      default:
+        return '';
+    }
+  }
+
+  Color _getAccentColor(int index) {
+    switch (index) {
+      case 0:
+        return const Color(0xFFFFD700); // Gold
+      case 1:
+        return const Color(0xFF00FF88); // Bright green
+      case 2:
+        return const Color(0xFFFF6B35); // Orange
+      default:
+        return AppTheme.primaryColor;
+    }
+  }
+
+  Widget _buildTransparentButton({
+    required String text,
+    required VoidCallback onTap,
+    required Color accentColor,
+  }) {
+    return Positioned(
+      bottom: 16,
+      right: 16,
+      child: GestureDetector(
+        onTap: onTap,
+        onPanDown: (_) => _stopAutoSlide(),
+        onPanEnd: (_) => _startAutoSlide(),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.4),
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: accentColor.withOpacity(0.8), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Text(
+            text,
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // Reusable FantasyCard widget inspired by event/ticketing apps
@@ -490,31 +573,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               Expanded(
                                 child: Text(
                                   location,
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        // Date/Season Info
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.schedule,
-                                color: accentColor,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  dateRange,
                                   style: GoogleFonts.poppins(
                                     color: Colors.white,
                                     fontSize: 12,

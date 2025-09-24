@@ -36,7 +36,7 @@ class SettingsService extends GetxService {
     try {
       // Load push notifications setting
       pushNotificationsEnabled.value =
-          _storage.read(_pushNotificationsKey) ?? false;
+          _storage.read(_pushNotificationsKey) ?? true;
 
       // Load notification sound setting
       notificationSoundEnabled.value =
