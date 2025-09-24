@@ -257,6 +257,28 @@ This email was sent because a password reset was requested for your Fantasy Leag
   isConfigured() {
     return this.transporter !== null;
   }
+
+  /**
+   * Send weekly summary email
+   * @param {string} email - User email
+   * @param {string} displayName - User display name
+   * @param {string} htmlContent - HTML email content
+   * @param {string} textContent - Plain text email content
+   * @param {string} subject - Email subject
+   */
+  async sendWeeklySummary(email, displayName, htmlContent, textContent, subject) {
+    if (!this.transporter) throw new Error("Email service not configured");
+
+    const mailOptions = {
+      from: this.getFromEmail(),
+      to: email,
+      subject: subject,
+      html: htmlContent,
+      text: textContent,
+    };
+
+    return this.transporter.sendMail(mailOptions);
+  }
 }
 
 module.exports = EmailService;
