@@ -25,7 +25,7 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
   late AnimationController _highlightAnimationController;
   late Animation<double> _positionAnimation;
   late Animation<Color?> _highlightAnimation;
-  
+
   bool _wasPositionChanged = false;
   bool _wasPointsChanged = false;
   bool _wasGoalsChanged = false;
@@ -33,50 +33,52 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
   @override
   void initState() {
     super.initState();
-    
+
     _positionAnimationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    
+
     _highlightAnimationController = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
 
-    _positionAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _positionAnimationController,
-      curve: Curves.easeInOut,
-    ));
+    _positionAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _positionAnimationController,
+        curve: Curves.easeInOut,
+      ),
+    );
 
-    _highlightAnimation = ColorTween(
-      begin: Colors.transparent,
-      end: Colors.green.withOpacity(0.3),
-    ).animate(CurvedAnimation(
-      parent: _highlightAnimationController,
-      curve: Curves.easeInOut,
-    ));
+    _highlightAnimation =
+        ColorTween(
+          begin: Colors.transparent,
+          end: Colors.green.withOpacity(0.3),
+        ).animate(
+          CurvedAnimation(
+            parent: _highlightAnimationController,
+            curve: Curves.easeInOut,
+          ),
+        );
   }
 
   @override
   void didUpdateWidget(AnimatedStandingsRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     // Check for changes
     _wasPositionChanged = widget.standing.positionChanged;
     _wasPointsChanged = widget.standing.pointsChanged;
     _wasGoalsChanged = widget.standing.goalsChanged;
-    
+
     // Trigger animations based on changes
     if (_wasPositionChanged) {
       _positionAnimationController.forward().then((_) {
         _positionAnimationController.reverse();
       });
     }
-    
+
     if (_wasPointsChanged || _wasGoalsChanged) {
       _highlightAnimationController.forward().then((_) {
         _highlightAnimationController.reverse();
@@ -95,22 +97,23 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
   Widget build(BuildContext context) {
     final isEven = widget.index % 2 == 0;
     final positionColor = _getPositionColor(widget.standing.position);
-    
+
     return AnimatedBuilder(
       animation: Listenable.merge([_positionAnimation, _highlightAnimation]),
       builder: (context, child) {
         return Container(
           decoration: BoxDecoration(
-            color: _highlightAnimation.value ?? (isEven ? Colors.white : Colors.grey[50]),
+            color:
+                _highlightAnimation.value ??
+                (isEven ? Colors.white : Colors.grey[50]),
             border: Border(
               bottom: BorderSide(color: Colors.grey[100]!, width: 0.5),
             ),
           ),
           child: Transform.translate(
             offset: Offset(
-              _wasPositionChanged ? 
-                (_positionAnimation.value - 0.5) * 10 : 0, 
-              0
+              _wasPositionChanged ? (_positionAnimation.value - 0.5) * 10 : 0,
+              0,
             ),
             child: _buildRowContent(positionColor),
           ),
@@ -148,11 +151,14 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                   if (_wasPositionChanged) ...[
                     const SizedBox(width: 2),
                     Icon(
-                      widget.standing.position < widget.standing.previousPosition
+                      widget.standing.position <
+                              widget.standing.previousPosition
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
                       size: 12,
-                      color: widget.standing.position < widget.standing.previousPosition
+                      color:
+                          widget.standing.position <
+                              widget.standing.previousPosition
                           ? Colors.green
                           : Colors.red,
                     ),
@@ -162,7 +168,7 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
             ),
           ),
           const SizedBox(width: 8),
-          
+
           // Team
           SizedBox(
             width: 200,
@@ -198,7 +204,7 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                   ),
                 ),
                 const SizedBox(width: 8),
-                
+
                 // Team name
                 Expanded(
                   child: Text(
@@ -214,14 +220,26 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
             ),
           ),
           const SizedBox(width: 8),
-          
+
           // Stats
-          SizedBox(width: 30, child: _buildStatText('${widget.standing.played}')),
+          SizedBox(
+            width: 30,
+            child: _buildStatText('${widget.standing.played}'),
+          ),
           SizedBox(width: 30, child: _buildStatText('${widget.standing.won}')),
-          SizedBox(width: 30, child: _buildStatText('${widget.standing.drawn}')),
+          SizedBox(
+            width: 30,
+            child: _buildStatText('${widget.standing.drawn}'),
+          ),
           SizedBox(width: 30, child: _buildStatText('${widget.standing.lost}')),
-          SizedBox(width: 35, child: _buildStatText('${widget.standing.goalsFor}')),
-          SizedBox(width: 35, child: _buildStatText('${widget.standing.goalsAgainst}')),
+          SizedBox(
+            width: 35,
+            child: _buildStatText('${widget.standing.goalsFor}'),
+          ),
+          SizedBox(
+            width: 35,
+            child: _buildStatText('${widget.standing.goalsAgainst}'),
+          ),
           SizedBox(
             width: 40,
             child: _buildStatText(
@@ -232,9 +250,9 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
             width: 40,
             child: _buildStatText('${widget.standing.points}', isPoints: true),
           ),
-          
+
           // Form
-          SizedBox(width: 90, child: _buildFormDisplay(widget.standing.form)),
+          SizedBox(width: 110, child: _buildFormDisplay(widget.standing.form)),
         ],
       ),
     );
@@ -260,7 +278,7 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
         textAlign: TextAlign.center,
       );
     }
-    
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: form.split('').map((char) {
@@ -321,18 +339,14 @@ class RealTimeStandingsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<FirebaseStandingsController>();
-    
+
     return Obx(() {
       if (!controller.isInitialized) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
+        return const Center(child: CircularProgressIndicator());
       }
 
       if (controller.standings.isEmpty) {
-        return const Center(
-          child: Text('No standings data available'),
-        );
+        return const Center(child: Text('No standings data available'));
       }
 
       return _buildTable(controller.standings);
@@ -357,7 +371,7 @@ class RealTimeStandingsTable extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
-              width: 800, // Fixed width to ensure all columns are visible
+              width: 750, // Fixed width to ensure all columns are visible
               child: Column(
                 children: [
                   _buildTableHeader(),
@@ -367,7 +381,9 @@ class RealTimeStandingsTable extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final standing = standings[index];
                         return AnimatedStandingsRow(
-                          key: ValueKey('${standing.teamId}_${standing.position}'),
+                          key: ValueKey(
+                            '${standing.teamId}_${standing.position}',
+                          ),
                           standing: standing,
                           index: index,
                         );
@@ -436,7 +452,7 @@ class RealTimeStandingsTable extends StatelessWidget {
             SizedBox(width: 35, child: _buildHeaderText('GA')),
             SizedBox(width: 40, child: _buildHeaderText('GD')),
             SizedBox(width: 40, child: _buildHeaderText('Pts')),
-            SizedBox(width: 80, child: _buildHeaderText('Form')),
+            SizedBox(width: 110, child: _buildHeaderText('Form')),
           ],
         ),
       ),
@@ -463,12 +479,14 @@ class ConnectionStatusIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<FirebaseStandingsController>();
-    
+
     return Obx(() {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: controller.isConnected ? Colors.green.shade100 : Colors.red.shade100,
+          color: controller.isConnected
+              ? Colors.green.shade100
+              : Colors.red.shade100,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: controller.isConnected ? Colors.green : Colors.red,
@@ -491,7 +509,9 @@ class ConnectionStatusIndicator extends StatelessWidget {
               controller.getConnectionStatus(),
               style: TextStyle(
                 fontSize: 12,
-                color: controller.isConnected ? Colors.green.shade700 : Colors.red.shade700,
+                color: controller.isConnected
+                    ? Colors.green.shade700
+                    : Colors.red.shade700,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -499,10 +519,7 @@ class ConnectionStatusIndicator extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Updated ${controller.getFormattedLastUpdate()}',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
               ),
             ],
           ],
@@ -519,7 +536,7 @@ class RecentChangesIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<FirebaseStandingsController>();
-    
+
     return Obx(() {
       if (controller.recentChanges.isEmpty) {
         return const SizedBox.shrink();
@@ -549,10 +566,7 @@ class RecentChangesIndicator extends StatelessWidget {
               final standing = controller.getTeamStanding(change.teamId);
               return Text(
                 '${standing?.teamName ?? 'Team ${change.teamId}'} moved ${change.changeType} to position ${change.newPosition}',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.blue.shade600,
-                ),
+                style: TextStyle(fontSize: 10, color: Colors.blue.shade600),
               );
             }).toList(),
           ],

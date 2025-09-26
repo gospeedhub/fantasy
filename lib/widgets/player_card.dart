@@ -33,7 +33,7 @@ class PlayerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scoringController = Get.find<ScoringController>();
-    
+
     return Card(
       elevation: isSelected ? 4 : 2,
       color: isSelected ? Colors.blue.shade50 : null,
@@ -55,7 +55,9 @@ class PlayerCard extends StatelessWidget {
                         ? NetworkImage(_getFullPhotoUrl(photoUrl)!)
                         : null,
                     onBackgroundImageError: (exception, stackTrace) {
-                      print('[ERROR] PlayerCard: Image load error for $playerName: $exception');
+                      print(
+                        '[ERROR] PlayerCard: Image load error for $playerName: $exception',
+                      );
                     },
                     child: _getFullPhotoUrl(photoUrl) == null
                         ? Text(
@@ -68,7 +70,7 @@ class PlayerCard extends StatelessWidget {
                         : null,
                   ),
                   const SizedBox(width: 12),
-                  
+
                   // Player info
                   Expanded(
                     child: Column(
@@ -92,11 +94,15 @@ class PlayerCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: scoringController.getPositionColor(position),
+                                color: scoringController.getPositionColor(
+                                  position,
+                                ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                scoringController.getPositionDisplayName(position),
+                                scoringController.getPositionDisplayName(
+                                  position,
+                                ),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -121,7 +127,7 @@ class PlayerCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  
+
                   // Points display
                   if (scoringResult != null)
                     Container(
@@ -130,11 +136,15 @@ class PlayerCard extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: scoringController.getPointsColor(scoringResult!.pointsTotal),
+                        color: scoringController.getPointsColor(
+                          scoringResult!.pointsTotal,
+                        ),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        scoringController.formatPoints(scoringResult!.pointsTotal),
+                        scoringController.formatPoints(
+                          scoringResult!.pointsTotal,
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -144,13 +154,13 @@ class PlayerCard extends StatelessWidget {
                     ),
                 ],
               ),
-              
+
               // Match stats (if available)
               if (matchStats != null) ...[
                 const SizedBox(height: 12),
                 _buildStatsRow(matchStats!),
               ],
-              
+
               // Scoring breakdown (if available and requested)
               if (showBreakdown && scoringResult != null) ...[
                 const SizedBox(height: 12),
@@ -170,10 +180,13 @@ class PlayerCard extends StatelessWidget {
         _buildStatItem('Goals', stats.goals.toString(), Colors.green),
         _buildStatItem('Assists', stats.assists.toString(), Colors.blue),
         _buildStatItem('Minutes', '${stats.minutes}\'', Colors.orange),
-        if (stats.cleanSheet)
-          _buildStatItem('CS', '✓', Colors.purple),
+        if (stats.cleanSheet) _buildStatItem('CS', '✓', Colors.purple),
         if (stats.yellowCards > 0)
-          _buildStatItem('YC', stats.yellowCards.toString(), Colors.yellow.shade700),
+          _buildStatItem(
+            'YC',
+            stats.yellowCards.toString(),
+            Colors.yellow.shade700,
+          ),
         if (stats.redCards > 0)
           _buildStatItem('RC', stats.redCards.toString(), Colors.red),
       ],
@@ -193,16 +206,16 @@ class PlayerCard extends StatelessWidget {
         ),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 10,
-            color: Colors.grey.shade600,
-          ),
+          style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
         ),
       ],
     );
   }
 
-  Widget _buildBreakdownSection(ScoringResult result, ScoringController controller) {
+  Widget _buildBreakdownSection(
+    ScoringResult result,
+    ScoringController controller,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,10 +240,13 @@ class PlayerCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBreakdownChip(MapEntry<String, int> entry, ScoringController controller) {
+  Widget _buildBreakdownChip(
+    MapEntry<String, int> entry,
+    ScoringController controller,
+  ) {
     final isPositive = entry.value > 0;
     final color = isPositive ? Colors.green : Colors.red;
-    
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -241,11 +257,7 @@ class PlayerCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isPositive ? Icons.add : Icons.remove,
-            size: 12,
-            color: color,
-          ),
+          Icon(isPositive ? Icons.add : Icons.remove, size: 12, color: color),
           const SizedBox(width: 4),
           Text(
             '${controller.getBreakdownDescription(entry.key)}: ${controller.formatPoints(entry.value)}',
@@ -263,69 +275,81 @@ class PlayerCard extends StatelessWidget {
   /// Convert photoUrl to full URL for proper image loading
   String? _getFullPhotoUrl(String? photoUrl) {
     print('[DEBUG] PlayerCard: Input photoUrl: $photoUrl');
-    
+
     if (photoUrl == null || photoUrl.isEmpty) {
       print('[DEBUG] PlayerCard: photoUrl is null or empty');
       return null;
     }
-    
+
     if (photoUrl.startsWith('http')) {
       print('[DEBUG] PlayerCard: Already a full URL: $photoUrl');
       return photoUrl;
     }
-    
+
     if (photoUrl.startsWith('images/')) {
       // Try the dedicated image endpoint first
       final parts = photoUrl.split('/');
       print('[DEBUG] PlayerCard: Parts: $parts');
-      
+
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-         
+
         // Ensure the URL has proper protocol
         final baseUrl = NetworkConfig.mockImagesApiUrl;
         final fullUrl = '$baseUrl/$type/$filename';
-        
+
         print('[DEBUG] PlayerCard: Converting $photoUrl to $fullUrl');
-        print('[DEBUG] PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}');
-        print('[DEBUG] PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}');
+        print(
+          '[DEBUG] PlayerCard: NetworkConfig.backendUrl: ${NetworkConfig.backendUrl}',
+        );
+        print(
+          '[DEBUG] PlayerCard: NetworkConfig.mockImagesApiUrl: ${NetworkConfig.mockImagesApiUrl}',
+        );
         print('[DEBUG] PlayerCard: Final constructed URL: $fullUrl');
-        
+
         // Validate URL format
         if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
-          print('[ERROR] PlayerCard: Invalid URL format - missing protocol: $fullUrl');
+          print(
+            '[ERROR] PlayerCard: Invalid URL format - missing protocol: $fullUrl',
+          );
           return null;
         }
-        
+
         return fullUrl;
       }
       // Fallback to static endpoint
       final fallbackUrl = '${NetworkConfig.staticFilesUrl}/$photoUrl';
       print('[DEBUG] PlayerCard: Using fallback URL: $fallbackUrl');
-      
+
       // Validate fallback URL format
-      if (!fallbackUrl.startsWith('http://') && !fallbackUrl.startsWith('https://')) {
-        print('[ERROR] PlayerCard: Invalid fallback URL format - missing protocol: $fallbackUrl');
+      if (!fallbackUrl.startsWith('http://') &&
+          !fallbackUrl.startsWith('https://')) {
+        print(
+          '[ERROR] PlayerCard: Invalid fallback URL format - missing protocol: $fallbackUrl',
+        );
         return null;
       }
-      
+
       return fallbackUrl;
     }
-    
+
     if (photoUrl.startsWith('/static/')) {
       final staticUrl = '${NetworkConfig.imageBaseUrl}$photoUrl';
       print('[DEBUG] PlayerCard: Using static URL: $staticUrl');
-      
+
       // Validate static URL format
-      if (!staticUrl.startsWith('http://') && !staticUrl.startsWith('https://')) {
-        print('[ERROR] PlayerCard: Invalid static URL format - missing protocol: $staticUrl');
+      if (!staticUrl.startsWith('http://') &&
+          !staticUrl.startsWith('https://')) {
+        print(
+          '[ERROR] PlayerCard: Invalid static URL format - missing protocol: $staticUrl',
+        );
         return null;
       }
-      
+
       return staticUrl;
     }
-    
+
     print('[DEBUG] PlayerCard: Using original URL: $photoUrl');
     return photoUrl;
   }
@@ -351,7 +375,7 @@ class PlayerCardSkeleton extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            
+
             // Skeleton text
             Expanded(
               child: Column(
@@ -377,7 +401,7 @@ class PlayerCardSkeleton extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Skeleton points
             Container(
               height: 32,

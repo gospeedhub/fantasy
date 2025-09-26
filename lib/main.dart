@@ -163,7 +163,6 @@ void main() async {
     Get.put(HomeService(), permanent: true);
     print('[SUCCESS] HomeService initialized');
 
-
     // Initialize controllers (depend on services) - with individual error handling
     try {
       Get.put(TeamController(), permanent: true);

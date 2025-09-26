@@ -10,7 +10,8 @@ import '../../controllers/firebase_fantasy_rankings_controller.dart';
 class RealTimeFantasyRankingsTable extends StatefulWidget {
   final String selectedViewType; // 'seasonal' or 'weekly'
   final int selectedWeek; // For weekly view
-  final List<Map<String, dynamic>>? leaderboardData; // Pre-filtered leaderboard data
+  final List<Map<String, dynamic>>?
+  leaderboardData; // Pre-filtered leaderboard data
   final Function(String)? onViewTypeChanged;
   final Function(int)? onWeekChanged;
 
@@ -24,10 +25,12 @@ class RealTimeFantasyRankingsTable extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<RealTimeFantasyRankingsTable> createState() => _RealTimeFantasyRankingsTableState();
+  State<RealTimeFantasyRankingsTable> createState() =>
+      _RealTimeFantasyRankingsTableState();
 }
 
-class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTable>
+class _RealTimeFantasyRankingsTableState
+    extends State<RealTimeFantasyRankingsTable>
     with TickerProviderStateMixin {
   late final FirebaseFantasyRankingsController _controller;
   late AnimationController _animationController;
@@ -40,7 +43,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   @override
   void initState() {
     super.initState();
-    
+
     // Initialize controller
     try {
       _controller = Get.find<FirebaseFantasyRankingsController>();
@@ -53,22 +56,18 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutCubic,
-    ));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
 
     _animationController.forward();
     _getCurrentUserInfo();
@@ -89,7 +88,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         setState(() {});
       }
     } catch (e) {
-      debugPrint('[ERROR] RealTimeFantasyRankingsTable: Failed to get user info - $e');
+      debugPrint(
+        '[ERROR] RealTimeFantasyRankingsTable: Failed to get user info - $e',
+      );
     }
   }
 
@@ -111,16 +112,14 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
             children: [
               // View Type Tab Bar
               _buildViewTypeTabBar(),
-              
+
               // Week Selection removed - users navigate via "View All" button
-              
+
               // Real-time Connection Status
               _buildConnectionStatus(),
-              
+
               // Table Container
-              Expanded(
-                child: _buildTableContainer(),
-              ),
+              Expanded(child: _buildTableContainer()),
             ],
           ),
         ),
@@ -288,53 +287,57 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
 
   /// Build real-time connection status indicator
   Widget _buildConnectionStatus() {
-    return Obx(() => Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: _controller.isConnected
-            ? Colors.green.withOpacity(0.1)
-            : Colors.red.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
+    return Obx(
+      () => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
           color: _controller.isConnected
-              ? Colors.green.withOpacity(0.3)
-              : Colors.red.withOpacity(0.3),
+              ? Colors.green.withOpacity(0.1)
+              : Colors.red.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: _controller.isConnected
+                ? Colors.green.withOpacity(0.3)
+                : Colors.red.withOpacity(0.3),
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: _controller.isConnected ? Colors.green : Colors.red,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            _controller.isConnected ? 'Live Updates' : 'Offline',
-            style: GoogleFonts.poppins(
-              color: _controller.isConnected ? Colors.green[700] : Colors.red[700],
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-          if (_controller.lastUpdateTime.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            Text(
-              '• ${_controller.lastUpdateTime}',
-              style: GoogleFonts.poppins(
-                color: Colors.grey[600],
-                fontSize: 11,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: _controller.isConnected ? Colors.green : Colors.red,
+                shape: BoxShape.circle,
               ),
             ),
+            const SizedBox(width: 8),
+            Text(
+              _controller.isConnected ? 'Live Updates' : 'Offline',
+              style: GoogleFonts.poppins(
+                color: _controller.isConnected
+                    ? Colors.green[700]
+                    : Colors.red[700],
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+            if (_controller.lastUpdateTime.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Text(
+                '• ${_controller.lastUpdateTime}',
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[600],
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ));
+    );
   }
 
   /// Build the main table container
@@ -344,9 +347,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.primaryColor.withOpacity(0.1),
-        ),
+        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -362,11 +363,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           children: [
             // Fixed Table Header
             _buildTableHeader(),
-            
+
             // Scrollable Rankings List
-            Expanded(
-              child: _buildRankingsList(),
-            ),
+            Expanded(child: _buildRankingsList()),
           ],
         ),
       ),
@@ -478,7 +477,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
 
       // Get rankings data from controller
       List<FantasyRanking> rankings;
-      
+
       if (widget.selectedViewType == 'seasonal') {
         rankings = _controller.seasonalRankings;
       } else {
@@ -497,7 +496,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         itemBuilder: (context, index) {
           final ranking = processedRankings[index];
           final isCurrentUser = ranking.userId == _currentUserId;
-          
+
           return AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
@@ -526,7 +525,11 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
   }
 
   /// Build individual ranking row with position change animations
-  Widget _buildRankingRow(FantasyRanking ranking, int index, bool isCurrentUser) {
+  Widget _buildRankingRow(
+    FantasyRanking ranking,
+    int index,
+    bool isCurrentUser,
+  ) {
     // Safety check for ranking data
     if (ranking.userId.isEmpty) {
       return const SizedBox.shrink();
@@ -534,9 +537,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
 
     // Check for position changes
     final userId = ranking.userId;
-    final hasPositionChange = userId.isNotEmpty && _controller.recentChanges.any(
-      (change) => change.userId == userId,
-    );
+    final hasPositionChange =
+        userId.isNotEmpty &&
+        _controller.recentChanges.any((change) => change.userId == userId);
 
     // Get the change safely
     final change = _getPlayerChange(ranking);
@@ -551,7 +554,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         // Add subtle border for changed rows
         border: hasPositionChange && change != null
             ? Border.all(
-                color: change.changeType == 'up' 
+                color: change.changeType == 'up'
                     ? Colors.green.withOpacity(0.3)
                     : Colors.red.withOpacity(0.3),
                 width: 1,
@@ -561,7 +564,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         boxShadow: hasPositionChange && change != null
             ? [
                 BoxShadow(
-                  color: change.changeType == 'up' 
+                  color: change.changeType == 'up'
                       ? Colors.green.withOpacity(0.1)
                       : Colors.red.withOpacity(0.1),
                   blurRadius: 4,
@@ -635,17 +638,17 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
               height: 36,
               decoration: BoxDecoration(
                 color: _getRatingColor(
-                  widget.selectedViewType == 'seasonal' 
-                    ? ranking.totalPoints
-                    : ranking.gameweekPoints
+                  widget.selectedViewType == 'seasonal'
+                      ? ranking.totalPoints
+                      : ranking.gameweekPoints,
                 ),
                 shape: BoxShape.circle,
               ),
               child: Center(
                 child: Text(
-                  widget.selectedViewType == 'seasonal' 
-                    ? ranking.totalPoints.toString()
-                    : ranking.gameweekPoints.toString(),
+                  widget.selectedViewType == 'seasonal'
+                      ? ranking.totalPoints.toString()
+                      : ranking.gameweekPoints.toString(),
                   style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -655,16 +658,19 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
               ),
             ),
           ),
-
         ],
       ),
     );
   }
 
   /// Build rank widget with position change animations
-  Widget _buildRankWidget(FantasyRanking ranking, bool isCurrentUser, bool hasPositionChange) {
+  Widget _buildRankWidget(
+    FantasyRanking ranking,
+    bool isCurrentUser,
+    bool hasPositionChange,
+  ) {
     final rank = ranking.rank;
-    
+
     return Row(
       children: [
         Expanded(
@@ -687,7 +693,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
     try {
       final userId = ranking.userId;
       if (userId.isEmpty) return const SizedBox.shrink();
-      
+
       final change = _controller.recentChanges.firstWhere(
         (change) => change.userId == userId,
       );
@@ -705,7 +711,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
           shape: BoxShape.circle,
         ),
         child: Icon(
-          change.changeType == 'up' ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+          change.changeType == 'up'
+              ? Icons.keyboard_arrow_up
+              : Icons.keyboard_arrow_down,
           color: Colors.white,
           size: 12,
         ),
@@ -722,16 +730,11 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(
-            color: AppTheme.primaryColor,
-          ),
+          CircularProgressIndicator(color: AppTheme.primaryColor),
           SizedBox(height: 16),
           Text(
             "Loading rankings...",
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 14),
           ),
         ],
       ),
@@ -744,11 +747,7 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: Colors.grey,
-            size: 48,
-          ),
+          const Icon(Icons.error_outline, color: Colors.grey, size: 48),
           const SizedBox(height: 16),
           Text(
             'Failed to load rankings',
@@ -779,7 +778,9 @@ class _RealTimeFantasyRankingsTableState extends State<RealTimeFantasyRankingsTa
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            widget.selectedViewType == 'weekly' ? Icons.calendar_today : Icons.people,
+            widget.selectedViewType == 'weekly'
+                ? Icons.calendar_today
+                : Icons.people,
             color: Colors.grey[400],
             size: 48,
           ),

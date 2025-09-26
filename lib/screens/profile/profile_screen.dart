@@ -152,9 +152,6 @@ class ProfileScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 20),
-
-                  // Debug section (only in development)
-                  const SizedBox(height: 100), // Bottom padding
                 ],
               );
             }),
@@ -551,23 +548,31 @@ class ProfileScreen extends StatelessWidget {
                 try {
                   // Update Firebase Auth display name
                   await authService.currentUser?.updateDisplayName(text);
-                  
+
                   // Update Firestore display name via API
                   final response = await http.put(
-                    Uri.parse('${NetworkConfig.backendUrl}/api/auth/update-display-name'),
+                    Uri.parse(
+                      '${NetworkConfig.backendUrl}/api/auth/update-display-name',
+                    ),
                     headers: {
                       'Content-Type': 'application/json',
-                      'Authorization': 'Bearer ${await authService.currentUser?.getIdToken()}',
+                      'Authorization':
+                          'Bearer ${await authService.currentUser?.getIdToken()}',
                     },
                     body: jsonEncode({'displayName': text}),
                   );
-                  
+
                   if (response.statusCode == 200) {
                     await authService.refreshCurrentUser();
                     Navigator.of(ctx).pop();
-                    Get.snackbar('profile_updated'.tr, 'profile_name_updated'.tr);
+                    Get.snackbar(
+                      'profile_updated'.tr,
+                      'profile_name_updated'.tr,
+                    );
                   } else {
-                    throw Exception('Failed to update display name in database');
+                    throw Exception(
+                      'Failed to update display name in database',
+                    );
                   }
                 } catch (e) {
                   Navigator.of(ctx).pop();
@@ -674,17 +679,17 @@ class ProfileScreen extends StatelessWidget {
   }
 
   /// Handles the complete account deletion process with user confirmation and feedback.
-  /// 
+  ///
   /// This method performs the following steps:
   /// 1. Shows a loading dialog to inform the user about the deletion process
   /// 2. Calls the AuthService to perform the actual account deletion
   /// 3. Handles success and error cases appropriately
   /// 4. Navigates to the authentication screen on successful deletion
   /// 5. Provides comprehensive error handling and user feedback
-  /// 
+  ///
   /// The method includes detailed logging for debugging purposes and ensures
   /// the loading dialog is properly dismissed in all scenarios.
-  /// 
+  ///
   /// [authService] The authentication service instance to perform the deletion
   Future<void> _deleteAccount(AuthService authService) async {
     try {

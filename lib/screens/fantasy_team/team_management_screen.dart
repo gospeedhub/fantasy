@@ -36,7 +36,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         _teamManagementController = Get.find<TeamManagementController>();
         print('[SUCCESS] TeamManagementController registered manually');
       } catch (fallbackError) {
-        print('[ERROR] Failed to register TeamManagementController manually: $fallbackError');
+        print(
+          '[ERROR] Failed to register TeamManagementController manually: $fallbackError',
+        );
         Get.snackbar(
           'Error',
           'Team management controller not available. Please restart the app.',
@@ -55,10 +57,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
     _tabController.dispose();
     super.dispose();
   }
-
-
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -79,132 +77,144 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Obx(() {
-        print('[DEBUG] TeamManagementScreen build - isAuthenticated: ${_teamManagementController.isAuthenticated}');
-        print('[DEBUG] TeamManagementScreen build - isLoading: ${_teamManagementController.isLoading.value}');
-        print('[DEBUG] TeamManagementScreen build - hasTeam: ${_teamManagementController.hasTeam.value}');
-        
+        print(
+          '[DEBUG] TeamManagementScreen build - isAuthenticated: ${_teamManagementController.isAuthenticated}',
+        );
+        print(
+          '[DEBUG] TeamManagementScreen build - isLoading: ${_teamManagementController.isLoading.value}',
+        );
+        print(
+          '[DEBUG] TeamManagementScreen build - hasTeam: ${_teamManagementController.hasTeam.value}',
+        );
+
         // Check authentication state
         if (!_teamManagementController.isAuthenticated) {
           print('[DEBUG] Showing unauthenticated state');
           return _buildUnauthenticatedState();
         }
-        
+
         return _teamManagementController.isLoading.value
-          ? _buildProcessingState()
-          : Obx(() {
-              try {
-                print('[DEBUG] Inside Obx - hasTeam: ${_teamManagementController.hasTeam.value}');
-                print('[DEBUG] Inside Obx - hasDraftTeam: ${_teamManagementController.hasDraftTeam.value}');
-                print('[DEBUG] Inside Obx - showProcessingState: ${_teamManagementController.showProcessingState.value}');
-                
-                // Check if we should show processing state (team was just saved) - PRIORITY CHECK
-                if (_teamManagementController.showProcessingState.value) {
-                  print('[DEBUG] Showing processing state');
-                  return _buildProcessingState();
-                }
-                
-                // Check if user has a complete team
-                if (_teamManagementController.hasTeam.value) {
-                  print('[DEBUG] Showing team management tabs');
-                  return Column(
-                    children: [
-                      // Custom TabBar with white background
-                      Container(
-                        color: Colors.white,
-                        child: Theme(
-                          data: Theme.of(context).copyWith(
-                            tabBarTheme: TabBarThemeData(
-                              indicatorColor: AppTheme.primaryColor,
-                              labelColor: AppTheme.primaryColor,
-                              unselectedLabelColor: Colors.grey[600],
-                              labelStyle: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              unselectedLabelStyle: GoogleFonts.poppins(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
+            ? _buildProcessingState()
+            : Obx(() {
+                try {
+                  print(
+                    '[DEBUG] Inside Obx - hasTeam: ${_teamManagementController.hasTeam.value}',
+                  );
+                  print(
+                    '[DEBUG] Inside Obx - hasDraftTeam: ${_teamManagementController.hasDraftTeam.value}',
+                  );
+                  print(
+                    '[DEBUG] Inside Obx - showProcessingState: ${_teamManagementController.showProcessingState.value}',
+                  );
+
+                  // Check if we should show processing state (team was just saved) - PRIORITY CHECK
+                  if (_teamManagementController.showProcessingState.value) {
+                    print('[DEBUG] Showing processing state');
+                    return _buildProcessingState();
+                  }
+
+                  // Check if user has a complete team
+                  if (_teamManagementController.hasTeam.value) {
+                    print('[DEBUG] Showing team management tabs');
+                    return Column(
+                      children: [
+                        // Custom TabBar with white background
+                        Container(
+                          color: Colors.white,
+                          child: Theme(
+                            data: Theme.of(context).copyWith(
+                              tabBarTheme: TabBarThemeData(
+                                indicatorColor: AppTheme.primaryColor,
+                                labelColor: AppTheme.primaryColor,
+                                unselectedLabelColor: Colors.grey[600],
+                                labelStyle: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                unselectedLabelStyle: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                ),
                               ),
                             ),
+                            child: TabBar(
+                              controller: _tabController,
+                              indicatorWeight: 3,
+                              tabs: const [
+                                Tab(
+                                  text: 'Overview',
+                                  icon: Icon(Icons.dashboard),
+                                ),
+                                Tab(text: 'Players', icon: Icon(Icons.people)),
+                                Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                              ],
+                            ),
                           ),
-                          child: TabBar(
+                        ),
+                        // TabBarView content
+                        Expanded(
+                          child: TabBarView(
                             controller: _tabController,
-                            indicatorWeight: 3,
-                            tabs: const [
-                              Tab(
-                                text: 'Overview',
-                                icon: Icon(Icons.dashboard),
-                              ),
-                              Tab(text: 'Players', icon: Icon(Icons.people)),
-                              Tab(text: 'Stats', icon: Icon(Icons.analytics)),
+                            children: [
+                              _buildOverviewTab(),
+                              _buildPlayersTab(),
+                              _buildStatsTab(),
                             ],
                           ),
                         ),
-                      ),
-                      // TabBarView content
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabController,
-                          children: [
-                            _buildOverviewTab(),
-                            _buildPlayersTab(),
-                            _buildStatsTab(),
-                          ],
+                      ],
+                    );
+                  }
+                  // Check if user has a draft team but no complete team
+                  else if (_teamManagementController.hasDraftTeam.value) {
+                    print('[DEBUG] Showing draft team state');
+                    return _buildDraftTeamState();
+                  }
+                  // No team and no draft
+                  else {
+                    print('[DEBUG] Showing no team state');
+                    return _buildNoTeamState();
+                  }
+                } catch (e) {
+                  print('[ERROR] Error accessing controllers: $e');
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[400],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        Text(
+                          'Controllers Not Available',
+                          style: GoogleFonts.poppins(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red[600],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Please restart the app to fix this issue',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.red[500],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => Get.back(),
+                          child: const Text('Go Back'),
+                        ),
+                      ],
+                    ),
                   );
                 }
-                // Check if user has a draft team but no complete team
-                else if (_teamManagementController.hasDraftTeam.value) {
-                  print('[DEBUG] Showing draft team state');
-                  return _buildDraftTeamState();
-                }
-                // No team and no draft
-                else {
-                  print('[DEBUG] Showing no team state');
-                  return _buildNoTeamState();
-                }
-              } catch (e) {
-                print('[ERROR] Error accessing controllers: $e');
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Controllers Not Available',
-                        style: GoogleFonts.poppins(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red[600],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Please restart the app to fix this issue',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.red[500],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => Get.back(),
-                        child: const Text('Go Back'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-            });
-            }),
+              });
+      }),
     );
   }
 
@@ -326,19 +336,22 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         // IMPORTANT: Also clear TeamController state so team builder screen knows user can draft again
         try {
           final teamController = Get.find<TeamController>();
-          teamController.forceClearAllTeamData(); // Force clear without view mode check
-          
+          teamController
+              .forceClearAllTeamData(); // Force clear without view mode check
+
           // Manually reset state variables since forceClearAllTeamData doesn't reset them
           teamController.isViewMode.value = false;
           teamController.hasTeam.value = false;
           teamController.hasDraftTeam.value = false;
           teamController.currentSavedTeam.value = null;
           teamController.currentDraftTeam.value = null;
-          
+
           // CRITICAL: Also clear any draft team data from storage to prevent restoration
           await teamController.clearDraftTeamState();
-          
-          print('[SUCCESS] TeamController state and draft data forcefully cleared after team deletion');
+
+          print(
+            '[SUCCESS] TeamController state and draft data forcefully cleared after team deletion',
+          );
         } catch (e) {
           print('[WARNING] Could not clear TeamController state: $e');
         }
@@ -423,10 +436,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 12),
           Text(
             'Finish drafting your team to start managing it and competing in the fantasy league.',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
           ),
           const SizedBox(height: 20),
           Row(
@@ -698,7 +708,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     ],
                   ),
                 ),
-
               ],
             ),
           ),
@@ -758,11 +767,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.lock_outline,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.lock_outline, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'Authentication Required',
@@ -775,10 +780,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             const SizedBox(height: 8),
             Text(
               'Please log in to manage your team',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: Colors.grey[600],
-              ),
+              style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600]),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -787,7 +789,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.accentColor,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -982,19 +987,22 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       // IMPORTANT: Also clear TeamController draft state
       try {
         final teamController = Get.find<TeamController>();
-        teamController.forceClearAllTeamData(); // Force clear without view mode check
-        
+        teamController
+            .forceClearAllTeamData(); // Force clear without view mode check
+
         // Manually reset state variables since forceClearAllTeamData doesn't reset them
         teamController.isViewMode.value = false;
         teamController.hasTeam.value = false;
         teamController.hasDraftTeam.value = false;
         teamController.currentSavedTeam.value = null;
         teamController.currentDraftTeam.value = null;
-        
+
         // CRITICAL: Also clear any draft team data from storage to prevent restoration
         await teamController.clearDraftTeamState();
-        
-        print('[SUCCESS] TeamController draft state and storage data forcefully cleared after draft deletion');
+
+        print(
+          '[SUCCESS] TeamController draft state and storage data forcefully cleared after draft deletion',
+        );
       } catch (e) {
         print('[WARNING] Could not clear TeamController draft state: $e');
       }
@@ -1088,13 +1096,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           const SizedBox(height: 16),
           Row(
             children: [
-                _buildStatItem('Starting XI', _teamManagementController.selectedPlayers.length.toString()),
+              _buildStatItem(
+                'Starting XI',
+                _teamManagementController.selectedPlayers.length.toString(),
+              ),
               const SizedBox(width: 24),
-                _buildStatItem('Substitutes', _teamManagementController.substitutes.length.toString()),
+              _buildStatItem(
+                'Substitutes',
+                _teamManagementController.substitutes.length.toString(),
+              ),
               const SizedBox(width: 24),
               _buildStatItem(
                 'Avg Score',
-                  _teamManagementController.getAverageScore().toStringAsFixed(1),
+                _teamManagementController.getAverageScore().toStringAsFixed(1),
               ),
             ],
           ),
@@ -1171,7 +1185,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    formation['description'] ?? 'Formation details not available',
+                    formation['description'] ??
+                        'Formation details not available',
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -1329,21 +1344,35 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         );
       }
 
-      final allPlayers = [..._teamManagementController.selectedPlayers, ..._teamManagementController.substitutes];
+      final allPlayers = [
+        ..._teamManagementController.selectedPlayers,
+        ..._teamManagementController.substitutes,
+      ];
 
       return ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: allPlayers.length + 2, // +2 for section headers
         itemBuilder: (context, index) {
           if (index == 0) {
-            return _buildSectionHeader('Starting XI', _teamManagementController.selectedPlayers.length);
-          } else if (index == _teamManagementController.selectedPlayers.length + 1) {
-            return _buildSectionHeader('Substitutes', _teamManagementController.substitutes.length);
-          } else if (index <= _teamManagementController.selectedPlayers.length) {
+            return _buildSectionHeader(
+              'Starting XI',
+              _teamManagementController.selectedPlayers.length,
+            );
+          } else if (index ==
+              _teamManagementController.selectedPlayers.length + 1) {
+            return _buildSectionHeader(
+              'Substitutes',
+              _teamManagementController.substitutes.length,
+            );
+          } else if (index <=
+              _teamManagementController.selectedPlayers.length) {
             final player = _teamManagementController.selectedPlayers[index - 1];
             return _buildPlayerCard(player, isSubstitute: false);
           } else {
-            final player = _teamManagementController.substitutes[index - _teamManagementController.selectedPlayers.length - 2];
+            final player =
+                _teamManagementController.substitutes[index -
+                    _teamManagementController.selectedPlayers.length -
+                    2];
             return _buildPlayerCard(player, isSubstitute: true);
           }
         },
@@ -1602,7 +1631,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       child: _buildStatCard(
                         context,
                         title: 'Total Points',
-                        value: '${_teamManagementController.teamStatistics['totalFantasyPoints'] ?? 0}',
+                        value:
+                            '${_teamManagementController.teamStatistics['totalFantasyPoints'] ?? 0}',
                         icon: Icons.emoji_events_outlined,
                         color: AppTheme.accentColor,
                       ),
@@ -1617,7 +1647,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       child: _buildStatCard(
                         context,
                         title: 'Average Points',
-                        value: '${_teamManagementController.getAverageScore().toStringAsFixed(1)}',
+                        value:
+                            '${_teamManagementController.getAverageScore().toStringAsFixed(1)}',
                         icon: Icons.trending_up,
                         color: AppTheme.primaryColor,
                       ),
@@ -1933,14 +1964,17 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   Expanded(
                     child: _buildPerformanceMetric(
                       'Total Score',
-                      _teamManagementController.totalScore.value.toStringAsFixed(1),
+                      _teamManagementController.totalScore.value
+                          .toStringAsFixed(1),
                       Icons.star,
                     ),
                   ),
                   Expanded(
                     child: _buildPerformanceMetric(
                       'Average Score',
-                      _teamManagementController.getAverageScore().toStringAsFixed(1),
+                      _teamManagementController
+                          .getAverageScore()
+                          .toStringAsFixed(1),
                       Icons.trending_up,
                     ),
                   ),
@@ -2003,13 +2037,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             child: const Center(
               child: CircularProgressIndicator(
                 strokeWidth: 3,
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryColor,
+                ),
               ),
             ),
           ),
-          
+
           const SizedBox(height: 32),
-          
+
           // Professional loading message
           Text(
             'Setting Up Your Team',
@@ -2019,9 +2055,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               color: AppTheme.primaryColor,
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           Text(
             'We\'re calculating your team statistics and updating the leaderboards. This will only take a moment.',
             style: GoogleFonts.poppins(
@@ -2031,9 +2067,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             ),
             textAlign: TextAlign.center,
           ),
-          
+
           const SizedBox(height: 24),
-          
+
           // Processing steps indicator
           Container(
             padding: const EdgeInsets.all(20),
@@ -2060,9 +2096,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
               ],
             ),
           ),
-          
+
           const SizedBox(height: 32),
-          
+
           // Estimated time
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -2095,11 +2131,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             color: completed ? AppTheme.accentColor : Colors.grey[300],
           ),
           child: completed
-              ? const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 12,
-                )
+              ? const Icon(Icons.check, color: Colors.white, size: 12)
               : const SizedBox(),
         ),
         const SizedBox(width: 12),

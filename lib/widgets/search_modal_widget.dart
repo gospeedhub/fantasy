@@ -96,7 +96,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
         final rating = player["rating"]?.toString() ?? "";
         final points = player["totalPoints"]?.toString() ?? "";
         final seasonPoints = player["totalSeasonPoints"]?.toString() ?? "";
-        
+
         return name.toLowerCase().contains(query.toLowerCase()) ||
             team.toLowerCase().contains(query.toLowerCase()) ||
             rank.contains(query) ||
@@ -491,7 +491,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                   ? "No details in this week"
                                   : isNotFoundUser
                                   ? player["name"]
-                                  : player["name"] ?? player["userDisplayName"] ?? "Unknown",
+                                  : player["name"] ??
+                                        player["userDisplayName"] ??
+                                        "Unknown",
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser
                                     ? Colors.grey[600]
@@ -512,7 +514,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                   ? "--"
                                   : isNotFoundUser
                                   ? player["team"]
-                                  : player["team"] ?? player["teamName"] ?? "Unknown Team",
+                                  : player["team"] ??
+                                        player["teamName"] ??
+                                        "Unknown Team",
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser
                                     ? Colors.grey[500]
@@ -540,14 +544,22 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                           decoration: BoxDecoration(
                             color: isNoDataUser || isNotFoundUser
                                 ? Colors.grey[300]
-                                : _getRatingColor(player["rating"] ?? player["totalPoints"] ?? player["totalSeasonPoints"]),
+                                : _getRatingColor(
+                                    player["rating"] ??
+                                        player["totalPoints"] ??
+                                        player["totalSeasonPoints"],
+                                  ),
                             shape: BoxShape.circle,
                           ),
                           child: Center(
                             child: Text(
                               isNoDataUser || isNotFoundUser
                                   ? "--"
-                                  : (player["rating"] ?? player["totalPoints"] ?? player["totalSeasonPoints"] ?? 0).toString(),
+                                  : (player["rating"] ??
+                                            player["totalPoints"] ??
+                                            player["totalSeasonPoints"] ??
+                                            0)
+                                        .toString(),
                               style: GoogleFonts.poppins(
                                 color: isNoDataUser || isNotFoundUser
                                     ? Colors.grey[600]
