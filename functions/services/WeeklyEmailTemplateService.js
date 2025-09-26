@@ -175,6 +175,16 @@ class WeeklyEmailTemplateService {
       margin: 6px 0;
     }
 
+    .footer-logo {
+      height: 30px;
+      width: auto;
+      max-width: 30px;
+      margin-bottom: 10px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
     @media print {
       body { background: white; padding: 0; }
       .email-container { box-shadow: none; border: 1px solid #000; }
@@ -227,15 +237,16 @@ class WeeklyEmailTemplateService {
     </div>
 
     <!-- Footer -->
-      <div class="footer">
-        <a href="#">Unsubscribe</a>
-        <div class="footer-text">
-          You're receiving this because you're part of the Fantasy Weekly League.
-        </div>
-        <div class="footer-text">
-          © ${new Date().getFullYear()} Fantasy League. All rights reserved.
-        </div>
+    <div class="footer">
+      <img src="https://firebasestorage.googleapis.com/v0/b/fantasy-league-b583f.firebasestorage.app/o/icon.png?alt=media&token=77394a1e-2d77-4113-bfec-f173294b9ff5" alt="Fantasy League Logo" class="footer-logo">
+      <a href="#">Unsubscribe</a>
+      <div class="footer-text">
+        You're receiving this because you're part of the Fantasy Weekly League.
       </div>
+      <div class="footer-text">
+        © ${new Date().getFullYear()} Fantasy League. All rights reserved.
+      </div>
+    </div>
   </div>
 </body>
 </html>`;
