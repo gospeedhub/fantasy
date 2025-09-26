@@ -65,122 +65,124 @@ class HomeScreen extends StatelessWidget {
     final accent = AppTheme.accentColor;
 
     return AppBar(
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: authService != null ? Obx(() {
-          final user = authService!.currentUser;
-          final name = user?.displayName?.trim().isNotEmpty == true
-              ? user!.displayName!
-              : 'Manager';
-          
-          return Row(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: accent.withOpacity(0.2),
-                backgroundImage: user?.photoURL != null
-                    ? NetworkImage(user!.photoURL!)
-                    : null,
-                child: user?.photoURL == null
-                    ? const Icon(Icons.person, color: Colors.white)
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Welcome!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      name,
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        }) : Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: accent.withOpacity(0.2),
-              child: const Icon(Icons.person, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppTheme.primaryColor,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      title: authService != null
+          ? Obx(() {
+              final user = authService!.currentUser;
+              final name = user?.displayName?.trim().isNotEmpty == true
+                  ? user!.displayName!
+                  : 'Manager';
+
+              return Row(
                 children: [
-                  Text(
-                    'Welcome!',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white,
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: accent.withOpacity(0.2),
+                    backgroundImage: user?.photoURL != null
+                        ? NetworkImage(user!.photoURL!)
+                        : null,
+                    child: user?.photoURL == null
+                        ? const Icon(Icons.person, color: Colors.white)
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Welcome!',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Manager',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
+                ],
+              );
+            })
+          : Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: accent.withOpacity(0.2),
+                  child: const Icon(Icons.person, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Welcome!',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Manager',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+              ],
+            ),
+      actions: [
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert, color: Colors.white),
+          onSelected: (value) {
+            if (value == 'logout' && authService != null) {
+              _showLogoutDialog(context, authService);
+            } else if (value == 'profile') {
+              Get.toNamed('/profile');
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'profile',
+              child: Row(
+                children: [
+                  Icon(Icons.person),
+                  SizedBox(width: 8),
+                  Text('Profile'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'logout',
+              child: Row(
+                children: [
+                  Icon(Icons.logout),
+                  SizedBox(width: 8),
+                  Text('Logout'),
                 ],
               ),
             ),
           ],
         ),
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
-            onSelected: (value) {
-              if (value == 'logout' && authService != null) {
-                _showLogoutDialog(context, authService);
-              } else if (value == 'profile') {
-                Get.toNamed('/profile');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'profile',
-                child: Row(
-                  children: [
-                    Icon(Icons.person),
-                    SizedBox(width: 8),
-                    Text('Profile'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout),
-                    SizedBox(width: 8),
-                    Text('Logout'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+      ],
     );
   }
 
@@ -194,49 +196,53 @@ class HomeScreen extends StatelessWidget {
 
   /// Build the main content list
   Widget _buildMainContent(BuildContext context, HomeController controller) {
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
         // User's points summary with invite functionality
         _buildPointsInviteSection(context, controller),
-              const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
         // Welcome carousel with rotating cards and navigation
         _buildDynamicWelcomeSection(context, controller),
-              const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
         // Team management card - shows draft status and team actions
-        controller.cachedTeamConfig.isNotEmpty 
-          ? TeamCard(
-              teamConfig: controller.cachedTeamConfig,
-              onManageTeam: () => Get.toNamed('/team-management'),
-              onContinueDraft: () => _continueDraftTeam(controller.cachedTeamConfig['draftInfo']),
-              onStartDraft: () => Get.to(() => const EPLTeamSelectionScreen()),
-            )
-          : const SizedBox.shrink(),
+        controller.cachedTeamConfig.isNotEmpty
+            ? TeamCard(
+                teamConfig: controller.cachedTeamConfig,
+                onManageTeam: () => Get.toNamed('/team-management'),
+                onContinueDraft: () => _continueDraftTeam(
+                  controller.cachedTeamConfig['draftInfo'],
+                ),
+                onStartDraft: () =>
+                    Get.to(() => const EPLTeamSelectionScreen()),
+              )
+            : const SizedBox.shrink(),
 
-              const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
         // Premier League navigation shortcuts (teams, standings, etc.)
-              _buildLeagueRow(context),
-              const SizedBox(height: 20),
+        _buildLeagueRow(context),
+        const SizedBox(height: 20),
 
         // Upcoming match fixtures with prediction options
-              _buildFixtures(context),
-              const SizedBox(height: 20),
+        _buildFixtures(context),
+        const SizedBox(height: 20),
 
         // Quick action buttons for common tasks
-              _buildQuickActions(context),
-            ],
+        _buildQuickActions(context),
+      ],
     );
   }
 
-
   /// Creates the user's points display card with invite functionality
   /// Shows total points, current rank, and current gameweek
-  Widget _buildPointsInviteSection(BuildContext context, HomeController controller) {
-
+  Widget _buildPointsInviteSection(
+    BuildContext context,
+    HomeController controller,
+  ) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -259,70 +265,79 @@ class HomeScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Game Week Title at the top
+          Text(
+            controller.cachedCurrentWeek.value.isNotEmpty
+                ? 'Game ${controller.cachedCurrentWeek.value}'
+                : 'Game Week 1',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+
+          // Your Points and Rank in a row
           Row(
             children: [
               Expanded(
                 child: PointsGridItem(
                   label: 'Your Points',
-                  value: controller.cachedUserPoints.value.isNotEmpty 
-                    ? controller.cachedUserPoints.value 
-                    : '0',
-                  isLarge: true,
+                  value: controller.cachedUserPoints.value.isNotEmpty
+                      ? controller.cachedUserPoints.value
+                      : '0',
+                  isLarge: false,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(height: 1, color: Colors.white.withOpacity(0.3)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
+              const Spacer(),
+              // const SizedBox(width: 16),
               Expanded(
                 child: PointsGridItem(
                   label: 'Rank',
-                  value: controller.cachedUserRank.value.isNotEmpty 
-                    ? controller.cachedUserRank.value 
-                    : 'N/A',
-                  isLarge: false,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: PointsGridItem(
-                  label: 'Current Week',
-                  value: controller.cachedCurrentWeek.value.isNotEmpty 
-                    ? controller.cachedCurrentWeek.value 
-                    : 'Week 1',
+                  value: controller.cachedUserRank.value.isNotEmpty
+                      ? controller.cachedUserRank.value
+                      : 'N/A',
                   isLarge: false,
                 ),
               ),
             ],
           ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ActionButton(
-              text: 'Invite',
-              icon: Icons.share,
-              onTap: () => _sharePoints(),
-            ),
-            const SizedBox(width: 12),
-            ActionButton(
-              text: 'View More',
-              icon: Icons.arrow_forward,
-    onTap: () => Get.toNamed('/points-analysis'),
-            ),
-          ],
-        ),
-      ],
-    ),
+          const SizedBox(height: 16),
+
+          // Divider line
+          Container(height: 1, color: Colors.white.withOpacity(0.3)),
+          const SizedBox(height: 16),
+
+          // Centered action buttons
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ActionButton(
+                text: 'Invite',
+                icon: Icons.share,
+                onTap: () => _sharePoints(),
+              ),
+              const SizedBox(width: 12),
+              ActionButton(
+                text: 'View More',
+                icon: Icons.arrow_forward,
+                onTap: () => Get.toNamed('/points-analysis'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   /// Creates the welcome carousel with rotating promotional cards
   /// Includes auto-sliding functionality and tap navigation
-  Widget _buildDynamicWelcomeSection(BuildContext context, HomeController controller) {
+  Widget _buildDynamicWelcomeSection(
+    BuildContext context,
+    HomeController controller,
+  ) {
     // Safely get home service
     HomeService? homeService;
     try {
@@ -330,7 +345,7 @@ class HomeScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('HomeService not found: $e');
     }
-    
+
     final cardsData = homeService?.getWelcomeCardsData() ?? [];
 
     return WelcomeCarousel(
@@ -354,7 +369,7 @@ class HomeScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('HomeService not found: $e');
     }
-    
+
     final shortcuts = homeService?.getLeagueShortcutsData() ?? [];
 
     return Column(
@@ -368,11 +383,16 @@ class HomeScreen extends StatelessWidget {
               child: Container(
                 margin: const EdgeInsets.only(right: 12),
                 child: QuickCard(
-                  icon: _getIconFromString(shortcut['icon']?.toString() ?? 'sports_soccer'),
+                  icon: _getIconFromString(
+                    shortcut['icon']?.toString() ?? 'sports_soccer',
+                  ),
                   title: shortcut['title']?.toString() ?? 'Unknown',
                   subtitle: shortcut['subtitle']?.toString() ?? 'Unknown',
-                  color: _getColorFromString(shortcut['color']?.toString() ?? 'purple'),
-                  onTap: () => Get.toNamed(shortcut['route']?.toString() ?? '/'),
+                  color: _getColorFromString(
+                    shortcut['color']?.toString() ?? 'purple',
+                  ),
+                  onTap: () =>
+                      Get.toNamed(shortcut['route']?.toString() ?? '/'),
                 ),
               ),
             );
@@ -396,122 +416,138 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        fixturesController != null ? Obx(() {
-          final fixtures = fixturesController!.upcomingFixtures;
-          final totalFixtures = fixtures.length;
-          final displayText = totalFixtures > 3
-              ? 'Show All ($totalFixtures)'
-              : 'Show All';
+        fixturesController != null
+            ? Obx(() {
+                final fixtures = fixturesController!.upcomingFixtures;
+                final totalFixtures = fixtures.length;
+                final displayText = totalFixtures > 3
+                    ? 'Show All ($totalFixtures)'
+                    : 'Show All';
 
-          return Column(
-            children: [
-              Row(
-                children: [
-                  Text('Upcoming Fixtures', style: Theme.of(context).textTheme.titleLarge),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => _showAllFixtures(context),
-                    child: Text(displayText),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Show fixtures based on state (matching provided code behavior)
-              if (fixturesController.isLoading.value)
-                // Show loading state with skeleton placeholders
-                SizedBox(
-                  height: 160,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: 3,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (ctx, i) => Container(
-                      width: 240,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[200],
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                  ),
-                )
-              else if (fixturesController.errorMessage.value.isNotEmpty)
-                // Show error state with retry button
-                Container(
-                  height: 160,
-                  decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.red.withOpacity(0.3)),
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                return Column(
+                  children: [
+                    Row(
                       children: [
-                        const Icon(Icons.error_outline, color: Colors.red),
-                        const SizedBox(height: 8),
                         Text(
-                          'Failed to load fixtures',
-                          style: TextStyle(color: Colors.red[700]),
+                          'Upcoming Fixtures',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 4),
+                        const Spacer(),
                         TextButton(
-                          onPressed: () => fixturesController?.refreshFixtures(),
-                          child: const Text('Retry'),
+                          onPressed: () => _showAllFixtures(context),
+                          child: Text(displayText),
                         ),
                       ],
                     ),
-                  ),
-                )
-              else if (fixtures.isEmpty)
-                // Show no fixtures state
-                Container(
-                  height: 160,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.sports_soccer, color: Colors.grey),
-                        SizedBox(height: 8),
-                        Text('No upcoming fixtures'),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                // Show actual fixtures
-                SizedBox(
-                  height: 160,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: fixtures.take(3).length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (ctx, i) => _buildFixtureCard(context, fixtures[i]),
+                    const SizedBox(height: 8),
+                    // Show fixtures based on state (matching provided code behavior)
+                    if (fixturesController.isLoading.value)
+                      // Show loading state with skeleton placeholders
+                      SizedBox(
+                        height: 160,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: 3,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 12),
+                          itemBuilder: (ctx, i) => Container(
+                            width: 240,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[200],
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (fixturesController.errorMessage.value.isNotEmpty)
+                      // Show error state with retry button
+                      Container(
+                        height: 160,
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.red.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.red,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Failed to load fixtures',
+                                style: TextStyle(color: Colors.red[700]),
+                              ),
+                              const SizedBox(height: 4),
+                              TextButton(
+                                onPressed: () =>
+                                    fixturesController?.refreshFixtures(),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (fixtures.isEmpty)
+                      // Show no fixtures state
+                      Container(
+                        height: 160,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.sports_soccer, color: Colors.grey),
+                              SizedBox(height: 8),
+                              Text('No upcoming fixtures'),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      // Show actual fixtures
+                      SizedBox(
+                        height: 160,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: fixtures.take(3).length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 12),
+                          itemBuilder: (ctx, i) =>
+                              _buildFixtureCard(context, fixtures[i]),
+                        ),
+                      ),
+                  ],
+                );
+              })
+            : Container(
+                height: 160,
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.sports_soccer, color: Colors.grey),
+                      SizedBox(height: 8),
+                      Text('Fixtures unavailable'),
+                    ],
                   ),
                 ),
-            ],
-          );
-        }) : Container(
-          height: 160,
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.sports_soccer, color: Colors.grey),
-                SizedBox(height: 8),
-                Text('Fixtures unavailable'),
-              ],
-            ),
-          ),
-        ),
+              ),
       ],
     );
   }
@@ -526,7 +562,7 @@ class HomeScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('HomeService not found: $e');
     }
-    
+
     final actions = homeService?.getQuickActionsData() ?? [];
 
     return Column(
@@ -538,16 +574,21 @@ class HomeScreen extends StatelessWidget {
           builder: (context, constraints) {
             const spacing = 12.0;
             final columns = constraints.maxWidth > 680 ? 3 : 2;
-            final itemWidth = (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+            final itemWidth =
+                (constraints.maxWidth - (spacing * (columns - 1))) / columns;
 
             final cards = actions.map((action) {
               return ActionCard(
                 height: 180,
                 width: itemWidth,
-                icon: _getIconFromString(action['icon']?.toString() ?? 'sports_soccer'),
+                icon: _getIconFromString(
+                  action['icon']?.toString() ?? 'sports_soccer',
+                ),
                 title: action['title']?.toString() ?? 'Unknown',
                 subtitle: action['subtitle']?.toString() ?? 'Unknown',
-                color: _getColorFromString(action['color']?.toString() ?? 'purple'),
+                color: _getColorFromString(
+                  action['color']?.toString() ?? 'purple',
+                ),
                 onTap: () => Get.toNamed(action['route']?.toString() ?? '/'),
               );
             }).toList();
@@ -567,8 +608,19 @@ class HomeScreen extends StatelessWidget {
       debugPrint('Warning: Empty route provided to _handleWelcomeCardTap');
       return;
     }
-    
+
     switch (route) {
+      case 'coming_soon':
+        // Show snackbar for "See How" button
+        Get.snackbar(
+          'Coming Soon',
+          'This feature is under development',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: AppTheme.primaryColor,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+        break;
       case '/premier-league-teams':
         Get.to(() => const PremierLeagueTeamsScreen());
         break;
@@ -581,7 +633,7 @@ class HomeScreen extends StatelessWidget {
   /// Shows team names, kickoff time, venue, and lock status
   Widget _buildFixtureCard(BuildContext context, Map<String, dynamic> fixture) {
     final accent = AppTheme.accentColor;
-    
+
     // Safely get fixtures controller
     FixturesController? fixturesController;
     try {
@@ -592,7 +644,8 @@ class HomeScreen extends StatelessWidget {
 
     final homeTeamName = fixture['homeTeamName'] ?? 'Home Team';
     final awayTeamName = fixture['awayTeamName'] ?? 'Away Team';
-    final kickoffTime = fixturesController?.formatKickoffTime(fixture['kickoff']) ?? 'TBD';
+    final kickoffTime =
+        fixturesController?.formatKickoffTime(fixture['kickoff']) ?? 'TBD';
     final gameweek = fixture['gameweek'] ?? 'TBD';
     final venue = fixture['venue'] ?? 'TBD';
     final isLocked = fixturesController?.isPredictionLocked(fixture) ?? false;
@@ -689,7 +742,9 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Gameweek $gameweek',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(fontSize: 12),
                     ),
                   ),
                 ],
@@ -704,7 +759,9 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       venue,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(fontSize: 12),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -726,11 +783,13 @@ class HomeScreen extends StatelessWidget {
       final teamName = draftInfo['teamName'] as String?;
 
       if (teamId != null && teamName != null) {
-        Get.to(() => TeamBuilderScreen(
-          selectedTeamId: teamId,
-          selectedTeamName: teamName,
-          bottomNavIndex: 0,
-        ));
+        Get.to(
+          () => TeamBuilderScreen(
+            selectedTeamId: teamId,
+            selectedTeamName: teamName,
+            bottomNavIndex: 0,
+          ),
+        );
         return;
       }
     }
@@ -761,7 +820,9 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -882,7 +943,8 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: () => fixturesController?.loadAllUpcomingFixtures(),
+                  onPressed: () =>
+                      fixturesController?.loadAllUpcomingFixtures(),
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Refresh'),
                 ),
@@ -890,142 +952,156 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: fixturesController != null ? Obx(() {
-                if (fixturesController!.isLoading.value) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+              child: fixturesController != null
+                  ? Obx(() {
+                      if (fixturesController!.isLoading.value) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-                if (fixturesController.errorMessage.value.isNotEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Failed to load fixtures',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.red[700]),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          fixturesController.errorMessage.value,
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => fixturesController?.loadAllUpcomingFixtures(),
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                final fixtures = fixturesController.upcomingFixtures;
-
-                if (fixtures.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.sports_soccer, color: Colors.grey, size: 48),
-                        SizedBox(height: 16),
-                        Text('No upcoming fixtures available'),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  itemCount: fixtures.length,
-                  itemBuilder: (context, index) {
-                    final fixture = fixtures[index];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey[300]!),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
+                      if (fixturesController.errorMessage.value.isNotEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.red,
+                                size: 48,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Failed to load fixtures',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(color: Colors.red[700]),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                fixturesController.errorMessage.value,
+                                style: Theme.of(context).textTheme.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
+                                onPressed: () => fixturesController
+                                    ?.loadAllUpcomingFixtures(),
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          // Team names
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
-                                  style: TextStyle(
-                                    color: Colors.grey[600],
-                                    fontSize: 12,
-                                  ),
+                        );
+                      }
+
+                      final fixtures = fixturesController.upcomingFixtures;
+
+                      if (fixtures.isEmpty) {
+                        return const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.sports_soccer,
+                                color: Colors.grey,
+                                size: 48,
+                              ),
+                              SizedBox(height: 16),
+                              Text('No upcoming fixtures available'),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        itemCount: fixtures.length,
+                        itemBuilder: (context, index) {
+                          final fixture = fixtures[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey[300]!),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
-                          ),
-                          // Kickoff time
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            child: Row(
                               children: [
-                                Text(
-                                  fixturesController?.formatKickoffTime(fixture['kickoff']) ?? 'TBD',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 14,
+                                // Team names
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
+                                        style: TextStyle(
+                                          color: Colors.grey[600],
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  fixture['venue'] ?? 'TBD',
-                                  style: TextStyle(
-                                    color: Colors.grey[600],
-                                    fontSize: 12,
+                                // Kickoff time
+                                Expanded(
+                                  flex: 2,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        fixturesController?.formatKickoffTime(
+                                              fixture['kickoff'],
+                                            ) ??
+                                            'TBD',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w500,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        fixture['venue'] ?? 'TBD',
+                                        style: TextStyle(
+                                          color: Colors.grey[600],
+                                          fontSize: 12,
+                                        ),
+                                        textAlign: TextAlign.end,
+                                      ),
+                                    ],
                                   ),
-                                  textAlign: TextAlign.end,
+                                ),
+                                // Action button
+                                const SizedBox(width: 12),
+                                IconButton(
+                                  onPressed: () {
+                                    Navigator.pop(context);
+                                    _showFixtureDetails(context, fixture);
+                                  },
+                                  icon: const Icon(Icons.info_outline),
+                                  tooltip: 'View Details',
                                 ),
                               ],
                             ),
-                          ),
-                          // Action button
-                          const SizedBox(width: 12),
-                          IconButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _showFixtureDetails(context, fixture);
-                            },
-                            icon: const Icon(Icons.info_outline),
-                            tooltip: 'View Details',
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              }) : const Center(
-                child: Text('Fixtures service not available'),
-              ),
+                          );
+                        },
+                      );
+                    })
+                  : const Center(child: Text('Fixtures service not available')),
             ),
           ],
         ),
@@ -1121,4 +1197,3 @@ class HomeScreen extends StatelessWidget {
     }
   }
 }
-

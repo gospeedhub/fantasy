@@ -24,11 +24,13 @@ class HomeService extends GetxService {
   /// Load initial data for home screen immediately with parallel processing
   Future<void> loadInitialHomeData() async {
     try {
-      print('[INFO] HomeService: Loading initial data immediately with parallel processing...');
-      
+      print(
+        '[INFO] HomeService: Loading initial data immediately with parallel processing...',
+      );
+
       // Load critical data first (team state for UI)
       await _loadTeamDataImmediately();
-      
+
       // Load remaining data in parallel for fastest response
       await Future.wait([
         _loadReferralDataImmediately(),
@@ -36,8 +38,10 @@ class HomeService extends GetxService {
         _loadPointsDataImmediately(),
         _loadFixturesDataImmediately(),
       ]);
-      
-      print('[SUCCESS] HomeService: Initial data loaded immediately with parallel processing');
+
+      print(
+        '[SUCCESS] HomeService: Initial data loaded immediately with parallel processing',
+      );
     } catch (e) {
       print('[ERROR] HomeService: Failed to load initial data: $e');
       rethrow;
@@ -47,29 +51,33 @@ class HomeService extends GetxService {
   /// Load initial data with optimized parallel processing
   Future<void> loadInitialHomeDataOptimized() async {
     try {
-      print('[INFO] HomeService: Loading initial data with optimized parallel processing...');
-      
+      print(
+        '[INFO] HomeService: Loading initial data with optimized parallel processing...',
+      );
+
       // Create parallel tasks with different priorities
-      final criticalTasks = [
-        _loadTeamDataImmediately(),
-      ];
-      
+      final criticalTasks = [_loadTeamDataImmediately()];
+
       final backgroundTasks = [
         _loadReferralDataImmediately(),
         _loadWeeklyDataImmediately(),
         _loadPointsDataImmediately(),
         _loadFixturesDataImmediately(),
       ];
-      
+
       // Load critical data first
       await Future.wait(criticalTasks);
-      
+
       // Then load background data in parallel
       await Future.wait(backgroundTasks);
-      
-      print('[SUCCESS] HomeService: Initial data loaded with optimized parallel processing');
+
+      print(
+        '[SUCCESS] HomeService: Initial data loaded with optimized parallel processing',
+      );
     } catch (e) {
-      print('[ERROR] HomeService: Failed to load initial data with optimization: $e');
+      print(
+        '[ERROR] HomeService: Failed to load initial data with optimization: $e',
+      );
       rethrow;
     }
   }
@@ -106,7 +114,7 @@ class HomeService extends GetxService {
       if (teamController != null) {
         // Use synchronous initialization for immediate UI display
         await teamController.initializeTeamStateSynchronously();
-        
+
         // Force refresh in parallel with other operations
         Future.microtask(() => teamController.forceRefresh());
       }
@@ -114,7 +122,6 @@ class HomeService extends GetxService {
       print('[ERROR] HomeService: Failed to load team data: $e');
     }
   }
-
 
   /// Load points data immediately
   Future<void> _loadPointsDataImmediately() async {
@@ -147,7 +154,6 @@ class HomeService extends GetxService {
       // Refresh team state
       final teamController = _safeFind<TeamController>();
       await teamController?.forceRefresh();
-
     } catch (e) {
       print('Error refreshing all data: $e');
       rethrow;
@@ -160,7 +166,8 @@ class HomeService extends GetxService {
       final currentUser = _authService.currentUser;
       final referralController = _safeFind<ReferralController>();
 
-      if (currentUser != null && referralController?.stats.value?.inviteCode != null) {
+      if (currentUser != null &&
+          referralController?.stats.value?.inviteCode != null) {
         await _smartInviteService.shareSmartInviteLink(
           referrerId: currentUser.uid,
           inviteCode: referralController!.stats.value!.inviteCode!,
@@ -179,7 +186,9 @@ class HomeService extends GetxService {
   Map<String, dynamic> getTeamStatus() {
     final teamManagementController = _safeFind<TeamManagementController>();
     if (teamManagementController == null) {
-      print('[WARNING] TeamManagementController not available, falling back to TeamController');
+      print(
+        '[WARNING] TeamManagementController not available, falling back to TeamController',
+      );
       final teamController = _safeFind<TeamController>();
       if (teamController == null) {
         return {
@@ -201,7 +210,9 @@ class HomeService extends GetxService {
     return {
       'hasTeam': teamManagementController.hasTeam.value,
       'hasDraft': teamManagementController.hasDraftTeam.value,
-      'isViewMode': !teamManagementController.showProcessingState.value, // Not in processing = view mode
+      'isViewMode': !teamManagementController
+          .showProcessingState
+          .value, // Not in processing = view mode
       'draftInfo': null, // TeamManagementController doesn't use draftInfo
     };
   }
@@ -222,7 +233,9 @@ class HomeService extends GetxService {
     final draftInfo = teamStatus['draftInfo'] as Map<String, dynamic>?;
 
     // Debug logging for state analysis (matching provided code)
-    print('[DEBUG] Team Card State: hasTeam=$hasTeam, hasDraft=$hasDraft, isViewMode=$isViewMode, draftInfo=${draftInfo != null}');
+    print(
+      '[DEBUG] Team Card State: hasTeam=$hasTeam, hasDraft=$hasDraft, isViewMode=$isViewMode, draftInfo=${draftInfo != null}',
+    );
 
     // Check if team is complete (has saved team and is in view mode)
     final isTeamComplete = hasTeam && isViewMode;
@@ -237,14 +250,19 @@ class HomeService extends GetxService {
     // User has a team but not in view mode (editing mode) - hide card
     // Team management should be accessed via bottom navigation "My Team" tab
     if (hasTeam && !isViewMode) {
-      print('[DEBUG] Card hidden: Team exists but not in view mode - access via bottom nav');
+      print(
+        '[DEBUG] Card hidden: Team exists but not in view mode - access via bottom nav',
+      );
       return {'showCard': false};
     }
 
     // User has an incomplete draft
     if (hasDraft && draftInfo != null) {
-      final playerCount = draftInfo['playerCount'] ?? 0; // Only starting XI count
-      print('[DEBUG] Card state: Draft mode with $playerCount starting XI players');
+      final playerCount =
+          draftInfo['playerCount'] ?? 0; // Only starting XI count
+      print(
+        '[DEBUG] Card state: Draft mode with $playerCount starting XI players',
+      );
 
       if (playerCount > 0) {
         // User has some players selected in starting XI
@@ -290,32 +308,36 @@ class HomeService extends GetxService {
     return [
       {
         'index': 0,
-        'bgImage': 'lib/assets/images/Onscreen/premmier.jpg',
+        'bgImage': 'lib/assets/images/Onscreen/card1.png',
         'title': "Welcome to the Challenge!🏆",
-        'subtitle': "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
+        'subtitle':
+            "Draft your Team, Earn points, climb the ranks & unlock exciting rewards.",
         'location': "Fantasy League",
         'dateRange': "Season 2025/26",
         'accentColor': 0xFFFFD700, // Gold
-        'route': '/leaderboards',
+        'buttonText': 'See How',
+        'route': 'coming_soon', // Special route for snackbar
       },
       {
         'index': 1,
-        'bgImage': 'lib/assets/images/Onscreen/teams.jpg',
+        'bgImage': 'lib/assets/images/Onscreen/card2.png',
         'title': "Score Big, Rise Higher! ⚽🔥",
         'subtitle': "Predict matches, invite friends & collect points.",
         'location': "20 Teams Competing",
         'dateRange': "Weekly Fixtures",
         'accentColor': 0xFF00FF88, // Bright green
-        'route': '/premier-league-teams',
+        'buttonText': 'Prediction',
+        'route': '/predictions',
       },
       {
         'index': 2,
-        'bgImage': 'lib/assets/images/Onscreen/matches.jpg',
+        'bgImage': 'lib/assets/images/Onscreen/card3.png',
         'title': "Real Prizes Await 🎁",
         'subtitle': "Compete for weekly & seasonal grand prizes.",
         'location': "Global Leaderboard",
         'dateRange': "Every Game Week",
         'accentColor': 0xFFFF6B35, // Orange
+        'buttonText': 'Reward',
         'route': '/awards',
       },
     ];

@@ -97,6 +97,9 @@ flutter:
     - lib/assets/images/Onscreen/teams.jpg
     - lib/assets/images/Onscreen/matches.jpg
     - lib/assets/images/Onscreen/premmier.jpg
+    - lib/assets/images/Onscreen/card1.png
+    - lib/assets/images/Onscreen/card2.png
+    - lib/assets/images/Onscreen/card3.png
     - lib/assets/svgs/home.svg
     - lib/assets/svgs/leagues.svg
     - lib/assets/svgs/profile.svg

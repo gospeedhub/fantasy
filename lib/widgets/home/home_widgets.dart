@@ -115,6 +115,7 @@ class QuickCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
+        height: 120, // Fixed height for consistent card sizes
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: color.withOpacity(0.08),
@@ -135,7 +136,14 @@ class QuickCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(subtitle),
+            Expanded(
+              child: Text(
+                subtitle,
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
