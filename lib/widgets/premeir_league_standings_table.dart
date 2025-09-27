@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/firebase_standings_controller.dart';
-import '../theme/theme.dart';
 import '../utils/network_config.dart';
 
 /// Animated standings table row with original design
@@ -105,9 +104,14 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
           decoration: BoxDecoration(
             color:
                 _highlightAnimation.value ??
-                (isEven ? Colors.white : Colors.grey[50]),
+                (isEven
+                    ? Theme.of(context).colorScheme.surface
+                    : Theme.of(context).colorScheme.surface),
             border: Border(
-              bottom: BorderSide(color: Colors.grey[100]!, width: 0.5),
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+                width: 0.5,
+              ),
             ),
           ),
           child: Transform.translate(
@@ -179,7 +183,9 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surface.withOpacity(0.9),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: ClipRRect(
@@ -189,17 +195,21 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                             '${NetworkConfig.backendUrl}${widget.standing.teamLogoUrl}',
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
+                              return Icon(
                                 Icons.sports_soccer,
                                 size: 16,
-                                color: Colors.grey,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               );
                             },
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.sports_soccer,
                             size: 16,
-                            color: Colors.grey,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                   ),
                 ),
@@ -264,7 +274,9 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
       style: TextStyle(
         fontSize: 12,
         fontWeight: isPoints ? FontWeight.bold : FontWeight.normal,
-        color: isPoints ? AppTheme.primaryColor : Colors.black87,
+        color: isPoints
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.onSurface,
       ),
       textAlign: TextAlign.center,
     );

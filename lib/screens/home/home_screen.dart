@@ -45,7 +45,7 @@ class HomeScreen extends StatelessWidget {
 
     return GetX<HomeController>(
       builder: (controller) => Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: _buildAppBar(context),
         body: _buildBody(context, controller),
       ),
@@ -65,8 +65,8 @@ class HomeScreen extends StatelessWidget {
     final accent = AppTheme.accentColor;
 
     return AppBar(
-      backgroundColor: AppTheme.primaryColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
       elevation: 0,
       title: authService != null
           ? Obx(() {
@@ -84,7 +84,10 @@ class HomeScreen extends StatelessWidget {
                         ? NetworkImage(user!.photoURL!)
                         : null,
                     child: user?.photoURL == null
-                        ? const Icon(Icons.person, color: Colors.white)
+                        ? Icon(
+                            Icons.person,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          )
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -97,7 +100,7 @@ class HomeScreen extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -106,7 +109,7 @@ class HomeScreen extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                       ],
@@ -120,7 +123,10 @@ class HomeScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: accent.withOpacity(0.2),
-                  child: const Icon(Icons.person, color: Colors.white),
+                  child: Icon(
+                    Icons.person,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -132,7 +138,7 @@ class HomeScreen extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -141,7 +147,7 @@ class HomeScreen extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                     ],
@@ -151,7 +157,10 @@ class HomeScreen extends StatelessWidget {
             ),
       actions: [
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert, color: Colors.white),
+          icon: Icon(
+            Icons.more_vert,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
           onSelected: (value) {
             if (value == 'logout' && authService != null) {
               _showLogoutDialog(context, authService);
@@ -271,7 +280,7 @@ class HomeScreen extends StatelessWidget {
                 ? 'Game ${controller.cachedCurrentWeek.value}'
                 : 'Game Week 1',
             style: GoogleFonts.poppins(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -307,7 +316,10 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Divider line
-          Container(height: 1, color: Colors.white.withOpacity(0.3)),
+          Container(
+            height: 1,
+            color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
+          ),
           const SizedBox(height: 16),
 
           // Centered action buttons
@@ -453,7 +465,7 @@ class HomeScreen extends StatelessWidget {
                           itemBuilder: (ctx, i) => Container(
                             width: 240,
                             decoration: BoxDecoration(
-                              color: Colors.grey[200],
+                              color: Theme.of(context).colorScheme.outline,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: const Center(
@@ -467,24 +479,30 @@ class HomeScreen extends StatelessWidget {
                       Container(
                         height: 160,
                         decoration: BoxDecoration(
-                          color: Colors.red.withOpacity(0.1),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.error.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.red.withOpacity(0.3),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.error.withOpacity(0.3),
                           ),
                         ),
                         child: Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.error_outline,
-                                color: Colors.red,
+                                color: Theme.of(context).colorScheme.error,
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 'Failed to load fixtures',
-                                style: TextStyle(color: Colors.red[700]),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               TextButton(
@@ -501,16 +519,21 @@ class HomeScreen extends StatelessWidget {
                       Container(
                         height: 160,
                         decoration: BoxDecoration(
-                          color: Colors.grey[100],
+                          color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.sports_soccer, color: Colors.grey),
-                              SizedBox(height: 8),
-                              Text('No upcoming fixtures'),
+                              Icon(
+                                Icons.sports_soccer,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 8),
+                              const Text('No upcoming fixtures'),
                             ],
                           ),
                         ),
@@ -534,7 +557,7 @@ class HomeScreen extends StatelessWidget {
             : Container(
                 height: 160,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Center(
@@ -703,10 +726,10 @@ class HomeScreen extends StatelessWidget {
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text(
+                      child: Text(
                         'LOCKED',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           fontSize: 8,
                           fontWeight: FontWeight.bold,
                         ),
@@ -963,16 +986,20 @@ class HomeScreen extends StatelessWidget {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.error_outline,
-                                color: Colors.red,
+                                color: Theme.of(context).colorScheme.error,
                                 size: 48,
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 'Failed to load fixtures',
                                 style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(color: Colors.red[700]),
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -1019,7 +1046,7 @@ class HomeScreen extends StatelessWidget {
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onPrimary,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: Colors.grey[300]!),
                               boxShadow: [

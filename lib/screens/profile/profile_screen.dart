@@ -21,24 +21,27 @@ class ProfileScreen extends StatelessWidget {
     final AuthService authService = Get.find<AuthService>();
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Profile',
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
             fontSize: 23,
             fontWeight: FontWeight.w600,
           ),
         ),
         centerTitle: true,
-        backgroundColor: AppTheme.accentColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         elevation: 0,
         actions: [
           // Logout Button
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
+            icon: Icon(
+              Icons.logout,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
             onPressed: () => _confirmLogout(context, authService),
             tooltip: 'Logout',
           ),
@@ -92,9 +95,9 @@ class ProfileScreen extends StatelessWidget {
                           user?.displayName ?? '',
                         ),
                       ),
-                      const Divider(
+                      Divider(
                         height: 1,
-                        color: Color.fromARGB(255, 192, 191, 191),
+                        color: Theme.of(context).colorScheme.outline,
                         indent: 16,
                         endIndent: 16,
                       ),
@@ -106,9 +109,9 @@ class ProfileScreen extends StatelessWidget {
                         color: Colors.green,
                       ),
                       if (!(user?.isAnonymous ?? true)) ...[
-                        const Divider(
+                        Divider(
                           height: 1,
-                          color: Color.fromARGB(255, 192, 191, 191),
+                          color: Theme.of(context).colorScheme.outline,
                           indent: 16,
                           endIndent: 16,
                         ),
@@ -119,9 +122,9 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.orange,
                           onTap: () => _changePassword(context),
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
-                          color: Color.fromARGB(255, 192, 191, 191),
+                          color: Theme.of(context).colorScheme.outline,
                           indent: 16,
                           endIndent: 16,
                         ),
@@ -132,9 +135,9 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.purple,
                           onTap: () => _navigateToSettings(context),
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
-                          color: Color.fromARGB(255, 192, 191, 191),
+                          color: Theme.of(context).colorScheme.outline,
                           indent: 16,
                           endIndent: 16,
                         ),
@@ -172,7 +175,7 @@ class ProfileScreen extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
+                  color: Theme.of(context).colorScheme.shadow.withOpacity(0.2),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -185,16 +188,25 @@ class ProfileScreen extends StatelessWidget {
                   height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.surface,
+                      width: 4,
+                    ),
                   ),
                   child: CircleAvatar(
                     radius: 48,
-                    backgroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
                     backgroundImage: user?.photoURL != null
                         ? NetworkImage(user!.photoURL!)
                         : null,
                     child: user?.photoURL == null
-                        ? const Icon(Icons.person, color: Colors.grey, size: 40)
+                        ? Icon(
+                            Icons.person,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            size: 40,
+                          )
                         : null,
                   ),
                 ),
@@ -206,10 +218,12 @@ class ProfileScreen extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.surface,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.shadow.withOpacity(0.2),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -241,7 +255,7 @@ class ProfileScreen extends StatelessWidget {
                       TextSpan(
                         text: user?.displayName ?? 'profile_no_name'.tr,
                         style: GoogleFonts.poppins(
-                          color: Colors.grey[800],
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -258,7 +272,7 @@ class ProfileScreen extends StatelessWidget {
                 Text(
                   user?.email ?? 'profile_no_email'.tr,
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[500],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     height: 1.2,
@@ -279,7 +293,7 @@ class ProfileScreen extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -297,7 +311,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             height: 85,
             width: 2,
-            color: Colors.grey[300],
+            color: Theme.of(context).colorScheme.outline,
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
           Expanded(
@@ -312,7 +326,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             height: 85,
             width: 2,
-            color: Colors.grey[300],
+            color: Theme.of(context).colorScheme.outline,
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
           Expanded(
@@ -353,7 +367,7 @@ class ProfileScreen extends StatelessWidget {
           title,
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: Colors.grey[600],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
           ),
           textAlign: TextAlign.center,
@@ -380,7 +394,7 @@ class ProfileScreen extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -396,7 +410,7 @@ class ProfileScreen extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               // boxShadow: [
               //   BoxShadow(
@@ -448,7 +462,7 @@ class ProfileScreen extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     if (subtitle != null) ...[
@@ -457,7 +471,7 @@ class ProfileScreen extends StatelessWidget {
                         subtitle,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -465,7 +479,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               if (onTap != null)
-                Icon(Icons.chevron_right, color: Colors.black, size: 24),
+                Icon(
+                  Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  size: 24,
+                ),
             ],
           ),
         ),
@@ -487,8 +505,8 @@ class ProfileScreen extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -537,7 +555,7 @@ class ProfileScreen extends StatelessWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.accentColor,
-              foregroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -601,15 +619,19 @@ class ProfileScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(Icons.warning, color: Colors.red, size: 28),
+            Icon(
+              Icons.warning,
+              color: Theme.of(context).colorScheme.error,
+              size: 28,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'profile_delete_account_title'.tr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Colors.red,
+                  color: Theme.of(context).colorScheme.error,
                 ),
               ),
             ),
@@ -627,24 +649,29 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
+                color: Theme.of(context).colorScheme.error.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.withOpacity(0.3)),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'profile_delete_account_data_warning'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.red,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'profile_delete_account_data_list'.tr,
-                    style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -658,8 +685,8 @@ class ProfileScreen extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -698,21 +725,29 @@ class ProfileScreen extends StatelessWidget {
       // Show loading dialog with more informative message
       Get.dialog(
         AlertDialog(
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                'Deleting your account...',
-                style: TextStyle(fontSize: 16, color: Colors.grey[700]),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'This may take a few moments',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
-            ],
+          content: Builder(
+            builder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(
+                  'Deleting your account...',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'This may take a few moments',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         barrierDismissible: false,
@@ -775,8 +810,8 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (context) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(25),
               topRight: Radius.circular(25),
@@ -790,18 +825,18 @@ class ProfileScreen extends StatelessWidget {
                 width: 50,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: Theme.of(context).colorScheme.outline,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
               const SizedBox(height: 24),
 
-              const Text(
+              Text(
                 'Profile Picture',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
 
@@ -809,9 +844,10 @@ class ProfileScreen extends StatelessWidget {
 
               if (user.photoURL != null) ...[
                 _buildBottomSheetOption(
+                  context,
                   icon: Icons.delete_outline,
                   title: 'Remove Profile Picture',
-                  color: Colors.red,
+                  color: Theme.of(context).colorScheme.error,
                   onTap: () async {
                     Navigator.pop(context);
                     await _removeProfilePicture(
@@ -824,6 +860,7 @@ class ProfileScreen extends StatelessWidget {
               ],
 
               _buildBottomSheetOption(
+                context,
                 icon: Icons.photo_library_outlined,
                 title: 'Choose from Gallery',
                 color: Colors.blue,
@@ -839,6 +876,7 @@ class ProfileScreen extends StatelessWidget {
               const Divider(height: 1),
 
               _buildBottomSheetOption(
+                context,
                 icon: Icons.camera_alt_outlined,
                 title: 'Take a Photo',
                 color: Colors.green,
@@ -862,7 +900,8 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildBottomSheetOption({
+  Widget _buildBottomSheetOption(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required Color color,
@@ -887,10 +926,10 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(width: 16),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -1022,7 +1061,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.accentColor,
-            foregroundColor: Colors.white,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -1072,7 +1111,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         suffixIcon: IconButton(
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            color: Colors.grey[600],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           onPressed: onToggle,
         ),

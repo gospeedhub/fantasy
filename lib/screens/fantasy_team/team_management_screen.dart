@@ -42,8 +42,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         Get.snackbar(
           'Error',
           'Team management controller not available. Please restart the app.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.error,
+          colorText: Theme.of(context).colorScheme.onError,
         );
         return;
       }
@@ -61,20 +61,22 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Manage Your Team',
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onPrimary,
+        ),
       ),
       body: Obx(() {
         print(
@@ -120,13 +122,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       children: [
                         // Custom TabBar with white background
                         Container(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           child: Theme(
                             data: Theme.of(context).copyWith(
                               tabBarTheme: TabBarThemeData(
-                                indicatorColor: AppTheme.primaryColor,
-                                labelColor: AppTheme.primaryColor,
-                                unselectedLabelColor: Colors.grey[600],
+                                indicatorColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                labelColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                unselectedLabelColor: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                                 labelStyle: GoogleFonts.poppins(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -184,7 +192,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                         Icon(
                           Icons.error_outline,
                           size: 64,
-                          color: Colors.red[400],
+                          color: Theme.of(context).colorScheme.error,
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -192,7 +200,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Colors.red[600],
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -201,7 +209,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
-                            color: Colors.red[500],
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
                         const SizedBox(height: 16),
