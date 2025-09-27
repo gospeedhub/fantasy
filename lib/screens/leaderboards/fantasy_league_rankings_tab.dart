@@ -5,7 +5,7 @@ import '../../widgets/search_modal_widget.dart';
 import '../../widgets/fantasy_rankings_table.dart';
 
 /// Helper widget that dismisses the keyboard when tapping outside of input fields.
-/// 
+///
 /// This widget wraps its child with a GestureDetector that calls FocusScope.of(context).unfocus()
 /// when tapped, providing a better user experience by allowing users to dismiss the keyboard
 /// by tapping anywhere outside of text input fields.
@@ -27,7 +27,7 @@ class KeyboardDismissOnTap extends StatelessWidget {
 }
 
 /// A comprehensive fantasy league rankings display widget that shows both weekly and seasonal rankings.
-/// 
+///
 /// This widget provides:
 /// - Weekly and seasonal ranking views with toggle functionality
 /// - Search functionality for finding specific users
@@ -35,7 +35,7 @@ class KeyboardDismissOnTap extends StatelessWidget {
 /// - Real-time data loading from the backend API
 /// - Error handling and fallback to mock data
 /// - User-specific highlighting and positioning
-/// 
+///
 /// The widget integrates with WeeklyPerformanceController for data management and
 /// AuthService for user authentication and profile information.
 class FantasyLeagueRankingsTab extends StatefulWidget {
@@ -44,7 +44,7 @@ class FantasyLeagueRankingsTab extends StatefulWidget {
   final Function(VoidCallback)? onSearchCallbackRegistered;
 
   const FantasyLeagueRankingsTab({Key? key, this.onSearchCallbackRegistered})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<FantasyLeagueRankingsTab> createState() =>
@@ -78,7 +78,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     // Initialize Firebase rankings controller
     try {
       _rankingsController = Get.find<FirebaseFantasyRankingsController>();
-      debugPrint('[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController found');
+      debugPrint(
+        '[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController found',
+      );
     } catch (e) {
       debugPrint(
         '[ERROR] FantasyLeagueRankingsTab: Failed to find FirebaseFantasyRankingsController: $e',
@@ -86,7 +88,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       // Try to put it if it doesn't exist
       try {
         _rankingsController = Get.put(FirebaseFantasyRankingsController());
-        debugPrint('[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController created');
+        debugPrint(
+          '[SUCCESS] FantasyLeagueRankingsTab: FirebaseFantasyRankingsController created',
+        );
       } catch (putError) {
         debugPrint(
           '[ERROR] FantasyLeagueRankingsTab: Failed to create FirebaseFantasyRankingsController: $putError',
@@ -97,14 +101,18 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
     // Set selected week to current gameweek from controller
     _selectedWeek = _rankingsController.currentGameweek;
-    debugPrint('[INFO] FantasyLeagueRankingsTab: Initialized with current gameweek: $_selectedWeek');
-    
+    debugPrint(
+      '[INFO] FantasyLeagueRankingsTab: Initialized with current gameweek: $_selectedWeek',
+    );
+
     // Force load current gameweek if it's still 1
     if (_selectedWeek == 1) {
-      debugPrint('[INFO] FantasyLeagueRankingsTab: Gameweek is 1, forcing reload...');
+      debugPrint(
+        '[INFO] FantasyLeagueRankingsTab: Gameweek is 1, forcing reload...',
+      );
       _rankingsController.loadCurrentGameweek();
     }
-    
+
     // Load available weeks from Firebase data
     _loadAvailableWeeks();
   }
@@ -115,8 +123,6 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
     _scrollController.dispose();
     super.dispose();
   }
-
-
 
   // Public method to show search modal (called from parent)
   void showSearchModal() {
@@ -139,19 +145,26 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         setState(() {
           _availableWeeks = availableWeeks;
         });
-        debugPrint('[INFO] FantasyLeagueRankingsTab: Loaded available weeks: $_availableWeeks');
-        
+        debugPrint(
+          '[INFO] FantasyLeagueRankingsTab: Loaded available weeks: $_availableWeeks',
+        );
+
         // Update selected week to the latest available if current week is not available
-        if (!_availableWeeks.contains(_selectedWeek) && _availableWeeks.isNotEmpty) {
+        if (!_availableWeeks.contains(_selectedWeek) &&
+            _availableWeeks.isNotEmpty) {
           final latestWeek = _availableWeeks.last;
           setState(() {
             _selectedWeek = latestWeek;
           });
-          debugPrint('[INFO] FantasyLeagueRankingsTab: Updated selected week to latest available: $_selectedWeek');
+          debugPrint(
+            '[INFO] FantasyLeagueRankingsTab: Updated selected week to latest available: $_selectedWeek',
+          );
         }
       }
     } catch (e) {
-      debugPrint('[ERROR] FantasyLeagueRankingsTab: Failed to load available weeks: $e');
+      debugPrint(
+        '[ERROR] FantasyLeagueRankingsTab: Failed to load available weeks: $e',
+      );
     }
   }
 
@@ -166,7 +179,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             if (mounted) {
               setState(() {
                 _selectedWeek = controllerGameweek;
-                debugPrint('[UPDATE] FantasyLeagueRankingsTab: Updated selected week to current gameweek: $_selectedWeek (View: $_selectedViewType)');
+                debugPrint(
+                  '[UPDATE] FantasyLeagueRankingsTab: Updated selected week to current gameweek: $_selectedWeek (View: $_selectedViewType)',
+                );
               });
             }
           });
@@ -193,26 +208,34 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
       // Check if data is empty
       if (_selectedViewType == 'weekly' && weeklyRankings.isEmpty) {
-        return const Center(
+        return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.emoji_events, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text('No weekly rankings available'),
+              Icon(
+                Icons.emoji_events,
+                size: 64,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 16),
+              const Text('No weekly rankings available'),
             ],
           ),
         );
       }
 
       if (_selectedViewType == 'seasonal' && seasonalRankings.isEmpty) {
-        return const Center(
+        return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.emoji_events, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text('No seasonal rankings available'),
+              Icon(
+                Icons.emoji_events,
+                size: 64,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 16),
+              const Text('No seasonal rankings available'),
             ],
           ),
         );
@@ -224,7 +247,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
           RealTimeFantasyRankingsTable(
             selectedViewType: _selectedViewType,
             selectedWeek: _selectedWeek,
-            leaderboardData: null, // Let the table use controller's reactive data directly
+            leaderboardData:
+                null, // Let the table use controller's reactive data directly
             onViewTypeChanged: (viewType) async {
               setState(() {
                 _selectedViewType = viewType;
@@ -240,12 +264,12 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
               _rankingsController.updateCurrentGameweek(week);
             },
           ),
-          
+
           // Search Modal Overlay - Fixed for release builds
           if (_showSearchModal)
             Positioned.fill(
               child: Material(
-                color: Colors.black.withOpacity(0.5),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                 child: GestureDetector(
                   onTap: _hideSearchModal,
                   child: Container(
@@ -263,23 +287,31 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                             selectedViewType: _selectedViewType,
                             selectedWeek: _selectedWeek,
                             availableWeeks: _availableWeeks,
-                            leaderboard: _selectedViewType == 'weekly' 
-                                ? weeklyRankings.map((r) => {
-                                    'userId': r.userId,
-                                    'userDisplayName': r.userDisplayName,
-                                    'teamName': r.teamName,
-                                    'rank': r.rank,
-                                    'totalPoints': r.totalPoints,
-                                    'gameweekPoints': r.gameweekPoints,
-                                  }).toList()
-                                : seasonalRankings.map((r) => {
-                                    'userId': r.userId,
-                                    'userDisplayName': r.userDisplayName,
-                                    'teamName': r.teamName,
-                                    'rank': r.rank,
-                                    'totalPoints': r.totalPoints,
-                                    'gameweekPoints': r.gameweekPoints,
-                                  }).toList(),
+                            leaderboard: _selectedViewType == 'weekly'
+                                ? weeklyRankings
+                                      .map(
+                                        (r) => {
+                                          'userId': r.userId,
+                                          'userDisplayName': r.userDisplayName,
+                                          'teamName': r.teamName,
+                                          'rank': r.rank,
+                                          'totalPoints': r.totalPoints,
+                                          'gameweekPoints': r.gameweekPoints,
+                                        },
+                                      )
+                                      .toList()
+                                : seasonalRankings
+                                      .map(
+                                        (r) => {
+                                          'userId': r.userId,
+                                          'userDisplayName': r.userDisplayName,
+                                          'teamName': r.teamName,
+                                          'rank': r.rank,
+                                          'totalPoints': r.totalPoints,
+                                          'gameweekPoints': r.gameweekPoints,
+                                        },
+                                      )
+                                      .toList(),
                             onClose: _hideSearchModal,
                           ),
                         ),

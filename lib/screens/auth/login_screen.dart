@@ -103,7 +103,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       // Subtle depth shadow
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.shadow.withOpacity(0.1),
                         blurRadius: 15,
                         offset: const Offset(0, 8),
                       ),
@@ -164,14 +166,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: CustomButton(
                         text: 'Google',
                         leading: _isGoogleSignInLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 24,
                                 height: 24,
                                 child: CircularProgressIndicator(
-                                  color: Colors.red,
+                                  color: Theme.of(context).colorScheme.error,
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.black87,
+                                    Theme.of(context).colorScheme.onSurface,
                                   ),
                                 ),
                               )
@@ -184,8 +186,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () => _showGoogleSignInDialog(),
                         isOutlined: true,
-                        backgroundColor: Colors.white,
-                        textColor: Colors.black87,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        textColor: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -199,8 +201,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         onPressed: () {},
                         isOutlined: true,
-                        backgroundColor: Colors.white,
-                        textColor: Colors.black87,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        textColor: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ],
@@ -210,7 +212,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 Row(
                   children: [
-                    Expanded(child: Divider(color: Colors.grey[300])),
+                    Expanded(
+                      child: Divider(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -222,7 +228,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    Expanded(child: Divider(color: Colors.grey[300])),
+                    Expanded(
+                      child: Divider(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -806,7 +816,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   /// Handles the complete Google Sign-In authentication flow.
-  /// 
+  ///
   /// This method performs the following operations:
   /// 1. Validates age requirement (18+ years)
   /// 2. Sets loading state for UI feedback
@@ -814,7 +824,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// 4. Calls AuthService to perform Google authentication
   /// 5. Handles success and error scenarios
   /// 6. Provides comprehensive error handling and user feedback
-  /// 
+  ///
   /// The method includes performance timing measurements and detailed logging
   /// for debugging purposes. It ensures proper state management throughout
   /// the authentication process.

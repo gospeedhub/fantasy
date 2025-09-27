@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:get/get.dart';
-import '../../theme/theme.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
 
@@ -21,7 +19,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-
 
     _initializeAutoRefresh();
   }
@@ -49,19 +46,21 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: _buildAppBar(),
       body: Column(
         children: [
           // Custom TabBar with white background
           Container(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: Theme(
               data: Theme.of(context).copyWith(
                 tabBarTheme: TabBarThemeData(
-                  indicatorColor: AppTheme.primaryColor,
-                  labelColor: AppTheme.primaryColor,
-                  unselectedLabelColor: Colors.grey[600],
+                  indicatorColor: Theme.of(context).colorScheme.primary,
+                  labelColor: Theme.of(context).colorScheme.primary,
+                  unselectedLabelColor: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant,
                   labelStyle: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -114,14 +113,14 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
         style: GoogleFonts.poppins(
           fontSize: 23,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.onPrimary,
         ),
       ),
-      backgroundColor: AppTheme.primaryColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
       elevation: 0,
       centerTitle: true,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onPrimary),
       actions: [
         // Only show search icon when on Fantasy Rankings tab
         if (_tabController.index == 1)

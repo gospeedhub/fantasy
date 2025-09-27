@@ -92,8 +92,8 @@ class _SeasonWinnerPredictionScreenState
         'Error',
         'Please select a team',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
       return;
     }
@@ -115,7 +115,7 @@ class _SeasonWinnerPredictionScreenState
         'Season prediction submitted successfully!',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.surface,
       );
       setState(() {
         _isEditing = false;
@@ -127,8 +127,8 @@ class _SeasonWinnerPredictionScreenState
         'Error',
         _predictionController.errorMessage.value,
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -143,7 +143,7 @@ class _SeasonWinnerPredictionScreenState
       final prediction = _predictionController.currentSeasonPrediction.value;
 
       return Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: widget.showAppBar
             ? AppBar(
                 title: Text(
@@ -151,11 +151,11 @@ class _SeasonWinnerPredictionScreenState
                   style: GoogleFonts.poppins(
                     fontSize: 23,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 elevation: 0,
                 centerTitle: true,
               )
@@ -550,7 +550,6 @@ class _SeasonWinnerPredictionScreenState
 
                   const SizedBox(height: 20),
 
-                  
                   const SizedBox(height: 30),
 
                   // Action Buttons

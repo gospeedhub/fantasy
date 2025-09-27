@@ -164,7 +164,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         'Team Builder Loaded',
         'Loaded ${players.length} players from $dataSource',
         backgroundColor: Colors.green,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.onPrimary,
         duration: const Duration(seconds: 2),
       );
 
@@ -207,7 +207,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         'Error',
         'Failed to load data: $e',
         backgroundColor: Colors.red,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.onPrimary,
       );
     }
   }
@@ -253,8 +253,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   'Invalid Name',
                   'Team name cannot be empty.',
                   snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                 );
               }
             },
@@ -277,10 +277,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
                 blurRadius: 10,
                 offset: const Offset(0, -5),
               ),
@@ -293,8 +293,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Get.snackbar(
                   'Incomplete Team',
                   'Please complete your team formation (11 players required) before saving.',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                   duration: const Duration(milliseconds: 1500),
                 );
                 return;
@@ -353,7 +353,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   Get.snackbar(
                     'Error',
                     'Failed to save team. Please try again.',
-                    backgroundColor: Colors.red,
+                    backgroundColor: Theme.of(context).colorScheme.error,
                     colorText: Colors.white,
                     duration: const Duration(milliseconds: 1500),
                   );
@@ -365,8 +365,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Get.snackbar(
                   'Error',
                   'Failed to save team: $e',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                   duration: const Duration(milliseconds: 1500),
                 );
               }
@@ -524,7 +524,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
           ),
         ),
         centerTitle: true,
@@ -835,7 +835,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.grey[300]!, width: 1),
                 boxShadow: [
@@ -2248,7 +2248,7 @@ class _PlayerCard extends StatelessWidget {
                         onPressed: () =>
                             teamController.removeSubstitute(player.id),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: Theme.of(context).colorScheme.error,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),

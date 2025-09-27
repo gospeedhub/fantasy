@@ -68,15 +68,13 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Colors.white,
           ),
         ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: AppTheme.primaryColor,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(
-          color: Theme.of(context).colorScheme.onPrimary,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Obx(() {
         print(

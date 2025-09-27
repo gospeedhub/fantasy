@@ -105,7 +105,10 @@ class _RealTimeFantasyRankingsTableState
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [AppTheme.primaryColor.withOpacity(0.05), Colors.white],
+              colors: [
+                AppTheme.primaryColor.withOpacity(0.05),
+                Theme.of(context).colorScheme.surface,
+              ],
             ),
           ),
           child: Column(
@@ -133,10 +136,13 @@ class _RealTimeFantasyRankingsTableState
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.white, Color(0xFFF5F5F5)],
+            colors: [
+              Theme.of(context).colorScheme.surface,
+              Theme.of(context).colorScheme.surface,
+            ],
           ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -151,7 +157,7 @@ class _RealTimeFantasyRankingsTableState
               offset: const Offset(0, 3),
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
               blurRadius: 4,
               offset: const Offset(0, 1),
             ),
@@ -197,7 +203,7 @@ class _RealTimeFantasyRankingsTableState
                       Icon(
                         Icons.calendar_today,
                         color: widget.selectedViewType == 'seasonal'
-                            ? Colors.white
+                            ? Theme.of(context).colorScheme.surface
                             : AppTheme.primaryColor.withOpacity(0.7),
                         size: 18,
                       ),
@@ -206,7 +212,7 @@ class _RealTimeFantasyRankingsTableState
                         'Seasonal',
                         style: GoogleFonts.poppins(
                           color: widget.selectedViewType == 'seasonal'
-                              ? Colors.white
+                              ? Theme.of(context).colorScheme.surface
                               : AppTheme.primaryColor.withOpacity(0.8),
                           fontWeight: widget.selectedViewType == 'seasonal'
                               ? FontWeight.w700
@@ -257,7 +263,7 @@ class _RealTimeFantasyRankingsTableState
                       Icon(
                         Icons.date_range,
                         color: widget.selectedViewType == 'weekly'
-                            ? Colors.white
+                            ? Theme.of(context).colorScheme.surface
                             : AppTheme.primaryColor.withOpacity(0.7),
                         size: 18,
                       ),
@@ -266,7 +272,7 @@ class _RealTimeFantasyRankingsTableState
                         'Weekly',
                         style: GoogleFonts.poppins(
                           color: widget.selectedViewType == 'weekly'
-                              ? Colors.white
+                              ? Theme.of(context).colorScheme.surface
                               : AppTheme.primaryColor.withOpacity(0.8),
                           fontWeight: widget.selectedViewType == 'weekly'
                               ? FontWeight.w700
@@ -735,36 +741,6 @@ class _RealTimeFantasyRankingsTableState
           Text(
             "Loading rankings...",
             style: TextStyle(color: Colors.grey, fontSize: 14),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Build error state
-  Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, color: Colors.grey, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            'Failed to load rankings',
-            style: GoogleFonts.poppins(
-              color: Colors.grey[600],
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              // Restart the controller
-              _controller.onInit();
-            },
-            child: const Text('Retry'),
           ),
         ],
       ),

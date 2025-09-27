@@ -36,7 +36,6 @@ class ReferralWidget extends StatelessWidget {
       }
 
       final stats = referralController.stats.value;
-      final isLoading = referralController.isLoading.value;
 
       if (stats == null) {
         return const SizedBox.shrink();
@@ -83,7 +82,9 @@ class ReferralWidget extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                       ),
                     ),
                     const Spacer(),
@@ -101,6 +102,7 @@ class ReferralWidget extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _buildQuickStat(
+                        context,
                         icon: Icons.stars,
                         label: 'Points',
                         value: referralController.formattedTotalPoints,
@@ -110,6 +112,7 @@ class ReferralWidget extends StatelessWidget {
                     const SizedBox(width: 16),
                     Expanded(
                       child: _buildQuickStat(
+                        context,
                         icon: Icons.people,
                         label: 'Referrals',
                         value: stats.totalReferrals.toString(),
@@ -119,6 +122,7 @@ class ReferralWidget extends StatelessWidget {
                     const SizedBox(width: 16),
                     Expanded(
                       child: _buildQuickStat(
+                        context,
                         icon: Icons.account_tree,
                         label: 'Network',
                         value: stats.network.total.toString(),
@@ -239,7 +243,8 @@ class ReferralWidget extends StatelessWidget {
     });
   }
 
-  Widget _buildQuickStat({
+  Widget _buildQuickStat(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required String value,
@@ -261,7 +266,9 @@ class ReferralWidget extends StatelessWidget {
           label,
           style: GoogleFonts.poppins(
             fontSize: 11,
-            color: AppTheme.textSecondary,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.grey
+                : AppTheme.textSecondary,
           ),
         ),
       ],

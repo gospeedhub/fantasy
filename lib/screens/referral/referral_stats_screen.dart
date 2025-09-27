@@ -25,11 +25,11 @@ class ReferralStatsScreen extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 23,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onPrimary,
+              color: Colors.white,
             ),
           ),
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          backgroundColor: AppTheme.primaryColor,
+          foregroundColor: Colors.white,
           elevation: 0,
         ),
         body: const Center(child: Text('Referral system not available')),
@@ -44,11 +44,11 @@ class ReferralStatsScreen extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Colors.white,
           ),
         ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
         elevation: 0,
       ),
       body: RefreshIndicator(
@@ -171,6 +171,7 @@ class ReferralStatsScreen extends StatelessWidget {
                         const SizedBox(height: 16),
 
                         _buildNetworkLevel(
+                          context,
                           level: 1,
                           count: stats.network.level1,
                           points: referralController.getPointsForLevel(1),
@@ -178,6 +179,7 @@ class ReferralStatsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         _buildNetworkLevel(
+                          context,
                           level: 2,
                           count: stats.network.level2,
                           points: referralController.getPointsForLevel(2),
@@ -185,6 +187,7 @@ class ReferralStatsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         _buildNetworkLevel(
+                          context,
                           level: 3,
                           count: stats.network.level3,
                           points: referralController.getPointsForLevel(3),
@@ -257,8 +260,10 @@ class ReferralStatsScreen extends StatelessWidget {
                             children: stats.recentTransactions
                                 .take(5)
                                 .map(
-                                  (transaction) =>
-                                      _buildTransactionItem(transaction),
+                                  (transaction) => _buildTransactionItem(
+                                    context,
+                                    transaction,
+                                  ),
                                 )
                                 .toList(),
                           ),
@@ -348,9 +353,11 @@ class ReferralStatsScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppTheme.textSecondary),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey
+                    : AppTheme.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -359,7 +366,8 @@ class ReferralStatsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNetworkLevel({
+  Widget _buildNetworkLevel(
+    BuildContext context, {
     required int level,
     required int count,
     required int points,
@@ -396,9 +404,11 @@ class ReferralStatsScreen extends StatelessWidget {
               ),
               Text(
                 '$points points per referral',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey
+                      : AppTheme.textSecondary,
                 ),
               ),
             ],
@@ -416,7 +426,10 @@ class ReferralStatsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionItem(PointsTransactionModel transaction) {
+  Widget _buildTransactionItem(
+    BuildContext context,
+    PointsTransactionModel transaction,
+  ) {
     Color color = Colors.green;
     IconData icon = Icons.add;
 
@@ -458,9 +471,11 @@ class ReferralStatsScreen extends StatelessWidget {
                 ),
                 Text(
                   transaction.description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey
+                        : AppTheme.textSecondary,
                   ),
                 ),
               ],
@@ -566,7 +581,7 @@ class ReferralStatsScreen extends StatelessWidget {
                   separatorBuilder: (context, index) => const Divider(),
                   itemBuilder: (context, index) {
                     final transaction = controller.transactions[index];
-                    return _buildTransactionItem(transaction);
+                    return _buildTransactionItem(context, transaction);
                   },
                 ),
               ),

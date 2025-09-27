@@ -179,14 +179,14 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -199,7 +199,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: _isDragging ? Colors.grey[500] : Colors.grey[300],
+              color: _isDragging
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : Theme.of(context).colorScheme.outline,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -226,7 +228,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                         : 'Seasonal Rankings',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -236,10 +238,14 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: Theme.of(context).colorScheme.outline,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.close, color: Colors.grey[600], size: 20),
+                  child: Icon(
+                    Icons.close,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 20,
+                  ),
                 ),
               ),
             ],
@@ -416,7 +422,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isCurrentUser
@@ -613,7 +619,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                     boxShadow: _isDragging
                         ? [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withOpacity(0.1),
                               blurRadius: 10,
                               offset: const Offset(0, -2),
                             ),

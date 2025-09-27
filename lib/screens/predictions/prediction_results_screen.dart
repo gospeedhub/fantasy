@@ -10,7 +10,8 @@ class PredictionResultsScreen extends StatefulWidget {
   const PredictionResultsScreen({Key? key}) : super(key: key);
 
   @override
-  State<PredictionResultsScreen> createState() => _PredictionResultsScreenState();
+  State<PredictionResultsScreen> createState() =>
+      _PredictionResultsScreenState();
 }
 
 class _PredictionResultsScreenState extends State<PredictionResultsScreen>
@@ -36,19 +37,19 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Prediction Results',
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         elevation: 0,
         // actions: [
         //   IconButton(
@@ -89,12 +90,12 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildTabSection() {
     return Container(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: TabBar(
         controller: _tabController,
-        indicatorColor: AppTheme.primaryColor,
-        labelColor: AppTheme.primaryColor,
-        unselectedLabelColor: Colors.grey.shade600,
+        indicatorColor: Theme.of(context).colorScheme.primary,
+        labelColor: Theme.of(context).colorScheme.primary,
+        unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
         indicatorWeight: 3,
         tabs: const [
           Tab(text: 'All'),
@@ -193,7 +194,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget _buildPredictionsList(int tabIndex) {
     return Obx(() {
       final predictions = _controller.getFilteredPredictions(tabIndex);
-      
+
       if (predictions.isEmpty) {
         return _buildEmptyState();
       }
@@ -214,7 +215,9 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildPredictionCard(PredictionResult prediction) {
     final predictionIcon = _controller.getPredictionIcon(prediction.iconName);
-    final predictionColor = _controller.getPredictionColor(prediction.colorName);
+    final predictionColor = _controller.getPredictionColor(
+      prediction.colorName,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -243,11 +246,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     color: predictionColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(
-                    predictionIcon,
-                    color: predictionColor,
-                    size: 20,
-                  ),
+                  child: Icon(predictionIcon, color: predictionColor, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -276,17 +275,20 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
               ],
             ),
             const SizedBox(height: 12),
-            
+
             // Prediction details by category
             _buildPredictionDetailsByCategory(prediction),
-            
+
             // Points and date row
             const SizedBox(height: 12),
             Row(
               children: [
                 if (prediction.pointsAwarded > 0) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.green.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
@@ -312,10 +314,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                 Expanded(
                   child: Text(
                     _controller.formatDate(prediction.createdAt),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade500,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                   ),
                 ),
               ],
@@ -339,15 +338,16 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         children: [
           // Match Result Prediction
           _buildMatchResultPrediction(prediction),
-          
+
           // Correct Score Prediction (if available)
           if (_hasCorrectScorePrediction(prediction)) ...[
             const SizedBox(height: 12),
             _buildCorrectScorePrediction(prediction),
           ],
-          
+
           // More Options Results (if available)
-          if (prediction.moreOptions != null && prediction.moreOptions!.isNotEmpty) ...[
+          if (prediction.moreOptions != null &&
+              prediction.moreOptions!.isNotEmpty) ...[
             const SizedBox(height: 12),
             _buildMoreOptionsResults(prediction),
           ],
@@ -358,11 +358,11 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildMatchResultPrediction(PredictionResult prediction) {
     final predictedResult = _parseMatchResult(prediction.prediction);
-    final actualResult = prediction.actualResult != null 
-        ? _parseMatchResult(prediction.actualResult!) 
+    final actualResult = prediction.actualResult != null
+        ? _parseMatchResult(prediction.actualResult!)
         : null;
     final isCorrect = actualResult != null && predictedResult == actualResult;
-    
+
     return _buildPredictionCategory(
       title: 'Match Result',
       predictedValue: predictedResult,
@@ -372,14 +372,17 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   }
 
   Widget _buildCorrectScorePrediction(PredictionResult prediction) {
-    final predictedScore = '${prediction.predictedHomeScore} - ${prediction.predictedAwayScore}';
-    final actualScore = prediction.actualHomeScore != null && prediction.actualAwayScore != null 
+    final predictedScore =
+        '${prediction.predictedHomeScore} - ${prediction.predictedAwayScore}';
+    final actualScore =
+        prediction.actualHomeScore != null && prediction.actualAwayScore != null
         ? '${prediction.actualHomeScore} - ${prediction.actualAwayScore}'
         : null;
-    final isCorrect = actualScore != null && 
-        prediction.predictedHomeScore == prediction.actualHomeScore && 
+    final isCorrect =
+        actualScore != null &&
+        prediction.predictedHomeScore == prediction.actualHomeScore &&
         prediction.predictedAwayScore == prediction.actualAwayScore;
-    
+
     return _buildPredictionCategory(
       title: 'Correct Score',
       predictedValue: predictedScore,
@@ -397,10 +400,14 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: isCorrect ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+        color: isCorrect
+            ? Colors.green.withOpacity(0.1)
+            : Colors.red.withOpacity(0.1),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isCorrect ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
+          color: isCorrect
+              ? Colors.green.withOpacity(0.3)
+              : Colors.red.withOpacity(0.3),
           width: 1,
         ),
       ),
@@ -470,7 +477,8 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   bool _hasCorrectScorePrediction(PredictionResult prediction) {
     // Check if both predicted scores are available
-    return prediction.predictedHomeScore != null && prediction.predictedAwayScore != null;
+    return prediction.predictedHomeScore != null &&
+        prediction.predictedAwayScore != null;
   }
 
   String _parseMatchResult(String result) {
@@ -480,7 +488,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
       if (parts.length == 2) {
         final homeScore = int.tryParse(parts[0]);
         final awayScore = int.tryParse(parts[1]);
-        
+
         if (homeScore != null && awayScore != null) {
           if (homeScore > awayScore) return 'Home Win';
           if (awayScore > homeScore) return 'Away Win';
@@ -488,12 +496,12 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         }
       }
     }
-    
+
     // Handle text results
     if (result.toUpperCase().contains('HOME')) return 'Home Win';
     if (result.toUpperCase().contains('AWAY')) return 'Away Win';
     if (result.toUpperCase().contains('DRAW')) return 'Draw';
-    
+
     return result; // Return as-is if can't parse
   }
 
@@ -504,7 +512,9 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
     // Filter out null/empty values
     final validOptions = prediction.moreOptions!.entries
-        .where((entry) => entry.value != null && entry.value.toString().isNotEmpty)
+        .where(
+          (entry) => entry.value != null && entry.value.toString().isNotEmpty,
+        )
         .toList();
 
     if (validOptions.isEmpty) {
@@ -527,16 +537,24 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           final key = entry.key;
           final predictedValue = entry.value.toString();
           final actualValue = prediction.actualMoreOptions?[key];
-          final isCorrect = _isMoreOptionCorrect(key, predictedValue, actualValue);
-          
+          final isCorrect = _isMoreOptionCorrect(
+            key,
+            predictedValue,
+            actualValue,
+          );
+
           return Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isCorrect ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+              color: isCorrect
+                  ? Colors.green.withOpacity(0.1)
+                  : Colors.red.withOpacity(0.1),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: isCorrect ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
+                color: isCorrect
+                    ? Colors.green.withOpacity(0.3)
+                    : Colors.red.withOpacity(0.3),
                 width: 1,
               ),
             ),
@@ -662,9 +680,13 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     }
   }
 
-  bool _isMoreOptionCorrect(String key, dynamic predictedValue, dynamic actualValue) {
+  bool _isMoreOptionCorrect(
+    String key,
+    dynamic predictedValue,
+    dynamic actualValue,
+  ) {
     if (actualValue == null) return false;
-    
+
     switch (key) {
       case 'totalGoals':
         return _isOverUnderCorrect(predictedValue, actualValue);
@@ -698,11 +720,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.analytics_outlined,
-            size: 64,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.analytics_outlined, size: 64, color: Colors.grey.shade400),
           const SizedBox(height: 16),
           Text(
             'No predictions found',
@@ -715,10 +733,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           const SizedBox(height: 8),
           Text(
             'Start making predictions to see your results here',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade500,
-            ),
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             textAlign: TextAlign.center,
           ),
         ],
@@ -731,11 +746,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: Colors.red.shade400,
-          ),
+          Icon(Icons.error_outline, size: 64, color: Colors.red.shade400),
           const SizedBox(height: 16),
           Text(
             'Error Loading Results',
@@ -748,10 +759,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           const SizedBox(height: 8),
           Text(
             _controller.errorMessage,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

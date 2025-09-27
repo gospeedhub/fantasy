@@ -42,27 +42,29 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     );
     _initializeService();
   }
-  
+
   Future<void> _initializeService() async {
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-      
+
       // Load teams
       await _loadTeams();
     } catch (e) {
-      print('[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e');
+      print(
+        '[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e',
+      );
       Get.snackbar(
         'Error',
         'Failed to initialize data service',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -78,7 +80,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       setState(() {
         _isLoading = true;
       });
-      
+
       final teams = await _service.getAllTeams();
       setState(() {
         _teams = teams;
@@ -87,14 +89,14 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         _isLoading = false;
       });
       _animationController.forward();
-      
+
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
         'Teams Loaded',
         'Loaded ${teams.length} teams from $dataSource',
         backgroundColor: Colors.green,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.surface,
         duration: const Duration(seconds: 2),
       );
     } catch (e) {
@@ -104,8 +106,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       Get.snackbar(
         'Error',
         'Failed to load teams: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -132,13 +134,15 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onPrimary,
+        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -155,7 +159,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),
@@ -288,7 +292,7 @@ class _TeamCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(

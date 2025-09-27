@@ -26,22 +26,19 @@ class ProfileScreen extends StatelessWidget {
         title: Text(
           'Profile',
           style: GoogleFonts.poppins(
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Colors.white,
             fontSize: 23,
             fontWeight: FontWeight.w600,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
         elevation: 0,
         actions: [
           // Logout Button
           IconButton(
-            icon: Icon(
-              Icons.logout,
-              color: Theme.of(context).colorScheme.onPrimary,
-            ),
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () => _confirmLogout(context, authService),
             tooltip: 'Logout',
           ),
@@ -367,7 +364,9 @@ class ProfileScreen extends StatelessWidget {
           title,
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.grey
+                : Colors.black54,
             fontWeight: FontWeight.w400,
           ),
           textAlign: TextAlign.center,
@@ -471,7 +470,9 @@ class ProfileScreen extends StatelessWidget {
                         subtitle,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white70
+                              : Colors.black54,
                         ),
                       ),
                     ],
@@ -481,7 +482,9 @@ class ProfileScreen extends StatelessWidget {
               if (onTap != null)
                 Icon(
                   Icons.chevron_right,
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black54,
                   size: 24,
                 ),
             ],

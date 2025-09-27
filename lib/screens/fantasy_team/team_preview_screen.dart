@@ -136,8 +136,8 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                   'Invalid Name',
                   'Team name cannot be empty.',
                   snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onError,
                 );
               }
             },
@@ -160,13 +160,15 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onPrimary,
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -194,17 +196,21 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onError,
                           ),
                           child: team.isLoading.value
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
+                                      Theme.of(context).colorScheme.surface,
                                     ),
                                   ),
                                 )
@@ -231,14 +237,16 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         Icon(
                           Icons.sports_soccer,
                           size: 64,
-                          color: Colors.grey[400],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           'No players in your team yet',
                           style: GoogleFonts.poppins(
                             fontSize: 18,
-                            color: Colors.grey[600],
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -660,7 +668,7 @@ class _SubstitutesSection extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: Colors.purple.withValues(alpha: 0.3),
@@ -699,7 +707,9 @@ class _SubstitutesSection extends StatelessWidget {
                                                   child: Icon(
                                                     Icons.person,
                                                     size: 20,
-                                                    color: Colors.grey[600],
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
                                                   ),
                                                 );
                                               },
@@ -709,7 +719,9 @@ class _SubstitutesSection extends StatelessWidget {
                                           child: Icon(
                                             Icons.person,
                                             size: 20,
-                                            color: Colors.grey[600],
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                           ),
                                         ),
                                 ),
@@ -764,7 +776,9 @@ class _SubstitutesSection extends StatelessWidget {
                                         player.teamShortName,
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,
-                                          color: Colors.grey[600],
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w500,
                                         ),
                                         overflow: TextOverflow.ellipsis,
@@ -792,7 +806,9 @@ class _SubstitutesSection extends StatelessWidget {
                                   player.formDisplay,
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
-                                    color: Colors.grey[600],
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
                                   ),
                                   textAlign: TextAlign.end,
@@ -1096,7 +1112,7 @@ class _PlayerTile extends StatelessWidget {
             child: Text(
               '${player.totalPoints} pts',
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),
