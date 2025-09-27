@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../theme/theme.dart';
 import '../routes/app_router.dart';
 
 class MainBottomNav extends StatelessWidget {
@@ -38,9 +37,9 @@ class MainBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BottomNavigationBar(
-      backgroundColor: Colors.white,
-      selectedItemColor: AppTheme.accentColor,
-      unselectedItemColor: Colors.black54,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      selectedItemColor: Theme.of(context).colorScheme.primary,
+      unselectedItemColor: Colors.grey,
       type: BottomNavigationBarType.fixed,
       currentIndex: currentIndex,
       onTap: _onTap,
@@ -57,7 +56,9 @@ class MainBottomNav extends StatelessWidget {
           icon: SvgPicture.asset(
             'lib/assets/svgs/home.svg',
             colorFilter: ColorFilter.mode(
-              currentIndex == 0 ? AppTheme.accentColor : Colors.black54,
+              currentIndex == 0
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
               BlendMode.srcIn,
             ),
             width: currentIndex == 0 ? 28 : 24,
@@ -69,7 +70,9 @@ class MainBottomNav extends StatelessWidget {
           icon: SvgPicture.asset(
             'lib/assets/svgs/teambuild.svg',
             colorFilter: ColorFilter.mode(
-              currentIndex == 1 ? AppTheme.accentColor : Colors.black54,
+              currentIndex == 1
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
               BlendMode.srcIn,
             ),
             width: currentIndex == 1 ? 28 : 24,
@@ -81,7 +84,9 @@ class MainBottomNav extends StatelessWidget {
           icon: SvgPicture.asset(
             'lib/assets/svgs/referrals.svg',
             colorFilter: ColorFilter.mode(
-              currentIndex == 2 ? AppTheme.accentColor : Colors.black54,
+              currentIndex == 2
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
               BlendMode.srcIn,
             ),
             width: currentIndex == 2 ? 28 : 24,
@@ -93,7 +98,9 @@ class MainBottomNav extends StatelessWidget {
           icon: SvgPicture.asset(
             'lib/assets/svgs/profile.svg',
             colorFilter: ColorFilter.mode(
-              currentIndex == 3 ? AppTheme.accentColor : Colors.black54,
+              currentIndex == 3
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
               BlendMode.srcIn,
             ),
             width: currentIndex == 3 ? 28 : 24,

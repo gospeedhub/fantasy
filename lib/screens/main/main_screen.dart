@@ -26,7 +26,7 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: _currentIndex);
-    
+
     // Trigger immediate data refresh when user lands on main screen (after login)
     _triggerImmediateDataRefresh();
   }
@@ -35,27 +35,29 @@ class _MainScreenState extends State<MainScreen> {
   Future<void> _triggerImmediateDataRefresh() async {
     try {
       print('[INFO] MainScreen: Starting optimized immediate data refresh...');
-      
+
       // Wait minimal time for UI to settle
       await Future.delayed(const Duration(milliseconds: 50));
-      
+
       // Get HomeController and trigger immediate refresh
       if (Get.isRegistered<HomeController>()) {
         final homeController = Get.find<HomeController>();
-        
+
         // Trigger immediate refresh (this will load fresh data)
         await homeController.refreshDataOnLogin();
-        
+
         print('[SUCCESS] MainScreen: Immediate data refresh completed');
       } else {
         print('[WARNING] MainScreen: HomeController not registered yet');
-        
+
         // Retry after a short delay
         Future.delayed(const Duration(milliseconds: 200), () {
           if (Get.isRegistered<HomeController>()) {
             final homeController = Get.find<HomeController>();
             homeController.refreshDataOnLogin();
-            print('[SUCCESS] MainScreen: Immediate data refresh completed on retry');
+            print(
+              '[SUCCESS] MainScreen: Immediate data refresh completed on retry',
+            );
           }
         });
       }

@@ -2,10 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
+  // Light theme colors (keep existing)
   static const Color primaryColor = Color(0xFF134D85);
   static const Color accentColor = Color(0xFF134D85);
   static const Color surfaceSoft = Color(0xFFF5F7FB);
   static const Color textSecondary = Colors.black54;
+
+  // Dark theme colors (new)
+  static const Color darkPrimaryColor = Color(
+    0xFF4A90E2,
+  ); // Lighter blue for dark theme
+  static const Color darkAccentColor = Color(0xFF4A90E2);
+  static const Color darkSurfaceSoft = Color(0xFF1E1E1E);
+  static const Color darkTextSecondary = Colors.white70;
 
   // New light theme using the requested primary color
   static final ThemeData lightTheme = ThemeData(
@@ -105,4 +114,129 @@ class AppTheme {
       ),
     ),
   );
+
+  // Dark theme definition
+  static final ThemeData darkTheme = ThemeData(
+    brightness: Brightness.dark,
+    primaryColor: darkPrimaryColor,
+    scaffoldBackgroundColor: const Color(0xFF121212),
+    colorScheme: const ColorScheme.dark(
+      primary: darkPrimaryColor,
+      secondary: darkAccentColor,
+      surface: Color(0xFF1E1E1E),
+      onSurface: Colors.white,
+      onSurfaceVariant: Colors.white70,
+      outline: Color(0xFF424242),
+      error: Color(0xFFCF6679),
+      onError: Colors.black,
+      shadow: Colors.black,
+    ),
+    appBarTheme: const AppBarTheme(
+      elevation: 0,
+      backgroundColor: Color(0xFF1E1E1E),
+      foregroundColor: Colors.white,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+      iconTheme: IconThemeData(color: Colors.white),
+    ),
+    cardTheme: CardThemeData(
+      color: const Color(0xFF1E1E1E),
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: EdgeInsets.zero,
+    ),
+    listTileTheme: const ListTileThemeData(iconColor: Colors.white70),
+    dividerTheme: const DividerThemeData(
+      color: Color(0xFF424242),
+      thickness: 1,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: const Color(0xFF1E1E1E),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(color: Colors.white),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: const Color(0xFF1E1E1E),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      titleTextStyle: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+      contentTextStyle: const TextStyle(color: Colors.white70),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: darkPrimaryColor,
+      behavior: SnackBarBehavior.floating,
+      contentTextStyle: TextStyle(color: Colors.white),
+    ),
+    textTheme: () {
+      final base = GoogleFonts.interTextTheme(
+        ThemeData.dark().textTheme,
+      ).apply(bodyColor: Colors.white, displayColor: Colors.white);
+      return base.copyWith(
+        displayLarge: GoogleFonts.bebasNeue(textStyle: base.displayLarge),
+        displayMedium: GoogleFonts.bebasNeue(textStyle: base.displayMedium),
+        displaySmall: GoogleFonts.bebasNeue(textStyle: base.displaySmall),
+        headlineLarge: GoogleFonts.bebasNeue(textStyle: base.headlineLarge),
+        headlineSmall: GoogleFonts.bebasNeue(textStyle: base.headlineSmall),
+      );
+    }(),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: darkPrimaryColor,
+        foregroundColor: Colors.white,
+        textStyle: const TextStyle(fontWeight: FontWeight.bold),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: Color(0xFF1E1E1E),
+      hintStyle: TextStyle(color: Colors.white54),
+      labelStyle: TextStyle(color: Colors.white),
+      prefixIconColor: Colors.white70,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderSide: BorderSide(color: Color(0xFF424242)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderSide: BorderSide(color: Color(0xFF424242)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderSide: BorderSide(color: darkPrimaryColor, width: 1.6),
+      ),
+    ),
+  );
+
+  // Theme-aware color getters
+  static Color getPrimaryColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? darkPrimaryColor
+        : primaryColor;
+  }
+
+  static Color getSurfaceColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF1E1E1E)
+        : Colors.white;
+  }
+
+  static Color getOnSurfaceColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+  }
+
+  static Color getOnSurfaceVariantColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Colors.white70
+        : Colors.black54;
+  }
 }
