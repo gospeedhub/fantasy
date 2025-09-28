@@ -52,7 +52,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Obx(() {
         if (!_controller.isInitialized) {
           return _buildLoadingState();
@@ -74,13 +74,16 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   }
 
   Widget _buildLoadingState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text('Loading league table...'),
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(
+            'Loading league table...',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ],
       ),
     );
@@ -97,7 +100,10 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
-          const Text('No league table data available'),
+          Text(
+            'No league table data available',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ],
       ),
     );
@@ -193,9 +199,13 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   Widget _buildStandingsTitle() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: const Text(
+      child: Text(
         'Standings',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }

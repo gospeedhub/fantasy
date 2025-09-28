@@ -335,7 +335,7 @@ class _RealTimeFantasyRankingsTableState
               Text(
                 '• ${_controller.lastUpdateTime}',
                 style: GoogleFonts.poppins(
-                  color: Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                 ),
               ),
@@ -351,12 +351,12 @@ class _RealTimeFantasyRankingsTableState
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.primaryColor.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
             blurRadius: 8,
             spreadRadius: 1,
             offset: const Offset(0, 2),
@@ -383,7 +383,9 @@ class _RealTimeFantasyRankingsTableState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withOpacity(0.1),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppTheme.primaryColor.withOpacity(0.2)
+            : AppTheme.primaryColor.withOpacity(0.1),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
@@ -437,11 +439,13 @@ class _RealTimeFantasyRankingsTableState
               const SizedBox(width: 8),
               _buildHeaderCell("Pic", 50),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "User Info",
                   style: TextStyle(
-                    color: AppTheme.primaryColor,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : AppTheme.primaryColor,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -466,7 +470,9 @@ class _RealTimeFantasyRankingsTableState
       child: Text(
         text,
         style: GoogleFonts.poppins(
-          color: AppTheme.primaryColor,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : AppTheme.primaryColor,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -555,7 +561,9 @@ class _RealTimeFantasyRankingsTableState
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: index % 2 == 0
-            ? Colors.white
+            ? Theme.of(context).colorScheme.surface
+            : Theme.of(context).brightness == Brightness.dark
+            ? AppTheme.primaryColor.withOpacity(0.05)
             : AppTheme.primaryColor.withOpacity(0.02),
         // Add subtle border for changed rows
         border: hasPositionChange && change != null
@@ -596,10 +604,16 @@ class _RealTimeFantasyRankingsTableState
               radius: 18,
               backgroundColor: isCurrentUser
                   ? Colors.green.withOpacity(0.2)
+                  : Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[700]
                   : Colors.grey[300],
               child: Icon(
                 Icons.person,
-                color: isCurrentUser ? Colors.green[700] : Colors.grey[600],
+                color: isCurrentUser
+                    ? Colors.green[700]
+                    : Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[600],
                 size: 20,
               ),
             ),
@@ -614,7 +628,9 @@ class _RealTimeFantasyRankingsTableState
                 Text(
                   ranking.userDisplayName,
                   style: GoogleFonts.poppins(
-                    color: isCurrentUser ? Colors.green[700] : Colors.black87,
+                    color: isCurrentUser
+                        ? Colors.green[700]
+                        : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),
@@ -625,7 +641,9 @@ class _RealTimeFantasyRankingsTableState
                 Text(
                   ranking.teamName,
                   style: GoogleFonts.poppins(
-                    color: isCurrentUser ? Colors.green[600] : Colors.grey[600],
+                    color: isCurrentUser
+                        ? Colors.green[600]
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -683,7 +701,11 @@ class _RealTimeFantasyRankingsTableState
           child: Text(
             rank.toString().padLeft(2, '0'),
             style: GoogleFonts.poppins(
-              color: isCurrentUser ? Colors.green[700] : AppTheme.primaryColor,
+              color: isCurrentUser
+                  ? Colors.green[700]
+                  : Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : AppTheme.primaryColor,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -732,15 +754,18 @@ class _RealTimeFantasyRankingsTableState
 
   /// Build loading state
   Widget _buildLoadingState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(color: AppTheme.primaryColor),
-          SizedBox(height: 16),
+          const CircularProgressIndicator(color: AppTheme.primaryColor),
+          const SizedBox(height: 16),
           Text(
             "Loading rankings...",
-            style: TextStyle(color: Colors.grey, fontSize: 14),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 14,
+            ),
           ),
         ],
       ),
@@ -757,7 +782,7 @@ class _RealTimeFantasyRankingsTableState
             widget.selectedViewType == 'weekly'
                 ? Icons.calendar_today
                 : Icons.people,
-            color: Colors.grey[400],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             size: 48,
           ),
           const SizedBox(height: 16),
@@ -766,7 +791,7 @@ class _RealTimeFantasyRankingsTableState
                 ? "No ranking on Week ${widget.selectedWeek}"
                 : "No Users found",
             style: GoogleFonts.poppins(
-              color: Colors.grey[400],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -777,7 +802,7 @@ class _RealTimeFantasyRankingsTableState
               child: Text(
                 "This week's rankings are not available yet",
                 style: GoogleFonts.poppins(
-                  color: Colors.grey[500],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),

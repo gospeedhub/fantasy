@@ -145,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
-                    color: AppTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -222,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         'or',
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -667,6 +667,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: double.infinity,
                         child: CustomButton(
                           text: useOtp ? 'Sign in with OTP' : 'Sign in',
+                          backgroundColor: accent,
+                          textColor: Colors.white,
                           onPressed: _isLoading
                               ? null
                               : () async {
@@ -705,7 +707,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         "Don't have an account?",
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       TextButton(
@@ -1202,7 +1204,10 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                     }
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(Icons.close, color: Colors.grey),
+                  icon: Icon(
+                    Icons.close,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   iconSize: 28,
                 ),
               ],
@@ -1219,7 +1224,7 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1227,7 +1232,7 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                   'To complete your Google sign-in, please provide the following information:',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                   textAlign: TextAlign.center,
@@ -1248,9 +1253,11 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey[200]!),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -1260,7 +1267,7 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
-                              color: Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -1287,9 +1294,11 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey[200]!),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -1334,10 +1343,12 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: showReferralField
-                                  ? Colors.grey[300]
+                                  ? Theme.of(context).colorScheme.surfaceVariant
                                   : widget.accent,
                               foregroundColor: showReferralField
-                                  ? Colors.grey[700]
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant
                                   : Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
@@ -1433,12 +1444,16 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                               else if (_isReferralCodeValid)
                                 Icon(
                                   Icons.check_circle,
-                                  color: Colors.green,
+                                  color: Theme.of(context).colorScheme.primary,
                                   size: 24,
                                 )
                               else if (_validatedReferralCode.isEmpty &&
                                   widget.referralCodeController.text.isNotEmpty)
-                                Icon(Icons.error, color: Colors.red, size: 24)
+                                Icon(
+                                  Icons.error,
+                                  color: Theme.of(context).colorScheme.error,
+                                  size: 24,
+                                )
                               else
                                 const SizedBox(width: 24),
                             ],
@@ -1463,10 +1478,14 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                               margin: const EdgeInsets.only(top: 12),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.1),
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primary.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: Colors.green.withOpacity(0.3),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withOpacity(0.3),
                                 ),
                               ),
                               child: Row(
@@ -1481,7 +1500,9 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                                         ? Icon(
                                             Icons.person,
                                             size: 16,
-                                            color: Colors.green,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
                                           )
                                         : null,
                                   ),
@@ -1489,8 +1510,10 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                                   Expanded(
                                     child: Text(
                                       'Invited by ${referrer['displayName']}',
-                                      style: const TextStyle(
-                                        color: Colors.green,
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                         fontWeight: FontWeight.w500,
                                         fontSize: 12,
                                       ),
@@ -1498,7 +1521,9 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                                   ),
                                   Icon(
                                     Icons.verified,
-                                    color: Colors.green,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                     size: 16,
                                   ),
                                 ],

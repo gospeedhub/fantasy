@@ -190,13 +190,18 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
       // Check if controller is initialized
       if (!_rankingsController.isInitialized) {
-        return const Center(
+        return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Loading fantasy rankings...'),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(
+                'Loading fantasy rankings...',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ],
           ),
         );
@@ -218,7 +223,12 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
-              const Text('No weekly rankings available'),
+              Text(
+                'No weekly rankings available',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ],
           ),
         );
@@ -235,7 +245,12 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
-              const Text('No seasonal rankings available'),
+              Text(
+                'No seasonal rankings available',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ],
           ),
         );

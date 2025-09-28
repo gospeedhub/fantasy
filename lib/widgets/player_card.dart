@@ -80,9 +80,10 @@ class PlayerCard extends StatelessWidget {
                       children: [
                         Text(
                           playerName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -247,7 +248,7 @@ class PlayerCard extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.outline,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 8),
@@ -270,27 +271,35 @@ class PlayerCard extends StatelessWidget {
     final isPositive = entry.value > 0;
     final color = isPositive ? Colors.green : Colors.red;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        border: Border.all(color: color.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(isPositive ? Icons.add : Icons.remove, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            '${controller.getBreakdownDescription(entry.key)}: ${controller.formatPoints(entry.value)}',
-            style: TextStyle(
-              fontSize: 10,
-              color: color,
-              fontWeight: FontWeight.w500,
-            ),
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? color.withOpacity(0.2)
+              : color.withOpacity(0.1),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? color.withOpacity(0.4)
+                : color.withOpacity(0.3),
           ),
-        ],
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(isPositive ? Icons.add : Icons.remove, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              '${controller.getBreakdownDescription(entry.key)}: ${controller.formatPoints(entry.value)}',
+              style: TextStyle(
+                fontSize: 10,
+                color: color,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -393,7 +402,9 @@ class PlayerCardSkeleton extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey.shade700
+                    : Colors.grey.shade300,
                 shape: BoxShape.circle,
               ),
             ),
@@ -408,7 +419,9 @@ class PlayerCardSkeleton extends StatelessWidget {
                     height: 16,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outline,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey.shade700
+                          : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -417,7 +430,9 @@ class PlayerCardSkeleton extends StatelessWidget {
                     height: 12,
                     width: 100,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outline,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey.shade700
+                          : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -430,7 +445,9 @@ class PlayerCardSkeleton extends StatelessWidget {
               height: 32,
               width: 60,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey.shade700
+                    : Colors.grey.shade300,
                 borderRadius: BorderRadius.circular(16),
               ),
             ),

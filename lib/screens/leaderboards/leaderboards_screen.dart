@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../theme/theme.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
 
@@ -113,14 +114,14 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
         style: GoogleFonts.poppins(
           fontSize: 23,
           fontWeight: FontWeight.w600,
-          color: Theme.of(context).colorScheme.onPrimary,
+          color: Colors.white,
         ),
       ),
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      backgroundColor: AppTheme.primaryColor,
+      foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
-      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onPrimary),
+      iconTheme: const IconThemeData(color: Colors.white),
       actions: [
         // Only show search icon when on Fantasy Rankings tab
         if (_tabController.index == 1)

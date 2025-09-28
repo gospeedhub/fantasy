@@ -118,9 +118,15 @@ class QuickCard extends StatelessWidget {
         height: 120, // Fixed height for consistent card sizes
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? color.withOpacity(0.15)
+              : color.withOpacity(0.08),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.25)),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? color.withOpacity(0.4)
+                : color.withOpacity(0.25),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,7 +145,10 @@ class QuickCard extends StatelessWidget {
             Expanded(
               child: Text(
                 subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -184,16 +193,22 @@ class ActionCard extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 180),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.08),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.black.withOpacity(0.3)
+                    : Theme.of(context).colorScheme.shadow.withOpacity(0.08),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
             ],
-            border: Border.all(color: color.withOpacity(0.18)),
+            border: Border.all(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? color.withOpacity(0.3)
+                  : color.withOpacity(0.18),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -201,7 +216,9 @@ class ActionCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? color.withOpacity(0.2)
+                      : color.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: color, size: 24),
@@ -210,10 +227,19 @@ class ActionCard extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               const SizedBox(height: 4),
-              Text(subtitle, textAlign: TextAlign.center),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),

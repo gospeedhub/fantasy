@@ -6,6 +6,7 @@ import '../../widgets/custom_textfield.dart';
 import '../../widgets/otp_countdown_timer.dart';
 import '../../services/auth_service.dart';
 import '../../screens/auth/reset_password_screen.dart';
+import '../../theme/theme.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 
@@ -125,6 +126,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     text: _authService.isLoading.value
                         ? 'Sending...'
                         : 'Send Verification Code',
+                    backgroundColor: AppTheme.accentColor,
+                    textColor: Colors.white,
                     onPressed: _authService.isLoading.value
                         ? null
                         : _onSendCode,
@@ -170,6 +173,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           : _canResend
                           ? 'Resend Code'
                           : 'Resend in ${_resendCooldown}s',
+                      backgroundColor: AppTheme.accentColor,
+                      textColor: Colors.white,
                       onPressed: (_authService.isLoading.value || !_canResend)
                           ? null
                           : _onResendCode,
@@ -181,6 +186,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 Obx(
                   () => CustomButton(
                     text: 'Verify Code',
+                    backgroundColor: AppTheme.accentColor,
+                    textColor: Colors.white,
                     onPressed: _authService.isLoading.value
                         ? null
                         : _onVerifyCode,

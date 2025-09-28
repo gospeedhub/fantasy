@@ -153,22 +153,20 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
     final TeamController team = Get.find<TeamController>();
 
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Team Preview',
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Colors.white,
           ),
         ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: AppTheme.primaryColor,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(
-          color: Theme.of(context).colorScheme.onPrimary,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -254,7 +252,10 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         Text(
                           'Go to Team Builder to add players',
                           style: GoogleFonts.poppins(
-                            color: Colors.grey[500],
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey
+                                : Colors.grey[500],
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
                           ),
@@ -458,7 +459,9 @@ class _CoachSection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.orange.withValues(alpha: 0.1),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.orange.withValues(alpha: 0.2)
+                : Colors.orange.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: Colors.orange.withValues(alpha: 0.3),
@@ -486,7 +489,9 @@ class _CoachSection extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.orange.withValues(alpha: 0.1),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.orange.withValues(alpha: 0.2)
+              : Colors.orange.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: Colors.orange.withValues(alpha: 0.3),
@@ -522,7 +527,7 @@ class _CoachSection extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -530,7 +535,7 @@ class _CoachSection extends StatelessWidget {
                         '${coach.teamName} • ${coach.style} Style',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.grey[700],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -539,7 +544,7 @@ class _CoachSection extends StatelessWidget {
                         'Formation: ${team.selectedFormation.value?.name ?? team.formationDisplay}',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
-                          color: Colors.grey[700],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -590,7 +595,9 @@ class _SubstitutesSection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.purple.withValues(alpha: 0.1),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.purple.withValues(alpha: 0.2)
+                : Colors.purple.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: Colors.purple.withValues(alpha: 0.3),
@@ -618,7 +625,9 @@ class _SubstitutesSection extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.purple.withValues(alpha: 0.1),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.purple.withValues(alpha: 0.2)
+              : Colors.purple.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: Colors.purple.withValues(alpha: 0.3),
@@ -668,7 +677,7 @@ class _SubstitutesSection extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: Colors.purple.withValues(alpha: 0.3),
@@ -738,7 +747,9 @@ class _SubstitutesSection extends StatelessWidget {
                                     style: GoogleFonts.poppins(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -928,11 +939,11 @@ class _PlayerList extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -946,7 +957,7 @@ class _PlayerList extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Colors.grey[800],
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 20),
@@ -1008,7 +1019,7 @@ class _PositionSection extends StatelessWidget {
               Text(
                 '(${players.length})',
                 style: GoogleFonts.poppins(
-                  color: Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                   fontSize: 14,
                 ),
@@ -1055,7 +1066,7 @@ class _PlayerTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
@@ -1089,13 +1100,13 @@ class _PlayerTile extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: Colors.grey[800],
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   player.teamShortName,
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1229,7 +1240,7 @@ class _PlayerTile extends StatelessWidget {
                 trailing: Text(
                   '${sub.totalPoints} pts',
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),

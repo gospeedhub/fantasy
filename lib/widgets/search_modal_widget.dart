@@ -265,14 +265,19 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
         },
         decoration: InputDecoration(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: Theme.of(context).colorScheme.surface,
           hintText: "Search by name, team, rank, or points...",
-          hintStyle: TextStyle(color: Colors.grey[500]),
+          hintStyle: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           prefixIcon: Icon(Icons.search, color: AppTheme.primaryColor),
           suffixIcon: _searchController.text.isNotEmpty
               ? InkWell(
                   onTap: _clearSearch,
-                  child: Icon(Icons.clear, color: Colors.grey[600]),
+                  child: Icon(
+                    Icons.clear,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 )
               : null,
           border: OutlineInputBorder(
@@ -296,7 +301,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
             vertical: 12,
           ),
         ),
-        style: const TextStyle(color: Colors.black87),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
@@ -319,13 +324,17 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.search, size: 64, color: Colors.grey[400]),
+                Icon(
+                  Icons.search,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Start typing to search',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -334,7 +343,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                   'Search by name, team, rank, or points',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.grey[500],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -352,13 +361,17 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+                Icon(
+                  Icons.search_off,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'No results found',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -367,7 +380,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                   'Try searching with different keywords',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: Colors.grey[500],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -431,7 +444,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.shadow.withOpacity(0.05),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -456,6 +471,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                 ? Colors.grey[500]
                                 : isCurrentUser
                                 ? Colors.green[700]
+                                : Theme.of(context).brightness ==
+                                      Brightness.dark
+                                ? Colors.white
                                 : AppTheme.primaryColor,
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -473,6 +491,8 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                               ? Colors.green.withOpacity(0.2)
                               : isNotFoundUser
                               ? Colors.red[100]
+                              : Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[700]
                               : Colors.grey[300],
                           child: Icon(
                             isNotFoundUser ? Icons.person_off : Icons.person,
@@ -480,6 +500,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                 ? Colors.green[700]
                                 : isNotFoundUser
                                 ? Colors.red[700]
+                                : Theme.of(context).brightness ==
+                                      Brightness.dark
+                                ? Colors.grey[400]
                                 : Colors.grey[600],
                             size: 20,
                           ),
@@ -507,7 +530,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                     ? Colors.red[700]
                                     : isCurrentUser
                                     ? Colors.green[700]
-                                    : Colors.black87,
+                                    : Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w500,
                                 fontSize: 14,
                               ),
@@ -530,7 +553,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                     ? Colors.red[600]
                                     : isCurrentUser
                                     ? Colors.green[600]
-                                    : Colors.grey[600],
+                                    : Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                 fontSize: 11,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -611,7 +636,9 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                 child: Container(
                   height: MediaQuery.of(context).size.height * 0.9,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(_isDragging ? 0.95 : 1.0),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surface.withOpacity(_isDragging ? 0.95 : 1.0),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
                       topRight: Radius.circular(20),

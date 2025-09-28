@@ -257,6 +257,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 // Reset Button
                 CustomButton(
                   text: 'Reset Password',
+                  backgroundColor: AppTheme.accentColor,
+                  textColor: Colors.white,
                   onPressed: _canResetPassword ? _onResetPassword : null,
                 ),
 

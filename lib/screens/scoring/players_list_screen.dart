@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/scoring_controller.dart';
 import '../../models/scoring_model.dart';
+import '../../theme/theme.dart';
 import '../../widgets/player_card.dart';
 
 class PlayersListScreen extends StatefulWidget {
@@ -40,12 +41,12 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   }
 
   /// Loads player data with scoring information from the scoring controller.
-  /// 
+  ///
   /// This method fetches all players with their current fantasy points and statistics,
   /// updates the UI state with the loaded data, and handles any errors that occur
   /// during the loading process. It also updates the last refresh timestamp for
   /// user reference.
-  /// 
+  ///
   /// The method includes comprehensive error handling with user-friendly error messages
   /// and retry functionality through snackbar actions.
   Future<void> _loadPlayers() async {
@@ -141,6 +142,9 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
           ),
         ),
         centerTitle: true,
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           // Refresh button
           IconButton(
@@ -189,10 +193,12 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.grey.withOpacity(0.1),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -229,6 +235,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _selectedPosition,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Position',
                     border: OutlineInputBorder(
@@ -242,7 +249,11 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                   items: positions.map((position) {
                     return DropdownMenuItem(
                       value: position,
-                      child: Text(position),
+                      child: Text(
+                        position,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
                     );
                   }).toList(),
                   onChanged: (value) {
@@ -259,6 +270,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _selectedTeam,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Team',
                     border: OutlineInputBorder(
@@ -270,7 +282,14 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                     ),
                   ),
                   items: teams.map((team) {
-                    return DropdownMenuItem(value: team, child: Text(team));
+                    return DropdownMenuItem(
+                      value: team,
+                      child: Text(
+                        team,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    );
                   }).toList(),
                   onChanged: (value) {
                     setState(() {
@@ -309,16 +328,20 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey.withOpacity(0.1)
+                    : Colors.grey.shade100,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outline,
+                ),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.info_outline,
                     size: 16,
-                    color: Colors.grey.shade600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -326,7 +349,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                       '${_players.length} players • Last updated: ${_formatLastRefreshTime()}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -357,16 +380,26 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.grey.shade400),
+          Icon(
+            Icons.error_outline,
+            size: 64,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 16),
           Text(
             'Error loading players',
-            style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
+            style: TextStyle(
+              fontSize: 18,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             _scoringController.errorMessage.value,
-            style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -392,16 +425,26 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey.shade400),
+            Icon(
+              Icons.search_off,
+              size: 64,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(height: 16),
             Text(
               'No players found',
-              style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 18,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+              style: TextStyle(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -515,31 +558,49 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(player['name']),
+        title: Text(
+          player['name'],
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Position: ${player['position']}'),
-            Text('Team: ${player['team']}'),
+            Text(
+              'Position: ${player['position']}',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
+            Text(
+              'Team: ${player['team']}',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
             if (player['scoringResult'] != null) ...[
               const SizedBox(height: 16),
               Text(
                 'Total Points: ${player['scoringResult'].pointsTotal}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Breakdown: ${player['scoringResult'].breakdownString}'),
+              Text(
+                'Breakdown: ${player['scoringResult'].breakdownString}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(
+              'Close',
+              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+            ),
           ),
         ],
       ),
