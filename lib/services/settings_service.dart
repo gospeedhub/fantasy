@@ -43,7 +43,19 @@ class SettingsService extends GetxService {
           _storage.read(_notificationSoundKey) ?? true;
 
       // Load theme setting
-      themeMode.value = _storage.read(_themeKey) ?? 'light';
+      final savedTheme = _storage.read(_themeKey);
+
+      if (savedTheme == null) {
+        // First install - detect system theme
+        final systemTheme = await _detectSystemTheme();
+        themeMode.value = systemTheme;
+        await _storage.write(_themeKey, systemTheme);
+        print('[INFO] First install - System theme detected: $systemTheme');
+      } else {
+        // Use saved preference
+        themeMode.value = savedTheme;
+        print('[INFO] Using saved theme preference: $savedTheme');
+      }
 
       print('[INFO] Settings loaded:');
       print('  - Push Notifications: ${pushNotificationsEnabled.value}');
@@ -51,6 +63,8 @@ class SettingsService extends GetxService {
       print('  - Theme: ${themeMode.value}');
     } catch (e) {
       print('[ERROR] Error loading settings: $e');
+      // Fallback to light theme
+      themeMode.value = 'light';
     }
   }
 
@@ -157,6 +171,41 @@ class SettingsService extends GetxService {
       print('[SUCCESS] Theme set to: $mode');
     } catch (e) {
       print('[ERROR] Error setting theme: $e');
+    }
+  }
+
+  // System theme detection
+  Future<String> _detectSystemTheme() async {
+    try {
+      // Get the current context from GetX
+      final context = Get.context;
+      if (context != null) {
+        final brightness = MediaQuery.platformBrightnessOf(context);
+        final isDark = brightness == Brightness.dark;
+        print(
+          '[INFO] System brightness detected: ${isDark ? 'dark' : 'light'}',
+        );
+        return isDark ? 'dark' : 'light';
+      } else {
+        // Try to get system brightness without context
+        try {
+          final brightness =
+              WidgetsBinding.instance.platformDispatcher.platformBrightness;
+          final isDark = brightness == Brightness.dark;
+          print(
+            '[INFO] System brightness detected (no context): ${isDark ? 'dark' : 'light'}',
+          );
+          return isDark ? 'dark' : 'light';
+        } catch (e2) {
+          print(
+            '[WARNING] No context available for system theme detection, defaulting to light',
+          );
+          return 'light';
+        }
+      }
+    } catch (e) {
+      print('[ERROR] Error detecting system theme: $e, defaulting to light');
+      return 'light';
     }
   }
 

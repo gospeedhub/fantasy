@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import '../screens/auth/login_screen.dart';
-import '../theme/theme.dart';
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
@@ -39,7 +38,7 @@ class AuthWrapper extends StatelessWidget {
         });
         // Return simple loading screen while navigation happens
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           body: Center(
             child: TweenAnimationBuilder<Offset>(
               duration: const Duration(milliseconds: 1500),
@@ -56,7 +55,7 @@ class AuthWrapper extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
