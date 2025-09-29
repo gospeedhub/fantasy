@@ -191,8 +191,11 @@ class InviteScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Reward Structure',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       _buildRewardRow(
@@ -200,6 +203,7 @@ class InviteScreen extends StatelessWidget {
                         title: 'Direct Invite (Level 1)',
                         points: '5 points',
                         color: Colors.green,
+                        context: context,
                       ),
                       const SizedBox(height: 8),
                       _buildRewardRow(
@@ -207,6 +211,7 @@ class InviteScreen extends StatelessWidget {
                         title: 'Level 2 Referral',
                         points: '3 points',
                         color: Colors.orange,
+                        context: context,
                       ),
                       const SizedBox(height: 8),
                       _buildRewardRow(
@@ -214,6 +219,7 @@ class InviteScreen extends StatelessWidget {
                         title: 'Level 3 Referral',
                         points: '1 point',
                         color: Colors.blue,
+                        context: context,
                       ),
                     ],
                   ),
@@ -397,12 +403,12 @@ class InviteScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             Text(
                               'Let friends scan this QR code to join with your referral',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -424,6 +430,7 @@ class InviteScreen extends StatelessWidget {
     required String title,
     required String points,
     required Color color,
+    required BuildContext context,
   }) {
     return Row(
       children: [
@@ -439,12 +446,15 @@ class InviteScreen extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w500,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
         Text(
           points,
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
+          style: GoogleFonts.poppins(color: color, fontWeight: FontWeight.bold),
         ),
       ],
     );

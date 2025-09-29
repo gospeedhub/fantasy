@@ -151,7 +151,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
                 Text(
                   'English Premier League 2025/26',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.surface,
+                    color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -160,7 +160,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
                 Text(
                   'Standings',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: Colors.white.withOpacity(0.9),
                     fontSize: 14,
                   ),
                 ),
@@ -169,9 +169,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
                   () => Text(
                     'Updated ${_controller.getFormattedLastUpdate()}',
                     style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                      color: Colors.white.withOpacity(0.8),
                       fontSize: 12,
                     ),
                   ),
@@ -185,11 +183,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
               color: Theme.of(context).colorScheme.surface.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.emoji_events,
-              color: Theme.of(context).colorScheme.surface,
-              size: 32,
-            ),
+            child: Icon(Icons.emoji_events, color: Colors.white, size: 32),
           ),
         ],
       ),

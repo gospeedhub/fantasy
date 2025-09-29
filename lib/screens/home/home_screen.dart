@@ -65,7 +65,6 @@ class HomeScreen extends StatelessWidget {
     final accent = AppTheme.accentColor;
 
     return AppBar(
-
       backgroundColor: AppTheme.primaryColor,
       foregroundColor: Colors.white,
       elevation: 0,
@@ -111,7 +110,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ],
-
                     ),
                   ),
                 ],
@@ -153,7 +151,12 @@ class HomeScreen extends StatelessWidget {
             ),
       actions: [
         PopupMenuButton<String>(
-          icon: Icon(Icons.more_vert, color: Colors.white),
+          icon: Icon(
+            Icons.more_vert,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.white,
+          ),
           onSelected: (value) {
             if (value == 'logout' && authService != null) {
               _showLogoutDialog(context, authService);
@@ -161,14 +164,22 @@ class HomeScreen extends StatelessWidget {
               Get.toNamed('/profile');
             }
           },
-          itemBuilder: (context) => const [
+          itemBuilder: (context) => [
             PopupMenuItem(
               value: 'profile',
               child: Row(
                 children: [
-                  Icon(Icons.person),
-                  SizedBox(width: 8),
-                  Text('Profile'),
+                  Icon(
+                    Icons.person,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Profile',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -176,9 +187,17 @@ class HomeScreen extends StatelessWidget {
               value: 'logout',
               child: Row(
                 children: [
-                  Icon(Icons.logout),
-                  SizedBox(width: 8),
-                  Text('Logout'),
+                  Icon(
+                    Icons.logout,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Logout',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -281,7 +300,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Your Points and Rank in a row
+          // Your Points, Weekly Rank, and Season Rank in a row
           Row(
             children: [
               Expanded(
@@ -293,13 +312,22 @@ class HomeScreen extends StatelessWidget {
                   isLarge: false,
                 ),
               ),
-              const Spacer(),
-              // const SizedBox(width: 16),
+              const SizedBox(width: 8),
               Expanded(
                 child: PointsGridItem(
-                  label: 'Rank',
+                  label: 'Weekly',
                   value: controller.cachedUserRank.value.isNotEmpty
                       ? controller.cachedUserRank.value
+                      : 'N/A',
+                  isLarge: false,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PointsGridItem(
+                  label: 'Season',
+                  value: controller.cachedUserSeasonRank.value.isNotEmpty
+                      ? controller.cachedUserSeasonRank.value
                       : 'N/A',
                   isLarge: false,
                 ),
@@ -380,7 +408,14 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Premier League', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Premier League',
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
         const SizedBox(height: 12),
         Row(
           children: shortcuts.map((shortcut) {
@@ -435,7 +470,11 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Upcoming Fixtures',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: GoogleFonts.poppins(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                         const Spacer(),
                         TextButton(
@@ -584,7 +623,14 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Quick Actions', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Quick Actions',
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -703,9 +749,10 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '$homeTeamName vs $awayTeamName',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -723,7 +770,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       child: Text(
                         'LOCKED',
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           color: Colors.white,
                           fontSize: 8,
                           fontWeight: FontWeight.bold,
@@ -742,9 +789,10 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       kickoffTime,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w500,
                         fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -760,9 +808,10 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Gameweek $gameweek',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(fontSize: 12),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -777,9 +826,10 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       venue,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(fontSize: 12),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -838,9 +888,11 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -851,7 +903,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Text(
                       fixture['homeTeamName'] ?? 'Home Team',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
@@ -888,7 +940,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Text(
                       fixture['awayTeamName'] ?? 'Away Team',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
@@ -980,9 +1032,10 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Text(
                   'All Upcoming Fixtures',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const Spacer(),
@@ -1015,17 +1068,21 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 16),
                               Text(
                                 'Failed to load fixtures',
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.error,
-                                    ),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 fixturesController.errorMessage.value,
-                                style: Theme.of(context).textTheme.bodySmall,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 16),
@@ -1057,7 +1114,7 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 16),
                               Text(
                                 'No upcoming fixtures available',
-                                style: TextStyle(
+                                style: GoogleFonts.poppins(
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onSurface,
@@ -1106,7 +1163,7 @@ class HomeScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
-                                        style: TextStyle(
+                                        style: GoogleFonts.poppins(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
                                           color: Theme.of(
@@ -1117,7 +1174,7 @@ class HomeScreen extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       Text(
                                         'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
-                                        style: TextStyle(
+                                        style: GoogleFonts.poppins(
                                           color: Theme.of(
                                             context,
                                           ).colorScheme.onSurfaceVariant,
@@ -1138,7 +1195,7 @@ class HomeScreen extends StatelessWidget {
                                               fixture['kickoff'],
                                             ) ??
                                             'TBD',
-                                        style: TextStyle(
+                                        style: GoogleFonts.poppins(
                                           fontWeight: FontWeight.w500,
                                           fontSize: 14,
                                           color: Theme.of(
@@ -1149,7 +1206,7 @@ class HomeScreen extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       Text(
                                         fixture['venue'] ?? 'TBD',
-                                        style: TextStyle(
+                                        style: GoogleFonts.poppins(
                                           color: Theme.of(
                                             context,
                                           ).colorScheme.onSurfaceVariant,

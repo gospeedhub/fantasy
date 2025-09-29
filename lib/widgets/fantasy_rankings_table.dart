@@ -483,7 +483,13 @@ class _RealTimeFantasyRankingsTableState
   /// Build scrollable rankings list with real-time updates
   Widget _buildRankingsList() {
     return Obx(() {
-      if (!_controller.isInitialized) {
+      // Check for specific loading states
+      if (widget.selectedViewType == 'seasonal' &&
+          _controller.isSeasonalLoading) {
+        return _buildLoadingState();
+      }
+
+      if (widget.selectedViewType == 'weekly' && _controller.isWeeklyLoading) {
         return _buildLoadingState();
       }
 
@@ -512,7 +518,12 @@ class _RealTimeFantasyRankingsTableState
           return AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
-            child: _buildRankingRow(ranking, index, isCurrentUser),
+            child: _buildRankingRow(
+              ranking,
+              index,
+              isCurrentUser,
+              totalLength: processedRankings.length,
+            ),
           );
         },
       );
@@ -540,8 +551,9 @@ class _RealTimeFantasyRankingsTableState
   Widget _buildRankingRow(
     FantasyRanking ranking,
     int index,
-    bool isCurrentUser,
-  ) {
+    bool isCurrentUser, {
+    int? totalLength,
+  }) {
     // Safety check for ranking data
     if (ranking.userId.isEmpty) {
       return const SizedBox.shrink();
@@ -661,11 +673,7 @@ class _RealTimeFantasyRankingsTableState
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: _getRatingColor(
-                  widget.selectedViewType == 'seasonal'
-                      ? ranking.totalPoints
-                      : ranking.gameweekPoints,
-                ),
+                color: _getPercentileColor(index, totalLength ?? 1),
                 shape: BoxShape.circle,
               ),
               child: Center(
@@ -812,12 +820,15 @@ class _RealTimeFantasyRankingsTableState
     );
   }
 
-  /// Get rating color based on points
-  Color _getRatingColor(int? rating) {
-    final points = rating ?? 0;
-    if (points >= 1200) return Colors.green;
-    if (points >= 1000) return Colors.blue;
-    if (points >= 800) return Colors.orange;
-    return Colors.red;
+  /// Get color based on percentile ranking (top 25% green, middle 75% blue, bottom 10% red)
+  Color _getPercentileColor(int index, int totalLength) {
+    if (totalLength == 0) return Colors.blue;
+
+    final topCount = (totalLength * 0.25).ceil();
+    final bottomCount = (totalLength * 0.10).ceil();
+
+    if (index < topCount) return Colors.green;
+    if (index >= totalLength - bottomCount) return Colors.red;
+    return Colors.blue;
   }
 }

@@ -188,8 +188,9 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
         }
       }
 
-      // Check if controller is initialized
-      if (!_rankingsController.isInitialized) {
+      // Check for specific loading states
+      if (_selectedViewType == 'seasonal' &&
+          _rankingsController.isSeasonalLoading) {
         return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -197,7 +198,26 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
               Text(
-                'Loading fantasy rankings...',
+                'Loading seasonal rankings...',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      if (_selectedViewType == 'weekly' &&
+          _rankingsController.isWeeklyLoading) {
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(
+                'Loading weekly rankings...',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
                 ),

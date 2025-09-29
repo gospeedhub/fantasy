@@ -18,7 +18,8 @@ class PointsAnalysisScreen extends StatefulWidget {
   State<PointsAnalysisScreen> createState() => _PointsAnalysisScreenState();
 }
 
-class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with TickerProviderStateMixin {
+class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
+    with TickerProviderStateMixin {
   late TabController _tabController;
   late PointsAnalysisController _controller;
   late AnimationController _animationController;
@@ -33,7 +34,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     _tabController.addListener(() {
       _controller.changeTab(_tabController.index);
     });
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
@@ -41,7 +42,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     _fadeIn = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
-    
+
     // Start animation after a short delay
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
@@ -60,7 +61,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: _buildAppBar(),
       body: Obx(() {
         if (_controller.isLoading.value) {
@@ -84,17 +85,17 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
   /// Builds the standard AppBar for consistency with other screens
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-        title: Text(
-          'Points Analysis',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
+      title: Text(
+        'Points Analysis',
+        style: GoogleFonts.poppins(
+          fontSize: 23,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
         ),
-        backgroundColor: AppTheme.primaryColor,
+      ),
+      backgroundColor: AppTheme.primaryColor,
       foregroundColor: Colors.white,
-        elevation: 0,
+      elevation: 0,
       centerTitle: true,
       iconTheme: const IconThemeData(color: Colors.white),
     );
@@ -102,49 +103,49 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
 
   /// Builds error state with retry functionality
   Widget _buildErrorState() {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Colors.red[400],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Error Loading Data',
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.red[700],
-                  ),
-                ),
-                const SizedBox(height: 8),
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 64,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Error Loading Data',
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-                  _controller.errorMessage.value,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: Colors.grey[600],
+              _controller.errorMessage.value,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => _controller.refreshData(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () => _controller.refreshData(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
             ),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          );
-        }
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Builds no data state
   Widget _buildNoDataState() {
@@ -155,7 +156,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           Icon(
             Icons.analytics_outlined,
             size: 64,
-            color: Colors.grey[400],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
           Text(
@@ -163,7 +164,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 8),
@@ -171,7 +172,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Points analysis data will appear here once available',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.grey[500],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -184,18 +185,20 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     return FadeTransition(
       opacity: _fadeIn,
       child: Column(
-          children: [
+        children: [
           // Professional header with rank and total points
           _buildProfessionalHeader(analysisData),
-            
-            // Tab Bar
+
+          // Tab Bar
           Container(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: TabBar(
               controller: _tabController,
               isScrollable: true,
               labelColor: AppTheme.primaryColor,
-              unselectedLabelColor: Colors.grey[600],
+              unselectedLabelColor: Theme.of(
+                context,
+              ).colorScheme.onSurfaceVariant,
               indicatorColor: AppTheme.primaryColor,
               indicatorWeight: 3,
               tabs: const [
@@ -206,9 +209,9 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
               ],
             ),
           ),
-          
+
           // Tab Views
-            Expanded(
+          Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
@@ -230,11 +233,17 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-              color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 8,
             spreadRadius: 1,
             offset: const Offset(0, 2),
@@ -246,43 +255,43 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           // Total Points Section
           Expanded(
             child: _buildHeaderItem(
-            'Total Points',
+              'Total Points',
               '${analysisData.totalPoints}',
               Icons.stars,
               AppTheme.primaryColor,
             ),
           ),
-          
+
           // Divider
           Container(
             height: 30,
             width: 1,
-            color: Colors.grey[300],
+            color: Theme.of(context).colorScheme.outline,
           ),
-          
+
           // Rank Section
           Expanded(
             child: _buildHeaderItem(
               'Current Rank',
               '#${analysisData.comparison.userRank}',
-                Icons.emoji_events,
+              Icons.emoji_events,
               Colors.orange[600]!,
             ),
           ),
-          
+
           // Divider
           Container(
             height: 30,
             width: 1,
-            color: Colors.grey[300],
+            color: Theme.of(context).colorScheme.outline,
           ),
-          
+
           // Percentile Section
           Expanded(
             child: _buildHeaderItem(
-                'Percentile',
+              'Percentile',
               '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
-                Icons.trending_up,
+              Icons.trending_up,
               Colors.green[600]!,
             ),
           ),
@@ -292,14 +301,15 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
   }
 
   /// Builds individual header item
-  Widget _buildHeaderItem(String label, String value, IconData icon, Color color) {
+  Widget _buildHeaderItem(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Column(
       children: [
-        Icon(
-          icon,
-          color: color,
-          size: 20,
-        ),
+        Icon(icon, color: color, size: 20),
         const SizedBox(height: 4),
         Text(
           value,
@@ -315,7 +325,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -335,7 +345,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -343,22 +353,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Comprehensive summary of your fantasy league performance including total points, ranking position, and detailed breakdown of all point sources.',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 20),
-          
+
           // Points Summary Cards
           _buildPointsSummary(analysisData),
-          
+
           const SizedBox(height: 20),
-          
+
           // Ranking Information
           _buildRankingInfo(analysisData),
-          
+
           const SizedBox(height: 20),
-          
+
           // Points Breakdown
           _buildPointsBreakdown(analysisData),
         ],
@@ -368,9 +378,13 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
 
   /// Builds points summary cards
   Widget _buildPointsSummary(analysis.PointsAnalysisModel analysisData) {
-    final weeklyAverage = PointsAnalysisService.calculateWeeklyAverage(analysisData.weeklyPerformance);
-    final bestWeek = PointsAnalysisService.getBestWeekPoints(analysisData.weeklyPerformance);
-    
+    final weeklyAverage = PointsAnalysisService.calculateWeeklyAverage(
+      analysisData.weeklyPerformance,
+    );
+    final bestWeek = PointsAnalysisService.getBestWeekPoints(
+      analysisData.weeklyPerformance,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -379,7 +393,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 12),
@@ -408,17 +422,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-
   /// Builds ranking information section
   Widget _buildRankingInfo(analysis.PointsAnalysisModel analysisData) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -432,29 +451,40 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
           // InfoRow(label: 'Total Users', value: '${analysisData.comparison.totalUsers}'),
-          InfoRow(label: 'Points Above Average', value: '${analysisData.comparison.pointsAboveAverage}'),
-          InfoRow(label: 'Points Below Leader', value: '${analysisData.comparison.pointsBelowLeader}'),
+          InfoRow(
+            label: 'Points Above Average',
+            value: '${analysisData.comparison.pointsAboveAverage}',
+          ),
+          InfoRow(
+            label: 'Points Below Leader',
+            value: '${analysisData.comparison.pointsBelowLeader}',
+          ),
         ],
       ),
     );
   }
-
 
   /// Builds points breakdown section
   Widget _buildPointsBreakdown(analysis.PointsAnalysisModel analysisData) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -468,7 +498,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
@@ -513,7 +543,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-
   /// Builds Performance tab with team scores data
   Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
@@ -526,7 +555,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -534,17 +563,19 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Track your team\'s performance across gameweeks with detailed statistics and trends. View your points progression, best and worst weeks, and overall consistency.',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // Performance Chart
-          PerformanceChartWidget(weeklyPerformance: analysisData.weeklyPerformance),
-          
+          PerformanceChartWidget(
+            weeklyPerformance: analysisData.weeklyPerformance,
+          ),
+
           const SizedBox(height: 20),
-          
+
           // Performance Statistics
           _buildPerformanceStats(analysisData),
         ],
@@ -552,23 +583,30 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-
   /// Builds performance statistics
   Widget _buildPerformanceStats(analysis.PointsAnalysisModel analysisData) {
     if (analysisData.weeklyPerformance.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final stats = PointsAnalysisService.calculatePerformanceStats(analysisData.weeklyPerformance);
+    final stats = PointsAnalysisService.calculatePerformanceStats(
+      analysisData.weeklyPerformance,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -582,12 +620,15 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
           InfoRow(label: 'Total Weeks', value: '${stats['totalWeeks']}'),
-          InfoRow(label: 'Average Points', value: '${(stats['averagePoints'] as double).toStringAsFixed(1)}'),
+          InfoRow(
+            label: 'Average Points',
+            value: '${(stats['averagePoints'] as double).toStringAsFixed(1)}',
+          ),
           InfoRow(label: 'Best Week', value: '${stats['bestWeek']}'),
           InfoRow(label: 'Worst Week', value: '${stats['worstWeek']}'),
         ],
@@ -607,7 +648,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -615,21 +656,25 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Complete chronological record of all your points transactions. Track every point earned from team performance, bonuses, referrals, and predictions with timestamps.',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 16),
-          
+
           if (analysisData.transactions.isEmpty)
             _buildEmptyTransactionState()
           else
-            ...analysisData.transactions.take(20).map((transaction) => TransactionItem(
-              description: transaction.description,
-              points: transaction.points,
-              date: transaction.date,
-              isPositive: transaction.points > 0,
-            )),
+            ...analysisData.transactions
+                .take(20)
+                .map(
+                  (transaction) => TransactionItem(
+                    description: transaction.description,
+                    points: transaction.points,
+                    date: transaction.date,
+                    isPositive: transaction.points > 0,
+                  ),
+                ),
         ],
       ),
     );
@@ -643,14 +688,14 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
           Icon(
             Icons.history,
             size: 48,
-            color: Colors.grey[400],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
           Text(
             'No Transaction History',
             style: GoogleFonts.poppins(
               fontSize: 16,
-              color: Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 8),
@@ -658,7 +703,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Transaction history will appear here as you earn points',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
@@ -679,7 +724,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -687,20 +732,20 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             'Visual analytics and data insights for your fantasy league performance',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // Points Distribution Chart
           PointsDistributionChart(
             breakdown: analysisData.breakdown,
             totalPoints: analysisData.totalPoints,
           ),
-          
+
           const SizedBox(height: 20),
-          
+
           // Additional Analytics
           _buildAdditionalAnalytics(analysisData),
         ],
@@ -708,17 +753,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
     );
   }
 
-
   /// Builds additional analytics section
   Widget _buildAdditionalAnalytics(analysis.PointsAnalysisModel analysisData) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -732,7 +782,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
@@ -763,7 +813,13 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
   }
 
   /// Builds insight item
-  Widget _buildInsightItem(String title, String value, String description, IconData icon, Color color) {
+  Widget _buildInsightItem(
+    String title,
+    String value,
+    String description,
+    IconData icon,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -779,14 +835,14 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen> with Ticker
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   description,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: Colors.grey[700],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
