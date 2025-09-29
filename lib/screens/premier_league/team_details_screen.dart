@@ -18,7 +18,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
-
+  
   Map<String, dynamic>? _teamStats;
   List<PremierLeaguePlayer> _teamPlayers = [];
   bool _isLoadingStats = true;
@@ -43,13 +43,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-
+      
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-
+      
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-
+      
       final args = Get.arguments;
       if (args is PremierLeagueTeam) {
         _team = args;
@@ -74,17 +74,17 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     try {
       print('Loading team data for team ID: ${_team!.id}');
       print('Using data source: ${_dataSourceInfo['dataSource']}');
-
+      
       final stats = await _service.getTeamStats(_team!.id);
       print('Team stats loaded: $stats');
       final players = await _service.getTeamPlayers(_team!.id);
       print('Team players loaded: ${players.length} players');
-
+      
       if (players.isNotEmpty) {
         print('First player: ${players[0].name}');
         print('First player stats: ${players[0].stats}');
       }
-
+      
       setState(() {
         _teamStats = stats;
         _teamPlayers = players;
@@ -92,7 +92,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         _isLoadingPlayers = false;
       });
       _animationController.forward();
-
+      
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
@@ -126,7 +126,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       print('Player stats: ${player.stats}');
       print('Player object type: ${player.runtimeType}');
       print('Player ID type: ${player.id.runtimeType}');
-
+      
       // Test the navigation
       final result = Get.toNamed('/player-details', arguments: player);
       print('Navigation result: $result');
@@ -142,7 +142,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     if (_team == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
+    
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: CustomScrollView(
@@ -466,7 +466,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     (stats['goalDifference'] as int) > 0
                         ? '+${stats['goalDifference']}'
                         : '${stats['goalDifference']}',
-                    Icons.trending_up,
+                  Icons.trending_up, 
                     color: (stats['goalDifference'] as int) > 0
                         ? Colors.green
                         : Colors.red,
@@ -699,16 +699,16 @@ class _PlayerListItem extends StatelessWidget {
                     ),
                     const SizedBox(width: 5), // Reduced from 6 to 5
                     Expanded(
-                      child: Text(
-                        player.nationality,
-                        style: TextStyle(
-                          fontSize: 10, // Reduced from 11 to 10
+                                              child: Text(
+                          player.nationality,
+                          style: TextStyle(
+                            fontSize: 10, // Reduced from 11 to 10
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
                               : Colors.grey[600],
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ),
                   ],
                 ),

@@ -818,7 +818,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   /// Handles the complete Google Sign-In authentication flow.
-  ///
+  /// 
   /// This method performs the following operations:
   /// 1. Validates age requirement (18+ years)
   /// 2. Sets loading state for UI feedback
@@ -826,7 +826,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// 4. Calls AuthService to perform Google authentication
   /// 5. Handles success and error scenarios
   /// 6. Provides comprehensive error handling and user feedback
-  ///
+  /// 
   /// The method includes performance timing measurements and detailed logging
   /// for debugging purposes. It ensures proper state management throughout
   /// the authentication process.
