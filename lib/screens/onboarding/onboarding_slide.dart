@@ -66,7 +66,7 @@ class OnboardingSlide extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   letterSpacing: 0.5,
                   height: 1.2,
                 ),
@@ -86,7 +86,7 @@ class OnboardingSlide extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.5,
                   letterSpacing: 0.2,
                 ),

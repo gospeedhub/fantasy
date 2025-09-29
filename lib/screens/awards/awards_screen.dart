@@ -33,7 +33,6 @@ class _AwardsScreenState extends State<AwardsScreen>
 
   // ----- Realistic Fantasy Sports Awards Data -----
 
-
   final List<_Award> _weeklyAwards = const [
     _Award(
       id: 'W_GAMEWEEK_CHAMPION',
@@ -197,7 +196,7 @@ class _AwardsScreenState extends State<AwardsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Fantasy Awards',
@@ -216,13 +215,15 @@ class _AwardsScreenState extends State<AwardsScreen>
         children: [
           // Custom Tab Bar below AppBar
           Container(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: TabBar(
-          controller: _tabController,
-              indicatorColor: AppTheme.primaryColor,
+              controller: _tabController,
+              indicatorColor: Theme.of(context).colorScheme.primary,
               indicatorWeight: 3,
-              labelColor: AppTheme.primaryColor,
-              unselectedLabelColor: Colors.grey.shade600,
+              labelColor: Theme.of(context).colorScheme.primary,
+              unselectedLabelColor: Theme.of(
+                context,
+              ).colorScheme.onSurfaceVariant,
               labelStyle: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -231,7 +232,7 @@ class _AwardsScreenState extends State<AwardsScreen>
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
               ),
-          tabs: const [
+              tabs: const [
                 Tab(
                   text: 'Weekly Prizes',
                   icon: Icon(Icons.calendar_today, size: 20),
@@ -240,20 +241,18 @@ class _AwardsScreenState extends State<AwardsScreen>
                   text: 'Season Awards',
                   icon: Icon(Icons.emoji_events, size: 20),
                 ),
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
           // Tab Content
           Expanded(
             child: TabBarView(
-        controller: _tabController,
-        children: [
-          _WeeklyTab(
-            awards: _weeklyAwards,
-          ),
-          _SeasonTab(awards: _seasonAwards),
-        ],
-      ),
+              controller: _tabController,
+              children: [
+                _WeeklyTab(awards: _weeklyAwards),
+                _SeasonTab(awards: _seasonAwards),
+              ],
+            ),
           ),
         ],
       ),
@@ -266,9 +265,7 @@ class _AwardsScreenState extends State<AwardsScreen>
 class _WeeklyTab extends StatelessWidget {
   final List<_Award> awards;
 
-  const _WeeklyTab({
-    required this.awards,
-  });
+  const _WeeklyTab({required this.awards});
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +276,8 @@ class _WeeklyTab extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: _BannerHeader(
               title: 'Weekly Prizes',
-              subtitle: 'Compete every gameweek for real cash prizes and exclusive badges.',
+              subtitle:
+                  'Compete every gameweek for real cash prizes and exclusive badges.',
               icon: Icons.calendar_today,
             ),
           ),
@@ -312,7 +310,8 @@ class _SeasonTab extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: _BannerHeader(
               title: 'Season Grand Prizes',
-              subtitle: 'Compete for the ultimate fantasy football glory and life-changing prizes.',
+              subtitle:
+                  'Compete for the ultimate fantasy football glory and life-changing prizes.',
               icon: Icons.emoji_events,
             ),
           ),
@@ -349,11 +348,7 @@ class _BannerHeader extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 30,
-            color: Colors.black87,
-          ),
+          Icon(icon, size: 30, color: Theme.of(context).colorScheme.onSurface),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -364,7 +359,7 @@ class _BannerHeader extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -373,7 +368,7 @@ class _BannerHeader extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                   maxLines: 3,
@@ -397,11 +392,17 @@ class _AwardCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.08),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -413,10 +414,7 @@ class _AwardCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: award.color.withOpacity(0.2),
-              width: 1.5,
-            ),
+            border: Border.all(color: award.color.withOpacity(0.2), width: 1.5),
           ),
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -450,7 +448,9 @@ class _AwardCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade600,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             height: 1.4,
                           ),
                           maxLines: 3,
@@ -461,9 +461,9 @@ class _AwardCard extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               // Prize Highlight
               Container(
                 width: double.infinity,
@@ -478,11 +478,7 @@ class _AwardCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.card_giftcard,
-                      color: award.color,
-                      size: 20,
-                    ),
+                    Icon(Icons.card_giftcard, color: award.color, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -497,27 +493,29 @@ class _AwardCard extends StatelessWidget {
                   ],
                 ),
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               // Rules Section
               Text(
                 'How to Win:',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
               _RuleList(rules: award.rules),
-              
+
               if (award.notes != null) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey.withOpacity(0.1)
+                        : Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -525,16 +523,18 @@ class _AwardCard extends StatelessWidget {
                       Icon(
                         Icons.info_outline,
                         size: 16,
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                  child: Text(
+                        child: Text(
                           award.notes!,
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: Colors.grey.shade600,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -550,7 +550,6 @@ class _AwardCard extends StatelessWidget {
   }
 }
 
-
 class _IconBadge extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -564,16 +563,9 @@ class _IconBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withOpacity(0.15),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: color.withOpacity(0.3),
-          width: 1.5,
-        ),
+        border: Border.all(color: color.withOpacity(0.3), width: 1.5),
       ),
-      child: Icon(
-        icon,
-        size: 24,
-        color: color,
-      ),
+      child: Icon(icon, size: 24, color: color),
     );
   }
 }
@@ -608,7 +600,7 @@ class _RuleList extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: Colors.grey.shade700,
+                        color: Theme.of(context).colorScheme.onSurface,
                         height: 1.4,
                       ),
                     ),
@@ -621,7 +613,6 @@ class _RuleList extends StatelessWidget {
     );
   }
 }
-
 
 /// --------------------------- Models ---------------------------
 

@@ -42,27 +42,29 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     );
     _initializeService();
   }
-  
+
   Future<void> _initializeService() async {
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-      
+
       // Load teams
       await _loadTeams();
     } catch (e) {
-      print('[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e');
+      print(
+        '[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e',
+      );
       Get.snackbar(
         'Error',
         'Failed to initialize data service',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -78,7 +80,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       setState(() {
         _isLoading = true;
       });
-      
+
       final teams = await _service.getAllTeams();
       setState(() {
         _teams = teams;
@@ -87,14 +89,14 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         _isLoading = false;
       });
       _animationController.forward();
-      
+
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
         'Teams Loaded',
         'Loaded ${teams.length} teams from $dataSource',
         backgroundColor: Colors.green,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.surface,
         duration: const Duration(seconds: 2),
       );
     } catch (e) {
@@ -104,8 +106,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       Get.snackbar(
         'Error',
         'Failed to load teams: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -125,7 +127,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Premier League Teams',
@@ -155,10 +157,10 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -174,12 +176,17 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             },
             decoration: InputDecoration(
               hintText: 'Search teams...',
+              hintStyle: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[500],
+              ),
               prefixIcon: const Icon(
                 Icons.search,
                 color: AppTheme.primaryColor,
               ),
               filled: true,
-              fillColor: AppTheme.surfaceSoft,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -207,7 +214,12 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             items: _cities.map((city) {
               return DropdownMenuItem(
                 value: city,
-                child: Text(city == 'All' ? 'All Cities' : city),
+                child: Text(
+                  city == 'All' ? 'All Cities' : city,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
               );
             }).toList(),
             onChanged: (value) {
@@ -228,20 +240,32 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+            Icon(
+              Icons.search_off,
+              size: 64,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[500]
+                  : Colors.grey[400],
+            ),
             const SizedBox(height: 16),
             Text(
               'No teams found',
               style: TextStyle(
                 fontSize: 18,
-                color: Colors.grey[600],
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[600],
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(color: Colors.grey[500]),
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[500],
+              ),
             ),
           ],
         ),
@@ -288,11 +312,13 @@ class _TeamCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Theme.of(
+                context,
+              ).colorScheme.shadow.withValues(alpha: 0.1),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -395,10 +421,10 @@ class _TeamCard extends StatelessWidget {
                     // Team name
                     Text(
                       team.shortName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15, // Reduced from 16 to 15
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -409,7 +435,9 @@ class _TeamCard extends StatelessWidget {
                       team.name,
                       style: TextStyle(
                         fontSize: 10, // Reduced from 11 to 10
-                        color: Colors.grey[600],
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[400]
+                            : Colors.grey[600],
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -421,7 +449,9 @@ class _TeamCard extends StatelessWidget {
                         Icon(
                           Icons.location_on,
                           size: 10, // Reduced from 12 to 10
-                          color: Colors.grey[500],
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]
+                              : Colors.grey[500],
                         ),
                         const SizedBox(width: 1), // Reduced from 2 to 1
                         Expanded(
@@ -429,7 +459,11 @@ class _TeamCard extends StatelessWidget {
                             team.city,
                             style: TextStyle(
                               fontSize: 9, // Reduced from 10 to 9
-                              color: Colors.grey[500],
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[500],
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -473,8 +507,12 @@ class _TeamCard extends StatelessWidget {
                       ), // Reduced from 6,2 to 4,1
                       decoration: BoxDecoration(
                         color: team.goalDifference >= 0
-                            ? Colors.green[50]
-                            : Colors.red[50],
+                            ? (Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.green.withValues(alpha: 0.2)
+                                  : Colors.green[50])
+                            : (Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.red.withValues(alpha: 0.2)
+                                  : Colors.red[50]),
                         borderRadius: BorderRadius.circular(
                           4,
                         ), // Reduced from 6 to 4
@@ -526,7 +564,9 @@ class _StatItem extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 8, // Reduced from 9 to 8
-            color: Colors.grey[600],
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.grey[400]
+                : Colors.grey[600],
             fontWeight: FontWeight.w500,
           ),
         ),

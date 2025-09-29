@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/theme.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
@@ -34,16 +33,21 @@ class CustomButton extends StatelessWidget {
             icon: iconWidget,
             label: Text(
               text,
-              style: TextStyle(color: textColor ?? Color(0xFF345DC8)),
+              style: TextStyle(
+                color: textColor ?? Theme.of(context).colorScheme.primary,
+              ),
             ),
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              side: BorderSide(color: textColor ?? Color(0xFF345DC8)),
+              side: BorderSide(
+                color: textColor ?? Theme.of(context).colorScheme.primary,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              foregroundColor: textColor ?? Color(0xFF345DC8),
+              foregroundColor:
+                  textColor ?? Theme.of(context).colorScheme.primary,
             ),
           )
         : ElevatedButton.icon(
@@ -55,7 +59,8 @@ class CustomButton extends StatelessWidget {
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              backgroundColor: backgroundColor ?? Color(0xFF345DC8),
+              backgroundColor:
+                  backgroundColor ?? Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

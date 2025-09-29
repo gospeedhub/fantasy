@@ -76,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final accent = AppTheme.accentColor;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -89,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   TextButton(
                     onPressed: _onSkip,
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.textSecondary,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
                       textStyle: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,

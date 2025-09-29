@@ -219,9 +219,10 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                 Expanded(
                   child: Text(
                     widget.standing.teamName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -284,9 +285,14 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
 
   Widget _buildFormDisplay(String form) {
     if (form.isEmpty) {
-      return const Text(
+      return Text(
         '-',
-        style: TextStyle(fontSize: 12, color: Colors.grey),
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[400]
+              : Colors.grey,
+        ),
         textAlign: TextAlign.center,
       );
     }
@@ -366,120 +372,138 @@ class RealTimeStandingsTable extends StatelessWidget {
   }
 
   Widget _buildTable(List<TeamStanding> standings) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: 750, // Fixed width to ensure all columns are visible
-              child: Column(
-                children: [
-                  _buildTableHeader(),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: standings.length,
-                      itemBuilder: (context, index) {
-                        final standing = standings[index];
-                        return AnimatedStandingsRow(
-                          key: ValueKey(
-                            '${standing.teamId}_${standing.position}',
-                          ),
-                          standing: standing,
-                          index: index,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+    return Builder(
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-          ),
-          // Scroll indicator
-          Positioned(
-            right: 8,
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.grey[600]!.withOpacity(0.8),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.swipe_left, color: Colors.white, size: 12),
-                  SizedBox(width: 4),
-                  Text(
-                    'Swipe',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTableHeader() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(16),
-          topRight: Radius.circular(16),
+          ],
         ),
-        border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
+        child: Stack(
           children: [
-            SizedBox(width: 50, child: _buildHeaderText('Pos')),
-            const SizedBox(width: 8),
-            SizedBox(width: 200, child: _buildHeaderText('Team')),
-            const SizedBox(width: 8),
-            SizedBox(width: 30, child: _buildHeaderText('P')),
-            SizedBox(width: 30, child: _buildHeaderText('W')),
-            SizedBox(width: 30, child: _buildHeaderText('D')),
-            SizedBox(width: 30, child: _buildHeaderText('L')),
-            SizedBox(width: 35, child: _buildHeaderText('GF')),
-            SizedBox(width: 35, child: _buildHeaderText('GA')),
-            SizedBox(width: 40, child: _buildHeaderText('GD')),
-            SizedBox(width: 40, child: _buildHeaderText('Pts')),
-            SizedBox(width: 110, child: _buildHeaderText('Form')),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: 750, // Fixed width to ensure all columns are visible
+                child: Column(
+                  children: [
+                    _buildTableHeader(),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: standings.length,
+                        itemBuilder: (context, index) {
+                          final standing = standings[index];
+                          return AnimatedStandingsRow(
+                            key: ValueKey(
+                              '${standing.teamId}_${standing.position}',
+                            ),
+                            standing: standing,
+                            index: index,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Scroll indicator
+            Positioned(
+              right: 8,
+              top: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[700]!.withOpacity(0.8)
+                      : Colors.grey[600]!.withOpacity(0.8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.swipe_left, color: Colors.white, size: 12),
+                    SizedBox(width: 4),
+                    Text(
+                      'Swipe',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeaderText(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontWeight: FontWeight.bold,
-        fontSize: 12,
-        color: Colors.grey,
+  Widget _buildTableHeader() {
+    return Builder(
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[800]
+              : Colors.grey[50],
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(16),
+            topRight: Radius.circular(16),
+          ),
+          border: Border(
+            bottom: BorderSide(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[600]!
+                  : Colors.grey[200]!,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              SizedBox(width: 50, child: _buildHeaderText('Pos')),
+              const SizedBox(width: 8),
+              SizedBox(width: 200, child: _buildHeaderText('Team')),
+              const SizedBox(width: 8),
+              SizedBox(width: 30, child: _buildHeaderText('P')),
+              SizedBox(width: 30, child: _buildHeaderText('W')),
+              SizedBox(width: 30, child: _buildHeaderText('D')),
+              SizedBox(width: 30, child: _buildHeaderText('L')),
+              SizedBox(width: 35, child: _buildHeaderText('GF')),
+              SizedBox(width: 35, child: _buildHeaderText('GA')),
+              SizedBox(width: 40, child: _buildHeaderText('GD')),
+              SizedBox(width: 40, child: _buildHeaderText('Pts')),
+              SizedBox(width: 110, child: _buildHeaderText('Form')),
+            ],
+          ),
+        ),
       ),
-      textAlign: TextAlign.center,
+    );
+  }
+
+  Widget _buildHeaderText(String text) {
+    return Builder(
+      builder: (context) => Text(
+        text,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[400]
+              : Colors.grey,
+        ),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

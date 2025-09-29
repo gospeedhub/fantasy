@@ -70,36 +70,36 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   Future<void> _loadTeams() async {
     try {
       print('[REFRESHING] EPLTeamSelection: Starting to load teams...');
-      
+
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
       print(' EPLTeamSelection: ApiFootballConfigService initialized');
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
       print(' EPLTeamSelection: EnhancedPremierLeagueService initialized');
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
       print('[STATUS] EPLTeamSelection: Data source info: $_dataSourceInfo');
-      
+
       print('[REFRESHING] EPLTeamSelection: Calling _service.getAllTeams()...');
       final teams = await _service.getAllTeams();
       print(' EPLTeamSelection: Got ${teams.length} teams');
-      
+
       setState(() {
         _teams = teams;
         _isLoading = false;
       });
       _animationController.forward();
-      
+
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
         'Teams Loaded',
         'Loaded ${teams.length} teams from $dataSource',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        colorText: Theme.of(context).colorScheme.onPrimary,
         duration: const Duration(seconds: 2),
       );
     } catch (e) {
@@ -110,8 +110,8 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       Get.snackbar(
         'Error',
         'Failed to load teams: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -141,10 +141,18 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[700]
+                      : Colors.grey[300],
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.sports_soccer, size: 40),
+                child: Icon(
+                  Icons.sports_soccer,
+                  size: 40,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -186,7 +194,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Choose Your EPL Team',
@@ -223,7 +231,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: Theme.of(context).colorScheme.surface,
                     ),
                   ),
                 ),
@@ -258,11 +266,11 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       onTap: () => _selectTeam(team),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -279,7 +287,9 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.shadow.withOpacity(0.1),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -292,13 +302,17 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
                     decoration: BoxDecoration(
-                      color: Colors.grey[300],
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[700]
+                          : Colors.grey[300],
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.sports_soccer,
                       size: 40,
-                      color: Colors.grey,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[400]
+                          : Colors.grey,
                     ),
                   ),
                 ),
@@ -323,7 +337,9 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withOpacity(0.1),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppTheme.accentColor.withOpacity(0.2)
+                    : AppTheme.accentColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

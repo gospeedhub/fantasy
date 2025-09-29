@@ -75,8 +75,8 @@ class _WeeklyMatchPredictionScreenState
           'Error',
           'Failed to load prediction data: $e',
           snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.error,
+          colorText: Theme.of(context).colorScheme.onError,
         );
       }
     }
@@ -201,7 +201,7 @@ class _WeeklyMatchPredictionScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: widget.showAppBar
           ? AppBar(
               title: Text(
@@ -227,7 +227,7 @@ class _WeeklyMatchPredictionScreenState
         return RefreshIndicator(
           onRefresh: _loadData,
           color: AppTheme.primaryColor,
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(children: [_buildMatchesList()]),
@@ -257,12 +257,17 @@ class _WeeklyMatchPredictionScreenState
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.all(32),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline,
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.black.withOpacity(0.3)
+                  : Colors.black.withOpacity(0.05),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -273,7 +278,7 @@ class _WeeklyMatchPredictionScreenState
             Icon(
               Icons.sports_soccer_outlined,
               size: 64,
-              color: Colors.grey[400],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -281,13 +286,16 @@ class _WeeklyMatchPredictionScreenState
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Check back later for new matches',
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black54),
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -306,7 +314,7 @@ class _WeeklyMatchPredictionScreenState
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -326,17 +334,19 @@ class _WeeklyMatchPredictionScreenState
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isLocked
               ? Colors.red.withOpacity(0.5)
-              : const Color(0xFFE0E0E0),
+              : Theme.of(context).colorScheme.outline,
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -350,6 +360,8 @@ class _WeeklyMatchPredictionScreenState
             decoration: BoxDecoration(
               color: isLocked
                   ? Colors.red.withOpacity(0.05)
+                  : Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey.withOpacity(0.1)
                   : AppTheme.surfaceSoft,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
@@ -367,7 +379,7 @@ class _WeeklyMatchPredictionScreenState
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -376,14 +388,18 @@ class _WeeklyMatchPredictionScreenState
                           Icon(
                             Icons.access_time,
                             size: 14,
-                            color: Colors.black54,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             _formatKickoffTime(match['kickoff']),
                             style: GoogleFonts.poppins(
                               fontSize: 12,
-                              color: Colors.black54,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           if (!isLocked) ...[
@@ -485,7 +501,7 @@ class _WeeklyMatchPredictionScreenState
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 8),
@@ -558,7 +574,7 @@ class _WeeklyMatchPredictionScreenState
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Colors.black,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -566,7 +582,7 @@ class _WeeklyMatchPredictionScreenState
                   predictScore
                       ? Icons.keyboard_arrow_up
                       : Icons.keyboard_arrow_down,
-                  color: Colors.black,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 16,
                 ),
               ],
@@ -587,7 +603,7 @@ class _WeeklyMatchPredictionScreenState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -627,7 +643,7 @@ class _WeeklyMatchPredictionScreenState
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(width: 16),
@@ -640,7 +656,7 @@ class _WeeklyMatchPredictionScreenState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -702,7 +718,7 @@ class _WeeklyMatchPredictionScreenState
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: Colors.black,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 4),
@@ -710,7 +726,7 @@ class _WeeklyMatchPredictionScreenState
               showMoreOptions
                   ? Icons.keyboard_arrow_up
                   : Icons.keyboard_arrow_down,
-              color: Colors.black,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 16,
             ),
           ],
@@ -787,7 +803,7 @@ class _WeeklyMatchPredictionScreenState
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.black,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 8),
@@ -834,10 +850,10 @@ class _WeeklyMatchPredictionScreenState
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? color : Colors.white,
+          color: isSelected ? color : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? color : const Color(0xFFE0E0E0),
+            color: isSelected ? color : Theme.of(context).colorScheme.outline,
             width: 1,
           ),
         ),
@@ -847,7 +863,9 @@ class _WeeklyMatchPredictionScreenState
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: isSelected ? Colors.white : Colors.black87,
+            color: isSelected
+                ? Colors.white
+                : Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),
@@ -864,10 +882,14 @@ class _WeeklyMatchPredictionScreenState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.green : Colors.white,
+          color: isSelected
+              ? Colors.green
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? Colors.green : const Color(0xFFE0E0E0),
+            color: isSelected
+                ? Colors.green
+                : Theme.of(context).colorScheme.outline,
             width: 1,
           ),
         ),
@@ -876,7 +898,9 @@ class _WeeklyMatchPredictionScreenState
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: isSelected ? Colors.white : Colors.black,
+            color: isSelected
+                ? Colors.white
+                : Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),
@@ -897,7 +921,9 @@ class _WeeklyMatchPredictionScreenState
       child: ElevatedButton(
         onPressed: canSubmit ? () => _submitPrediction(match) : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: canSubmit ? Colors.green : Colors.grey[300],
+          backgroundColor: canSubmit
+              ? Colors.green
+              : Theme.of(context).colorScheme.onSurfaceVariant,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -941,8 +967,8 @@ class _WeeklyMatchPredictionScreenState
         'Error',
         'Please make at least one prediction',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
       return;
     }
@@ -955,8 +981,8 @@ class _WeeklyMatchPredictionScreenState
         'Error',
         'Please select a match result (Home Win, Draw, or Away Win) when making additional predictions',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
       return;
     }
@@ -967,8 +993,8 @@ class _WeeklyMatchPredictionScreenState
         'Error',
         'Please enter both home and away scores',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
       return;
     }
@@ -990,8 +1016,8 @@ class _WeeklyMatchPredictionScreenState
               'Error',
               'Please enter valid scores',
               snackPosition: SnackPosition.BOTTOM,
-              backgroundColor: Colors.red,
-              colorText: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              colorText: Theme.of(context).colorScheme.onError,
             );
             return;
           }
@@ -1060,8 +1086,8 @@ class _WeeklyMatchPredictionScreenState
         'Error',
         'Failed to submit prediction: $e',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }

@@ -314,21 +314,28 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetX<SettingsController>(
-      builder: (settingsController) => GetMaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Fantasy League',
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: settingsController.currentTheme == 'light'
+      builder: (settingsController) {
+        // Ensure theme is properly initialized
+        final themeMode = settingsController.currentTheme == 'light'
             ? ThemeMode.light
-            : ThemeMode.dark,
-        // Fixed English locale per request; intl switching removed for now
-        translations: AppTranslations(),
-        locale: const Locale('en'),
-        fallbackLocale: const Locale('en'),
-        initialRoute: AppRoutes.splash,
-        getPages: AppRoutes.routes,
-      ),
+            : ThemeMode.dark;
+
+        print('[INFO] App theme mode: $themeMode');
+
+        return GetMaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Fantasy League',
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          // Fixed English locale per request; intl switching removed for now
+          translations: AppTranslations(),
+          locale: const Locale('en'),
+          fallbackLocale: const Locale('en'),
+          initialRoute: AppRoutes.splash,
+          getPages: AppRoutes.routes,
+        );
+      },
     );
   }
 }

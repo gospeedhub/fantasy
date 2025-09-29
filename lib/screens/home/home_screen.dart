@@ -66,8 +66,8 @@ class HomeScreen extends StatelessWidget {
 
     return AppBar(
 
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      backgroundColor: AppTheme.primaryColor,
+      foregroundColor: Colors.white,
       elevation: 0,
       title: authService != null
           ? Obx(() {
@@ -85,10 +85,7 @@ class HomeScreen extends StatelessWidget {
                         ? NetworkImage(user!.photoURL!)
                         : null,
                     child: user?.photoURL == null
-                        ? Icon(
-                            Icons.person,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                          )
+                        ? Icon(Icons.person, color: Colors.white)
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -101,7 +98,7 @@ class HomeScreen extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: Theme.of(context).colorScheme.onPrimary,
+                            color: Colors.white,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -110,7 +107,7 @@ class HomeScreen extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onPrimary,
+                            color: Colors.white,
                           ),
                         ),
                       ],
@@ -125,10 +122,7 @@ class HomeScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: accent.withOpacity(0.2),
-                  child: Icon(
-                    Icons.person,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                  ),
+                  child: Icon(Icons.person, color: Colors.white),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -140,7 +134,7 @@ class HomeScreen extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: Colors.white,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -149,7 +143,7 @@ class HomeScreen extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: Colors.white,
                         ),
                       ),
                     ],
@@ -159,10 +153,7 @@ class HomeScreen extends StatelessWidget {
             ),
       actions: [
         PopupMenuButton<String>(
-          icon: Icon(
-            Icons.more_vert,
-            color: Theme.of(context).colorScheme.onPrimary,
-          ),
+          icon: Icon(Icons.more_vert, color: Colors.white),
           onSelected: (value) {
             if (value == 'logout' && authService != null) {
               _showLogoutDialog(context, authService);
@@ -282,7 +273,7 @@ class HomeScreen extends StatelessWidget {
                 ? 'Game ${controller.cachedCurrentWeek.value}'
                 : 'Game Week 1',
             style: GoogleFonts.poppins(
-              color: Theme.of(context).colorScheme.surface,
+              color: Colors.white,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -679,7 +670,7 @@ class HomeScreen extends StatelessWidget {
       width: 240,
       constraints: const BoxConstraints(minHeight: 180),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isLocked
@@ -689,7 +680,9 @@ class HomeScreen extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Theme.of(context).colorScheme.shadow.withOpacity(0.05),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -731,7 +724,7 @@ class HomeScreen extends StatelessWidget {
                       child: Text(
                         'LOCKED',
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: Colors.white,
                           fontSize: 8,
                           fontWeight: FontWeight.bold,
                         ),
@@ -838,7 +831,7 @@ class HomeScreen extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: Theme.of(context).colorScheme.outline,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -858,39 +851,65 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Text(
                       fixture['homeTeamName'] ?? 'Home Team',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: Colors.grey[200],
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[700]
+                            : Colors.grey[200],
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.sports_soccer, size: 30),
+                      child: Icon(
+                        Icons.sports_soccer,
+                        size: 30,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[400]
+                            : Colors.grey[600],
+                      ),
                     ),
                   ],
                 ),
-                const Text(
+                Text(
                   'VS',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 Column(
                   children: [
                     Text(
                       fixture['awayTeamName'] ?? 'Away Team',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: Colors.grey[200],
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[700]
+                            : Colors.grey[200],
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.sports_soccer, size: 30),
+                      child: Icon(
+                        Icons.sports_soccer,
+                        size: 30,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[400]
+                            : Colors.grey[600],
+                      ),
                     ),
                   ],
                 ),
@@ -952,7 +971,7 @@ class HomeScreen extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: Theme.of(context).colorScheme.outline,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1024,17 +1043,26 @@ class HomeScreen extends StatelessWidget {
                       final fixtures = fixturesController.upcomingFixtures;
 
                       if (fixtures.isEmpty) {
-                        return const Center(
+                        return Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 Icons.sports_soccer,
-                                color: Colors.grey,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                                 size: 48,
                               ),
-                              SizedBox(height: 16),
-                              Text('No upcoming fixtures available'),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No upcoming fixtures available',
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                              ),
                             ],
                           ),
                         );
@@ -1048,12 +1076,20 @@ class HomeScreen extends StatelessWidget {
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.onPrimary,
+                              color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey[300]!),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.black.withOpacity(0.2)
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.shadow.withOpacity(0.05),
                                   blurRadius: 4,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1070,16 +1106,21 @@ class HomeScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         '${fixture['homeTeamName']} vs ${fixture['awayTeamName']}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
                                         style: TextStyle(
-                                          color: Colors.grey[600],
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           fontSize: 12,
                                         ),
                                       ),
@@ -1097,16 +1138,21 @@ class HomeScreen extends StatelessWidget {
                                               fixture['kickoff'],
                                             ) ??
                                             'TBD',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w500,
                                           fontSize: 14,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         fixture['venue'] ?? 'TBD',
                                         style: TextStyle(
-                                          color: Colors.grey[600],
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           fontSize: 12,
                                         ),
                                         textAlign: TextAlign.end,

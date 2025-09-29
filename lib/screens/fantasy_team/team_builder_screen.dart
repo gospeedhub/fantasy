@@ -164,7 +164,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         'Team Builder Loaded',
         'Loaded ${players.length} players from $dataSource',
         backgroundColor: Colors.green,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.onPrimary,
         duration: const Duration(seconds: 2),
       );
 
@@ -207,7 +207,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         'Error',
         'Failed to load data: $e',
         backgroundColor: Colors.red,
-        colorText: Colors.white,
+        colorText: Theme.of(context).colorScheme.onPrimary,
       );
     }
   }
@@ -253,8 +253,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   'Invalid Name',
                   'Team name cannot be empty.',
                   snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                 );
               }
             },
@@ -277,10 +277,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
                 blurRadius: 10,
                 offset: const Offset(0, -5),
               ),
@@ -293,8 +293,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Get.snackbar(
                   'Incomplete Team',
                   'Please complete your team formation (11 players required) before saving.',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                   duration: const Duration(milliseconds: 1500),
                 );
                 return;
@@ -353,7 +353,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   Get.snackbar(
                     'Error',
                     'Failed to save team. Please try again.',
-                    backgroundColor: Colors.red,
+                    backgroundColor: Theme.of(context).colorScheme.error,
                     colorText: Colors.white,
                     duration: const Duration(milliseconds: 1500),
                   );
@@ -365,8 +365,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Get.snackbar(
                   'Error',
                   'Failed to save team: $e',
-                  backgroundColor: Colors.red,
-                  colorText: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  colorText: Theme.of(context).colorScheme.onPrimary,
                   duration: const Duration(milliseconds: 1500),
                 );
               }
@@ -513,7 +513,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           widget.selectedTeamId != null
@@ -569,11 +569,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             children: [
               Container(
                 decoration: BoxDecoration(
-                  color: _showSearch ? AppTheme.primaryColor : Colors.grey[200],
+                  color: _showSearch
+                      ? AppTheme.primaryColor
+                      : Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[700]
+                      : Colors.grey[200],
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: _showSearch
                         ? AppTheme.primaryColor
+                        : Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[600]!
                         : Colors.grey[300]!,
                     width: 1,
                   ),
@@ -598,7 +604,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       children: [
                         Icon(
                           Icons.search,
-                          color: _showSearch ? Colors.white : Colors.grey[600],
+                          color: _showSearch
+                              ? Colors.white
+                              : Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]
+                              : Colors.grey[600],
                           size: 18,
                         ),
                         const SizedBox(width: 6),
@@ -607,6 +617,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           style: TextStyle(
                             color: _showSearch
                                 ? Colors.white
+                                : Theme.of(context).brightness ==
+                                      Brightness.dark
+                                ? Colors.grey[400]
                                 : Colors.grey[600],
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -620,11 +633,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               const SizedBox(width: 8),
               Container(
                 decoration: BoxDecoration(
-                  color: _showFilters ? AppTheme.accentColor : Colors.grey[200],
+                  color: _showFilters
+                      ? AppTheme.accentColor
+                      : Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[700]
+                      : Colors.grey[200],
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: _showFilters
                         ? AppTheme.accentColor
+                        : Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[600]!
                         : Colors.grey[300]!,
                     width: 1,
                   ),
@@ -646,7 +665,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       children: [
                         Icon(
                           Icons.filter_list,
-                          color: _showFilters ? Colors.white : Colors.grey[600],
+                          color: _showFilters
+                              ? Colors.white
+                              : Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]
+                              : Colors.grey[600],
                           size: 18,
                         ),
                         const SizedBox(width: 6),
@@ -655,6 +678,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           style: TextStyle(
                             color: _showFilters
                                 ? Colors.white
+                                : Theme.of(context).brightness ==
+                                      Brightness.dark
+                                ? Colors.grey[400]
                                 : Colors.grey[600],
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -708,9 +734,16 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 ],
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.grey[200],
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[700]
+                        : Colors.grey[200],
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey[300]!, width: 1),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[600]!
+                          : Colors.grey[300]!,
+                      width: 1,
+                    ),
                   ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -724,7 +757,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         width: 18,
                         height: 18,
                         colorFilter: ColorFilter.mode(
-                          Colors.grey[600]!,
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]!
+                              : Colors.grey[600]!,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -732,7 +767,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       Text(
                         'Formation',
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]
+                              : Colors.grey[600],
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -785,7 +822,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.shadow.withValues(alpha: 0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -796,7 +835,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Search players by name, team, or position...',
-                  hintStyle: TextStyle(color: Colors.grey[500], fontSize: 13),
+                  hintStyle: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[400]
+                        : Colors.grey[500],
+                    fontSize: 13,
+                  ),
                   prefixIcon: Icon(
                     Icons.search,
                     color: AppTheme.primaryColor,
@@ -806,7 +850,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       ? IconButton(
                           icon: Icon(
                             Icons.clear,
-                            color: Colors.grey[500],
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey[400]
+                                : Colors.grey[500],
                             size: 16,
                           ),
                           onPressed: () {
@@ -821,7 +868,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: Theme.of(context).colorScheme.surface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 10,
@@ -835,12 +882,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!, width: 1),
+                border: Border.all(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[600]!
+                      : Colors.grey[300]!,
+                  width: 1,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.shadow.withValues(alpha: 0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -899,7 +953,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey[700],
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -908,7 +962,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: Colors.grey[300]!,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey[600]!
+                                : Colors.grey[300]!,
                             width: 1,
                           ),
                         ),
@@ -917,7 +974,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           decoration: InputDecoration(
                             labelText: 'Select Position',
                             labelStyle: TextStyle(
-                              color: Colors.grey[600],
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
@@ -952,7 +1013,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     pos == 'All' ? 'All Positions' : pos,
                                     style: TextStyle(
                                       color: pos == 'All'
-                                          ? Colors.grey[600]
+                                          ? (Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? Colors.grey[400]
+                                                : Colors.grey[600])
                                           : _getPositionColor(pos),
                                       fontWeight: pos == 'All'
                                           ? FontWeight.w500
@@ -1062,20 +1126,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+            Icon(
+              Icons.search_off,
+              size: 64,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[500]
+                  : Colors.grey[400],
+            ),
             const SizedBox(height: 16),
             Text(
               'No players found',
               style: TextStyle(
                 fontSize: 18,
-                color: Colors.grey[600],
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[600],
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(color: Colors.grey[500]),
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[500],
+              ),
             ),
           ],
         ),
@@ -1176,7 +1252,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey[700],
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1202,6 +1278,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   style: TextStyle(
                                     color: isComplete
                                         ? Colors.green
+                                        : Theme.of(context).brightness ==
+                                              Brightness.dark
+                                        ? Colors.grey[400]
                                         : Colors.grey[600],
                                     fontSize: 14,
                                   ),
@@ -1268,7 +1347,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               '${_selectedCoach!.teamName} • ${_selectedCoach!.style} Style',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.grey[700],
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 2,
@@ -1299,7 +1378,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           'Cost: ${_selectedCoach!.pointsDisplay}',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.grey[600],
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                           ),
                         ),
                       ],
@@ -1346,7 +1428,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Text(
                                   'Selected',
                                   style: TextStyle(
-                                    color: Colors.grey[600],
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600],
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1367,7 +1453,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Text(
                                   'Total Team',
                                   style: TextStyle(
-                                    color: Colors.grey[600],
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600],
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1406,7 +1496,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.purple.withValues(alpha: 0.1),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.purple.withValues(alpha: 0.2)
+                        : Colors.purple.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: Colors.purple.withValues(alpha: 0.3),
@@ -1443,7 +1535,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Text(
                                   'Substitutes',
                                   style: TextStyle(
-                                    color: Colors.grey[600],
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600],
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1464,7 +1560,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Text(
                                   'Total Team',
                                   style: TextStyle(
-                                    color: Colors.grey[600],
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600],
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1488,7 +1588,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey[700],
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1509,7 +1609,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     Expanded(
                                       child: Text(
                                         '${player.name} (${player.position})',
-                                        style: const TextStyle(fontSize: 14),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                        ),
                                       ),
                                     ),
                                     Text(
@@ -1558,7 +1663,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               children: [
                 Icon(Icons.person, color: Colors.orange),
                 const SizedBox(width: 8),
-                const Text('Select Coach'),
+                Text(
+                  'Select Coach',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
               ],
             ),
             content: SizedBox(
@@ -1577,7 +1687,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     items: _coaches.map((coach) {
                       return DropdownMenuItem(
                         value: coach,
-                        child: Text('${coach.name} (${coach.teamShortName})'),
+                        child: Text(
+                          '${coach.name} (${coach.teamShortName})',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
@@ -1594,7 +1709,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.orange.withValues(alpha: 0.2)
+                            : Colors.orange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: Colors.orange.withValues(alpha: 0.3),
@@ -1658,7 +1775,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   backgroundColor: Colors.orange,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Select'),
+                child: Text('Select', style: TextStyle(color: Colors.white)),
               ),
             ],
           );
@@ -1677,12 +1794,15 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 14, color: Colors.black87),
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ],
       ),
@@ -1967,21 +2087,34 @@ class _PlayerCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              color: Colors.grey[200],
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey[700]
+                                  : Colors.grey[200],
                               child: Icon(
                                 Icons.person,
                                 size: 28,
-                                color: Colors.grey[600],
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.grey[400]
+                                    : Colors.grey[600],
                               ),
                             );
                           },
                         )
                       : Container(
-                          color: Colors.grey[200],
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[700]
+                              : Colors.grey[200],
                           child: Icon(
                             Icons.person,
                             size: 28,
-                            color: Colors.grey[600],
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                           ),
                         ),
                 ),
@@ -2035,7 +2168,11 @@ class _PlayerCard extends StatelessWidget {
                             player.teamShortName,
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey[600],
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
                             ),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
@@ -2057,7 +2194,10 @@ class _PlayerCard extends StatelessWidget {
                           'Age: ${player.age}',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey[600],
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -2066,7 +2206,11 @@ class _PlayerCard extends StatelessWidget {
                             'Cost: ${player.pointsDisplay} points',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey[600],
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
                             ),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
@@ -2248,7 +2392,7 @@ class _PlayerCard extends StatelessWidget {
                         onPressed: () =>
                             teamController.removeSubstitute(player.id),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: Theme.of(context).colorScheme.error,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),

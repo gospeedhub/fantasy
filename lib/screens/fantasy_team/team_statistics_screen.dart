@@ -33,7 +33,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   List<PremierLeaguePlayer> _substitutes = [];
   bool _isLoading = true;
   Map<String, dynamic>? _teamStats;
-  
+
   // Point analysis data
   List<WeeklyPoints> _weeklyData = [];
   List<PointSource> _pointSources = [];
@@ -221,12 +221,16 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                           ),
                           // Tab Bar
                           Container(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             child: TabBar(
                               isScrollable: true,
-                              labelColor: AppTheme.primaryColor,
-                              unselectedLabelColor: Colors.grey[600],
-                              indicatorColor: AppTheme.primaryColor,
+                              labelColor: Theme.of(context).colorScheme.primary,
+                              unselectedLabelColor: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              indicatorColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
                               indicatorWeight: 3,
                               tabs: const [
                                 Tab(text: 'Overview'),
@@ -261,8 +265,12 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   }
 
   Widget _buildOverviewCards() {
-    final totalPoints = FantasyPointAnalysisProvider.calculateTotalPoints(_weeklyData);
-    final avgPoints = FantasyPointAnalysisProvider.calculateAverageWeeklyPoints(_weeklyData);
+    final totalPoints = FantasyPointAnalysisProvider.calculateTotalPoints(
+      _weeklyData,
+    );
+    final avgPoints = FantasyPointAnalysisProvider.calculateAverageWeeklyPoints(
+      _weeklyData,
+    );
     final bestWeek = FantasyPointAnalysisProvider.getBestWeek(_weeklyData);
     final worstWeek = FantasyPointAnalysisProvider.getWorstWeek(_weeklyData);
 
@@ -346,10 +354,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
     return SliverAppBar(
       expandedHeight: 200,
       pinned: true,
-      backgroundColor: AppTheme.primaryColor,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       elevation: 8,
-      shadowColor: Colors.black26,
-      iconTheme: const IconThemeData(color: Colors.white),
+
+      shadowColor: Theme.of(context).colorScheme.shadow,
+
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
         titlePadding: const EdgeInsetsDirectional.only(
@@ -365,7 +374,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
@@ -400,7 +409,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               child: Icon(
                 Icons.sports_soccer,
                 size: 72,
-                color: Colors.white.withOpacity(0.12),
+                color: Theme.of(context).colorScheme.surface.withOpacity(0.12),
               ),
             ),
             // Small info pills — low profile so nothing overlaps
@@ -429,7 +438,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       leading: Container(
         margin: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.3),
+          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
           borderRadius: BorderRadius.circular(12),
         ),
         child: IconButton(
@@ -625,8 +634,8 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             child: Center(
               child: Text(
                 '$position',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.surface,
                   fontWeight: FontWeight.bold,
                 ),
               ),

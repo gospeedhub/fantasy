@@ -4,9 +4,9 @@ import 'package:get_storage/get_storage.dart';
 class AppLaunchService extends GetxController {
   static const String _isFirstLaunchKey = 'is_first_launch';
   static const String _hasCompletedOnboardingKey = 'has_completed_onboarding';
-  
+
   final GetStorage _box = GetStorage();
-  
+
   final RxBool isFirstLaunch = true.obs;
   final RxBool hasCompletedOnboarding = false.obs;
 
@@ -19,11 +19,21 @@ class AppLaunchService extends GetxController {
   void _loadLaunchState() {
     // Check if this is the first launch
     isFirstLaunch.value = _box.read(_isFirstLaunchKey) ?? true;
-    
+
     // Check if user has completed onboarding
-    hasCompletedOnboarding.value = _box.read(_hasCompletedOnboardingKey) ?? false;
-    
-    print('App Launch Service - First Launch: ${isFirstLaunch.value}, Onboarding Completed: ${hasCompletedOnboarding.value}');
+    hasCompletedOnboarding.value =
+        _box.read(_hasCompletedOnboardingKey) ?? false;
+
+    print(
+      'App Launch Service - First Launch: ${isFirstLaunch.value}, Onboarding Completed: ${hasCompletedOnboarding.value}',
+    );
+
+    // If this is the first launch, ensure theme detection happens
+    if (isFirstLaunch.value) {
+      print(
+        '[INFO] First launch detected - theme will be initialized based on system preference',
+      );
+    }
   }
 
   /// Marks the app as no longer being on first launch

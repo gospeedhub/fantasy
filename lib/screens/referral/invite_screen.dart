@@ -338,7 +338,8 @@ class InviteScreen extends StatelessWidget {
                                         );
                                       }
                                     },
-                                    backgroundColor: AppTheme.primaryColor,
+                                    backgroundColor: AppTheme.accentColor,
+                                    textColor: Colors.white,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -350,6 +351,7 @@ class InviteScreen extends StatelessWidget {
                                       'Invite link',
                                     ),
                                     backgroundColor: AppTheme.accentColor,
+                                    textColor: Colors.white,
                                   ),
                                 ),
                               ],
@@ -396,7 +398,11 @@ class InviteScreen extends StatelessWidget {
                             Text(
                               'Let friends scan this QR code to join with your referral',
                               style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: AppTheme.textSecondary),
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -406,13 +412,10 @@ class InviteScreen extends StatelessWidget {
                   ],
                 );
               }),
-
-              
             ],
           ),
         ),
       ),
-
     );
   }
 
@@ -456,6 +459,5 @@ class InviteScreen extends StatelessWidget {
       backgroundColor: Colors.green,
       colorText: Colors.white,
     );
- 
   }
 }

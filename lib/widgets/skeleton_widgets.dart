@@ -31,9 +31,10 @@ class _SkeletonWidgetState extends State<SkeletonWidget>
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
-    _animation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
     _controller.repeat();
   }
 
@@ -57,16 +58,18 @@ class _SkeletonWidgetState extends State<SkeletonWidget>
             gradient: LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: [
-                Colors.grey.shade300,
-                Colors.grey.shade100,
-                Colors.grey.shade300,
-              ],
-              stops: [
-                0.0,
-                0.5,
-                1.0,
-              ],
+              colors: Theme.of(context).brightness == Brightness.dark
+                  ? [
+                      Colors.grey.shade700,
+                      Colors.grey.shade600,
+                      Colors.grey.shade700,
+                    ]
+                  : [
+                      Colors.grey.shade300,
+                      Colors.grey.shade100,
+                      Colors.grey.shade300,
+                    ],
+              stops: [0.0, 0.5, 1.0],
               transform: ShimmerGradientTransform(_animation.value),
             ),
           ),
@@ -83,11 +86,7 @@ class ShimmerGradientTransform extends GradientTransform {
 
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.translationValues(
-      bounds.width * (value - 1),
-      0,
-      0,
-    );
+    return Matrix4.translationValues(bounds.width * (value - 1), 0, 0);
   }
 }
 
@@ -96,11 +95,8 @@ class ListItemSkeleton extends StatelessWidget {
   final double height;
   final EdgeInsets? padding;
 
-  const ListItemSkeleton({
-    Key? key,
-    this.height = 80,
-    this.padding,
-  }) : super(key: key);
+  const ListItemSkeleton({Key? key, this.height = 80, this.padding})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +112,7 @@ class ListItemSkeleton extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
           ),
           const SizedBox(width: 12),
-          
+
           // Content skeleton
           Expanded(
             child: Column(
@@ -137,7 +133,7 @@ class ListItemSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Action skeleton
           SkeletonWidget(
             width: 60,
@@ -156,42 +152,41 @@ class CardSkeleton extends StatelessWidget {
   final EdgeInsets? padding;
   final Widget? child;
 
-  const CardSkeleton({
-    Key? key,
-    this.height = 120,
-    this.padding,
-    this.child,
-  }) : super(key: key);
+  const CardSkeleton({Key? key, this.height = 120, this.padding, this.child})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: Theme.of(context).colorScheme.surface,
       child: Container(
         height: height,
         padding: padding ?? const EdgeInsets.all(16),
-        child: child ?? Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SkeletonWidget(
-              height: 20,
-              width: double.infinity,
-              borderRadius: BorderRadius.circular(4),
+        child:
+            child ??
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonWidget(
+                  height: 20,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                const SizedBox(height: 12),
+                SkeletonWidget(
+                  height: 16,
+                  width: 200,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                const SizedBox(height: 8),
+                SkeletonWidget(
+                  height: 16,
+                  width: 150,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            SkeletonWidget(
-              height: 16,
-              width: 200,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            const SizedBox(height: 8),
-            SkeletonWidget(
-              height: 16,
-              width: 150,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -227,9 +222,9 @@ class PredictionDashboardSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Stats cards skeleton
           Row(
             children: [
@@ -276,9 +271,9 @@ class PredictionDashboardSkeleton extends StatelessWidget {
               ),
             ],
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Action buttons skeleton
           CardSkeleton(
             height: 60,
@@ -300,9 +295,9 @@ class PredictionDashboardSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // List items skeleton
           ...List.generate(3, (index) => const ListItemSkeleton()),
         ],
@@ -323,6 +318,7 @@ class TeamListSkeleton extends StatelessWidget {
       itemBuilder: (context, index) {
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
+          color: Theme.of(context).colorScheme.surface,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -334,7 +330,7 @@ class TeamListSkeleton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 const SizedBox(width: 16),
-                
+
                 // Team info skeleton
                 Expanded(
                   child: Column(
@@ -354,7 +350,7 @@ class TeamListSkeleton extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 // Stats skeleton
                 Column(
                   children: [
@@ -439,47 +435,50 @@ class ReferralStatsSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Stats cards skeleton
-          ...List.generate(4, (index) => CardSkeleton(
-            height: 80,
-            child: Row(
-              children: [
-                SkeletonWidget(
-                  width: 40,
-                  height: 40,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SkeletonWidget(
-                        height: 16,
-                        width: 120,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      const SizedBox(height: 8),
-                      SkeletonWidget(
-                        height: 14,
-                        width: 80,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
+          ...List.generate(
+            4,
+            (index) => CardSkeleton(
+              height: 80,
+              child: Row(
+                children: [
+                  SkeletonWidget(
+                    width: 40,
+                    height: 40,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-                SkeletonWidget(
-                  height: 20,
-                  width: 40,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SkeletonWidget(
+                          height: 16,
+                          width: 120,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        const SizedBox(height: 8),
+                        SkeletonWidget(
+                          height: 14,
+                          width: 80,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SkeletonWidget(
+                    height: 20,
+                    width: 40,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ],
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -504,10 +503,9 @@ class PlayerDetailsSkeleton extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.grey.shade300,
-                    Colors.grey.shade200,
-                  ],
+                  colors: Theme.of(context).brightness == Brightness.dark
+                      ? [Colors.grey.shade700, Colors.grey.shade600]
+                      : [Colors.grey.shade300, Colors.grey.shade200],
                 ),
               ),
               child: Center(
@@ -537,7 +535,7 @@ class PlayerDetailsSkeleton extends StatelessWidget {
             ),
           ),
         ),
-        
+
         // Content skeleton
         SliverToBoxAdapter(
           child: Padding(
@@ -576,9 +574,9 @@ class PlayerDetailsSkeleton extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Stats skeleton
                 CardSkeleton(
                   height: 200,
@@ -591,24 +589,27 @@ class PlayerDetailsSkeleton extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       const SizedBox(height: 16),
-                      ...List.generate(4, (index) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          children: [
-                            SkeletonWidget(
-                              height: 16,
-                              width: 80,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            const Spacer(),
-                            SkeletonWidget(
-                              height: 16,
-                              width: 40,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ],
+                      ...List.generate(
+                        4,
+                        (index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              SkeletonWidget(
+                                height: 16,
+                                width: 80,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              const Spacer(),
+                              SkeletonWidget(
+                                height: 16,
+                                width: 40,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ],
+                          ),
                         ),
-                      )),
+                      ),
                     ],
                   ),
                 ),

@@ -8,7 +8,8 @@ class PremierLeagueStandingsTab extends StatefulWidget {
   const PremierLeagueStandingsTab({Key? key}) : super(key: key);
 
   @override
-  State<PremierLeagueStandingsTab> createState() => _PremierLeagueStandingsTabState();
+  State<PremierLeagueStandingsTab> createState() =>
+      _PremierLeagueStandingsTabState();
 }
 
 class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
@@ -21,24 +22,24 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   @override
   void initState() {
     super.initState();
-    
+
     // Initialize Firebase standings controller
     _controller = Get.put(FirebaseStandingsController());
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animationController, curve: Curves.easeOut));
-    
+
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+        );
+
     _animationController.forward();
   }
 
@@ -51,7 +52,7 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Obx(() {
         if (!_controller.isInitialized) {
           return _buildLoadingState();
@@ -73,26 +74,36 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   }
 
   Widget _buildLoadingState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text('Loading league table...'),
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(
+            'Loading league table...',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.table_chart, size: 64, color: Colors.grey),
-          SizedBox(height: 16),
-          Text('No league table data available'),
+          Icon(
+            Icons.table_chart,
+            size: 64,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No league table data available',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ],
       ),
     );
@@ -139,8 +150,8 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
               children: [
                 Text(
                   'English Premier League 2025/26',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.surface,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -148,25 +159,35 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
                 const SizedBox(height: 4),
                 Text(
                   'Standings',
-                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Obx(() => Text(
-                  'Updated ${_controller.getFormattedLastUpdate()}',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
-                )),
+                Obx(
+                  () => Text(
+                    'Updated ${_controller.getFormattedLastUpdate()}',
+                    style: TextStyle(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Theme.of(context).colorScheme.surface.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.emoji_events,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               size: 32,
             ),
           ),
@@ -178,9 +199,13 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   Widget _buildStandingsTitle() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: const Text(
+      child: Text(
         'Standings',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }

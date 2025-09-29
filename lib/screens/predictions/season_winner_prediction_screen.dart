@@ -92,8 +92,8 @@ class _SeasonWinnerPredictionScreenState
         'Error',
         'Please select a team',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
       return;
     }
@@ -127,8 +127,8 @@ class _SeasonWinnerPredictionScreenState
         'Error',
         _predictionController.errorMessage.value,
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -143,7 +143,7 @@ class _SeasonWinnerPredictionScreenState
       final prediction = _predictionController.currentSeasonPrediction.value;
 
       return Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: widget.showAppBar
             ? AppBar(
                 title: Text(
@@ -156,6 +156,7 @@ class _SeasonWinnerPredictionScreenState
                 ),
                 backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
+                iconTheme: const IconThemeData(color: Colors.white),
                 elevation: 0,
                 centerTitle: true,
                 iconTheme: const IconThemeData(color: Colors.white),
@@ -171,11 +172,13 @@ class _SeasonWinnerPredictionScreenState
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.black.withOpacity(0.3)
+                          : Colors.black.withOpacity(0.05),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -186,18 +189,21 @@ class _SeasonWinnerPredictionScreenState
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.1),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.blue.withOpacity(0.2)
+                            : Colors.blue.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(Icons.emoji_events, color: Colors.blue),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Your Season Winner Prediction',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -218,7 +224,9 @@ class _SeasonWinnerPredictionScreenState
                         style: const TextStyle(fontSize: 12),
                       ),
                       style: TextButton.styleFrom(
-                        backgroundColor: _isEditing ? Colors.grey : Colors.blue,
+                        backgroundColor: _isEditing
+                            ? Theme.of(context).colorScheme.onSurfaceVariant
+                            : Colors.blue,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -241,17 +249,26 @@ class _SeasonWinnerPredictionScreenState
                         child: Text(
                           'No season prediction yet.\nTap "Make Prediction" to add one.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey[600]),
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       )
                     : Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.04),
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.blue.withOpacity(0.1)
+                              : Colors.blue.withOpacity(0.04),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.blue.withOpacity(0.2),
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.blue.withOpacity(0.3)
+                                : Colors.blue.withOpacity(0.2),
                           ),
                         ),
                         child: Column(
@@ -282,12 +299,20 @@ class _SeasonWinnerPredictionScreenState
                             if (prediction.predictedGoals != null)
                               Text(
                                 'Predicted Goals: ${prediction.predictedGoals}',
-                                style: const TextStyle(color: Colors.grey),
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             if (prediction.topScorer != null)
                               Text(
                                 'Top Scorer: ${prediction.topScorer}',
-                                style: const TextStyle(color: Colors.grey),
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                               ),
                           ],
                         ),
@@ -316,11 +341,13 @@ class _SeasonWinnerPredictionScreenState
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.black.withOpacity(0.3)
+                        : Colors.black.withOpacity(0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -329,16 +356,24 @@ class _SeasonWinnerPredictionScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Season Winner Prediction',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 20),
 
                   // Team Selection
-                  const Text(
+                  Text(
                     'Select Champion Team',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -350,22 +385,31 @@ class _SeasonWinnerPredictionScreenState
                       return Container(
                         height: 60,
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              SizedBox(
+                              const SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                 ),
                               ),
-                              SizedBox(width: 12),
-                              Text('Loading teams...'),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Loading teams...',
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -376,23 +420,31 @@ class _SeasonWinnerPredictionScreenState
                       return Container(
                         height: 100,
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.red.shade300),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 'No teams available',
-                                style: TextStyle(color: Colors.red),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               ElevatedButton(
                                 onPressed: _retryLoadingTeams,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.error,
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onError,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 8,
@@ -504,9 +556,13 @@ class _SeasonWinnerPredictionScreenState
                   const SizedBox(height: 20),
 
                   // Predicted Goals
-                  const Text(
+                  Text(
                     'Predicted Goals (Optional)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -533,9 +589,13 @@ class _SeasonWinnerPredictionScreenState
                   const SizedBox(height: 20),
 
                   // Top Scorer
-                  const Text(
+                  Text(
                     'Top Scorer (Optional)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -551,7 +611,6 @@ class _SeasonWinnerPredictionScreenState
 
                   const SizedBox(height: 20),
 
-                  
                   const SizedBox(height: 30),
 
                   // Action Buttons
@@ -562,14 +621,19 @@ class _SeasonWinnerPredictionScreenState
                           onPressed: _cancelEditing,
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
-                            side: BorderSide(color: Colors.grey.shade400),
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Cancel',
-                            style: TextStyle(fontSize: 16),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ),

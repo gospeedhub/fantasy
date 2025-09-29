@@ -40,13 +40,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-      
+
       print('PlayerDetailsScreen: _initializePlayer called');
       final args = Get.arguments;
       print('PlayerDetailsScreen received arguments: $args');
@@ -90,7 +90,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       if (_player != null) {
         print('Loading detailed player data for ID: ${_player!.id}');
         print('Using data source: ${_dataSourceInfo['dataSource']}');
-        
+
         final detailedPlayer = await _service.getPlayerDetails(_player!.id);
         print('Received detailed player data: ${detailedPlayer.name}');
         print('Detailed player stats: ${detailedPlayer.stats}');
@@ -99,14 +99,14 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           _isLoading = false;
         });
         _animationController.forward();
-        
+
         // Show data source info
         final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
         Get.snackbar(
           'Player Data Loaded',
           'Loaded ${detailedPlayer.name} from $dataSource',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          colorText: Theme.of(context).colorScheme.onPrimary,
           duration: const Duration(seconds: 2),
         );
       }
@@ -115,7 +115,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       setState(() {
         _isLoading = false;
       });
-      Get.snackbar('Error', 'Failed to load player details: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to load player details: $e',
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
+      );
     }
   }
 
@@ -134,7 +139,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       }
 
       return Scaffold(
-        backgroundColor: AppTheme.surfaceSoft,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: CustomScrollView(
           slivers: [
             _buildSliverAppBar(),
@@ -180,25 +185,39 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
+              Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Theme.of(context).colorScheme.error,
+              ),
               const SizedBox(height: 16),
               Text(
                 'Error loading player details',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey[700],
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Please try again later',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
+                ),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () => Get.back(),
-                child: const Text('Go Back'),
+                child: Text(
+                  'Go Back',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                ),
               ),
             ],
           ),
@@ -367,14 +386,17 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -545,7 +567,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w500,
-                color: Colors.grey[700],
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -553,7 +575,11 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             flex: 1,
             child: Text(
               value,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               textAlign: TextAlign.end,
             ),
           ),
@@ -571,9 +597,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[600]!
+              : Colors.grey[200]!,
+        ),
       ),
       child: Column(
         children: [
@@ -590,7 +620,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[400]
+                  : Colors.grey[600],
+            ),
             textAlign: TextAlign.center,
           ),
         ],

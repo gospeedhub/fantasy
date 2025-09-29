@@ -18,7 +18,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
-  
+
   Map<String, dynamic>? _teamStats;
   List<PremierLeaguePlayer> _teamPlayers = [];
   bool _isLoadingStats = true;
@@ -43,13 +43,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     try {
       // Initialize API-Football configuration
       await ApiFootballConfigService.initialize();
-      
+
       // Initialize enhanced service
       await EnhancedPremierLeagueService.initialize();
-      
+
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
-      
+
       final args = Get.arguments;
       if (args is PremierLeagueTeam) {
         _team = args;
@@ -74,17 +74,17 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     try {
       print('Loading team data for team ID: ${_team!.id}');
       print('Using data source: ${_dataSourceInfo['dataSource']}');
-      
+
       final stats = await _service.getTeamStats(_team!.id);
       print('Team stats loaded: $stats');
       final players = await _service.getTeamPlayers(_team!.id);
       print('Team players loaded: ${players.length} players');
-      
+
       if (players.isNotEmpty) {
         print('First player: ${players[0].name}');
         print('First player stats: ${players[0].stats}');
       }
-      
+
       setState(() {
         _teamStats = stats;
         _teamPlayers = players;
@@ -92,14 +92,14 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         _isLoadingPlayers = false;
       });
       _animationController.forward();
-      
+
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
       Get.snackbar(
         'Team Data Loaded',
         'Loaded ${players.length} players from $dataSource',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        colorText: Theme.of(context).colorScheme.onPrimary,
         duration: const Duration(seconds: 2),
       );
     } catch (e) {
@@ -111,8 +111,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       Get.snackbar(
         'Error',
         'Failed to load team data: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.error,
+        colorText: Theme.of(context).colorScheme.onError,
       );
     }
   }
@@ -120,11 +120,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   void _navigateToPlayerDetails(PremierLeaguePlayer player) {
     try {
       print('TeamDetailsScreen: _navigateToPlayerDetails called');
-      print('Navigating to player details for: ${player.name} (ID: ${player.id})');
+      print(
+        'Navigating to player details for: ${player.name} (ID: ${player.id})',
+      );
       print('Player stats: ${player.stats}');
       print('Player object type: ${player.runtimeType}');
       print('Player ID type: ${player.id.runtimeType}');
-      
+
       // Test the navigation
       final result = Get.toNamed('/player-details', arguments: player);
       print('Navigation result: $result');
@@ -138,15 +140,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   @override
   Widget build(BuildContext context) {
     if (_team == null) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    
+
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: CustomScrollView(
         slivers: [
           _buildSliverAppBar(),
@@ -200,8 +198,12 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(int.parse('0xFF${_team?.primaryColor.replaceAll('#', '')}')),
-                                  Color(int.parse('0xFF${_team?.secondaryColor.replaceAll('#', '')}')),
+                Color(
+                  int.parse('0xFF${_team?.primaryColor.replaceAll('#', '')}'),
+                ),
+                Color(
+                  int.parse('0xFF${_team?.secondaryColor.replaceAll('#', '')}'),
+                ),
               ],
             ),
           ),
@@ -211,8 +213,16 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               Positioned.fill(
                 child: CustomPaint(
                   painter: _TeamPatternPainter(
-                    primaryColor: Color(int.parse('0xFF${_team?.primaryColor.replaceAll('#', '')}')),
-                                          secondaryColor: Color(int.parse('0xFF${_team?.secondaryColor.replaceAll('#', '')}')),
+                    primaryColor: Color(
+                      int.parse(
+                        '0xFF${_team?.primaryColor.replaceAll('#', '')}',
+                      ),
+                    ),
+                    secondaryColor: Color(
+                      int.parse(
+                        '0xFF${_team?.secondaryColor.replaceAll('#', '')}',
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -289,7 +299,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -302,15 +312,16 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     child: Text(
                       value,
                       style: TextStyle(
-                        color: AppTheme.primaryColor,
+                        color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
                   )
                 : Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w500,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
           ),
@@ -372,44 +383,126 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Position', '${stats['position']}', Icons.emoji_events)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Position',
+                    '${stats['position']}',
+                    Icons.emoji_events,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Points', '${stats['points']}', Icons.star)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Points',
+                    '${stats['points']}',
+                    Icons.star,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Games', '${stats['gamesPlayed']}', Icons.sports_soccer)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Games',
+                    '${stats['gamesPlayed']}',
+                    Icons.sports_soccer,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Wins', '${stats['wins']}', Icons.check_circle, color: Colors.green)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Wins',
+                    '${stats['wins']}',
+                    Icons.check_circle,
+                    color: Colors.green,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Draws', '${stats['draws']}', Icons.remove_circle, color: Colors.orange)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Draws',
+                    '${stats['draws']}',
+                    Icons.remove_circle,
+                    color: Colors.orange,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Losses', '${stats['losses']}', Icons.cancel, color: Colors.red)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Losses',
+                    '${stats['losses']}',
+                    Icons.cancel,
+                    color: Colors.red,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Goals For', '${stats['goalsFor']}', Icons.sports_soccer, color: Colors.blue)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Goals For',
+                    '${stats['goalsFor']}',
+                    Icons.sports_soccer,
+                    color: Colors.blue,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Goals Against', '${stats['goalsAgainst']}', Icons.block, color: Colors.red)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Goals Against',
+                    '${stats['goalsAgainst']}',
+                    Icons.block,
+                    color: Colors.red,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Goal Diff', 
-                  (stats['goalDifference'] as int) > 0 ? '+${stats['goalDifference']}' : '${stats['goalDifference']}', 
-                  Icons.trending_up, 
-                  color: (stats['goalDifference'] as int) > 0 ? Colors.green : Colors.red)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Goal Diff',
+                    (stats['goalDifference'] as int) > 0
+                        ? '+${stats['goalDifference']}'
+                        : '${stats['goalDifference']}',
+                    Icons.trending_up,
+                    color: (stats['goalDifference'] as int) > 0
+                        ? Colors.green
+                        : Colors.red,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: _buildStatCard('Win Rate', '${stats['winRate']}%', Icons.trending_up, color: Colors.green)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Win Rate',
+                    '${stats['winRate']}%',
+                    Icons.trending_up,
+                    color: Colors.green,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Goals/Game', '${stats['goalsPerGame']}', Icons.sports_soccer, color: Colors.blue)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Goals/Game',
+                    '${stats['goalsPerGame']}',
+                    Icons.sports_soccer,
+                    color: Colors.blue,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard('Conceded/Game', '${stats['goalsConcededPerGame']}', Icons.shield, color: Colors.orange)),
+                Expanded(
+                  child: _buildStatCard(
+                    'Conceded/Game',
+                    '${stats['goalsConcededPerGame']}',
+                    Icons.shield,
+                    color: Colors.orange,
+                  ),
+                ),
               ],
             ),
           ],
@@ -418,13 +511,22 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, {Color? color}) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon, {
+    Color? color,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[600]!
+              : Colors.grey[200]!,
+        ),
       ),
       child: Column(
         children: [
@@ -443,7 +545,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
             label,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.grey[600],
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[400]
+                  : Colors.grey[600],
             ),
             textAlign: TextAlign.center,
           ),
@@ -517,9 +621,13 @@ class _PlayerListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(10), // Reduced from 12 to 10
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[600]!
+              : Colors.grey[200]!,
+        ),
       ),
       child: Row(
         children: [
@@ -560,19 +668,25 @@ class _PlayerListItem extends StatelessWidget {
               children: [
                 Text(
                   player.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15, // Reduced from 16 to 15
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 3), // Reduced from 4 to 3
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), // Reduced from 6,3 to 5,2
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ), // Reduced from 6,3 to 5,2
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8), // Reduced from 10 to 8
+                        borderRadius: BorderRadius.circular(
+                          8,
+                        ), // Reduced from 10 to 8
                       ),
                       child: Text(
                         player.position,
@@ -585,14 +699,16 @@ class _PlayerListItem extends StatelessWidget {
                     ),
                     const SizedBox(width: 5), // Reduced from 6 to 5
                     Expanded(
-                                              child: Text(
-                          player.nationality,
-                          style: TextStyle(
-                            fontSize: 10, // Reduced from 11 to 10
-                            color: Colors.grey[600],
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      child: Text(
+                        player.nationality,
+                        style: TextStyle(
+                          fontSize: 10, // Reduced from 11 to 10
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[400]
+                              : Colors.grey[600],
                         ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -615,7 +731,9 @@ class _PlayerListItem extends StatelessWidget {
                 'Goals',
                 style: TextStyle(
                   fontSize: 10, // Reduced from 11 to 10
-                  color: Colors.grey[600],
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
                 ),
               ),
             ],
@@ -636,7 +754,9 @@ class _PlayerListItem extends StatelessWidget {
                 'Assists',
                 style: TextStyle(
                   fontSize: 10, // Reduced from 11 to 10
-                  color: Colors.grey[600],
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
                 ),
               ),
             ],
@@ -646,6 +766,7 @@ class _PlayerListItem extends StatelessWidget {
     );
   }
 }
+
 class _TeamPatternPainter extends CustomPainter {
   final Color primaryColor;
   final Color secondaryColor;
@@ -663,15 +784,10 @@ class _TeamPatternPainter extends CustomPainter {
 
     // Draw diagonal lines pattern
     for (int i = 0; i < size.width + size.height; i += 20) {
-      canvas.drawLine(
-        Offset(i.toDouble(), 0),
-        Offset(0, i.toDouble()),
-        paint,
-      );
+      canvas.drawLine(Offset(i.toDouble(), 0), Offset(0, i.toDouble()), paint);
     }
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-

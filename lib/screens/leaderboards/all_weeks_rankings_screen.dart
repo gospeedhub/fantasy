@@ -48,7 +48,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
     // Initialize controller with error handling
     try {
       _weeklyController = Get.find<WeeklyPerformanceController>();
-      print('[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController found');
+      print(
+        '[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController found',
+      );
     } catch (e) {
       print(
         '[ERROR] AllWeeksRankingsScreen: Failed to find WeeklyPerformanceController: $e',
@@ -59,7 +61,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
           WeeklyPerformanceController(),
           permanent: true,
         );
-        print('[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController created');
+        print(
+          '[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController created',
+        );
       } catch (putError) {
         print(
           '[ERROR] AllWeeksRankingsScreen: Failed to create WeeklyPerformanceController: $putError',
@@ -144,7 +148,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       setState(() {
         _availableWeeks = []; // Empty array if no API data
         _selectedWeek = 1; // Default to first week
-        print('[WARNING] No weeks with standings data found, using empty weeks array');
+        print(
+          '[WARNING] No weeks with standings data found, using empty weeks array',
+        );
       });
     }
   }
@@ -261,7 +267,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
         print('[INFO] Processed leaderboard: ${_leaderboard.length} teams');
         print('[INFO] Top 20 leaderboard: ${_top20Leaderboard.length} teams');
       } else {
-        print('[WARNING] No weekly standings data available for week $_selectedWeek');
+        print(
+          '[WARNING] No weekly standings data available for week $_selectedWeek',
+        );
         // No data available for this week
         setState(() {
           _leaderboard = [];
@@ -358,7 +366,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       child: Text(
         text,
         style: GoogleFonts.poppins(
-          color: AppTheme.primaryColor,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : AppTheme.primaryColor,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -392,21 +402,23 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppTheme.surfaceSoft,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
           title: Text(
             'All Weeks Rankings',
             style: GoogleFonts.poppins(
               fontSize: 23,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onPrimary,
             ),
           ),
-          backgroundColor: AppTheme.primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
           elevation: 0,
           centerTitle: true,
-          iconTheme: const IconThemeData(color: Colors.white),
+          iconTheme: IconThemeData(
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
         ),
         body: const Center(
           child: CircularProgressIndicator(color: AppTheme.primaryColor),
@@ -415,7 +427,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'All Weeks Rankings',
@@ -445,7 +457,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [AppTheme.primaryColor.withOpacity(0.05), Colors.white],
+                colors: [
+                  AppTheme.primaryColor.withOpacity(0.05),
+                  Theme.of(context).colorScheme.surface,
+                ],
               ),
             ),
             child: Column(
@@ -455,14 +470,16 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                   margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: AppTheme.primaryColor.withOpacity(0.2),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.shadow.withOpacity(0.05),
                         blurRadius: 4,
                         offset: Offset(0, 2),
                       ),
@@ -527,14 +544,16 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                   child: Container(
                     margin: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: AppTheme.primaryColor.withOpacity(0.1),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.shadow.withOpacity(0.05),
                           blurRadius: 8,
                           spreadRadius: 1,
                           offset: Offset(0, 2),
@@ -552,7 +571,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                               vertical: 12,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AppTheme.primaryColor.withOpacity(0.2)
+                                  : AppTheme.primaryColor.withOpacity(0.1),
                               borderRadius: BorderRadius.only(
                                 topLeft: Radius.circular(16),
                                 topRight: Radius.circular(16),
@@ -585,7 +608,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                       child: Text(
                                         "User Info",
                                         style: GoogleFonts.poppins(
-                                          color: AppTheme.primaryColor,
+                                          color:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : AppTheme.primaryColor,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 12,
                                         ),
@@ -619,7 +646,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                             child: Text(
                                               "Loading Week $_selectedWeek data...",
                                               style: GoogleFonts.poppins(
-                                                color: Colors.grey[600],
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
                                                 fontSize: 14,
                                               ),
                                               textAlign: TextAlign.center,
@@ -637,14 +666,18 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                       children: [
                                         Icon(
                                           Icons.error_outline,
-                                          color: Colors.grey[400],
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           size: 48,
                                         ),
                                         SizedBox(height: 16),
                                         Text(
                                           _errorMessage,
                                           style: GoogleFonts.poppins(
-                                            color: Colors.grey[600],
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -653,9 +686,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                         SizedBox(height: 16),
                                         ElevatedButton(
                                           onPressed: () {
-                                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                                              _loadLeaderboard();
-                                            });
+                                            WidgetsBinding.instance
+                                                .addPostFrameCallback((_) {
+                                                  _loadLeaderboard();
+                                                });
                                           },
                                           child: const Text('Retry'),
                                         ),
@@ -670,14 +704,18 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                       children: [
                                         Icon(
                                           Icons.calendar_today,
-                                          color: Colors.grey[400],
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           size: 48,
                                         ),
                                         SizedBox(height: 16),
                                         Text(
                                           "No ranking on Week $_selectedWeek",
                                           style: GoogleFonts.poppins(
-                                            color: Colors.grey[400],
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -687,7 +725,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                           child: Text(
                                             "This week's rankings are not available yet",
                                             style: GoogleFonts.poppins(
-                                              color: Colors.grey[500],
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
                                               fontSize: 12,
                                             ),
                                           ),
@@ -725,7 +765,15 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                       0.2,
                                                     )
                                                   : index % 2 == 0
-                                                  ? Colors.white
+                                                  ? Theme.of(
+                                                      context,
+                                                    ).colorScheme.surface
+                                                  : Theme.of(
+                                                          context,
+                                                        ).brightness ==
+                                                        Brightness.dark
+                                                  ? AppTheme.primaryColor
+                                                        .withOpacity(0.05)
                                                   : AppTheme.primaryColor
                                                         .withOpacity(0.02),
                                             ),
@@ -761,6 +809,12 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                                       isSearchedUser
                                                                 ? Colors
                                                                       .green[800]
+                                                                : Theme.of(
+                                                                        context,
+                                                                      ).brightness ==
+                                                                      Brightness
+                                                                          .dark
+                                                                ? Colors.white
                                                                 : AppTheme
                                                                       .primaryColor,
                                                             fontWeight:
@@ -784,6 +838,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                         ? Colors.red[100]
                                                         : isSearchedUser
                                                         ? Colors.green[100]
+                                                        : Theme.of(
+                                                                context,
+                                                              ).brightness ==
+                                                              Brightness.dark
+                                                        ? Colors.grey[700]
                                                         : Colors.grey[300],
                                                     child: Icon(
                                                       isNotFoundUser
@@ -793,6 +852,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                           ? Colors.red[700]
                                                           : isSearchedUser
                                                           ? Colors.green[700]
+                                                          : Theme.of(
+                                                                  context,
+                                                                ).brightness ==
+                                                                Brightness.dark
+                                                          ? Colors.grey[400]
                                                           : Colors.grey[600],
                                                       size: 20,
                                                     ),
@@ -822,7 +886,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                                     isSearchedUser
                                                               ? Colors
                                                                     .green[800]
-                                                              : Colors.black87,
+                                                              : Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .onSurface,
                                                           fontWeight:
                                                               FontWeight.w500,
                                                           fontSize: 14,
@@ -847,8 +915,11 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                                     isSearchedUser
                                                               ? Colors
                                                                     .green[700]
-                                                              : Colors
-                                                                    .grey[600],
+                                                              : Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .onSurfaceVariant,
                                                           fontSize: 11,
                                                         ),
                                                         overflow: TextOverflow
@@ -926,7 +997,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                   ),
                                                   child: Icon(
                                                     Icons.close,
-                                                    color: Colors.white,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onPrimary,
                                                     size: 14,
                                                   ),
                                                 ),
@@ -949,7 +1022,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
           if (_showSearchModal)
             Positioned.fill(
               child: Container(
-                color: Colors.black.withOpacity(0.5),
+                color: Theme.of(context).colorScheme.shadow.withOpacity(0.5),
                 child: Positioned(
                   bottom: 0,
                   left: 0,
