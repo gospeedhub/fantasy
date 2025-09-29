@@ -43,6 +43,8 @@ class TeamController extends GetxController {
   final RxBool hasTeam = false.obs; // Observable for team existence state
   final Rx<DraftTeam?> currentDraftTeam = Rx<DraftTeam?>(null);
   final RxBool hasDraftTeam = false.obs; // Observable for draft team existence
+  final RxBool isTeamDataLoading = true.obs; // Loading state for team data
+  final RxBool isPlayerDataLoading = false.obs; // Loading state for player data
   final Rx<Map<String, dynamic>?> draftTeamInfo = Rx<Map<String, dynamic>?>(
     null,
   ); // Reactive draft team info
@@ -230,38 +232,49 @@ class TeamController extends GetxController {
   /// This method ensures team state is loaded before UI renders
   Future<void> initializeTeamStateSynchronously() async {
     try {
-      print('[INFO] TeamController: Starting synchronous team state initialization...');
-      
+      print(
+        '[INFO] TeamController: Starting synchronous team state initialization...',
+      );
+
+      // Set loading state
+      isTeamDataLoading.value = true;
+
       // Force re-initialization even if already initialized
       _isInitialized = false;
-      
+
       // Set transition flag during initialization
       _isTransitioning = true;
-      
+
       // Load team data in parallel for fastest response
-      await Future.wait([
-        loadGeneralFantasyTeam(),
-        initializeDraftTeam(),
-      ]);
-      
+      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
+
       // Clear transition flag
       _isTransitioning = false;
-      
+
       // Mark as initialized
       _isInitialized = true;
-      
-      print('[SUCCESS] TeamController: Synchronous team state initialization completed');
-      print('[DEBUG] TeamController: hasTeam=${hasTeam.value}, hasDraftTeam=${hasDraftTeam.value}, isViewMode=${isViewMode.value}');
-      
+
+      // Clear loading state
+      isTeamDataLoading.value = false;
+
+      print(
+        '[SUCCESS] TeamController: Synchronous team state initialization completed',
+      );
+      print(
+        '[DEBUG] TeamController: hasTeam=${hasTeam.value}, hasDraftTeam=${hasDraftTeam.value}, isViewMode=${isViewMode.value}',
+      );
     } catch (e) {
-      print('[ERROR] TeamController: Error in synchronous team state initialization: $e');
+      print(
+        '[ERROR] TeamController: Error in synchronous team state initialization: $e',
+      );
       _isTransitioning = false;
       _isInitialized = false;
-      
+
       // Set fallback state on error
       hasTeam.value = false;
       hasDraftTeam.value = false;
       isViewMode.value = false;
+      isTeamDataLoading.value = false;
     }
   }
 
@@ -1423,6 +1436,9 @@ class TeamController extends GetxController {
   // Load general fantasy team
   Future<bool> loadGeneralFantasyTeam() async {
     try {
+      // Set player data loading state
+      isPlayerDataLoading.value = true;
+
       final existingTeamData = await _apiService.getGeneralFantasyTeam();
 
       if (existingTeamData.isNotEmpty) {
@@ -1435,34 +1451,32 @@ class TeamController extends GetxController {
         selected.clear();
         substitutes.clear();
 
-        // Collect all selected players first, then assign all at once
-        final selectedPlayers = <PremierLeaguePlayer>[];
-        for (final playerId in existingTeam.selectedPlayers) {
-          try {
-            final service = Get.find<PremierLeagueService>();
-            final player = await service.getPlayerDetails(playerId);
-            selectedPlayers.add(player);
-          } catch (e) {
-            print('Could not load player $playerId: $e');
-          }
-        }
+        // Batch load all players at once
+        final service = Get.find<PremierLeagueService>();
+        final allPlayerIds = [
+          ...existingTeam.selectedPlayers,
+          ...existingTeam.substitutes,
+        ];
 
-        // Assign all selected players at once (triggers listener only once)
+        final allPlayers = await service.getPlayersByIds(allPlayerIds);
+
+        // Create lookup map for fast access
+        final playerMap = {for (var p in allPlayers) p.id: p};
+
+        // Assign selected players
+        final selectedPlayers = existingTeam.selectedPlayers
+            .map((id) => playerMap[id])
+            .where((p) => p != null)
+            .cast<PremierLeaguePlayer>()
+            .toList();
         selected.assignAll(selectedPlayers);
 
-        // Collect all substitute players first, then assign all at once
-        final substitutePlayers = <PremierLeaguePlayer>[];
-        for (final playerId in existingTeam.substitutes) {
-          try {
-            final service = Get.find<PremierLeagueService>();
-            final player = await service.getPlayerDetails(playerId);
-            substitutePlayers.add(player);
-          } catch (e) {
-            print('Could not load player $playerId: $e');
-          }
-        }
-
-        // Assign all substitute players at once (triggers listener only once)
+        // Assign substitute players
+        final substitutePlayers = existingTeam.substitutes
+            .map((id) => playerMap[id])
+            .where((p) => p != null)
+            .cast<PremierLeaguePlayer>()
+            .toList();
         substitutes.assignAll(substitutePlayers);
 
         // Set current saved team
@@ -1475,14 +1489,20 @@ class TeamController extends GetxController {
           _transitionToDraftMode();
         }
 
+        // Clear player data loading state
+        isPlayerDataLoading.value = false;
         return true;
       } else {
         currentSavedTeam.value = null;
         _transitionToNoTeamState();
+        // Clear player data loading state
+        isPlayerDataLoading.value = false;
         return false;
       }
     } catch (e) {
       print('Error loading general fantasy team: $e');
+      // Clear player data loading state on error
+      isPlayerDataLoading.value = false;
       return false;
     }
   }
@@ -1832,13 +1852,17 @@ class TeamController extends GetxController {
           // No draft team found - but check if user has a complete team
           if (hasTeam.value && isViewMode.value) {
             // User has a complete team, don't transition to no team state
-            print('[INFO] No draft team found, but user has complete team - keeping current state');
+            print(
+              '[INFO] No draft team found, but user has complete team - keeping current state',
+            );
           } else {
             // User has no complete team either, transition to no team state
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _transitionToNoTeamState();
             });
-            print('[INFO] No draft team found and no complete team - transitioning to no team state');
+            print(
+              '[INFO] No draft team found and no complete team - transitioning to no team state',
+            );
           }
         }
       }
@@ -1849,9 +1873,13 @@ class TeamController extends GetxController {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _transitionToNoTeamState();
         });
-        print('[INFO] Error initializing draft team and no complete team - transitioning to no team state');
+        print(
+          '[INFO] Error initializing draft team and no complete team - transitioning to no team state',
+        );
       } else {
-        print('[INFO] Error initializing draft team, but user has complete team - keeping current state');
+        print(
+          '[INFO] Error initializing draft team, but user has complete team - keeping current state',
+        );
       }
     }
   }

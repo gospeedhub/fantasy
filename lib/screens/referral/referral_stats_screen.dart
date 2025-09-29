@@ -53,7 +53,6 @@ class ReferralStatsScreen extends StatelessWidget {
         elevation: 0,
 
         iconTheme: const IconThemeData(color: Colors.white),
-
       ),
       body: RefreshIndicator(
         onRefresh: () => referralController.refreshAllData(),
@@ -86,12 +85,17 @@ class ReferralStatsScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       'Unable to load referral statistics',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Please check your connection and try again',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
                         color: AppTheme.textSecondary,
                       ),
                     ),
@@ -169,8 +173,11 @@ class ReferralStatsScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Network Breakdown',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 16),
 
@@ -220,8 +227,11 @@ class ReferralStatsScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Recent Transactions',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
                             ),
                             TextButton(
                               onPressed: () => _showAllTransactions(
@@ -300,7 +310,10 @@ class ReferralStatsScreen extends StatelessWidget {
                           Column(
                             children: stats.recentReferrals
                                 .take(5)
-                                .map((referral) => _buildReferralItem(referral))
+                                .map(
+                                  (referral) =>
+                                      _buildReferralItem(referral, context),
+                                )
                                 .toList(),
                           ),
                         ],
@@ -349,7 +362,8 @@ class ReferralStatsScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -357,7 +371,8 @@ class ReferralStatsScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               title,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 12,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey
                     : AppTheme.textSecondary,
@@ -389,7 +404,7 @@ class ReferralStatsScreen extends StatelessWidget {
           child: Center(
             child: Text(
               'L$level',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 color: color,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
@@ -404,11 +419,14 @@ class ReferralStatsScreen extends StatelessWidget {
             children: [
               Text(
                 'Level $level Referrals',
-                style: const TextStyle(fontWeight: FontWeight.w500),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               Text(
                 '$points points per referral',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey
@@ -420,7 +438,7 @@ class ReferralStatsScreen extends StatelessWidget {
         ),
         Text(
           count.toString(),
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: color,
@@ -471,11 +489,14 @@ class ReferralStatsScreen extends StatelessWidget {
               children: [
                 Text(
                   transaction.typeDisplayName,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 Text(
                   transaction.description,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.grey
@@ -487,14 +508,17 @@ class ReferralStatsScreen extends StatelessWidget {
           ),
           Text(
             '+${transaction.points}',
-            style: TextStyle(fontWeight: FontWeight.bold, color: color),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildReferralItem(ReferralModel referral) {
+  Widget _buildReferralItem(ReferralModel referral, BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -514,11 +538,14 @@ class ReferralStatsScreen extends StatelessWidget {
               children: [
                 Text(
                   'Level ${referral.level} Referral',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 Text(
                   'Code: ${referral.inviteCode}',
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AppTheme.textSecondary,
                   ),
@@ -528,7 +555,7 @@ class ReferralStatsScreen extends StatelessWidget {
           ),
           Text(
             '+${referral.pointsAwarded}',
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
               fontWeight: FontWeight.bold,
               color: Colors.green,
             ),
@@ -565,8 +592,10 @@ class ReferralStatsScreen extends StatelessWidget {
                 children: [
                   Text(
                     'All Transactions',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    style: GoogleFonts.poppins(
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   IconButton(

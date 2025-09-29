@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
@@ -180,10 +181,10 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
           _team?.name ?? '',
-          style: const TextStyle(
+          style: GoogleFonts.poppins(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            shadows: [
+            shadows: const [
               Shadow(
                 offset: Offset(0, 1),
                 blurRadius: 3,
@@ -231,23 +232,22 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                 child: Container(
                   width: 80,
                   height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(40),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(40),
-                    child: Image.network(
-                      _team?.fullLogoUrl ?? '',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Icon(
+                  child: Image.network(
+                    _team?.fullLogoUrl ?? '',
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                        child: Icon(
                           Icons.sports_soccer,
                           size: 40,
                           color: AppTheme.primaryColor,
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -261,6 +261,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   Widget _buildTeamInfo() {
     return Card(
       elevation: 4,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -269,7 +272,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           children: [
             Text(
               'Team Information',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
@@ -297,7 +301,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
             width: 80,
             child: Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -311,7 +315,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     },
                     child: Text(
                       value,
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
                       ),
@@ -319,7 +323,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   )
                 : Text(
                     value,
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
@@ -332,8 +336,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   Widget _buildTeamStats() {
     if (_isLoadingStats) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
         ),
@@ -341,8 +348,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     }
 
     if (_teamStats == null) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: Text('Failed to load team statistics')),
         ),
@@ -367,6 +377,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
     return Card(
       elevation: 4,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -375,7 +388,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           children: [
             Text(
               'Season Statistics',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
@@ -518,6 +532,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     Color? color,
   }) {
     return Container(
+      height: 120, // Fixed height for consistency
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -529,27 +544,33 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         ),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color ?? AppTheme.primaryColor, size: 24),
           const SizedBox(height: 8),
           Text(
             value,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: color ?? AppTheme.primaryColor,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey[400]
-                  : Colors.grey[600],
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -558,8 +579,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   Widget _buildTeamPlayers() {
     if (_isLoadingPlayers) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           // child: Center(child: CircularProgressIndicator()),
         ),
@@ -567,8 +591,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     }
 
     if (_teamPlayers.isEmpty) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: Text('No players available')),
         ),
@@ -577,6 +604,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
     return Card(
       elevation: 4,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -585,7 +615,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           children: [
             Text(
               'Team Players',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
@@ -668,7 +699,7 @@ class _PlayerListItem extends StatelessWidget {
               children: [
                 Text(
                   player.name,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
                     fontSize: 15, // Reduced from 16 to 15
                     color: Theme.of(context).colorScheme.onSurface,
@@ -690,7 +721,7 @@ class _PlayerListItem extends StatelessWidget {
                       ),
                       child: Text(
                         player.position,
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 10, // Reduced from 11 to 10
                           fontWeight: FontWeight.bold,
                           color: AppTheme.primaryColor,
@@ -701,7 +732,7 @@ class _PlayerListItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         player.nationality,
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 10, // Reduced from 11 to 10
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
@@ -721,7 +752,7 @@ class _PlayerListItem extends StatelessWidget {
             children: [
               Text(
                 '${player.stats['goals'] ?? 0}',
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
                   fontSize: 16, // Reduced from 18 to 16
                   color: Colors.blue,
@@ -729,7 +760,7 @@ class _PlayerListItem extends StatelessWidget {
               ),
               Text(
                 'Goals',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 10, // Reduced from 11 to 10
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey[400]
@@ -744,7 +775,7 @@ class _PlayerListItem extends StatelessWidget {
             children: [
               Text(
                 '${player.stats['assists'] ?? 0}',
-                style: const TextStyle(
+                style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
                   fontSize: 16, // Reduced from 18 to 16
                   color: Colors.green,
@@ -752,7 +783,7 @@ class _PlayerListItem extends StatelessWidget {
               ),
               Text(
                 'Assists',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontSize: 10, // Reduced from 11 to 10
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey[400]

@@ -9,31 +9,40 @@ import '../../models/points_analysis_model.dart' as analysis;
 class PerformanceChartWidget extends StatelessWidget {
   final List<analysis.WeeklyPerformance> weeklyPerformance;
 
-  const PerformanceChartWidget({
-    super.key,
-    required this.weeklyPerformance,
-  });
+  const PerformanceChartWidget({super.key, required this.weeklyPerformance});
 
   @override
   Widget build(BuildContext context) {
-    debugPrint('[DEBUG] PerformanceChartWidget: Building chart with ${weeklyPerformance.length} data points');
-    
+    debugPrint(
+      '[DEBUG] PerformanceChartWidget: Building chart with ${weeklyPerformance.length} data points',
+    );
+
     if (weeklyPerformance.isEmpty) {
-      debugPrint('[WARNING] PerformanceChartWidget: No weekly performance data available');
+      debugPrint(
+        '[WARNING] PerformanceChartWidget: No weekly performance data available',
+      );
       return _buildEmptyState();
     }
 
-    debugPrint('[INFO] PerformanceChartWidget: Weekly performance data: ${weeklyPerformance.map((w) => 'GW${w.gameweek}: ${w.points}pts').join(', ')}');
+    debugPrint(
+      '[INFO] PerformanceChartWidget: Weekly performance data: ${weeklyPerformance.map((w) => 'GW${w.gameweek}: ${w.points}pts').join(', ')}',
+    );
 
     return Container(
       height: 300,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -48,48 +57,48 @@ class PerformanceChartWidget extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
           const SizedBox(height: 16),
           // Line chart
-          Expanded(
-            child: LineChart(_buildChartData()),
-          ),
+          Expanded(child: LineChart(_buildChartData())),
         ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.timeline,
-            size: 48,
-            color: Colors.grey[400],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No Performance Data Available',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              color: Colors.grey[600],
+    return Builder(
+      builder: (context) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.timeline,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Performance data will appear here once team scores are available',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: Colors.grey[500],
+            const SizedBox(height: 16),
+            Text(
+              'No Performance Data Available',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              'Performance data will appear here once team scores are available',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -97,8 +106,10 @@ class PerformanceChartWidget extends StatelessWidget {
   LineChartData _buildChartData() {
     // Calculate max value for proper Y-axis scaling
     final points = weeklyPerformance.map((w) => w.points).toList();
-    final maxPoints = points.isEmpty ? 100 : points.reduce((a, b) => a > b ? a : b);
-    
+    final maxPoints = points.isEmpty
+        ? 100
+        : points.reduce((a, b) => a > b ? a : b);
+
     return LineChartData(
       gridData: FlGridData(show: true),
       titlesData: _buildTitlesData(),
@@ -116,11 +127,13 @@ class PerformanceChartWidget extends StatelessWidget {
           showTitles: true,
           reservedSize: 40,
           getTitlesWidget: (value, meta) {
-            return Text(
-              '${value.toInt()} pts',
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                color: Colors.grey[600],
+            return Builder(
+              builder: (context) => Text(
+                '${value.toInt()} pts',
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             );
           },
@@ -131,12 +144,15 @@ class PerformanceChartWidget extends StatelessWidget {
           showTitles: true,
           reservedSize: 20,
           getTitlesWidget: (value, meta) {
-            if (value.toInt() >= 1 && value.toInt() <= weeklyPerformance.length) {
-              return Text(
-                'GW${value.toInt()}',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: Colors.grey[600],
+            if (value.toInt() >= 1 &&
+                value.toInt() <= weeklyPerformance.length) {
+              return Builder(
+                builder: (context) => Text(
+                  'GW${value.toInt()}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               );
             }
@@ -187,11 +203,17 @@ class PointsDistributionChart extends StatelessWidget {
       height: 300,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -206,39 +228,39 @@ class PointsDistributionChart extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
           const SizedBox(height: 16),
           // Pie Chart
-          Expanded(
-            child: PieChart(_buildPieChartData()),
-          ),
+          Expanded(child: PieChart(_buildPieChartData())),
         ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.pie_chart,
-            size: 48,
-            color: Colors.grey[400],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No Data for Chart',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              color: Colors.grey[600],
+    return Builder(
+      builder: (context) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.pie_chart,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'No Data for Chart',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

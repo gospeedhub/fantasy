@@ -383,6 +383,18 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
     return Colors.red;
   }
 
+  /// Get color based on percentile ranking (top 25% green, middle 75% blue, bottom 10% red)
+  Color _getPercentileColor(int index, int totalLength) {
+    if (totalLength == 0) return Colors.blue;
+
+    final topCount = (totalLength * 0.25).ceil();
+    final bottomCount = (totalLength * 0.10).ceil();
+
+    if (index < topCount) return Colors.green;
+    if (index >= totalLength - bottomCount) return Colors.red;
+    return Colors.blue;
+  }
+
   // Public method to show search modal (called from parent)
   void showSearchModal() {
     setState(() {
@@ -942,8 +954,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                           isNoDataUser ||
                                                               isNotFoundUser
                                                           ? Colors.grey[300]
-                                                          : _getRatingColor(
-                                                              player["rating"],
+                                                          : _getPercentileColor(
+                                                              index,
+                                                              _filteredLeaderboard
+                                                                  .length,
                                                             ),
                                                       shape: BoxShape.circle,
                                                     ),

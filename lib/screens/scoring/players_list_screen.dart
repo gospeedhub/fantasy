@@ -55,7 +55,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         _isLoading = false;
         _lastRefreshTime = DateTime.now();
       });
-      
+
       // Extract unique team names from players data
       _updateTeamsList(players);
     } catch (e) {
@@ -111,16 +111,16 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   /// Update teams list from players data
   void _updateTeamsList(List<Map<String, dynamic>> players) {
     final uniqueTeams = <String>{};
-    
+
     for (final player in players) {
       final teamName = player['teamName'] as String?;
       if (teamName != null && teamName.isNotEmpty) {
         uniqueTeams.add(teamName);
       }
     }
-    
+
     final sortedTeams = ['All', ...uniqueTeams.toList()..sort()];
-    
+
     setState(() {
       teams = sortedTeams;
     });
@@ -288,14 +288,11 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                   ),
                   items: teams.map((team) {
                     return DropdownMenuItem(
-
                       value: team,
                       child: Text(
                         team,
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
-
-                   
                       ),
                     );
                   }).toList(),
@@ -353,11 +350,27 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '${_players.length} players • Last updated: ${_formatLastRefreshTime()}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    child: RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${_players.length} players • ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'Last updated: ${_formatLastRefreshTime()}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.green[600],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -382,7 +395,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       },
     );
   }
-
 
   Widget _buildErrorView() {
     return Center(
@@ -423,7 +435,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       ),
     );
   }
-
 
   Widget _buildPlayersList() {
     // Use real mock data from PremierLeagueService

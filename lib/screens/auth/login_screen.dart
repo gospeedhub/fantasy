@@ -666,7 +666,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: CustomButton(
-                          text: useOtp ? 'Sign in with OTP' : 'Sign in',
+                          text: _isLoading
+                              ? (useOtp ? 'Verifying...' : 'Signing in...')
+                              : (useOtp ? 'Sign in with OTP' : 'Sign in'),
                           backgroundColor: accent,
                           textColor: Colors.white,
                           onPressed: _isLoading
@@ -870,10 +872,7 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         } catch (e) {
           print('Referral validation error: $e');
-          Get.snackbar(
-            'Warning',
-            'Referral code validation failed, but continuing with sign-in',
-          );
+          // Don't show snackbar for validation errors to avoid delayed messages
         }
       }
 
@@ -902,48 +901,29 @@ class _LoginScreenState extends State<LoginScreen> {
                   referralCode: referralCode.isNotEmpty ? referralCode : null,
                 );
 
-            if (referralSuccess) {
-              if (referralCode.isNotEmpty) {
-                Get.snackbar(
-                  'Welcome!',
-                  'Account created successfully with referral bonus!',
-                );
-              } else {
-                Get.snackbar(
-                  'Welcome!',
-                  'Account created successfully! You are now registered in the referral system.',
-                );
-              }
-            } else {
+            // Only show success message if referral registration was successful
+            if (referralSuccess && referralCode.isNotEmpty) {
               Get.snackbar(
-                'Account Created',
-                'Your account was created but there was an issue with the referral system. You can still use the app normally.',
+                'Welcome!',
+                'Account created successfully with referral bonus!',
               );
             }
+            // Don't show snackbar for normal account creation to avoid delayed messages
           } catch (e) {
             print('Referral registration error for new user: $e');
-            Get.snackbar(
-              'Account Created',
-              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-            );
+            // Don't show snackbar for referral errors to avoid delayed messages
           }
         } else {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
             await _referralController.loadReferralStats();
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with Google!',
-            );
             print(
               'Google sign-in: Existing user signed in, referral stats loaded',
             );
+            // Don't show snackbar for existing users to avoid delayed messages
           } catch (e) {
             print('Error loading referral stats for existing user: $e');
-            Get.snackbar(
-              'Welcome Back!',
-              'Signed in successfully with Google!',
-            );
+            // Don't show snackbar for referral errors to avoid delayed messages
           }
         }
       }
@@ -951,10 +931,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Navigation is handled automatically by AuthWrapper listening to user state changes
     } catch (e) {
       print('Google Sign-in error: $e');
-      Get.snackbar(
-        'Error',
-        'An error occurred during Google sign-in. Please try again.',
-      );
+      // Don't show snackbar here as AuthService already handles error messages
     } finally {
       // Reset loading state
       if (mounted) {

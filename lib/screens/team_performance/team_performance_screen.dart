@@ -15,9 +15,10 @@ class TeamPerformanceScreen extends StatefulWidget {
 
 class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
     with TickerProviderStateMixin {
-  final WeeklyPerformanceController _weeklyController = Get.find<WeeklyPerformanceController>();
+  final WeeklyPerformanceController _weeklyController =
+      Get.find<WeeklyPerformanceController>();
   final AuthService _authService = AuthService();
-  
+
   late TabController _tabController;
   String _currentUserId = '';
   bool _isLoadingUser = true;
@@ -43,7 +44,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
           _currentUserId = user.uid;
           _isLoadingUser = false;
         });
-        
+
         // Load team performance data
         await _weeklyController.loadTeamHistory(_currentUserId);
       } else {
@@ -62,9 +63,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
   @override
   Widget build(BuildContext context) {
     if (_isLoadingUser) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -72,11 +71,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       appBar: _buildAppBar(),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildOverviewTab(),
-          _buildHistoryTab(),
-          _buildStatsTab(),
-        ],
+        children: [_buildOverviewTab(), _buildHistoryTab(), _buildStatsTab()],
       ),
     );
   }
@@ -111,18 +106,9 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
           fontWeight: FontWeight.w400,
         ),
         tabs: const [
-          Tab(
-            icon: Icon(Icons.dashboard, size: 20),
-            text: 'Overview',
-          ),
-          Tab(
-            icon: Icon(Icons.timeline, size: 20),
-            text: 'History',
-          ),
-          Tab(
-            icon: Icon(Icons.analytics, size: 20),
-            text: 'Stats',
-          ),
+          Tab(icon: Icon(Icons.dashboard, size: 20), text: 'Overview'),
+          Tab(icon: Icon(Icons.timeline, size: 20), text: 'History'),
+          Tab(icon: Icon(Icons.analytics, size: 20), text: 'Stats'),
         ],
       ),
     );
@@ -323,11 +309,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
               ),
               child: Row(
                 children: [
-                  Icon(
-                    _getTrendIcon(),
-                    color: _getTrendColor(),
-                    size: 24,
-                  ),
+                  Icon(_getTrendIcon(), color: _getTrendColor(), size: 24),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -469,7 +451,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
 
   Widget _buildRecentPerformance() {
     final gameweekHistory = _weeklyController.getGameweekHistoryForChart();
-    final recentWeeks = gameweekHistory.length > 5 
+    final recentWeeks = gameweekHistory.length > 5
         ? gameweekHistory.sublist(gameweekHistory.length - 5)
         : gameweekHistory;
 
@@ -489,14 +471,21 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
               ),
             ),
             const SizedBox(height: 16),
-            ...recentWeeks.map((week) => _buildWeekRow(week)),
+            ...recentWeeks.asMap().entries.map(
+              (entry) =>
+                  _buildWeekRow(entry.value, entry.key, recentWeeks.length),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildWeekRow(Map<String, dynamic> week) {
+  Widget _buildWeekRow(
+    Map<String, dynamic> week, [
+    int? index,
+    int? totalLength,
+  ]) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -533,10 +522,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
                 ),
                 Text(
                   'Rank: ${week['rank']}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -544,7 +530,9 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: _getPointsColor(week['points']),
+              color: (index != null && totalLength != null)
+                  ? _getPercentileColor(index, totalLength)
+                  : _getPointsColor(week['points']),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
@@ -578,10 +566,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
               ),
             ),
             const SizedBox(height: 16),
-            Container(
-              height: 200,
-              child: _buildSimpleChart(gameweekHistory),
-            ),
+            Container(height: 200, child: _buildSimpleChart(gameweekHistory)),
           ],
         ),
       ),
@@ -593,14 +578,23 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       return const Center(child: Text('No data available'));
     }
 
-    final maxPoints = gameweekHistory.map((w) => w['points'] as int).reduce((a, b) => a > b ? a : b);
-    final minPoints = gameweekHistory.map((w) => w['points'] as int).reduce((a, b) => a < b ? a : b);
+    final maxPoints = gameweekHistory
+        .map((w) => w['points'] as int)
+        .reduce((a, b) => a > b ? a : b);
+    final minPoints = gameweekHistory
+        .map((w) => w['points'] as int)
+        .reduce((a, b) => a < b ? a : b);
     final range = maxPoints - minPoints;
     final rangeWithPadding = range > 0 ? range + 20 : 100;
 
     return CustomPaint(
       size: const Size(double.infinity, 200),
-      painter: ChartPainter(gameweekHistory, maxPoints, minPoints, rangeWithPadding),
+      painter: ChartPainter(
+        gameweekHistory,
+        maxPoints,
+        minPoints,
+        rangeWithPadding,
+      ),
     );
   }
 
@@ -621,7 +615,10 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
               ),
             ),
             const SizedBox(height: 16),
-            ...gameweekHistory.map((week) => _buildWeekRow(week)),
+            ...gameweekHistory.asMap().entries.map(
+              (entry) =>
+                  _buildWeekRow(entry.value, entry.key, gameweekHistory.length),
+            ),
           ],
         ),
       ),
@@ -646,8 +643,14 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
             ),
             const SizedBox(height: 16),
             _buildStatRow('Total Points', '${teamHistory['totalPoints'] ?? 0}'),
-            _buildStatRow('Average Points', '${(teamHistory['averagePoints'] ?? 0).toStringAsFixed(1)}'),
-            _buildStatRow('Total Gameweeks', '${teamHistory['totalGameweeks'] ?? 0}'),
+            _buildStatRow(
+              'Average Points',
+              '${(teamHistory['averagePoints'] ?? 0).toStringAsFixed(1)}',
+            ),
+            _buildStatRow(
+              'Total Gameweeks',
+              '${teamHistory['totalGameweeks'] ?? 0}',
+            ),
             _buildStatRow('Current Rank', '${teamHistory['currentRank'] ?? 0}'),
             _buildStatRow('Highest Rank', '${teamHistory['highestRank'] ?? 0}'),
             _buildStatRow('Lowest Rank', '${teamHistory['lowestRank'] ?? 0}'),
@@ -683,11 +686,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
               ),
               child: Row(
                 children: [
-                  Icon(
-                    _getTrendIcon(),
-                    color: _getTrendColor(),
-                    size: 32,
-                  ),
+                  Icon(_getTrendIcon(), color: _getTrendColor(), size: 32),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -760,7 +759,12 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -783,10 +787,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -800,19 +801,10 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[700],
-            ),
-          ),
+          Text(label, style: TextStyle(fontSize: 16, color: Colors.grey[700])),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
         ],
       ),
@@ -837,11 +829,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.analytics_outlined,
-            size: 64,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.analytics_outlined, size: 64, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'No Performance Data',
@@ -850,9 +838,9 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
           const SizedBox(height: 8),
           Text(
             'Your team performance data will appear here once you start playing.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[600],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -914,6 +902,18 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
     if (points >= 40) return Colors.orange;
     return Colors.red;
   }
+
+  /// Get color based on percentile ranking (top 25% green, middle 75% blue, bottom 10% red)
+  Color _getPercentileColor(int index, int totalLength) {
+    if (totalLength == 0) return Colors.blue;
+
+    final topCount = (totalLength * 0.25).ceil();
+    final bottomCount = (totalLength * 0.10).ceil();
+
+    if (index < topCount) return Colors.green;
+    if (index >= totalLength - bottomCount) return Colors.red;
+    return Colors.blue;
+  }
 }
 
 class ChartPainter extends CustomPainter {
@@ -948,7 +948,10 @@ class ChartPainter extends CustomPainter {
     final stepY = size.height / range;
 
     // Start the path
-    final firstPoint = Offset(0, size.height - ((data.first['points'] as int) - minPoints) * stepY);
+    final firstPoint = Offset(
+      0,
+      size.height - ((data.first['points'] as int) - minPoints) * stepY,
+    );
     path.moveTo(firstPoint.dx, firstPoint.dy);
     fillPath.moveTo(firstPoint.dx, size.height);
 

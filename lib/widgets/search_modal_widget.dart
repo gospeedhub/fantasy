@@ -238,12 +238,16 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.outline,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[700]?.withOpacity(0.8)
+                        : Colors.grey[300]?.withOpacity(0.8),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     Icons.close,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
                     size: 20,
                   ),
                 ),
