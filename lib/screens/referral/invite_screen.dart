@@ -26,6 +26,7 @@ class InviteScreen extends StatelessWidget {
           backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
+          iconTheme: const IconThemeData(color: Colors.white),
         ),
         body: const Center(child: Text('Referral system not available')),
       );
@@ -45,6 +46,7 @@ class InviteScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: RefreshIndicator(
         onRefresh: () async {

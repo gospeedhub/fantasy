@@ -17,6 +17,8 @@ class PlayerMatchStats {
     this.clearances = data.clearances || 0;
     this.saves = data.saves || 0;
     this.penaltySaves = data.penaltySaves || 0;
+    this.penaltyMisses = data.penaltyMisses || 0;
+    this.ownGoals = data.ownGoals || 0;
     this.goalsAgainst = data.goalsAgainst || 0;
     this.yellowCards = data.yellowCards || 0;
     this.redCards = data.redCards || 0;
@@ -47,6 +49,8 @@ class PlayerMatchStats {
       clearances: this.clearances,
       saves: this.saves,
       penaltySaves: this.penaltySaves,
+      penaltyMisses: this.penaltyMisses,
+      ownGoals: this.ownGoals,
       goalsAgainst: this.goalsAgainst,
       yellowCards: this.yellowCards,
       redCards: this.redCards,
@@ -73,6 +77,8 @@ class PlayerMatchStats {
       clearances: data.clearances,
       saves: data.saves,
       penaltySaves: data.penaltySaves,
+      penaltyMisses: data.penaltyMisses,
+      ownGoals: data.ownGoals,
       goalsAgainst: data.goalsAgainst,
       yellowCards: data.yellowCards,
       redCards: data.redCards,
@@ -121,6 +127,8 @@ class PlayerMatchStats {
       clearances: this.clearances,
       saves: this.saves,
       penaltySaves: this.penaltySaves,
+      penaltyMisses: this.penaltyMisses,
+      ownGoals: this.ownGoals,
       goalsAgainst: this.goalsAgainst,
       yellowCards: this.yellowCards,
       redCards: this.redCards

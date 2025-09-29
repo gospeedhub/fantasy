@@ -356,7 +356,9 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       pinned: true,
       backgroundColor: Theme.of(context).colorScheme.primary,
       elevation: 8,
+
       shadowColor: Theme.of(context).colorScheme.shadow,
+
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
         titlePadding: const EdgeInsetsDirectional.only(

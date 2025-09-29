@@ -235,6 +235,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         expandedHeight: 250,
         pinned: true,
         backgroundColor: AppTheme.primaryColor,
+        iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: FlexibleSpaceBar(
           title: Text(
             _player?.name ?? 'Player Details',
@@ -318,6 +319,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         expandedHeight: 250,
         pinned: true,
         backgroundColor: AppTheme.primaryColor,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: const Text('Player Details'),
       );
     }

@@ -5,6 +5,7 @@ import '../../controllers/scoring_controller.dart';
 import '../../models/scoring_model.dart';
 import '../../theme/theme.dart';
 import '../../widgets/player_card.dart';
+import '../../theme/theme.dart';
 
 class PlayersListScreen extends StatefulWidget {
   const PlayersListScreen({Key? key}) : super(key: key);
@@ -21,14 +22,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   bool _showBreakdown = false;
 
   final List<String> positions = ['All', 'GK', 'DEF', 'MID', 'FWD'];
-  final List<String> teams = [
-    'All',
-    'Arsenal',
-    'Chelsea',
-    'Liverpool',
-    'Manchester City',
-    'Manchester United',
-  ];
+  List<String> teams = ['All'];
 
   List<Map<String, dynamic>> _players = [];
   bool _isLoading = false;
@@ -61,6 +55,9 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         _isLoading = false;
         _lastRefreshTime = DateTime.now();
       });
+      
+      // Extract unique team names from players data
+      _updateTeamsList(players);
     } catch (e) {
       setState(() {
         _isLoading = false;
@@ -111,6 +108,24 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     await _refreshPlayers();
   }
 
+  /// Update teams list from players data
+  void _updateTeamsList(List<Map<String, dynamic>> players) {
+    final uniqueTeams = <String>{};
+    
+    for (final player in players) {
+      final teamName = player['teamName'] as String?;
+      if (teamName != null && teamName.isNotEmpty) {
+        uniqueTeams.add(teamName);
+      }
+    }
+    
+    final sortedTeams = ['All', ...uniqueTeams.toList()..sort()];
+    
+    setState(() {
+      teams = sortedTeams;
+    });
+  }
+
   /// Format last refresh time for display
   String _formatLastRefreshTime() {
     if (_lastRefreshTime == null) return 'Never';
@@ -146,18 +161,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
-          // Refresh button
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
-            onPressed: _isLoading ? null : _refreshPlayers,
-            tooltip: _isLoading ? 'Loading...' : 'Refresh players',
-          ),
           // Toggle breakdown button
           IconButton(
             icon: Icon(
@@ -233,6 +236,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
             children: [
               // Position filter
               Expanded(
+                flex: 1,
                 child: DropdownButtonFormField<String>(
                   value: _selectedPosition,
                   isExpanded: true,
@@ -242,7 +246,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 8,
                       vertical: 8,
                     ),
                   ),
@@ -264,10 +268,11 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                 ),
               ),
 
-              const SizedBox(width: 12),
+              const SizedBox(width: 6),
 
               // Team filter
               Expanded(
+                flex: 2,
                 child: DropdownButtonFormField<String>(
                   value: _selectedTeam,
                   isExpanded: true,
@@ -277,17 +282,20 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 8,
                       vertical: 8,
                     ),
                   ),
                   items: teams.map((team) {
                     return DropdownMenuItem(
+
                       value: team,
                       child: Text(
                         team,
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
+
+                   
                       ),
                     );
                   }).toList(),
@@ -375,6 +383,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     );
   }
 
+
   Widget _buildErrorView() {
     return Center(
       child: Column(
@@ -414,6 +423,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       ),
     );
   }
+
 
   Widget _buildPlayersList() {
     // Use real mock data from PremierLeagueService
