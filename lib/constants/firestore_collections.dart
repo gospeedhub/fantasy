@@ -11,6 +11,11 @@ class FirestoreCollections {
   static const String pointsTransactions = 'pointsTransactions';
   static const String teamScores = 'teamScores';
   
+  // NEW: Unified points system collections
+  static const String userPoints = 'userPoints';
+  static const String userPointsTransactions = 'userPointsTransactions';
+  static const String gameweekRankings = 'gameweekRankings';
+  
   // Player-related collections
   static const String players = 'players';
   static const String cachedPlayers = 'cachedPlayers';

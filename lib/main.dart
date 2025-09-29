@@ -23,6 +23,7 @@ import 'services/fcm_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
+import 'services/unified_points_service.dart';
 import 'services/activity_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'services/home_service.dart';
@@ -40,6 +41,9 @@ import 'controllers/weekly_performance_controller.dart';
 import 'controllers/notification_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/drafting_points_controller.dart';
+import 'controllers/unified_points_controller.dart';
+import 'controllers/profile_controller.dart';
+import 'controllers/firebase_fantasy_rankings_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -154,6 +158,9 @@ void main() async {
     Get.put(PointsAnalysisService(), permanent: true);
     print('[SUCCESS] PointsAnalysisService initialized');
 
+    Get.put(UnifiedPointsService(), permanent: true);
+    print('[SUCCESS] UnifiedPointsService initialized');
+
     Get.put(ActivityTrackingService(), permanent: true);
     print('[SUCCESS] ActivityTrackingService initialized');
 
@@ -232,6 +239,27 @@ void main() async {
       print('[SUCCESS] DraftingPointsController initialized');
     } catch (e) {
       print('[ERROR] Failed to initialize DraftingPointsController: $e');
+    }
+
+    try {
+      Get.put(UnifiedPointsController(), permanent: true);
+      print('[SUCCESS] UnifiedPointsController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize UnifiedPointsController: $e');
+    }
+
+    try {
+      Get.put(ProfileController(), permanent: true);
+      print('[SUCCESS] ProfileController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize ProfileController: $e');
+    }
+
+    try {
+      Get.put(FirebaseFantasyRankingsController(), permanent: true);
+      print('[SUCCESS] FirebaseFantasyRankingsController initialized');
+    } catch (e) {
+      print('[ERROR] Failed to initialize FirebaseFantasyRankingsController: $e');
     }
 
     try {

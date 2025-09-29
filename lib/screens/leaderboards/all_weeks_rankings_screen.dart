@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/theme.dart';
-import '../../controllers/weekly_performance_controller.dart';
+import '../../controllers/firebase_fantasy_rankings_controller.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/search_modal_widget.dart';
 
@@ -16,7 +16,7 @@ class AllWeeksRankingsScreen extends StatefulWidget {
 
 class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
   final ScrollController _scrollController = ScrollController();
-  late final WeeklyPerformanceController _weeklyController;
+  late final FirebaseFantasyRankingsController _rankingsController;
   final AuthService _authService = Get.find<AuthService>();
 
   List<Map<String, dynamic>> _leaderboard = [];
@@ -47,26 +47,26 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
     // Initialize controller with error handling
     try {
-      _weeklyController = Get.find<WeeklyPerformanceController>();
+      _rankingsController = Get.find<FirebaseFantasyRankingsController>();
       print(
-        '[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController found',
+        '[SUCCESS] AllWeeksRankingsScreen: FirebaseFantasyRankingsController found',
       );
     } catch (e) {
       print(
-        '[ERROR] AllWeeksRankingsScreen: Failed to find WeeklyPerformanceController: $e',
+        '[ERROR] AllWeeksRankingsScreen: Failed to find FirebaseFantasyRankingsController: $e',
       );
       // Try to put it if it doesn't exist
       try {
-        _weeklyController = Get.put(
-          WeeklyPerformanceController(),
+        _rankingsController = Get.put(
+          FirebaseFantasyRankingsController(),
           permanent: true,
         );
         print(
-          '[SUCCESS] AllWeeksRankingsScreen: WeeklyPerformanceController created',
+          '[SUCCESS] AllWeeksRankingsScreen: FirebaseFantasyRankingsController created',
         );
       } catch (putError) {
         print(
-          '[ERROR] AllWeeksRankingsScreen: Failed to create WeeklyPerformanceController: $putError',
+          '[ERROR] AllWeeksRankingsScreen: Failed to create FirebaseFantasyRankingsController: $putError',
         );
         rethrow;
       }
@@ -127,18 +127,21 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
   }
 
   Future<void> _loadAvailableWeeks() async {
-    // Load all available weeks
-    print('[INFO] AllWeeksRankingsScreen: Loading all available weeks');
-    await _weeklyController.loadAvailableGameweeks();
+    // Load all available weeks using unified rankings
+    print('[INFO] AllWeeksRankingsScreen: Loading all available weeks using unified rankings');
+    
+    // Use the available gameweeks from the unified rankings controller
+    final availableWeeks = _rankingsController.availableGameweeks;
+    print('[INFO] AllWeeksRankingsScreen: Available weeks from unified rankings: $availableWeeks');
 
-    if (_weeklyController.availableGameweeks.isNotEmpty) {
+    if (availableWeeks.isNotEmpty) {
       setState(() {
-        _availableWeeks = _weeklyController.availableGameweeks.toList();
+        _availableWeeks = availableWeeks.toList();
 
-        // Set selected week to first week by default
+        // Set selected week to latest available week
         if (_availableWeeks.isNotEmpty) {
-          _selectedWeek = 1; // Always default to week 1
-          print('[INFO] Set selected week to first week: $_selectedWeek');
+          _selectedWeek = _availableWeeks.last; // Use latest available week
+          print('[INFO] Set selected week to latest available week: $_selectedWeek');
         }
 
         print('[INFO] Available weeks: $_availableWeeks');
@@ -146,7 +149,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       });
     } else {
       setState(() {
-        _availableWeeks = []; // Empty array if no API data
+        _availableWeeks = []; // Empty array if no data
         _selectedWeek = 1; // Default to first week
         print(
           '[WARNING] No weeks with standings data found, using empty weeks array',
@@ -214,47 +217,35 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
         _errorMessage = '';
       });
 
-      // Load weekly data for selected week
+      // Load weekly data for selected week using unified gameweek rankings
       print(
-        '[INFO] AllWeeksRankingsScreen: Loading weekly data for week $_selectedWeek',
+        '[INFO] AllWeeksRankingsScreen: Loading weekly data for week $_selectedWeek using unified rankings',
       );
-      try {
-        await _weeklyController.loadWeeklyStandings(_selectedWeek);
-        print(
-          '[INFO] AllWeeksRankingsScreen: Controller method completed, standings count: ${_weeklyController.weeklyStandings.length}',
-        );
-      } catch (e) {
-        print(
-          '[ERROR] AllWeeksRankingsScreen: Error calling loadWeeklyStandings: $e',
-        );
-        setState(() {
-          _errorMessage = 'Failed to load weekly standings: $e';
-        });
-        return;
-      }
+      
+      // Use the FirebaseFantasyRankingsController to get weekly rankings
+      final weeklyRankings = _rankingsController.weeklyRankings;
+      print(
+        '[INFO] AllWeeksRankingsScreen: Unified weekly rankings count: ${weeklyRankings.length}',
+      );
 
-      if (_weeklyController.weeklyStandings.isNotEmpty) {
+      if (weeklyRankings.isNotEmpty) {
         print(
-          '[SUCCESS] Weekly standings loaded: ${_weeklyController.weeklyStandings.length} teams',
+          '[SUCCESS] Unified weekly standings loaded: ${weeklyRankings.length} users',
         );
 
         setState(() {
-          _leaderboard = _weeklyController.weeklyStandings
+          _leaderboard = weeklyRankings
               .map(
-                (standing) => {
-                  'rank': standing['rank'],
-                  'name':
-                      standing['userDisplayName'] ??
-                      standing['teamName'] ??
-                      'Unknown User',
-                  'team': standing['teamName'] ?? 'Unknown Team',
-                  'rating': standing['totalPoints'] ?? standing['points'] ?? 0,
+                (ranking) => {
+                  'rank': ranking.rank,
+                  'name': ranking.userDisplayName,
+                  'team': ranking.teamName,
+                  'rating': ranking.gameweekPoints,
                   'image': 'https://via.placeholder.com/40',
-                  'userId': standing['userId'],
-                  'userDisplayName':
-                      standing['userDisplayName'] ?? 'Unknown User',
-                  'captainPoints': standing['captainPoints'] ?? 0,
-                  'benchPoints': standing['benchPoints'] ?? 0,
+                  'userId': ranking.userId,
+                  'userDisplayName': ranking.userDisplayName,
+                  'captainPoints': 0, // Not available in unified system yet
+                  'benchPoints': 0, // Not available in unified system yet
                 },
               )
               .toList();

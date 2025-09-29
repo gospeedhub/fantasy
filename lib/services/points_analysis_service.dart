@@ -6,16 +6,33 @@ import '../models/points_analysis_model.dart' as analysis;
 import '../models/user_model.dart';
 import '../models/points_transaction_model.dart';
 import '../models/user_team_model.dart';
+import '../models/unified_points_model.dart';
 import '../constants/firestore_collections.dart';
+import 'unified_points_service.dart';
 
 /// Comprehensive service for points analysis with Firebase integration
 /// Combines business logic and data access in one service
 class PointsAnalysisService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  
+  // Unified points service for new data source
+  UnifiedPointsService? _unifiedPointsService;
 
   /// Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // Initialize unified points service if available
+    try {
+      _unifiedPointsService = Get.find<UnifiedPointsService>();
+      debugPrint('[INFO] PointsAnalysisService: UnifiedPointsService found');
+    } catch (e) {
+      debugPrint('[INFO] PointsAnalysisService: UnifiedPointsService not available yet');
+    }
+  }
   /// Calculate weekly average points
   static double calculateWeeklyAverage(List<analysis.WeeklyPerformance> performance) {
     if (performance.isEmpty) return 0.0;
@@ -112,9 +129,192 @@ class PointsAnalysisService extends GetxService {
     }
   }
 
-  // ==================== FIREBASE DATA ACCESS METHODS ====================
+  // ==================== UNIFIED POINTS SYSTEM METHODS ====================
 
-  /// Get comprehensive user data including all point sources
+  /// Get comprehensive points analysis using unified points system
+  Future<analysis.PointsAnalysisModel?> getUnifiedPointsAnalysis() async {
+    try {
+      if (_unifiedPointsService == null) {
+        debugPrint('[WARNING] PointsAnalysisService: UnifiedPointsService not available');
+        return null;
+      }
+
+      final userId = currentUserId;
+      if (userId == null) {
+        debugPrint('[WARNING] PointsAnalysisService: No authenticated user');
+        return null;
+      }
+
+      debugPrint('[INFO] PointsAnalysisService: Getting unified points analysis for: $userId');
+
+      final unifiedUserPoints = _unifiedPointsService!.currentUserPoints.value;
+      if (unifiedUserPoints == null) {
+        debugPrint('[WARNING] PointsAnalysisService: No unified points data available');
+        return null;
+      }
+
+      // Convert unified points to analysis model
+      final analysisModel = await _convertToPointsAnalysisModel(unifiedUserPoints);
+      debugPrint('[SUCCESS] PointsAnalysisService: Unified points analysis retrieved successfully');
+      
+      return analysisModel;
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get unified points analysis: $e');
+      return null;
+    }
+  }
+
+  /// Convert UnifiedUserPoints to PointsAnalysisModel
+  Future<analysis.PointsAnalysisModel> _convertToPointsAnalysisModel(UnifiedUserPoints userPoints) async {
+    // Create weekly performance data from gameweek breakdown
+    final weeklyPerformance = <analysis.WeeklyPerformance>[];
+    for (final entry in userPoints.gameweekBreakdown.entries) {
+      final gameweek = int.tryParse(entry.key) ?? 0;
+      final gameweekData = entry.value;
+      
+      weeklyPerformance.add(analysis.WeeklyPerformance(
+        gameweek: gameweek,
+        points: gameweekData.total,
+        rank: 0, // Will be calculated separately if needed
+        averagePoints: 0.0, // Will be calculated separately if needed
+        totalUsers: 0, // Will be calculated separately if needed
+      ));
+    }
+
+    // Sort by gameweek
+    weeklyPerformance.sort((a, b) => a.gameweek.compareTo(b.gameweek));
+
+    // Create transaction history from unified transactions
+    final transactions = <analysis.PointsTransaction>[];
+    int runningTotal = 0;
+    for (final transaction in _unifiedPointsService!.userTransactions) {
+      runningTotal += transaction.points;
+      transactions.add(analysis.PointsTransaction(
+        id: transaction.id,
+        date: transaction.createdAt,
+        type: _convertTransactionType(transaction.source),
+        points: transaction.points,
+        description: transaction.metadata['description'] ?? 'Points transaction',
+        runningTotal: runningTotal,
+        metadata: transaction.metadata,
+      ));
+    }
+
+    // Get comprehensive ranking data from unified points system
+    final rankingData = await _getUnifiedRankingData(userPoints);
+
+    // Calculate comparison data with real values
+    final comparison = analysis.PointsComparison(
+      userRank: userPoints.rank,
+      totalUsers: rankingData['totalUsers'],
+      percentile: userPoints.percentile,
+      pointsAboveAverage: rankingData['pointsAboveAverage'],
+      pointsBelowLeader: rankingData['pointsBelowLeader'],
+    );
+
+    return analysis.PointsAnalysisModel(
+      totalPoints: userPoints.totalPoints,
+      breakdown: analysis.PointsBreakdown(
+        teamPoints: userPoints.breakdown.teamPerformance,
+        signupBonus: userPoints.breakdown.signupBonus,
+        draftBonus: userPoints.breakdown.draftBonus,
+        referralPoints: userPoints.breakdown.referralPoints,
+        predictionPoints: userPoints.breakdown.predictionPoints,
+        otherPoints: 0,
+      ),
+      transactions: transactions,
+      weeklyPerformance: weeklyPerformance,
+      comparison: comparison,
+    );
+  }
+
+  /// Get comprehensive ranking data from unified points system
+  Future<Map<String, dynamic>> _getUnifiedRankingData(UnifiedUserPoints userPoints) async {
+    try {
+      debugPrint('[INFO] PointsAnalysisService: Getting unified ranking data for user: ${userPoints.userId}');
+
+      // Get all users from userPoints collection sorted by totalPoints
+      final snapshot = await _firestore
+          .collection(FirestoreCollections.userPoints)
+          .orderBy('totalPoints', descending: true)
+          .get();
+
+      if (snapshot.docs.isEmpty) {
+        debugPrint('[WARNING] PointsAnalysisService: No users found in unified points for ranking');
+        return {
+          'totalUsers': 1,
+          'pointsAboveAverage': 0,
+          'pointsBelowLeader': 0,
+        };
+      }
+
+      final users = snapshot.docs.map((doc) => doc.data()).toList();
+      final totalUsers = users.length;
+
+      debugPrint('[INFO] PointsAnalysisService: Found $totalUsers users in unified points system');
+
+      // Calculate total points and find leader
+      final totalPoints = users.fold<int>(0, (sum, user) => sum + ((user['totalPoints'] ?? 0) as int));
+      final averagePoints = totalUsers > 0 ? totalPoints / totalUsers : 0;
+      final leaderPoints = users.isNotEmpty ? users[0]['totalPoints'] ?? 0 : 0;
+
+      final userTotalPoints = userPoints.totalPoints;
+      final pointsAboveAverage = (userTotalPoints - averagePoints).round();
+      final pointsBelowLeader = leaderPoints - userTotalPoints;
+
+      debugPrint('[INFO] PointsAnalysisService: Ranking calculation - User: $userTotalPoints, Average: $averagePoints, Leader: $leaderPoints');
+      debugPrint('[INFO] PointsAnalysisService: Points above average: $pointsAboveAverage, Points below leader: $pointsBelowLeader');
+
+      return {
+        'totalUsers': totalUsers,
+        'pointsAboveAverage': pointsAboveAverage,
+        'pointsBelowLeader': pointsBelowLeader,
+      };
+
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get unified ranking data: $e');
+      return {
+        'totalUsers': 1,
+        'pointsAboveAverage': 0,
+        'pointsBelowLeader': 0,
+      };
+    }
+  }
+
+  /// Convert unified transaction source to analysis transaction type
+  analysis.TransactionType _convertTransactionType(String source) {
+    switch (source) {
+      case 'signupBonus':
+        return analysis.TransactionType.signup;
+      case 'draftBonus':
+        return analysis.TransactionType.draft;
+      case 'referralPoints':
+        return analysis.TransactionType.referral;
+      case 'predictionPoints':
+        return analysis.TransactionType.prediction;
+      case 'teamPerformance':
+        return analysis.TransactionType.teamPerformance;
+      default:
+        return analysis.TransactionType.other;
+    }
+  }
+
+  /// Get real-time unified points data (observable)
+  Stream<analysis.PointsAnalysisModel?> getUnifiedPointsAnalysisStream() {
+    if (_unifiedPointsService == null) {
+      debugPrint('[WARNING] PointsAnalysisService: UnifiedPointsService not available');
+      return Stream.value(null);
+    }
+
+    return _unifiedPointsService!.currentUserPoints.stream.asyncMap((unifiedUserPoints) async {
+      if (unifiedUserPoints == null) return null;
+      return await _convertToPointsAnalysisModel(unifiedUserPoints);
+    });
+  }
+
+  // ==================== LEGACY FIREBASE DATA ACCESS METHODS ====================
+
+  /// Get comprehensive user data including all point sources (LEGACY)
   Future<UserModel?> getUserData() async {
     try {
       final userId = currentUserId;

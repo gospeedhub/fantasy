@@ -109,7 +109,7 @@ class ReferralStatsScreen extends StatelessWidget {
                     Expanded(
                       child: _buildOverviewCard(
                         icon: Icons.stars,
-                        title: 'Total Points',
+                        title: 'Referral Points',
                         value: referralController.formattedTotalPoints,
                         color: Colors.amber,
                         context: context,
