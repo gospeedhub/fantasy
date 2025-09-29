@@ -11,6 +11,7 @@ import 'fixtures_controller.dart';
 import 'scoring_controller.dart';
 import 'weekly_performance_controller.dart';
 import 'team_controller.dart';
+import 'firebase_fantasy_rankings_controller.dart';
 
 /// Controller responsible for managing home screen business logic
 /// Separates business logic from UI concerns
@@ -18,7 +19,7 @@ class HomeController extends GetxController {
   // Services
   final HomeService _homeService = Get.find<HomeService>();
   final GetStorage _storage = GetStorage();
-  
+
   // Safe auth service access
   AuthService? get _authService {
     try {
@@ -39,6 +40,7 @@ class HomeController extends GetxController {
   // Cached data for instant display
   final RxString cachedUserPoints = '0'.obs;
   final RxString cachedUserRank = '--'.obs;
+  final RxString cachedUserSeasonRank = '--'.obs;
   final RxString cachedCurrentWeek = 'Week 12'.obs;
   final RxMap<String, dynamic> cachedTeamConfig = <String, dynamic>{}.obs;
 
@@ -53,6 +55,7 @@ class HomeController extends GetxController {
   // Computed properties - always return cached values for instant display
   String get userPoints => cachedUserPoints.value;
   String get userRank => cachedUserRank.value;
+  String get userSeasonRank => cachedUserSeasonRank.value;
   String get currentWeek => cachedCurrentWeek.value;
   String get userDisplayName => _getUserDisplayName();
 
@@ -60,23 +63,25 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     carouselController = CarouselSliderController();
-    
+
     // Restore cached data safely (only if user is authenticated)
     _restoreCachedDataSafely();
-    
+
     // Initialize controllers
     _initializeControllers();
-    
+
     // Start listening to team state changes immediately
     _startListeningToTeamChanges();
-    
+
     // Start background refresh without blocking UI
     _startBackgroundRefresh();
-    
+
     // Start carousel auto-slide
     startAutoSlide();
-    
-    print('[INFO] HomeController: Initialized with safe cached data restoration');
+
+    print(
+      '[INFO] HomeController: Initialized with safe cached data restoration',
+    );
   }
 
   @override
@@ -98,33 +103,47 @@ class HomeController extends GetxController {
       Future.delayed(const Duration(milliseconds: 100), () {
         final teamController = _safeFind<TeamController>();
         if (teamController != null) {
-          print('[INFO] HomeController: Starting to listen to team state changes...');
-          
+          print(
+            '[INFO] HomeController: Starting to listen to team state changes...',
+          );
+
           // Listen to hasTeam changes
           ever(teamController.hasTeam, (bool hasTeam) {
-            print('[INFO] HomeController: hasTeam changed to $hasTeam - refreshing team config');
+            print(
+              '[INFO] HomeController: hasTeam changed to $hasTeam - refreshing team config',
+            );
             _refreshTeamConfigImmediately();
           });
-          
+
           // Listen to hasDraftTeam changes
           ever(teamController.hasDraftTeam, (bool hasDraftTeam) {
-            print('[INFO] HomeController: hasDraftTeam changed to $hasDraftTeam - refreshing team config');
+            print(
+              '[INFO] HomeController: hasDraftTeam changed to $hasDraftTeam - refreshing team config',
+            );
             _refreshTeamConfigImmediately();
           });
-          
+
           // Listen to isViewMode changes
           ever(teamController.isViewMode, (bool isViewMode) {
-            print('[INFO] HomeController: isViewMode changed to $isViewMode - refreshing team config');
+            print(
+              '[INFO] HomeController: isViewMode changed to $isViewMode - refreshing team config',
+            );
             _refreshTeamConfigImmediately();
           });
-          
-          print('[SUCCESS] HomeController: Now listening to team state changes');
+
+          print(
+            '[SUCCESS] HomeController: Now listening to team state changes',
+          );
         } else {
-          print('[WARNING] HomeController: TeamController not available for listening');
+          print(
+            '[WARNING] HomeController: TeamController not available for listening',
+          );
         }
       });
     } catch (e) {
-      print('[ERROR] HomeController: Failed to start listening to team changes: $e');
+      print(
+        '[ERROR] HomeController: Failed to start listening to team changes: $e',
+      );
     }
   }
 
@@ -132,17 +151,21 @@ class HomeController extends GetxController {
   void _refreshTeamConfigImmediately() {
     try {
       print('[INFO] HomeController: Refreshing team config immediately...');
-      
+
       // Get fresh team config from HomeService
       final newConfig = _homeService.getTeamCardConfig();
       cachedTeamConfig.assignAll(newConfig);
-      
+
       // Force immediate UI update
       cachedTeamConfig.refresh();
-      
-      print('[SUCCESS] HomeController: Team config refreshed immediately - showCard: ${newConfig['showCard']}');
+
+      print(
+        '[SUCCESS] HomeController: Team config refreshed immediately - showCard: ${newConfig['showCard']}',
+      );
     } catch (e) {
-      print('[ERROR] HomeController: Failed to refresh team config immediately: $e');
+      print(
+        '[ERROR] HomeController: Failed to refresh team config immediately: $e',
+      );
     }
   }
 
@@ -150,14 +173,18 @@ class HomeController extends GetxController {
   void _refreshTeamConfigOnReady() {
     try {
       print('[INFO] HomeController: Refreshing team config on screen ready...');
-      
+
       // Get fresh team config from HomeService
       final newConfig = _homeService.getTeamCardConfig();
       cachedTeamConfig.assignAll(newConfig);
-      
-      print('[SUCCESS] HomeController: Team config refreshed - showCard: ${newConfig['showCard']}');
+
+      print(
+        '[SUCCESS] HomeController: Team config refreshed - showCard: ${newConfig['showCard']}',
+      );
     } catch (e) {
-      print('[ERROR] HomeController: Failed to refresh team config on ready: $e');
+      print(
+        '[ERROR] HomeController: Failed to refresh team config on ready: $e',
+      );
     }
   }
 
@@ -174,18 +201,24 @@ class HomeController extends GetxController {
       // Only restore cached data if user is authenticated
       final authService = _authService;
       if (authService == null) {
-        print('[INFO] HomeController: AuthService not available, skipping cached data restoration');
-        return;
-      }
-      
-      final currentUser = authService.currentUser;
-      if (currentUser == null) {
-        print('[INFO] HomeController: No authenticated user, skipping cached data restoration');
+        print(
+          '[INFO] HomeController: AuthService not available, skipping cached data restoration',
+        );
         return;
       }
 
-      print('[INFO] HomeController: Restoring cached data for user: ${currentUser.email}');
-      
+      final currentUser = authService.currentUser;
+      if (currentUser == null) {
+        print(
+          '[INFO] HomeController: No authenticated user, skipping cached data restoration',
+        );
+        return;
+      }
+
+      print(
+        '[INFO] HomeController: Restoring cached data for user: ${currentUser.email}',
+      );
+
       // Restore cached points
       final cachedPoints = _storage.read('cached_user_points');
       if (cachedPoints != null && cachedPoints.toString().isNotEmpty) {
@@ -198,6 +231,15 @@ class HomeController extends GetxController {
       if (cachedRank != null && cachedRank.toString().isNotEmpty) {
         cachedUserRank.value = cachedRank.toString();
         print('[INFO] HomeController: Restored cached rank: $cachedRank');
+      }
+
+      // Restore cached season rank
+      final cachedSeasonRank = _storage.read('cached_user_season_rank');
+      if (cachedSeasonRank != null && cachedSeasonRank.toString().isNotEmpty) {
+        cachedUserSeasonRank.value = cachedSeasonRank.toString();
+        print(
+          '[INFO] HomeController: Restored cached season rank: $cachedSeasonRank',
+        );
       }
 
       // Restore cached week
@@ -220,6 +262,7 @@ class HomeController extends GetxController {
       // Set default values on error
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'N/A';
+      cachedUserSeasonRank.value = 'N/A';
       cachedCurrentWeek.value = 'Week 1';
       cachedTeamConfig.clear();
     }
@@ -261,49 +304,57 @@ class HomeController extends GetxController {
   /// Refresh data immediately for fresh display (called on login/init) with parallel processing
   Future<void> _refreshDataImmediately() async {
     try {
-      print('[INFO] HomeController: Starting optimized immediate data refresh with parallel processing...');
-      
+      print(
+        '[INFO] HomeController: Starting optimized immediate data refresh with parallel processing...',
+      );
+
       // Load only essential data first for fastest display with parallel processing
       await _loadEssentialDataOptimized();
-      
+
       // Then load remaining data in background
       Future.microtask(() => _loadRemainingDataInBackground());
-      
-      print('[SUCCESS] HomeController: Essential data loaded immediately with parallel processing');
+
+      print(
+        '[SUCCESS] HomeController: Essential data loaded immediately with parallel processing',
+      );
     } catch (e) {
       print('[ERROR] HomeController: Immediate data refresh failed: $e');
       // Set fallback values on error
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'N/A';
+      cachedUserSeasonRank.value = 'N/A';
       cachedCurrentWeek.value = 'Week 1';
     }
   }
 
-
   /// Load essential data with optimized parallel processing
   Future<void> _loadEssentialDataOptimized() async {
     try {
-      print('[INFO] HomeController: Loading essential data with optimized parallel processing...');
-      
+      print(
+        '[INFO] HomeController: Loading essential data with optimized parallel processing...',
+      );
+
       // Create parallel tasks with different priorities
       final criticalTasks = [
         _refreshPointsImmediately(),
         _refreshWeekImmediately(),
       ];
-      
-      final backgroundTasks = [
-        _refreshRankImmediately(),
-      ];
-      
+
+      final backgroundTasks = [_refreshRankImmediately()];
+
       // Load critical data first
       await Future.wait(criticalTasks);
-      
+
       // Then load background data
       await Future.wait(backgroundTasks);
-      
-      print('[SUCCESS] HomeController: Essential data loaded with optimized parallel processing');
+
+      print(
+        '[SUCCESS] HomeController: Essential data loaded with optimized parallel processing',
+      );
     } catch (e) {
-      print('[ERROR] HomeController: Failed to load essential data with optimization: $e');
+      print(
+        '[ERROR] HomeController: Failed to load essential data with optimization: $e',
+      );
     }
   }
 
@@ -311,9 +362,9 @@ class HomeController extends GetxController {
   Future<void> _loadRemainingDataInBackground() async {
     try {
       print('[INFO] HomeController: Loading remaining data in background...');
-      
+
       _refreshTeamConfigImmediately();
-      
+
       print('[SUCCESS] HomeController: Remaining data loaded in background');
     } catch (e) {
       print('[ERROR] HomeController: Failed to load remaining data: $e');
@@ -322,10 +373,12 @@ class HomeController extends GetxController {
 
   /// Start background refresh timer
   void _startBackgroundRefresh() {
-    _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+    _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (
+      timer,
+    ) {
       _refreshDataInBackground();
     });
-    
+
     // Also refresh immediately in background (redundant with immediate refresh, but safe)
     _refreshDataInBackground();
   }
@@ -341,16 +394,15 @@ class HomeController extends GetxController {
     try {
       // Refresh points silently
       _refreshPointsInBackground();
-      
+
       // Refresh rank silently
       _refreshRankInBackground();
-      
+
       // Refresh week silently
       _refreshWeekInBackground();
-      
+
       // Refresh team config silently
       _refreshTeamConfigInBackground();
-      
     } catch (e) {
       print('[ERROR] HomeController: Background refresh failed: $e');
     }
@@ -373,26 +425,28 @@ class HomeController extends GetxController {
   Future<void> _refreshPointsImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing points immediately...');
-      
+
       // Load referral stats in parallel with points controller init
       final referralController = _safeFind<ReferralController>();
       final pointsController = _safeFind<PointsController>();
-      
+
       // Run both operations in parallel for faster response
       await Future.wait([
         if (referralController != null) referralController.loadReferralStats(),
         if (pointsController != null) Future(() => pointsController.onInit()),
       ]);
-      
+
       // Calculate and update points immediately
       final newPoints = _calculateUserPoints();
       cachedUserPoints.value = newPoints;
       _storage.write('cached_user_points', newPoints);
-      
+
       // Force UI update
       cachedUserPoints.refresh();
-      
-      print('[SUCCESS] HomeController: Points refreshed immediately: $newPoints');
+
+      print(
+        '[SUCCESS] HomeController: Points refreshed immediately: $newPoints',
+      );
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh points immediately: $e');
       // Set fallback value
@@ -404,34 +458,38 @@ class HomeController extends GetxController {
   Future<void> _loadPointsDataSynchronously() async {
     try {
       print('[INFO] HomeController: Loading points data synchronously...');
-      
+
       // Ensure PointsController is registered
       if (!Get.isRegistered<PointsController>()) {
         Get.put(PointsController(), permanent: true);
       }
-      
+
       // Ensure ReferralController is registered
       if (!Get.isRegistered<ReferralController>()) {
         Get.put(ReferralController(), permanent: true);
       }
-      
+
       final pointsController = Get.find<PointsController>();
       final referralController = Get.find<ReferralController>();
-      
+
       // Load data in parallel
       await Future.wait([
         referralController.loadReferralStats(),
         Future(() => pointsController.onInit()),
       ]);
-      
+
       // Calculate and update points immediately
       final newPoints = _calculateUserPoints();
       cachedUserPoints.value = newPoints;
       _storage.write('cached_user_points', newPoints);
-      
-      print('[SUCCESS] HomeController: Points data loaded synchronously: $newPoints');
+
+      print(
+        '[SUCCESS] HomeController: Points data loaded synchronously: $newPoints',
+      );
     } catch (e) {
-      print('[ERROR] HomeController: Failed to load points data synchronously: $e');
+      print(
+        '[ERROR] HomeController: Failed to load points data synchronously: $e',
+      );
       cachedUserPoints.value = '0';
     }
   }
@@ -444,13 +502,13 @@ class HomeController extends GetxController {
       if (referralController != null) {
         await referralController.loadReferralStats();
       }
-      
+
       // Force refresh points controller
       final pointsController = _safeFind<PointsController>();
       if (pointsController != null) {
         pointsController.onInit();
       }
-      
+
       final newPoints = _calculateUserPoints();
       if (newPoints != cachedUserPoints.value) {
         cachedUserPoints.value = newPoints;
@@ -466,7 +524,7 @@ class HomeController extends GetxController {
   Future<void> _refreshRankImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing rank immediately...');
-      
+
       // Load weekly performance data in parallel
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
@@ -475,19 +533,20 @@ class HomeController extends GetxController {
           weeklyController.loadAvailableGameweeks(),
         ]);
       }
-      
+
       final newRank = _calculateUserRank();
       cachedUserRank.value = newRank;
       _storage.write('cached_user_rank', newRank);
-      
+
       // Force UI update
       cachedUserRank.refresh();
-      
+
       print('[SUCCESS] HomeController: Rank refreshed immediately: $newRank');
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh rank immediately: $e');
       // Set fallback value
       cachedUserRank.value = 'N/A';
+      cachedUserSeasonRank.value = 'N/A';
     }
   }
 
@@ -499,13 +558,24 @@ class HomeController extends GetxController {
       if (weeklyController != null) {
         await weeklyController.loadCurrentGameweek();
         await weeklyController.loadAvailableGameweeks();
+        await weeklyController.loadSeasonalRankings();
       }
-      
+
       final newRank = _calculateUserRank();
       if (newRank != cachedUserRank.value) {
         cachedUserRank.value = newRank;
         _storage.write('cached_user_rank', newRank);
         print('[INFO] HomeController: Rank updated silently: $newRank');
+      }
+
+      // Also refresh season rank
+      final newSeasonRank = _calculateUserSeasonRank();
+      if (newSeasonRank != cachedUserSeasonRank.value) {
+        cachedUserSeasonRank.value = newSeasonRank;
+        _storage.write('cached_user_season_rank', newSeasonRank);
+        print(
+          '[INFO] HomeController: Season rank updated silently: $newSeasonRank',
+        );
       }
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh rank: $e');
@@ -516,20 +586,21 @@ class HomeController extends GetxController {
   Future<void> _refreshWeekImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing week immediately...');
-      
+
       // Load current gameweek
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
         await weeklyController.loadCurrentGameweek();
+        await weeklyController.loadSeasonalRankings();
       }
-      
+
       final newWeek = _calculateCurrentWeek();
       cachedCurrentWeek.value = newWeek;
       _storage.write('cached_current_week', newWeek);
-      
+
       // Force UI update
       cachedCurrentWeek.refresh();
-      
+
       print('[SUCCESS] HomeController: Week refreshed immediately: $newWeek');
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh week immediately: $e');
@@ -546,7 +617,7 @@ class HomeController extends GetxController {
       if (weeklyController != null) {
         await weeklyController.loadCurrentGameweek();
       }
-      
+
       final newWeek = _calculateCurrentWeek();
       if (newWeek != cachedCurrentWeek.value) {
         cachedCurrentWeek.value = newWeek;
@@ -562,7 +633,7 @@ class HomeController extends GetxController {
   Future<void> _refreshTeamConfigImmediatelyAsync() async {
     try {
       print('[INFO] HomeController: Refreshing team config immediately...');
-      
+
       // Force refresh team controller to get latest state immediately
       final teamController = _safeFind<TeamController>();
       if (teamController != null) {
@@ -571,17 +642,19 @@ class HomeController extends GetxController {
         await teamController.forceRefresh();
         print('[INFO] HomeController: Team controller refreshed');
       }
-      
+
       final newConfig = _homeService.getTeamCardConfig();
       cachedTeamConfig.assignAll(newConfig);
       _storage.write('cached_team_config', newConfig);
-      
+
       // Force UI update by triggering reactive variable change
       cachedTeamConfig.refresh();
-      
+
       print('[SUCCESS] HomeController: Team config refreshed immediately');
     } catch (e) {
-      print('[ERROR] HomeController: Failed to refresh team config immediately: $e');
+      print(
+        '[ERROR] HomeController: Failed to refresh team config immediately: $e',
+      );
     }
   }
 
@@ -595,7 +668,7 @@ class HomeController extends GetxController {
         // Force refresh team state to ensure reactive variables are updated
         await teamController.forceRefresh();
       }
-      
+
       final newConfig = _homeService.getTeamCardConfig();
       if (newConfig.toString() != cachedTeamConfig.toString()) {
         cachedTeamConfig.assignAll(newConfig);
@@ -609,8 +682,8 @@ class HomeController extends GetxController {
 
   /// Get team card configuration (always returns cached data for instant display)
   Map<String, dynamic> getTeamCardConfig() {
-    return cachedTeamConfig.isNotEmpty 
-        ? cachedTeamConfig 
+    return cachedTeamConfig.isNotEmpty
+        ? cachedTeamConfig
         : _homeService.getTeamCardConfig();
   }
 
@@ -618,20 +691,20 @@ class HomeController extends GetxController {
   Future<void> refreshAllData() async {
     try {
       print('[INFO] HomeController: Starting manual refresh...');
-      
+
       // Refresh all data silently without triggering loading states
       await _refreshPointsInBackground();
       await _refreshRankInBackground();
       await _refreshWeekInBackground();
       await _refreshTeamConfigInBackground();
-      
+
       // Refresh fixtures silently (without showing loading indicators)
       final fixturesController = _safeFind<FixturesController>();
       if (fixturesController != null) {
         // Refresh fixtures without triggering loading state
         await fixturesController.loadUpcomingFixtures();
       }
-      
+
       print('[SUCCESS] HomeController: Manual refresh completed silently');
     } catch (e) {
       print('[ERROR] HomeController: Manual refresh failed: $e');
@@ -642,23 +715,26 @@ class HomeController extends GetxController {
   Future<void> reinitializeForNewUser() async {
     try {
       print('[INFO] HomeController: Reinitializing for new user...');
-      
+
       // Clear all cached data first
       clearAllCachedData();
-      
+
       // Restore default values with proper format
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'N/A';
+      cachedUserSeasonRank.value = 'N/A';
       cachedCurrentWeek.value = 'Week 1'; // Fixed: proper format
       cachedTeamConfig.clear();
-      
+
       // CRITICAL FIX: Load team state synchronously before showing UI
       await _loadTeamStateSynchronously();
-      
+
       // Start background refresh for remaining data
       _startBackgroundRefresh();
-      
-      print('[SUCCESS] HomeController: Reinitialized for new user with team state loaded');
+
+      print(
+        '[SUCCESS] HomeController: Reinitialized for new user with team state loaded',
+      );
     } catch (e) {
       print('[ERROR] HomeController: Failed to reinitialize for new user: $e');
       // Set fallback team config on error
@@ -678,23 +754,27 @@ class HomeController extends GetxController {
   Future<void> _loadTeamStateSynchronously() async {
     try {
       print('[INFO] HomeController: Loading team state synchronously...');
-      
+
       // Initialize team controller if not already done
       final teamController = _safeFind<TeamController>();
       if (teamController != null) {
         // Force synchronous team state initialization
         await teamController.initializeTeamStateSynchronously();
-        
+
         // Get fresh team config immediately
         final newConfig = _homeService.getTeamCardConfig();
         cachedTeamConfig.assignAll(newConfig);
-        
-        print('[SUCCESS] HomeController: Team state loaded synchronously - showCard: ${newConfig['showCard']}');
-        
+
+        print(
+          '[SUCCESS] HomeController: Team state loaded synchronously - showCard: ${newConfig['showCard']}',
+        );
+
         // Force UI update
         cachedTeamConfig.refresh();
       } else {
-        print('[WARNING] HomeController: TeamController not available, using default config');
+        print(
+          '[WARNING] HomeController: TeamController not available, using default config',
+        );
         // Set default config if team controller not available
         cachedTeamConfig.assignAll({
           'showCard': true,
@@ -706,15 +786,16 @@ class HomeController extends GetxController {
           'action': 'start_draft',
         });
       }
-      
+
       // CRITICAL FIX: Initialize fixtures controller and load fixtures immediately
       await _initializeFixturesController();
-      
+
       // CRITICAL FIX: Load points data synchronously for immediate display
       await _loadPointsDataSynchronously();
-      
     } catch (e) {
-      print('[ERROR] HomeController: Failed to load team state synchronously: $e');
+      print(
+        '[ERROR] HomeController: Failed to load team state synchronously: $e',
+      );
       // Set fallback config on error
       cachedTeamConfig.assignAll({
         'showCard': true,
@@ -732,20 +813,24 @@ class HomeController extends GetxController {
   Future<void> _initializeFixturesController() async {
     try {
       print('[INFO] HomeController: Initializing fixtures controller...');
-      
+
       // Ensure FixturesController is registered
       if (!Get.isRegistered<FixturesController>()) {
         Get.put(FixturesController(), permanent: true);
       }
-      
+
       final fixturesController = Get.find<FixturesController>();
-      
+
       // Load fixtures immediately
       await fixturesController.loadUpcomingFixtures();
-      
-      print('[SUCCESS] HomeController: Fixtures controller initialized and fixtures loaded');
+
+      print(
+        '[SUCCESS] HomeController: Fixtures controller initialized and fixtures loaded',
+      );
     } catch (e) {
-      print('[ERROR] HomeController: Failed to initialize fixtures controller: $e');
+      print(
+        '[ERROR] HomeController: Failed to initialize fixtures controller: $e',
+      );
     }
   }
 
@@ -753,22 +838,24 @@ class HomeController extends GetxController {
   void clearAllCachedData() {
     try {
       print('[INFO] HomeController: Clearing all cached data...');
-      
+
       // Clear reactive variables with proper default values
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'N/A';
+      cachedUserSeasonRank.value = 'N/A';
       cachedCurrentWeek.value = 'Week 1'; // Fixed: proper format
       cachedTeamConfig.clear();
-      
+
       // Clear local storage
       _storage.remove('cached_user_points');
       _storage.remove('cached_user_rank');
+      _storage.remove('cached_user_season_rank');
       _storage.remove('cached_current_week');
       _storage.remove('cached_team_config');
-      
+
       // Stop background refresh
       _stopBackgroundRefresh();
-      
+
       print('[SUCCESS] HomeController: All cached data cleared');
     } catch (e) {
       print('[ERROR] HomeController: Failed to clear cached data: $e');
@@ -802,20 +889,21 @@ class HomeController extends GetxController {
   String _calculateUserRank() {
     // Try to get rank from WeeklyPerformanceController (fantasy rankings)
     final weeklyController = _safeFind<WeeklyPerformanceController>();
-    if (weeklyController != null && weeklyController.weeklyStandings.isNotEmpty) {
+    if (weeklyController != null &&
+        weeklyController.weeklyStandings.isNotEmpty) {
       final authService = _authService;
       if (authService != null) {
         final currentUser = authService.currentUser;
-      if (currentUser != null) {
-        for (final standing in weeklyController.weeklyStandings) {
-          if (standing['userId'] == currentUser.uid) {
-            final rank = standing['rank'] ?? 0;
-            if (rank > 0) {
-              return '${rank}${_getOrdinalSuffix(rank)}';
+        if (currentUser != null) {
+          for (final standing in weeklyController.weeklyStandings) {
+            if (standing['userId'] == currentUser.uid) {
+              final rank = standing['rank'] ?? 0;
+              if (rank > 0) {
+                return '${rank}${_getOrdinalSuffix(rank)}';
+              }
             }
           }
-        }
-        return '--';
+          return '--';
         }
       }
     }
@@ -826,15 +914,15 @@ class HomeController extends GetxController {
       final authService = _authService;
       if (authService != null) {
         final currentUser = authService.currentUser;
-      if (currentUser != null) {
-        for (int i = 0; i < scoringController.leaderboard.length; i++) {
-          final entry = scoringController.leaderboard[i];
-          if (entry['userId'] == currentUser.uid || 
-              entry['userEmail'] == currentUser.email) {
-            return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+        if (currentUser != null) {
+          for (int i = 0; i < scoringController.leaderboard.length; i++) {
+            final entry = scoringController.leaderboard[i];
+            if (entry['userId'] == currentUser.uid ||
+                entry['userEmail'] == currentUser.email) {
+              return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+            }
           }
-        }
-        return '--';
+          return '--';
         }
       }
     }
@@ -851,23 +939,80 @@ class HomeController extends GetxController {
     return '--';
   }
 
+  /// Calculate user season rank from seasonal rankings
+  String _calculateUserSeasonRank() {
+    // Try to get season rank from WeeklyPerformanceController (seasonal rankings)
+    final weeklyController = _safeFind<WeeklyPerformanceController>();
+    if (weeklyController != null &&
+        weeklyController.seasonalRankings.isNotEmpty) {
+      final authService = _authService;
+      if (authService != null) {
+        final currentUser = authService.currentUser;
+        if (currentUser != null) {
+          for (final ranking in weeklyController.seasonalRankings) {
+            if (ranking['userId'] == currentUser.uid) {
+              final rank = ranking['rank'] ?? 0;
+              if (rank > 0) {
+                return '${rank}${_getOrdinalSuffix(rank)}';
+              }
+            }
+          }
+          return '--';
+        }
+      }
+    }
+
+    // Try to get season rank from FirebaseFantasyRankingsController
+    try {
+      final firebaseController = Get.find<FirebaseFantasyRankingsController>();
+      if (firebaseController.seasonalRankings.isNotEmpty) {
+        final authService = _authService;
+        if (authService != null) {
+          final currentUser = authService.currentUser;
+          if (currentUser != null) {
+            for (
+              int i = 0;
+              i < firebaseController.seasonalRankings.length;
+              i++
+            ) {
+              final ranking = firebaseController.seasonalRankings[i];
+              if (ranking.userId == currentUser.uid) {
+                return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+              }
+            }
+            return '--';
+          }
+        }
+      }
+    } catch (e) {
+      print(
+        '[WARNING] HomeController: FirebaseFantasyRankingsController not available: $e',
+      );
+    }
+
+    return 'N/A';
+  }
+
   /// Calculate current week from multiple sources
   String _calculateCurrentWeek() {
     // Use WeeklyPerformanceController data
     final weeklyController = _safeFind<WeeklyPerformanceController>();
-    if (weeklyController != null && weeklyController.availableGameweeks.isNotEmpty) {
+    if (weeklyController != null &&
+        weeklyController.availableGameweeks.isNotEmpty) {
       final currentWeek = weeklyController.availableGameweeks.last;
       return 'Week $currentWeek';
     }
 
     // Fallback to currentGameweek from API
-    if (weeklyController != null && weeklyController.currentGameweek.value > 0) {
+    if (weeklyController != null &&
+        weeklyController.currentGameweek.value > 0) {
       return 'Week ${weeklyController.currentGameweek.value}';
     }
 
     // Fallback to fixtures controller
     final fixturesController = _safeFind<FixturesController>();
-    if (fixturesController != null && fixturesController.currentGameweek.value > 0) {
+    if (fixturesController != null &&
+        fixturesController.currentGameweek.value > 0) {
       return 'Week ${fixturesController.currentGameweek.value}';
     }
 
@@ -907,7 +1052,7 @@ class HomeController extends GetxController {
     if (authService == null) {
       return 'Manager';
     }
-    
+
     final user = authService.currentUser;
     final name = user?.displayName?.trim().isNotEmpty == true
         ? user!.displayName!

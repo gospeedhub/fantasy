@@ -19,7 +19,9 @@ class AuthService extends GetxController {
     scopes: ['email', 'profile'],
     hostedDomain: '', // Allow any domain
     // Use web client ID for Google Sign-In on web platform
-    clientId: kIsWeb ? '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com' : null,
+    clientId: kIsWeb
+        ? '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com'
+        : null,
   );
 
   final Rx<User?> user = Rx<User?>(null);
@@ -383,158 +385,203 @@ class AuthService extends GetxController {
     }
   }
 
-  // Google Sign In
+  // Google Sign In with enhanced timeout and retry logic
   Future<UserCredential?> signInWithGoogle() async {
-    try {
-      print('[INFO] [Google Sign-In] Starting Google Sign-In process...');
-      isLoading.value = true;
+    const int maxRetries = 3;
+    int retryCount = 0;
 
-      // Step 1: Trigger the authentication flow
-      print(
-        '[INFO] [Google Sign-In] Step 1: Triggering Google Sign-In flow...',
-      );
-      final stopwatch = Stopwatch()..start();
+    while (retryCount < maxRetries) {
+      try {
+        print(
+          '[INFO] [Google Sign-In] Starting Google Sign-In process... (Attempt ${retryCount + 1}/$maxRetries)',
+        );
+        isLoading.value = true;
 
-      final GoogleSignInAccount? googleUser = await _googleSignIn
-          .signIn()
-          .timeout(
-            const Duration(seconds: 30),
-            onTimeout: () {
-              print('⏰ [Google Sign-In] Step 1 TIMEOUT after 30 seconds');
-              throw TimeoutException(
-                'Google Sign-In flow timed out after 30 seconds',
-              );
-            },
-          );
-      final step1Time = stopwatch.elapsedMilliseconds;
-      print('[TIMING] [Google Sign-In] Step 1 completed in ${step1Time}ms');
+        // Step 1: Trigger the authentication flow
+        print('[INFO] [Google Sign-In] Step 1: Connecting to Google...');
+        final stopwatch = Stopwatch()..start();
 
-      if (googleUser == null) {
-        print('[ERROR] [Google Sign-In] User cancelled sign-in');
+        final GoogleSignInAccount? googleUser = await _googleSignIn
+            .signIn()
+            .timeout(
+              const Duration(seconds: 45),
+              onTimeout: () {
+                print('⏰ [Google Sign-In] Step 1 TIMEOUT after 45 seconds');
+                throw TimeoutException(
+                  'Google Sign-In flow timed out after 45 seconds',
+                );
+              },
+            );
+        final step1Time = stopwatch.elapsedMilliseconds;
+        print('[TIMING] [Google Sign-In] Step 1 completed in ${step1Time}ms');
+
+        if (googleUser == null) {
+          print('[ERROR] [Google Sign-In] User cancelled sign-in');
+          return null;
+        }
+
+        print(
+          '[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}',
+        );
+
+        // Step 2: Obtain the auth details from the request
+        print('[INFO] [Google Sign-In] Step 2: Verifying credentials...');
+        stopwatch.reset();
+
+        final GoogleSignInAuthentication googleAuth = await googleUser
+            .authentication
+            .timeout(
+              const Duration(seconds: 25),
+              onTimeout: () {
+                print('⏰ [Google Sign-In] Step 2 TIMEOUT after 25 seconds');
+                throw TimeoutException(
+                  'Getting authentication details timed out after 25 seconds',
+                );
+              },
+            );
+        final step2Time = stopwatch.elapsedMilliseconds;
+        print('[TIMING] [Google Sign-In] Step 2 completed in ${step2Time}ms');
+
+        print(
+          '🔑 [Google Sign-In] Access token length: ${googleAuth.accessToken?.length ?? 0}',
+        );
+        print(
+          '🆔 [Google Sign-In] ID token length: ${googleAuth.idToken?.length ?? 0}',
+        );
+
+        // Step 3: Create a new credential
+        print('[INFO] [Google Sign-In] Step 3: Creating secure connection...');
+        stopwatch.reset();
+
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        final step3Time = stopwatch.elapsedMilliseconds;
+        print('[TIMING] [Google Sign-In] Step 3 completed in ${step3Time}ms');
+
+        // Step 4: Sign in to Firebase with the credential
+        print('[INFO] [Google Sign-In] Step 4: Signing in to your account...');
+        stopwatch.reset();
+
+        final result = await _auth
+            .signInWithCredential(credential)
+            .timeout(
+              const Duration(seconds: 25),
+              onTimeout: () {
+                print('⏰ [Google Sign-In] Step 4 TIMEOUT after 25 seconds');
+                throw TimeoutException(
+                  'Firebase sign-in timed out after 25 seconds',
+                );
+              },
+            );
+        final step4Time = stopwatch.elapsedMilliseconds;
+        print('[TIMING] [Google Sign-In] Step 4 completed in ${step4Time}ms');
+
+        final totalTime = step1Time + step2Time + step3Time + step4Time;
+        print('[SUCCESS] [Google Sign-In] SUCCESS! Total time: ${totalTime}ms');
+        print('[STATUS] [Google Sign-In] Performance breakdown:');
+        print('   - Google Sign-In flow: ${step1Time}ms');
+        print('   - Authentication details: ${step2Time}ms');
+        print('   - Credential creation: ${step3Time}ms');
+        print('   - Firebase sign-in: ${step4Time}ms');
+
+        // Reset logout flag on successful login to ensure proper navigation
+        isLoggingOut.value = false;
+        print(
+          'AuthService: Reset isLoggingOut flag after successful Google login',
+        );
+
+        // Track login activity
+        Get.find<ActivityTrackingService>().trackAuthActivity('google_login');
+
+        return result;
+      } on FirebaseAuthException catch (e) {
+        String message = 'An error occurred during Google sign in';
+
+        switch (e.code) {
+          case 'account-exists-with-different-credential':
+            message =
+                'An account already exists with the same email address but different sign-in credentials.';
+            break;
+          case 'invalid-credential':
+            message = 'Invalid credentials provided.';
+            break;
+          case 'operation-not-allowed':
+            message = 'Google sign in is not enabled.';
+            break;
+          case 'user-disabled':
+            message = 'This account has been disabled.';
+            break;
+          case 'user-not-found':
+            message = 'No user found for that email.';
+            break;
+          case 'network-request-failed':
+            message = 'Network error. Please check your connection.';
+            break;
+        }
+
+        // Only show snackbar on final attempt
+        if (retryCount == maxRetries - 1) {
+          Get.snackbar('Google Sign In Error', message);
+        }
         return null;
-      }
+      } on TimeoutException catch (e) {
+        print('⏰ [Google Sign-In] TIMEOUT ERROR: ${e.message}');
+        retryCount++;
 
-      print(
-        '[SUCCESS] [Google Sign-In] Google user obtained: ${googleUser.email}',
-      );
-
-      // Step 2: Obtain the auth details from the request
-      print(
-        '[SECURITY] [Google Sign-In] Step 2: Getting authentication details...',
-      );
-      stopwatch.reset();
-
-      final GoogleSignInAuthentication googleAuth = await googleUser
-          .authentication
-          .timeout(
-            const Duration(seconds: 15),
-            onTimeout: () {
-              print('⏰ [Google Sign-In] Step 2 TIMEOUT after 15 seconds');
-              throw TimeoutException(
-                'Getting authentication details timed out after 15 seconds',
-              );
-            },
+        if (retryCount < maxRetries) {
+          print(
+            '[INFO] [Google Sign-In] Retrying in 2 seconds... (Attempt ${retryCount + 1}/$maxRetries)',
           );
-      final step2Time = stopwatch.elapsedMilliseconds;
-      print('[TIMING] [Google Sign-In] Step 2 completed in ${step2Time}ms');
-
-      print(
-        '🔑 [Google Sign-In] Access token length: ${googleAuth.accessToken?.length ?? 0}',
-      );
-      print(
-        '🆔 [Google Sign-In] ID token length: ${googleAuth.idToken?.length ?? 0}',
-      );
-
-      // Step 3: Create a new credential
-      print('[INFO] [Google Sign-In] Step 3: Creating Firebase credential...');
-      stopwatch.reset();
-
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-      final step3Time = stopwatch.elapsedMilliseconds;
-      print('[TIMING] [Google Sign-In] Step 3 completed in ${step3Time}ms');
-
-      // Step 4: Sign in to Firebase with the credential
-      print('[INFO] [Google Sign-In] Step 4: Signing in to Firebase...');
-      stopwatch.reset();
-
-      final result = await _auth
-          .signInWithCredential(credential)
-          .timeout(
-            const Duration(seconds: 15),
-            onTimeout: () {
-              print('⏰ [Google Sign-In] Step 4 TIMEOUT after 15 seconds');
-              throw TimeoutException(
-                'Firebase sign-in timed out after 15 seconds',
-              );
-            },
+          // Show retry feedback to user
+          Get.snackbar(
+            'Connection Timeout',
+            'Retrying sign-in... (${retryCount + 1}/$maxRetries)',
+            duration: const Duration(seconds: 2),
           );
-      final step4Time = stopwatch.elapsedMilliseconds;
-      print('[TIMING] [Google Sign-In] Step 4 completed in ${step4Time}ms');
+          await Future.delayed(const Duration(seconds: 2));
+          continue;
+        } else {
+          // Show final failure message
+          Get.snackbar(
+            'Connection Timeout',
+            'Sign-in timed out after $maxRetries attempts. Please check your internet connection and try again.',
+          );
+          return null;
+        }
+      } catch (e) {
+        print('[ERROR] [Google Sign-In] UNEXPECTED ERROR: $e');
+        print('[ERROR] [Google Sign-In] Error type: ${e.runtimeType}');
+        retryCount++;
 
-      final totalTime = step1Time + step2Time + step3Time + step4Time;
-      print('[SUCCESS] [Google Sign-In] SUCCESS! Total time: ${totalTime}ms');
-      print('[STATUS] [Google Sign-In] Performance breakdown:');
-      print('   - Google Sign-In flow: ${step1Time}ms');
-      print('   - Authentication details: ${step2Time}ms');
-      print('   - Credential creation: ${step3Time}ms');
-      print('   - Firebase sign-in: ${step4Time}ms');
-
-      // Reset logout flag on successful login to ensure proper navigation
-      isLoggingOut.value = false;
-      print(
-        'AuthService: Reset isLoggingOut flag after successful Google login',
-      );
-
-      // Track login activity
-      Get.find<ActivityTrackingService>().trackAuthActivity('google_login');
-
-      return result;
-    } on FirebaseAuthException catch (e) {
-      String message = 'An error occurred during Google sign in';
-
-      switch (e.code) {
-        case 'account-exists-with-different-credential':
-          message =
-              'An account already exists with the same email address but different sign-in credentials.';
-          break;
-        case 'invalid-credential':
-          message = 'Invalid credentials provided.';
-          break;
-        case 'operation-not-allowed':
-          message = 'Google sign in is not enabled.';
-          break;
-        case 'user-disabled':
-          message = 'This account has been disabled.';
-          break;
-        case 'user-not-found':
-          message = 'No user found for that email.';
-          break;
-        case 'network-request-failed':
-          message = 'Network error. Please check your connection.';
-          break;
+        if (retryCount < maxRetries) {
+          print(
+            '[INFO] [Google Sign-In] Retrying in 2 seconds... (Attempt ${retryCount + 1}/$maxRetries)',
+          );
+          // Show retry feedback to user
+          Get.snackbar(
+            'Connection Error',
+            'Retrying sign-in... (${retryCount + 1}/$maxRetries)',
+            duration: const Duration(seconds: 2),
+          );
+          await Future.delayed(const Duration(seconds: 2));
+          continue;
+        } else {
+          // Show final failure message
+          Get.snackbar(
+            'Sign-In Failed',
+            'Unable to sign in after $maxRetries attempts. Please try again.',
+          );
+          return null;
+        }
+      } finally {
+        isLoading.value = false;
+        print('[INFO] [Google Sign-In] Process completed, loading state reset');
       }
-
-      Get.snackbar('Google Sign In Error', message);
-      return null;
-    } on TimeoutException catch (e) {
-      print('⏰ [Google Sign-In] TIMEOUT ERROR: ${e.message}');
-      Get.snackbar(
-        'Timeout Error',
-        'Sign-in timed out. Please check your internet connection and try again.',
-      );
-      return null;
-    } catch (e) {
-      print('[ERROR] [Google Sign-In] UNEXPECTED ERROR: $e');
-      print('[ERROR] [Google Sign-In] Error type: ${e.runtimeType}');
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
-      return null;
-    } finally {
-      isLoading.value = false;
-      print('[INFO] [Google Sign-In] Process completed, loading state reset');
     }
+
+    return null;
   }
 
   // Sign Out with immediate UI feedback

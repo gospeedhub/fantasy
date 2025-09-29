@@ -330,6 +330,9 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       print('PlayerDetailsScreen: _buildPlayerInfo called');
       return Card(
         elevation: 4,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -338,7 +341,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             children: [
               Text(
                 'Player Information',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                style: GoogleFonts.poppins(
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.primaryColor,
                 ),
@@ -365,6 +369,9 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
       return Card(
         elevation: 4,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -384,7 +391,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             width: 100,
             child: Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -393,7 +400,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -406,8 +413,11 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildPlayerStats() {
     if (_isLoading) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
         ),
@@ -418,6 +428,9 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
     return Card(
       elevation: 4,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -426,7 +439,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           children: [
             Text(
               'Season Statistics',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
@@ -499,8 +513,11 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildDetailedStats() {
     if (_isLoading) {
-      return const Card(
-        child: Padding(
+      return Card(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            : null,
+        child: const Padding(
           padding: EdgeInsets.all(20),
           // child: Center(child: CircularProgressIndicator()),
         ),
@@ -511,6 +528,9 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
     return Card(
       elevation: 4,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -519,7 +539,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           children: [
             Text(
               'Detailed Statistics',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.poppins(
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
@@ -565,7 +586,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             flex: 2,
             child: Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -575,7 +596,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             flex: 1,
             child: Text(
               value,
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -595,6 +616,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     Color? color,
   }) {
     return Container(
+      height: 120, // Fixed height for consistency
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -606,27 +628,33 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         ),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color ?? AppTheme.primaryColor, size: 24),
           const SizedBox(height: 8),
           Text(
             value,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: color ?? AppTheme.primaryColor,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey[400]
-                  : Colors.grey[600],
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),

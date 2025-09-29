@@ -67,9 +67,9 @@ class AppTheme {
       contentTextStyle: TextStyle(color: Colors.white),
     ),
     // Use a professional, highly legible body font for all default text
-    // and reserve BebasNeue for display/headline styles.
+    // Use Poppins as base font and reserve BebasNeue for display/headline styles.
     textTheme: () {
-      final base = GoogleFonts.interTextTheme(
+      final base = GoogleFonts.poppinsTextTheme(
         ThemeData.light().textTheme,
       ).apply(bodyColor: Colors.black87, displayColor: Colors.black87);
       return base.copyWith(
@@ -173,7 +173,7 @@ class AppTheme {
       contentTextStyle: TextStyle(color: Colors.white),
     ),
     textTheme: () {
-      final base = GoogleFonts.interTextTheme(
+      final base = GoogleFonts.poppinsTextTheme(
         ThemeData.dark().textTheme,
       ).apply(bodyColor: Colors.white, displayColor: Colors.white);
       return base.copyWith(

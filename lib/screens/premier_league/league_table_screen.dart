@@ -92,13 +92,13 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
       elevation: 0,
       centerTitle: true,
       iconTheme: const IconThemeData(color: Colors.white),
-      actions: [
+      /*actions: [
         IconButton(
           icon: const Icon(Icons.refresh),
           onPressed: () => _controller.refreshLeagueTable(),
           tooltip: 'Refresh',
         ),
-      ],
+      ],*/
     );
   }
 

@@ -176,7 +176,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             },
             decoration: InputDecoration(
               hintText: 'Search teams...',
-              hintStyle: TextStyle(
+              hintStyle: GoogleFonts.poppins(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[500],
@@ -216,7 +216,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
                 value: city,
                 child: Text(
                   city == 'All' ? 'All Cities' : city,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -250,7 +250,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             const SizedBox(height: 16),
             Text(
               'No teams found',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontSize: 18,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
@@ -261,7 +261,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search or filters',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[500],
@@ -312,7 +312,9 @@ class _TeamCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.grey[800]?.withValues(alpha: 0.3)
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -361,16 +363,19 @@ class _TeamCard extends StatelessWidget {
                         vertical: 3,
                       ), // Reduced from 8,4 to 6,3
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(
                           8,
                         ), // Reduced from 12 to 8
                       ),
                       child: Text(
                         '#${team.leaguePosition}',
-                        style: const TextStyle(
+                        style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 10, // Reduced from 12 to 10
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -380,21 +385,16 @@ class _TeamCard extends StatelessWidget {
                     child: Container(
                       width: 40, // Reduced from 50 to 40
                       height: 40, // Reduced from 50 to 40
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(
-                          20,
-                        ), // Adjusted for new size
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          20,
-                        ), // Adjusted for new size
-                        child: Image.network(
-                          team.fullLogoUrl,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
+                      child: Image.network(
+                        team.fullLogoUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Icon(
                               Icons.sports_soccer,
                               size: 20, // Reduced from 24 to 20
                               color: Color(
@@ -402,9 +402,9 @@ class _TeamCard extends StatelessWidget {
                                   '0xFF${team.primaryColor.replaceAll('#', '')}',
                                 ),
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -421,7 +421,7 @@ class _TeamCard extends StatelessWidget {
                     // Team name
                     Text(
                       team.shortName,
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         fontSize: 15, // Reduced from 16 to 15
                         color: Theme.of(context).colorScheme.onSurface,
@@ -433,7 +433,7 @@ class _TeamCard extends StatelessWidget {
                     // Full team name
                     Text(
                       team.name,
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontSize: 10, // Reduced from 11 to 10
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.grey[400]
@@ -457,7 +457,7 @@ class _TeamCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             team.city,
-                            style: TextStyle(
+                            style: GoogleFonts.poppins(
                               fontSize: 9, // Reduced from 10 to 9
                               color:
                                   Theme.of(context).brightness ==
@@ -525,7 +525,7 @@ class _TeamCard extends StatelessWidget {
                       ),
                       child: Text(
                         'GD: ${team.goalDifference >= 0 ? '+' : ''}${team.goalDifference}',
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 8, // Reduced from 9 to 8
                           fontWeight: FontWeight.bold,
                           color: team.goalDifference >= 0
@@ -562,7 +562,7 @@ class _StatItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 8, // Reduced from 9 to 8
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.grey[400]
@@ -573,7 +573,7 @@ class _StatItem extends StatelessWidget {
         const SizedBox(height: 0), // Reduced from 1 to 0
         Text(
           value,
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 10, // Reduced from 11 to 10
             color: color,
             fontWeight: FontWeight.bold,
