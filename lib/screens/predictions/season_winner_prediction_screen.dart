@@ -158,6 +158,7 @@ class _SeasonWinnerPredictionScreenState
                 foregroundColor: Colors.white,
                 elevation: 0,
                 centerTitle: true,
+                iconTheme: const IconThemeData(color: Colors.white),
               )
             : null,
         body: Padding(

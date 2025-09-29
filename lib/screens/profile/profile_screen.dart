@@ -35,6 +35,7 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: AppTheme.accentColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           // Logout Button
           IconButton(

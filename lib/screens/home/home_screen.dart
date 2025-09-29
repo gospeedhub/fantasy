@@ -68,6 +68,7 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: authService != null ? Obx(() {
           final user = authService!.currentUser;
           final name = user?.displayName?.trim().isNotEmpty == true

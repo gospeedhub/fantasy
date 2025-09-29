@@ -95,6 +95,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      iconTheme: const IconThemeData(color: Colors.white),
       bottom: TabBar(
         controller: _tabController,
         indicatorColor: Colors.white,

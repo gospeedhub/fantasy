@@ -195,14 +195,14 @@ class _WeeklyMatchPredictionScreenState
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: Colors.white,
                 ),
               ),
               centerTitle: true,
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black87,
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
               elevation: 0,
-              iconTheme: const IconThemeData(color: Colors.black87),
+              iconTheme: const IconThemeData(color: Colors.white),
             )
           : null,
       body: Obx(() {

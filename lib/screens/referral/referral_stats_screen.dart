@@ -31,6 +31,7 @@ class ReferralStatsScreen extends StatelessWidget {
           backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
+          iconTheme: const IconThemeData(color: Colors.white),
         ),
         body: const Center(child: Text('Referral system not available')),
       );
@@ -50,7 +51,7 @@ class ReferralStatsScreen extends StatelessWidget {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: RefreshIndicator(
         onRefresh: () => referralController.refreshAllData(),

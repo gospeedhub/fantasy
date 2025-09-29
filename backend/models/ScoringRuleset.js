@@ -24,6 +24,8 @@ class ScoringRuleset {
         gcPerTwo: -1,
         savePerThree: 1,
         penaltySave: 5,
+        penaltyMiss: -2,
+        ownGoal: -2,
         yellow: -1,
         red: -3,
         minutes: { under60: 1, overEqual60: 2 }
