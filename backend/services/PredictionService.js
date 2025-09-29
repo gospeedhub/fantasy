@@ -390,6 +390,26 @@ class PredictionService {
         transaction.set(statsRef, stats.toFirestore());
       });
 
+      // Update unified points system if points were earned
+      if (pointsEarned > 0) {
+        try {
+          const UserPointsService = require('./UserPointsService');
+          const userPointsService = new UserPointsService();
+          
+          await userPointsService.updateUserPoints(userId, 'prediction_points', pointsEarned, {
+            source: isSeasonPrediction ? 'season_prediction' : 'match_prediction',
+            leagueId,
+            isCorrect,
+            description: `${isSeasonPrediction ? 'Season' : 'Match'} prediction points`
+          });
+          
+          console.log(`[UNIFIED] Updated unified points for prediction: ${userId} earned ${pointsEarned} points`);
+        } catch (unifiedError) {
+          console.error(`[ERROR] Failed to update unified points for prediction:`, unifiedError);
+          // Don't fail prediction stats update if unified points update fails
+        }
+      }
+
       return await this.getPredictionStats(userId, leagueId);
     } catch (error) {
       console.error('[ERROR] Error updating prediction stats:', error);

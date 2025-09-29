@@ -630,18 +630,39 @@ class UserTeamService {
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // Create points transaction record
-      const draftBonusTransactionId = this.db.collection('pointsTransactions').doc().id;
-      transaction.set(this.db.collection('pointsTransactions').doc(draftBonusTransactionId), {
+      // Create unified points transaction record
+      const draftBonusTransactionId = this.db.collection('userPointsTransactions').doc().id;
+      transaction.set(this.db.collection('userPointsTransactions').doc(draftBonusTransactionId), {
         id: draftBonusTransactionId,
         userId: userId,
-        type: 'draft_bonus',
+        source: 'draftBonus',
         points: 20,
-        description: 'Draft bonus - Congratulations on creating your first team!',
+        metadata: {
+          source: 'team_creation',
+          description: 'Draft bonus - Congratulations on creating your first team!',
+          type: 'draft_bonus'
+        },
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
       console.log('[SUCCESS] Draft bonus points awarded successfully to user:', userId);
+      
+      // Update unified points system
+      try {
+        const UserPointsService = require('./UserPointsService');
+        const userPointsService = new UserPointsService();
+        
+        await userPointsService.updateUserPoints(userId, 'draft_bonus', 20, {
+          source: 'team_creation',
+          description: 'Draft bonus - Congratulations on creating your first team!',
+          timestamp: Date.now()
+        });
+        
+        console.log(`[UNIFIED] Updated unified points for draft bonus: ${userId}`);
+      } catch (unifiedError) {
+        console.error(`[ERROR] Failed to update unified points for draft bonus:`, unifiedError);
+        // Don't fail draft bonus if unified points update fails
+      }
     } catch (error) {
       console.error('[ERROR] Error awarding draft bonus points:', error);
       throw error;

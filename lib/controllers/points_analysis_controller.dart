@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../models/points_analysis_model.dart' as analysis;
 import '../services/auth_service.dart';
 import '../services/points_analysis_service.dart';
+import '../controllers/unified_points_controller.dart';
 
 class PointsAnalysisController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
   PointsAnalysisService? _pointsService;
+  UnifiedPointsController? _unifiedPointsController;
   
   // Observable state
   final Rx<analysis.PointsAnalysisModel?> pointsAnalysis = Rx<analysis.PointsAnalysisModel?>(null);
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
   final RxInt selectedTabIndex = 0.obs;
+  final RxBool useUnifiedSystem = true.obs; // Flag to switch between systems
 
   // Controllers for data sources (kept for backward compatibility)
   // PointsController? _pointsController;
@@ -41,6 +44,21 @@ class PointsAnalysisController extends GetxController {
         debugPrint('[ERROR] PointsAnalysisController: Failed to find existing PointsAnalysisService - $findError');
       }
     }
+
+    // Initialize unified points controller
+    try {
+      _unifiedPointsController = Get.put(UnifiedPointsController(), permanent: true);
+      debugPrint('[INFO] PointsAnalysisController: UnifiedPointsController initialized successfully');
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisController: UnifiedPointsController initialization failed - $e');
+      // Try to get existing instance
+      try {
+        _unifiedPointsController = Get.find<UnifiedPointsController>();
+        debugPrint('[INFO] PointsAnalysisController: Using existing UnifiedPointsController instance');
+      } catch (findError) {
+        debugPrint('[ERROR] PointsAnalysisController: Failed to find existing UnifiedPointsController - $findError');
+      }
+    }
   }
 
   void _initializeControllers() {
@@ -64,19 +82,22 @@ class PointsAnalysisController extends GetxController {
 
       debugPrint('[INFO] PointsAnalysisController: User authenticated: ${user.uid}');
 
-      // Check if Firebase service is available
-      if (_pointsService == null) {
-        debugPrint('[ERROR] PointsAnalysisController: PointsAnalysisService not initialized');
-        throw Exception('PointsAnalysisService not initialized');
+      analysis.PointsAnalysisModel? analysisData;
+      
+      // Try unified system first if available and enabled
+      if (useUnifiedSystem.value && _unifiedPointsController != null) {
+        debugPrint('[INFO] PointsAnalysisController: Using unified points system');
+        analysisData = await _fetchUnifiedPointsAnalysis();
+      }
+      
+      // Fallback to legacy system if unified system fails or is disabled
+      if (analysisData == null) {
+        debugPrint('[INFO] PointsAnalysisController: Using legacy points analysis system');
+        analysisData = await _fetchLegacyPointsAnalysis(user.uid);
       }
 
-      debugPrint('[INFO] PointsAnalysisController: PointsAnalysisService is available');
-
-      // Fetch data from multiple sources
-      final analysis = await _fetchPointsAnalysis(user.uid);
-      pointsAnalysis.value = analysis;
-
-      debugPrint('[INFO] PointsAnalysisController: Points analysis loaded successfully. Total points: ${analysis.totalPoints}');
+      pointsAnalysis.value = analysisData;
+      debugPrint('[INFO] PointsAnalysisController: Points analysis loaded successfully. Total points: ${analysisData.totalPoints}');
 
     } catch (e) {
       errorMessage.value = 'Failed to load points analysis: ${e.toString()}';
@@ -84,6 +105,39 @@ class PointsAnalysisController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// Fetch points analysis using unified system
+  Future<analysis.PointsAnalysisModel?> _fetchUnifiedPointsAnalysis() async {
+    try {
+      if (_unifiedPointsController == null || _pointsService == null) {
+        return null;
+      }
+
+      debugPrint('[INFO] PointsAnalysisController: Fetching unified points analysis...');
+      final analysis = await _pointsService!.getUnifiedPointsAnalysis();
+      
+      if (analysis != null) {
+        debugPrint('[SUCCESS] PointsAnalysisController: Unified points analysis loaded successfully');
+      } else {
+        debugPrint('[WARNING] PointsAnalysisController: No unified points data available');
+      }
+      
+      return analysis;
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisController: Failed to fetch unified points analysis: $e');
+      return null;
+    }
+  }
+
+  /// Fetch points analysis using legacy system
+  Future<analysis.PointsAnalysisModel> _fetchLegacyPointsAnalysis(String userId) async {
+    if (_pointsService == null) {
+      throw Exception('PointsAnalysisService not initialized');
+    }
+
+    debugPrint('[INFO] PointsAnalysisController: Fetching legacy points analysis...');
+    return await _fetchPointsAnalysis(userId);
   }
 
   Future<analysis.PointsAnalysisModel> _fetchPointsAnalysis(String userId) async {

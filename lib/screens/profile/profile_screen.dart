@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/referral_widget.dart';
 import '../settings/settings_screen.dart';
+import '../../controllers/profile_controller.dart';
 import '../../utils/network_config.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -287,57 +288,89 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildStatsCards(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Games Played',
-              value: '47',
-              icon: Icons.sports_soccer,
-              color: Colors.blue,
-            ),
+    return GetBuilder<ProfileController>(
+      init: Get.find<ProfileController>(),
+      builder: (controller) {
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
           ),
+          child: controller.isLoading.value
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(20.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : controller.errorMessage.value.isNotEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20.0),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              color: Colors.red,
+                              size: 24,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Failed to load stats',
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatCard(
+                            context,
+                            title: 'Games Played',
+                            value: controller.formattedGamesPlayed,
+                            icon: Icons.sports_soccer,
+                            color: Colors.blue,
+                          ),
+                        ),
 
-          Container(
-            height: 85,
-            width: 2,
-            color: Theme.of(context).colorScheme.outline,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Win Rate',
-              value: '68%',
-              icon: Icons.trending_up,
-              color: Colors.green,
-            ),
-          ),
-          Container(
-            height: 85,
-            width: 2,
-            color: Theme.of(context).colorScheme.outline,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-          Expanded(
-            child: _buildStatCard(
-              context,
-              title: 'Points',
-              value: '2,450',
-              icon: Icons.star,
-              color: Colors.orangeAccent,
-            ),
-          ),
-        ],
-      ),
+                        Container(
+                          height: 85,
+                          width: 2,
+                          color: Theme.of(context).colorScheme.outline,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        Expanded(
+                          child: _buildStatCard(
+                            context,
+                            title: 'Win Rate',
+                            value: controller.formattedWinRate,
+                            icon: Icons.trending_up,
+                            color: Colors.green,
+                          ),
+                        ),
+                        Container(
+                          height: 85,
+                          width: 2,
+                          color: Theme.of(context).colorScheme.outline,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        Expanded(
+                          child: _buildStatCard(
+                            context,
+                            title: 'Points',
+                            value: controller.formattedTotalPoints,
+                            icon: Icons.star,
+                            color: Colors.orangeAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+        );
+      },
     );
   }
 

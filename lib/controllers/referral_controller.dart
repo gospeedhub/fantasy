@@ -1,14 +1,18 @@
 import 'package:get/get.dart';
-import 'package:share_plus/share_plus.dart';
 import '../models/referral_stats_model.dart';
 import '../models/points_transaction_model.dart';
 import '../services/referral_service.dart';
 import '../services/auth_service.dart';
-import '../services/smart_invite_service.dart'; // Added import for SmartInviteService
+import '../services/smart_invite_service.dart';
+import '../controllers/unified_points_controller.dart';
 
 class ReferralController extends GetxController {
   late final ReferralService _referralService;
   late final AuthService _authService;
+  
+  // Unified points integration
+  UnifiedPointsController? _unifiedPointsController;
+  final RxBool useUnifiedPoints = true.obs; // Flag to enable/disable unified points integration
 
   final Rx<ReferralStatsModel?> stats = Rx<ReferralStatsModel?>(null);
   final RxList<PointsTransactionModel> transactions = <PointsTransactionModel>[].obs;
@@ -26,6 +30,9 @@ class ReferralController extends GetxController {
       _referralService = Get.find<ReferralService>();
       _authService = Get.find<AuthService>();
       
+      // Initialize unified points controller
+      _initializeUnifiedPointsController();
+      
       // Load referral stats when controller initializes (only if user is signed in)
       // Use a small delay to ensure all services are fully initialized
       Future.delayed(const Duration(milliseconds: 100), () {
@@ -39,12 +46,142 @@ class ReferralController extends GetxController {
     }
   }
 
-  // Load user's referral statistics
+  /// Initialize unified points controller
+  void _initializeUnifiedPointsController() {
+    try {
+      _unifiedPointsController = Get.find<UnifiedPointsController>();
+      print('[SUCCESS] ReferralController: UnifiedPointsController found');
+      print('[DEBUG] ReferralController: UnifiedPointsController hasUserPoints = ${_unifiedPointsController!.hasUserPoints}');
+    } catch (e) {
+      print('[INFO] ReferralController: UnifiedPointsController not available yet: $e');
+    }
+  }
+
+  // ============================================================================
+  // UNIFIED POINTS INTEGRATION METHODS
+  // ============================================================================
+
+  /// Calculate referral-specific points from unified data
+  int _calculateReferralPointsFromUnifiedData(Map<String, dynamic> unifiedData) {
+    try {
+      // Get referral points from the breakdown
+      final breakdown = unifiedData['breakdown'] as Map<String, dynamic>?;
+      if (breakdown == null) return 0;
+      
+      // Only use the direct referral points from breakdown
+      // This is the most accurate source for referral points
+      final referralPoints = (breakdown['referralPoints'] ?? 0) as int;
+      
+      print('[INFO] ReferralController: Calculated referral points: $referralPoints');
+      print('[INFO] ReferralController: Breakdown data: $breakdown');
+      
+      return referralPoints;
+    } catch (e) {
+      print('[ERROR] ReferralController: Failed to calculate referral points: $e');
+      return 0;
+    }
+  }
+
+  /// Get unified points data for referral statistics
+  Map<String, dynamic>? getUnifiedPointsData() {
+    if (!useUnifiedPoints.value || _unifiedPointsController == null) {
+      return null;
+    }
+
+    final userPoints = _unifiedPointsController!.currentUserPoints;
+    if (userPoints == null) {
+      return null;
+    }
+
+    return {
+      'totalPoints': userPoints.totalPoints,
+      'rank': userPoints.rank,
+      'percentile': userPoints.percentile,
+      'referralPoints': userPoints.breakdown.referralPoints,
+      'lastUpdated': userPoints.lastUpdated,
+      'breakdown': userPoints.breakdown.toMap(),
+    };
+  }
+
+  /// Get unified referral points from transactions
+  List<Map<String, dynamic>> getUnifiedReferralTransactions() {
+    if (!useUnifiedPoints.value || _unifiedPointsController == null) {
+      return [];
+    }
+
+    final transactions = _unifiedPointsController!.userTransactions;
+    final referralTransactions = transactions
+        .where((transaction) => 
+          transaction.source == 'referralPoints' ||
+          (transaction.metadata['description']?.toString().toLowerCase().contains('referral') ?? false)
+        )
+        .map((transaction) => transaction.toMap())
+        .toList();
+    
+    print('[INFO] ReferralController: Found ${referralTransactions.length} referral transactions');
+    for (final transaction in referralTransactions) {
+      print('[DEBUG] ReferralController: Referral transaction: ${transaction['source']} - ${transaction['points']} points');
+    }
+    
+    return referralTransactions;
+  }
+
+  /// Get total referral points from unified system
+  int getTotalReferralPoints() {
+    if (!useUnifiedPoints.value || _unifiedPointsController == null) {
+      return 0;
+    }
+
+    final userPoints = _unifiedPointsController!.currentUserPoints;
+    return userPoints?.breakdown.referralPoints ?? 0;
+  }
+
+  /// Check if unified points system is available and has data
+  bool get hasUnifiedPointsData => 
+      useUnifiedPoints.value && 
+      _unifiedPointsController != null && 
+      _unifiedPointsController!.hasUserPoints;
+
+  // ============================================================================
+  // LEGACY REFERRAL METHODS (ENHANCED WITH UNIFIED POINTS)
+  // ============================================================================
+
+  // Load user's referral statistics (enhanced with unified points)
   Future<void> loadReferralStats() async {
     if (_authService.currentUser == null) return;
 
     try {
       isLoading.value = true;
+      
+      // Try to reinitialize unified points controller if not available
+      if (_unifiedPointsController == null) {
+        print('[DEBUG] ReferralController: Reinitializing UnifiedPointsController...');
+        _initializeUnifiedPointsController();
+      }
+      
+      // Try to get unified points data first
+      print('[DEBUG] ReferralController: Checking unified points availability...');
+      print('[DEBUG] ReferralController: useUnifiedPoints.value = ${useUnifiedPoints.value}');
+      print('[DEBUG] ReferralController: _unifiedPointsController != null = ${_unifiedPointsController != null}');
+      if (_unifiedPointsController != null) {
+        print('[DEBUG] ReferralController: _unifiedPointsController!.hasUserPoints = ${_unifiedPointsController!.hasUserPoints}');
+        print('[DEBUG] ReferralController: currentUserPoints = ${_unifiedPointsController!.currentUserPoints}');
+      }
+      print('[DEBUG] ReferralController: hasUnifiedPointsData = ${hasUnifiedPointsData}');
+      
+      if (hasUnifiedPointsData) {
+        print('[INFO] ReferralController: Using unified points data for referral stats');
+        final unifiedData = getUnifiedPointsData();
+        if (unifiedData != null) {
+          // Create enhanced referral stats with unified points data
+          final enhancedStats = await _createEnhancedReferralStats(unifiedData);
+          stats.value = enhancedStats;
+          return;
+        }
+      }
+      
+      // Fallback to legacy referral system
+      print('[INFO] ReferralController: Using legacy referral system');
       final result = await _referralService.getReferralStats(_authService.currentUser!.uid);
       if (result != null) {
         stats.value = result;
@@ -62,6 +199,49 @@ class ReferralController extends GetxController {
       }
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// Create enhanced referral stats using unified points data
+  Future<ReferralStatsModel> _createEnhancedReferralStats(Map<String, dynamic> unifiedData) async {
+    try {
+      // Get legacy referral data for hierarchy and invite codes
+      final legacyResult = await _referralService.getReferralStats(_authService.currentUser!.uid);
+      
+      // Get unified referral transactions (filtered to only referral-related)
+      final unifiedTransactions = getUnifiedReferralTransactions();
+      
+      // Convert unified transactions to legacy format
+      final convertedTransactions = unifiedTransactions.map((transaction) => 
+        PointsTransactionModel.fromMap(transaction)
+      ).toList();
+
+      // Calculate referral-specific points from unified data
+      final referralPoints = _calculateReferralPointsFromUnifiedData(unifiedData);
+
+      // Create enhanced stats combining unified points with legacy referral data
+      return ReferralStatsModel(
+        totalPoints: referralPoints, // Only referral points, not total points
+        totalReferrals: legacyResult?.totalReferrals ?? 0,
+        inviteCode: legacyResult?.inviteCode,
+        inviteLink: legacyResult?.inviteLink,
+        referralLevel: legacyResult?.referralLevel ?? 0,
+        hasReceivedTeamDraftingPoints: legacyResult?.hasReceivedTeamDraftingPoints ?? false,
+        network: legacyResult?.network ?? ReferralNetworkModel(level1: 0, level2: 0, level3: 0, total: 0),
+        recentReferrals: legacyResult?.recentReferrals ?? [],
+        recentTransactions: convertedTransactions,
+      );
+    } catch (e) {
+      print('[ERROR] ReferralController: Failed to create enhanced referral stats: $e');
+      // Return basic stats with referral points only
+      return ReferralStatsModel(
+        totalPoints: 0, // Default to 0 if we can't calculate referral points
+        totalReferrals: 0,
+        referralLevel: 0,
+        network: ReferralNetworkModel(level1: 0, level2: 0, level3: 0, total: 0),
+        recentReferrals: [],
+        recentTransactions: [],
+      );
     }
   }
 
@@ -110,7 +290,7 @@ class ReferralController extends GetxController {
     try {
       isLoading.value = true;
       final result = await _referralService.getReferralHierarchy(_authService.currentUser!.uid);
-      if (result != null) {
+      if (result.isNotEmpty) {
         hierarchy.value = result;
       } else {
         // User not found in referral system, try to register them
@@ -119,7 +299,7 @@ class ReferralController extends GetxController {
         if (registrationSuccess) {
           // Try to load hierarchy again
           final retryResult = await _referralService.getReferralHierarchy(_authService.currentUser!.uid);
-          if (retryResult != null) {
+          if (retryResult.isNotEmpty) {
             hierarchy.value = retryResult;
           }
         }
@@ -181,7 +361,7 @@ class ReferralController extends GetxController {
       final result = await _referralService.validateInviteCodePublic(code.toUpperCase());
       codeValidationResult.value = result;
       
-      if (result != null && result['valid'] == true) {
+      if (result['valid'] == true) {
         final referrer = result['referrer'];
         if (referrer != null) {
           Get.snackbar(
@@ -192,7 +372,7 @@ class ReferralController extends GetxController {
         }
         return true;
       } else {
-        Get.snackbar('Invalid Code', result?['error'] ?? 'This invite code is not valid');
+        Get.snackbar('Invalid Code', result['error'] ?? 'This invite code is not valid');
         return false;
       }
     } finally {
@@ -214,7 +394,7 @@ class ReferralController extends GetxController {
       final result = await _referralService.validateInviteCode(code.toUpperCase());
       codeValidationResult.value = result;
       
-      if (result != null && result['valid'] == true) {
+      if (result['valid'] == true) {
         final referrer = result['referrer'];
         if (referrer != null) {
           Get.snackbar(
@@ -225,7 +405,7 @@ class ReferralController extends GetxController {
         }
         return true;
       } else {
-        Get.snackbar('Invalid Code', result?['error'] ?? 'This invite code is not valid');
+        Get.snackbar('Invalid Code', result['error'] ?? 'This invite code is not valid');
         return false;
       }
     } finally {
@@ -329,7 +509,7 @@ class ReferralController extends GetxController {
       isLoading.value = true;
       
       final result = await _referralService.generateNewInviteCode();
-      if (result != null) {
+      if (result.isNotEmpty) {
         // Reload stats to get the new code
         await loadReferralStats();
         
