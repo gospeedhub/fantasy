@@ -61,6 +61,7 @@ class _PredictionsScreenState extends State<PredictionsScreen>
         centerTitle: true,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Column(
         children: [

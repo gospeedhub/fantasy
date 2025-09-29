@@ -57,6 +57,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         // actions: [
         //   IconButton(
         //     onPressed: _loadData,

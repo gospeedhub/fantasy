@@ -26,10 +26,10 @@ class ScoringEngineService {
 
     // Goals & assists
     const goalPoints = P.goal[position] * (stats.goals || 0);
-    breakdown.goals = goalPoints;
+    breakdown.goals = goalPoints || 0;
     
     const assistPoints = P.assist * (stats.assists || 0);
-    breakdown.assists = assistPoints;
+    breakdown.assists = assistPoints || 0;
 
     // Optional attacking granularity
     if (rules.enableSOT) {
@@ -48,9 +48,9 @@ class ScoringEngineService {
 
     if (minutes >= 60 && stats.cleanSheet) {
       if (position === 'DEF' || position === 'GK') {
-        breakdown.cleanSheet = P.cleanSheet[position];
+        breakdown.cleanSheet = P.cleanSheet[position] || 0;
       } else if (position === 'MID') {
-        breakdown.cleanSheet = P.cleanSheet.MID;
+        breakdown.cleanSheet = P.cleanSheet.MID || 0;
       }
     }
 
@@ -67,6 +67,10 @@ class ScoringEngineService {
       breakdown.penaltySaves = (stats.penaltySaves || 0) * P.penaltySave;
     }
 
+    // Own goals and penalty misses
+    breakdown.ownGoals = (stats.ownGoals || 0) * P.ownGoal;
+    breakdown.penaltyMisses = (stats.penaltyMisses || 0) * P.penaltyMiss;
+
     // Cards
     breakdown.yellow = (stats.yellowCards || 0) * P.yellow;
     breakdown.red = (stats.redCards || 0) * P.red;
@@ -77,17 +81,27 @@ class ScoringEngineService {
       defensiveStats.forEach(stat => {
         if (rules.optional[stat]) {
           const value = stats[stat + 's'] || 0;
-          breakdown[stat] = value * rules.optional[stat];
+          breakdown[stat] = (value * rules.optional[stat]) || 0;
         }
       });
     }
 
-    // Calculate total
-    const pointsTotal = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
+    // Calculate BPS score (for ranking purposes, not included in total)
+    const bpsScore = this.calculateBPS(stats, position);
+
+    // Calculate total (excluding BPS score - this is only for ranking)
+    const pointsTotal = Object.values(breakdown).reduce((sum, value) => sum + (value || 0), 0);
+
+    // Ensure all breakdown values are numbers, not null/undefined
+    const safeBreakdown = {};
+    Object.keys(breakdown).forEach(key => {
+      safeBreakdown[key] = breakdown[key] || 0;
+    });
 
     return {
-      pointsTotal,
-      breakdown
+      pointsTotal: pointsTotal || 0,
+      breakdown: safeBreakdown,
+      bpsScore: bpsScore || 0
     };
   }
 
@@ -219,7 +233,7 @@ class ScoringEngineService {
    */
   async computeMatchPoints(matchId, season = '2025/26') {
     try {
-      console.log(`[SCORING] Computing points for match: ${matchId}`);
+      console.log(`[SCORING] Computing points with BPS for match: ${matchId}`);
       const startTime = Date.now();
 
       // Get all player stats for this match
@@ -236,16 +250,16 @@ class ScoringEngineService {
       }
 
       const ruleset = await this.getActiveRuleset(season);
-      const results = [];
+      const players = [];
       let successCount = 0;
       let errorCount = 0;
 
-      // Process each player's stats
+      // Process each player's stats and calculate base points + BPS
       for (const doc of statsSnapshot.docs) {
         try {
           const stats = PlayerMatchStats.fromFirestore(doc);
           
-          // Get player position (you might need to fetch this from players collection)
+          // Get player position
           const playerDoc = await this.db
             .collection('players')
             .doc(stats.playerId)
@@ -253,31 +267,21 @@ class ScoringEngineService {
           
           const position = playerDoc.exists ? playerDoc.data().position : 'MID';
           
-          // Compute points
-          const { pointsTotal, breakdown } = this.scorePlayer(
+          // Compute base points and BPS score
+          const { pointsTotal, breakdown, bpsScore } = this.scorePlayer(
             stats.getStatsForScoring(),
             position,
             ruleset
           );
 
-          // Save points
-          const points = new PlayerMatchPoints({
+          players.push({
             playerId: stats.playerId,
             matchId: stats.matchId,
-            rulesetId: ruleset.id,
+            position,
             pointsTotal,
-            breakdownJson: breakdown
-          });
-
-          await this.db
-            .collection('player_match_points')
-            .doc(points.getCompositeKey())
-            .set(points.toFirestore());
-
-          results.push({
-            playerId: stats.playerId,
-            pointsTotal,
-            breakdown
+            breakdown,
+            bpsScore,
+            stats: stats.getStatsForScoring()
           });
 
           successCount++;
@@ -287,10 +291,61 @@ class ScoringEngineService {
         }
       }
 
+      // Rank players by BPS and award bonus points
+      const rankedPlayers = this.rankPlayersForBPS(players);
+
+      // Batch write all player points with BPS bonuses
+      const batch = this.db.batch();
+      const results = [];
+
+      for (const player of rankedPlayers) {
+        try {
+          const finalPoints = player.pointsTotal + (player.bpsBonus || 0);
+          const finalBreakdown = { 
+            ...player.breakdown, 
+            bpsBonus: player.bpsBonus || 0 
+          };
+
+          const points = new PlayerMatchPoints({
+            playerId: player.playerId,
+            matchId: player.matchId,
+            rulesetId: ruleset.id,
+            pointsTotal: finalPoints,
+            breakdownJson: finalBreakdown
+          });
+
+          // Add to batch
+          const pointsRef = this.db
+            .collection('player_match_points')
+            .doc(points.getCompositeKey());
+          
+          batch.set(pointsRef, {
+            ...points.toFirestore(),
+            bpsScore: player.bpsScore,
+            bpsBonus: player.bpsBonus || 0,
+            computedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+
+          results.push({
+            playerId: player.playerId,
+            pointsTotal: finalPoints,
+            breakdown: finalBreakdown,
+            bpsScore: player.bpsScore,
+            bpsBonus: player.bpsBonus || 0
+          });
+        } catch (error) {
+          console.error(`Error preparing batch for player ${player.playerId}:`, error);
+          errorCount++;
+        }
+      }
+
+      // Commit batch write
+      await batch.commit();
+
       const endTime = Date.now();
       const duration = endTime - startTime;
 
-      console.log(`[SUCCESS] Match points computed: ${successCount} successful, ${errorCount} errors, ${duration}ms`);
+      console.log(`[SUCCESS] Match points with BPS computed: ${successCount} successful, ${errorCount} errors, ${duration}ms`);
 
       return {
         success: true,
@@ -302,12 +357,13 @@ class ScoringEngineService {
             totalPlayers: statsSnapshot.size,
             successful: successCount,
             errors: errorCount,
+            playersWithBonus: rankedPlayers.filter(p => p.bpsBonus > 0).length,
             duration
           }
         }
       };
     } catch (error) {
-      console.error('Error computing match points:', error);
+      console.error('Error computing match points with BPS:', error);
       return {
         success: false,
         error: error.message
@@ -428,7 +484,7 @@ class ScoringEngineService {
         });
 
         // Calculate fantasy points
-        const { pointsTotal, breakdown } = this.scorePlayer(
+        const { pointsTotal, breakdown, bpsScore } = this.scorePlayer(
           stats.getStatsForScoring(),
           player.position,
           ruleset
@@ -445,7 +501,8 @@ class ScoringEngineService {
           fantasy: {
             rulesetId: ruleset.id,
             pointsTotal,
-            breakdown
+            breakdown,
+            bpsScore
           }
         };
       });
@@ -476,6 +533,94 @@ class ScoringEngineService {
   convertToFullPhotoUrl(photoUrl) {
     return appConfig.convertToFullImageUrl(photoUrl);
   }
+
+  /**
+   * Calculate BPS (Bonus Points System) score for a player
+   * @param {Object} stats - Player match statistics
+   * @param {String} position - Player position (GK, DEF, MID, FWD)
+   * @returns {Number} BPS score
+   */
+  calculateBPS(stats, position) {
+    let bpsScore = 0;
+    
+    // Goals and assists (high impact)
+    bpsScore += (stats.goals || 0) * 24;
+    bpsScore += (stats.assists || 0) * 18;
+    
+    // Clean sheets (position dependent)
+    if (stats.cleanSheet && stats.minutes >= 60) {
+      if (position === 'GK' || position === 'DEF') {
+        bpsScore += 12;
+      } else if (position === 'MID') {
+        bpsScore += 6;
+      }
+    }
+    
+    // Saves (goalkeepers only)
+    if (position === 'GK') {
+      bpsScore += (stats.saves || 0) * 2;
+    }
+    
+    // Penalty saves
+    bpsScore += (stats.penaltySaves || 0) * 15;
+    
+    // Key passes
+    bpsScore += (stats.keyPasses || 0) * 3;
+    
+    // Tackles
+    bpsScore += (stats.tackles || 0) * 2;
+    
+    // Interceptions
+    bpsScore += (stats.interceptions || 0) * 1;
+    
+    // Clearances
+    bpsScore += (stats.clearances || 0) * 1;
+    
+    // Blocks
+    bpsScore += (stats.blocks || 0) * 1;
+    
+    // Shots on target
+    bpsScore += (stats.sot || 0) * 1;
+    
+    // Negative actions
+    bpsScore -= (stats.yellowCards || 0) * 3;
+    bpsScore -= (stats.redCards || 0) * 9;
+    bpsScore -= (stats.ownGoals || 0) * 6;
+    bpsScore -= (stats.penaltyMisses || 0) * 6;
+    
+    // Goals conceded (for defenders and goalkeepers)
+    if (position === 'GK' || position === 'DEF') {
+      bpsScore -= (stats.goalsAgainst || 0) * 2;
+    }
+    
+    return Math.max(0, bpsScore); // BPS cannot be negative
+  }
+
+  /**
+   * Rank players by BPS score and award bonus points
+   * @param {Array} players - Array of player objects with BPS scores
+   * @returns {Array} Players with bonus points added
+   */
+  rankPlayersForBPS(players) {
+    // Sort players by BPS score (descending)
+    const sortedPlayers = players.sort((a, b) => b.bpsScore - a.bpsScore);
+    
+    // Award bonus points to top 3 players
+    sortedPlayers.forEach((player, index) => {
+      if (index === 0) {
+        player.bpsBonus = 3; // 1st place
+      } else if (index === 1) {
+        player.bpsBonus = 2; // 2nd place
+      } else if (index === 2) {
+        player.bpsBonus = 1; // 3rd place
+      } else {
+        player.bpsBonus = 0; // No bonus
+      }
+    });
+    
+    return sortedPlayers;
+  }
+
 
   /**
    * Clear ruleset cache

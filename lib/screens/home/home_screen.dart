@@ -65,6 +65,7 @@ class HomeScreen extends StatelessWidget {
     final accent = AppTheme.accentColor;
 
     return AppBar(
+
       backgroundColor: Theme.of(context).colorScheme.primary,
       foregroundColor: Theme.of(context).colorScheme.onPrimary,
       elevation: 0,
@@ -113,6 +114,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ],
+
                     ),
                   ),
                 ],

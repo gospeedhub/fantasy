@@ -178,6 +178,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       expandedHeight: 200,
       pinned: true,
       backgroundColor: AppTheme.primaryColor,
+      iconTheme: const IconThemeData(color: Colors.white),
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
           _team?.name ?? '',

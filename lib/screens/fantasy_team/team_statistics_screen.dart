@@ -349,6 +349,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       backgroundColor: AppTheme.primaryColor,
       elevation: 8,
       shadowColor: Colors.black26,
+      iconTheme: const IconThemeData(color: Colors.white),
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
         titlePadding: const EdgeInsetsDirectional.only(

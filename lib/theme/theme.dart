@@ -28,14 +28,12 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       elevation: 0,
       backgroundColor: Colors.white,
-      foregroundColor: Colors.black87,
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: Colors.black87,
       ),
-      iconTheme: IconThemeData(color: Colors.black87),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,

@@ -50,6 +50,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         // actions: [
         //   IconButton(
         //     onPressed: _controller.refreshPredictionResults,
