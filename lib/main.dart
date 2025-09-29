@@ -163,7 +163,6 @@ void main() async {
     Get.put(HomeService(), permanent: true);
     print('[SUCCESS] HomeService initialized');
 
-
     // Initialize controllers (depend on services) - with individual error handling
     try {
       Get.put(TeamController(), permanent: true);
@@ -314,16 +313,22 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Fantasy League',
-      theme: AppTheme.lightTheme,
-      // Fixed English locale per request; intl switching removed for now
-      translations: AppTranslations(),
-      locale: const Locale('en'),
-      fallbackLocale: const Locale('en'),
-      initialRoute: AppRoutes.splash,
-      getPages: AppRoutes.routes,
+    return GetX<SettingsController>(
+      builder: (settingsController) => GetMaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Fantasy League',
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: settingsController.currentTheme == 'light'
+            ? ThemeMode.light
+            : ThemeMode.dark,
+        // Fixed English locale per request; intl switching removed for now
+        translations: AppTranslations(),
+        locale: const Locale('en'),
+        fallbackLocale: const Locale('en'),
+        initialRoute: AppRoutes.splash,
+        getPages: AppRoutes.routes,
+      ),
     );
   }
 }

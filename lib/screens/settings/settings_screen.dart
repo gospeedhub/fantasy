@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/settings_controller.dart';
-import '../../theme/theme.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -11,12 +10,15 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(
+            Icons.arrow_back,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -24,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 23,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
         centerTitle: true,
@@ -36,31 +38,31 @@ class SettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header Section
-            _buildHeaderSection(),
+            _buildHeaderSection(context),
             const SizedBox(height: 24),
 
             // Notifications Section
-            _buildSectionTitle('Notifications'),
+            _buildSectionTitle(context, 'Notifications'),
             const SizedBox(height: 12),
-            _buildNotificationSection(),
+            _buildNotificationSection(context),
             const SizedBox(height: 24),
 
             // Appearance Section
-            _buildSectionTitle('Appearance'),
+            _buildSectionTitle(context, 'Appearance'),
             const SizedBox(height: 12),
-            _buildAppearanceSection(),
+            _buildAppearanceSection(context),
             const SizedBox(height: 24),
 
             // About Section
-            _buildSectionTitle('About'),
+            _buildSectionTitle(context, 'About'),
             const SizedBox(height: 12),
-            _buildAboutSection(),
+            _buildAboutSection(context),
             const SizedBox(height: 24),
 
             // Support Section
-            _buildSectionTitle('Support'),
+            _buildSectionTitle(context, 'Support'),
             const SizedBox(height: 12),
-            _buildSupportSection(),
+            _buildSupportSection(context),
             const SizedBox(height: 24),
           ],
         ),
@@ -68,16 +70,16 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderSection() {
+  Widget _buildHeaderSection(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -87,7 +89,9 @@ class SettingsScreen extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 40,
-            backgroundColor: AppTheme.accentColor.withOpacity(0.1),
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.primary.withOpacity(0.1),
             child: ClipOval(
               child: Image.asset(
                 'lib/assets/applogo/icon.png',
@@ -103,13 +107,16 @@ class SettingsScreen extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Customize your Fantasy League experience',
-            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -117,33 +124,33 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(BuildContext context, String title) {
     return Text(
       title,
       style: GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        color: Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 
-  Widget _buildNotificationSection() {
+  Widget _buildNotificationSection(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.accentColor.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -152,6 +159,7 @@ class SettingsScreen extends StatelessWidget {
       child: Obx(() {
         final settingsController = Get.find<SettingsController>();
         return _buildSettingTile(
+          context: context,
           icon: Icons.notifications,
           title: 'Push Notifications',
           subtitle: 'Receive notifications for important updates',
@@ -161,63 +169,69 @@ class SettingsScreen extends StatelessWidget {
             onChanged: settingsController.isLoading.value
                 ? null
                 : (value) => settingsController.togglePushNotifications(),
-            activeColor: AppTheme.accentColor,
+            activeColor: Theme.of(context).colorScheme.primary,
           ),
         );
       }),
     );
   }
 
-  Widget _buildAppearanceSection() {
+  Widget _buildAppearanceSection(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.accentColor.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: _buildSettingTile(
-        icon: Icons.palette,
-        title: 'Theme',
-        subtitle: 'Light',
-        color: Colors.purple,
-        trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-        onTap: () {
-          // Functionality will be implemented later
-        },
+      child: GetX<SettingsController>(
+        builder: (controller) => _buildSettingTile(
+          context: context,
+          icon: Icons.palette,
+          title: 'Theme',
+          subtitle: controller.currentTheme == 'light' ? 'Light' : 'Dark',
+          color: Colors.purple,
+          trailing: Switch(
+            value: controller.currentTheme == 'dark',
+            onChanged: (value) {
+              controller.setThemeMode(value ? 'dark' : 'light');
+            },
+          ),
+          onTap: null, // Handled by switch
+        ),
       ),
     );
   }
 
-  Widget _buildAboutSection() {
+  Widget _buildAboutSection(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.accentColor.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -226,30 +240,39 @@ class SettingsScreen extends StatelessWidget {
       child: Column(
         children: [
           _buildSettingTile(
+            context: context,
             icon: Icons.info_outline,
             title: 'App Version',
             subtitle: '1.0.0',
             color: Colors.green,
             trailing: const SizedBox.shrink(),
           ),
-          _buildDivider(),
+          _buildDivider(context),
           _buildSettingTile(
+            context: context,
             icon: Icons.description,
             title: 'Terms of Service',
             subtitle: 'Read our terms and conditions',
             color: Colors.orange,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
           ),
-          _buildDivider(),
+          _buildDivider(context),
           _buildSettingTile(
+            context: context,
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy Policy',
             subtitle: 'Learn how we protect your data',
             color: Colors.red,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
@@ -259,22 +282,22 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSupportSection() {
+  Widget _buildSupportSection(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.accentColor.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            Theme.of(context).colorScheme.primary.withOpacity(0.1),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -283,44 +306,60 @@ class SettingsScreen extends StatelessWidget {
       child: Column(
         children: [
           _buildSettingTile(
+            context: context,
             icon: Icons.help_outline,
             title: 'Help & FAQ',
             subtitle: 'Get answers to common questions',
-            color: Colors.teal,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            color: Colors.green,
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
           ),
-          _buildDivider(),
+          _buildDivider(context),
           _buildSettingTile(
+            context: context,
             icon: Icons.support_agent,
             title: 'Contact Support',
             subtitle: 'Get help from our support team',
-            color: Colors.indigo,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            color: Colors.blue,
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
           ),
-          _buildDivider(),
+          _buildDivider(context),
           _buildSettingTile(
+            context: context,
             icon: Icons.info,
             title: 'About App',
             subtitle: 'Learn more about Fantasy League',
-            color: Colors.brown,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            color: Colors.orange,
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
           ),
-          _buildDivider(),
+          _buildDivider(context),
           _buildSettingTile(
+            context: context,
             icon: Icons.star_outline,
             title: 'Rate App',
             subtitle: 'Share your feedback with us',
             color: Colors.amber,
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onTap: () {
               // Functionality will be implemented later
             },
@@ -331,6 +370,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _buildSettingTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -365,7 +405,7 @@ class SettingsScreen extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -373,7 +413,7 @@ class SettingsScreen extends StatelessWidget {
                       subtitle,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.grey[600],
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -387,11 +427,11 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDivider() {
+  Widget _buildDivider(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       height: 1,
-      color: Colors.grey[200],
+      color: Theme.of(context).colorScheme.outline,
     );
   }
 }

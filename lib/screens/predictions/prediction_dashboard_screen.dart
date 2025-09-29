@@ -31,7 +31,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
     try {
       // Load performance data from Firestore (dashboard controller)
       await _dashboardController.loadDashboardData();
-      
+
       // Load upcoming matches from backend API (prediction controller)
       await _predictionController.getUpcomingMatchesForPrediction();
     } catch (e) {
@@ -67,7 +67,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
         // ],
       ),
       body: Obx(() {
-        if (_dashboardController.isLoading.value || _predictionController.isLoading.value) {
+        if (_dashboardController.isLoading.value ||
+            _predictionController.isLoading.value) {
           return const TeamListSkeleton();
         }
 
@@ -273,8 +274,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   // Season Winner Prediction
   // ---------------------------
   Widget _buildSeasonPredictionSection() {
-    final seasonPrediction =
-        _dashboardController.currentSeasonPrediction.value;
+    final seasonPrediction = _dashboardController.currentSeasonPrediction.value;
 
     return Container(
       width: double.infinity,

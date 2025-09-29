@@ -154,25 +154,39 @@ class _WeeklyMatchPredictionScreenState
       return 'Yesterday';
     } else {
       final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      final months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
       return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
     }
   }
 
-  Map<String, List<Map<String, dynamic>>> _groupMatchesByDate(List<Map<String, dynamic>> matches) {
+  Map<String, List<Map<String, dynamic>>> _groupMatchesByDate(
+    List<Map<String, dynamic>> matches,
+  ) {
     final Map<String, List<Map<String, dynamic>>> grouped = {};
-    
+
     for (final match in matches) {
       final kickoffTime = _parseKickoff(match['kickoff']);
       final dateKey = _formatDateForGrouping(kickoffTime);
-      
+
       if (!grouped.containsKey(dateKey)) {
         grouped[dateKey] = [];
       }
       grouped[dateKey]!.add(match);
     }
-    
+
     for (final dayMatches in grouped.values) {
       dayMatches.sort((a, b) {
         final aTime = _parseKickoff(a['kickoff']);
@@ -180,7 +194,7 @@ class _WeeklyMatchPredictionScreenState
         return aTime.compareTo(bTime);
       });
     }
-    
+
     return grouped;
   }
 
@@ -206,9 +220,9 @@ class _WeeklyMatchPredictionScreenState
             )
           : null,
       body: Obx(() {
-      if (_predictionController.isLoading.value) {
-        return const TeamListSkeleton();
-      }
+        if (_predictionController.isLoading.value) {
+          return const TeamListSkeleton();
+        }
 
         return RefreshIndicator(
           onRefresh: _loadData,
@@ -216,39 +230,34 @@ class _WeeklyMatchPredictionScreenState
           backgroundColor: Colors.white,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-                _buildMatchesList(),
-              ],
-            ),
+            child: Column(children: [_buildMatchesList()]),
           ),
         );
       }),
     );
   }
 
-
   Widget _buildMatchesList() {
     // Filter out matches that have already been predicted
     final predictedMatchIds = _predictionController.weeklyPredictions
         .map((prediction) => prediction.matchId)
         .toSet();
-    
-    final filteredMatches = _predictionController.upcomingMatches
-        .where((match) {
-          final matchId = (match['matchId'] ?? '').toString();
-          return !predictedMatchIds.contains(matchId);
-        })
-        .toList();
-    
+
+    final filteredMatches = _predictionController.upcomingMatches.where((
+      match,
+    ) {
+      final matchId = (match['matchId'] ?? '').toString();
+      return !predictedMatchIds.contains(matchId);
+    }).toList();
+
     final groupedMatches = _groupMatchesByDate(filteredMatches);
-    
+
     if (groupedMatches.isEmpty) {
       return Container(
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.all(32),
         decoration: BoxDecoration(
-                      color: Colors.white,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
           boxShadow: [
@@ -256,9 +265,9 @@ class _WeeklyMatchPredictionScreenState
               color: Colors.black.withOpacity(0.05),
               blurRadius: 10,
               offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+            ),
+          ],
+        ),
         child: Column(
           children: [
             Icon(
@@ -267,7 +276,7 @@ class _WeeklyMatchPredictionScreenState
               color: Colors.grey[400],
             ),
             const SizedBox(height: 16),
-                    Text(
+            Text(
               'No upcoming matches',
               style: GoogleFonts.poppins(
                 fontSize: 18,
@@ -276,34 +285,31 @@ class _WeeklyMatchPredictionScreenState
               ),
             ),
             const SizedBox(height: 8),
-                    Text(
+            Text(
               'Check back later for new matches',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Colors.black54,
-              ),
-                    ),
-                  ],
-                ),
+              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black54),
+            ),
+          ],
+        ),
       );
     }
 
     return Column(
       children: groupedMatches.entries.map((entry) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Text(
+              child: Text(
                 entry.key,
                 style: GoogleFonts.poppins(
-                          fontSize: 16,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Colors.black87,
-                        ),
-                      ),
-                    ),
+                ),
+              ),
+            ),
             ...entry.value.map((match) => _buildMatchCard(match)),
             const SizedBox(height: 8),
           ],
@@ -313,48 +319,50 @@ class _WeeklyMatchPredictionScreenState
   }
 
   Widget _buildMatchCard(Map<String, dynamic> match) {
-                final isLocked = _isMatchLocked(match);
-                final matchId = (match['matchId'] ?? '').toString();
+    final isLocked = _isMatchLocked(match);
+    final matchId = (match['matchId'] ?? '').toString();
     final countdown = _countdownTimers[matchId] ?? Duration.zero;
 
-                return Container(
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isLocked ? Colors.red.withOpacity(0.5) : const Color(0xFFE0E0E0),
+          color: isLocked
+              ? Colors.red.withOpacity(0.5)
+              : const Color(0xFFE0E0E0),
           width: 1,
         ),
-                    boxShadow: [
-                      BoxShadow(
+        boxShadow: [
+          BoxShadow(
             color: Colors.black.withOpacity(0.05),
             blurRadius: 8,
-                              offset: const Offset(0, 2),
-                      ),
-                    ],
-                        ),
-                        child: Column(
-                          children: [
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
           // Match Header
-                            Container(
+          Container(
             padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: isLocked
-                                    ? Colors.red.withOpacity(0.05)
+            decoration: BoxDecoration(
+              color: isLocked
+                  ? Colors.red.withOpacity(0.05)
                   : AppTheme.surfaceSoft,
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(12),
-                                  topRight: Radius.circular(12),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
                 Expanded(
                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         '${match['homeTeamName']} vs ${match['awayTeamName']}',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
@@ -371,17 +379,20 @@ class _WeeklyMatchPredictionScreenState
                             color: Colors.black54,
                           ),
                           const SizedBox(width: 4),
-                                    Text(
+                          Text(
                             _formatKickoffTime(match['kickoff']),
                             style: GoogleFonts.poppins(
-                                        fontSize: 12,
+                              fontSize: 12,
                               color: Colors.black54,
                             ),
                           ),
                           if (!isLocked) ...[
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppTheme.primaryColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(4),
@@ -390,20 +401,23 @@ class _WeeklyMatchPredictionScreenState
                                 _formatCountdown(countdown),
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
-                                        fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w500,
                                   color: AppTheme.primaryColor,
                                 ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
                               ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
                 if (isLocked)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.red.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(4),
@@ -420,12 +434,12 @@ class _WeeklyMatchPredictionScreenState
               ],
             ),
           ),
-          
+
           // Prediction Options
           if (!isLocked) _buildPredictionOptions(match),
-          ],
-        ),
-      );
+        ],
+      ),
+    );
   }
 
   Widget _buildPredictionOptions(Map<String, dynamic> match) {
@@ -434,22 +448,22 @@ class _WeeklyMatchPredictionScreenState
 
     return Container(
       padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
+      child: Column(
+        children: [
           // Match Result Prediction
           _buildMatchResultPrediction(match),
           const SizedBox(height: 16),
-          
+
           // More Options Toggle Button
           _buildMoreOptionsToggle(match),
-          
+
           // More Options (conditionally shown)
           if (showMoreOptions) ...[
             const SizedBox(height: 12),
             _buildMorePredictionOptions(match),
           ],
-            
-            const SizedBox(height: 16),
+
+          const SizedBox(height: 16),
 
           // Submit Button
           _buildSubmitButton(match),
@@ -462,7 +476,7 @@ class _WeeklyMatchPredictionScreenState
     final matchId = (match['matchId'] ?? '').toString();
     final selectedResult = _selectedResults[matchId] ?? '';
     final predictScore = _predictScoreFlags[matchId] ?? false;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -475,37 +489,49 @@ class _WeeklyMatchPredictionScreenState
           ),
         ),
         const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildPredictionButton(
+        Row(
+          children: [
+            Expanded(
+              child: _buildPredictionButton(
                 'Home',
                 selectedResult == 'HOME_WIN',
-                () => setState(() => _selectedResults[matchId] = selectedResult == 'HOME_WIN' ? '' : 'HOME_WIN'),
-                Colors.green,
-                  ),
+                () => setState(
+                  () => _selectedResults[matchId] = selectedResult == 'HOME_WIN'
+                      ? ''
+                      : 'HOME_WIN',
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildPredictionButton(
+                Colors.green,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildPredictionButton(
                 'Draw',
                 selectedResult == 'DRAW',
-                () => setState(() => _selectedResults[matchId] = selectedResult == 'DRAW' ? '' : 'DRAW'),
-                Colors.green,
-                  ),
+                () => setState(
+                  () => _selectedResults[matchId] = selectedResult == 'DRAW'
+                      ? ''
+                      : 'DRAW',
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildPredictionButton(
+                Colors.green,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildPredictionButton(
                 'Away',
                 selectedResult == 'AWAY_WIN',
-                () => setState(() => _selectedResults[matchId] = selectedResult == 'AWAY_WIN' ? '' : 'AWAY_WIN'),
-                Colors.green,
-                  ),
+                () => setState(
+                  () => _selectedResults[matchId] = selectedResult == 'AWAY_WIN'
+                      ? ''
+                      : 'AWAY_WIN',
                 ),
-              ],
+                Colors.green,
+              ),
             ),
-            const SizedBox(height: 12),
+          ],
+        ),
+        const SizedBox(height: 12),
 
         // Correct Score Prediction Toggle
         GestureDetector(
@@ -526,7 +552,9 @@ class _WeeklyMatchPredictionScreenState
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Text(
-                  predictScore ? 'Hide Score Prediction' : 'Predict Correct Score',
+                  predictScore
+                      ? 'Hide Score Prediction'
+                      : 'Predict Correct Score',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -535,7 +563,9 @@ class _WeeklyMatchPredictionScreenState
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  predictScore ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  predictScore
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
                   color: Colors.black,
                   size: 16,
                 ),
@@ -544,11 +574,11 @@ class _WeeklyMatchPredictionScreenState
           ),
         ),
 
-            if (predictScore) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
+        if (predictScore) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -568,17 +598,24 @@ class _WeeklyMatchPredictionScreenState
                         hintText: '0',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: AppTheme.primaryColor),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
                       ),
                     ),
                   ],
@@ -594,7 +631,7 @@ class _WeeklyMatchPredictionScreenState
                 ),
               ),
               const SizedBox(width: 16),
-                  Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -614,20 +651,27 @@ class _WeeklyMatchPredictionScreenState
                         hintText: '0',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: AppTheme.primaryColor),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
                       ),
                     ),
-                ],
+                  ],
                 ),
               ),
             ],
@@ -640,7 +684,7 @@ class _WeeklyMatchPredictionScreenState
   Widget _buildMoreOptionsToggle(Map<String, dynamic> match) {
     final matchId = (match['matchId'] ?? '').toString();
     final showMoreOptions = _showMoreOptions[matchId] ?? false;
-    
+
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -663,7 +707,9 @@ class _WeeklyMatchPredictionScreenState
             ),
             const SizedBox(width: 4),
             Icon(
-              showMoreOptions ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+              showMoreOptions
+                  ? Icons.keyboard_arrow_up
+                  : Icons.keyboard_arrow_down,
               color: Colors.black,
               size: 16,
             ),
@@ -675,11 +721,10 @@ class _WeeklyMatchPredictionScreenState
 
   Widget _buildMorePredictionOptions(Map<String, dynamic> match) {
     final matchId = (match['matchId'] ?? '').toString();
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        
         // Total Goals
         _buildAdvancedPredictionSection(
           'Total Goals',
@@ -694,9 +739,9 @@ class _WeeklyMatchPredictionScreenState
           'totalGoals',
           matchId,
         ),
-        
+
         const SizedBox(height: 12),
-        
+
         // Both Teams to Score
         _buildAdvancedPredictionSection(
           'Both Teams to Score',
@@ -707,9 +752,9 @@ class _WeeklyMatchPredictionScreenState
           'bothTeamsToScore',
           matchId,
         ),
-        
+
         const SizedBox(height: 12),
-        
+
         // Corners
         _buildAdvancedPredictionSection(
           'Total Corners',
@@ -728,7 +773,12 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-  Widget _buildAdvancedPredictionSection(String title, List<Map<String, dynamic>> options, String type, String matchId) {
+  Widget _buildAdvancedPredictionSection(
+    String title,
+    List<Map<String, dynamic>> options,
+    String type,
+    String matchId,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -745,7 +795,8 @@ class _WeeklyMatchPredictionScreenState
           spacing: 6,
           runSpacing: 6,
           children: options.map((option) {
-            final isSelected = _predictionOptions[matchId]?[type] == option['option'];
+            final isSelected =
+                _predictionOptions[matchId]?[type] == option['option'];
             return _buildPredictionOptionButton(
               option['option'],
               isSelected,
@@ -761,7 +812,8 @@ class _WeeklyMatchPredictionScreenState
                   // Select the option
                   _predictionOptions[matchId]![type] = option['option'];
                   _predictionConfidence[matchId] ??= {};
-                  _predictionConfidence[matchId]![type] = 5; // Default confidence
+                  _predictionConfidence[matchId]![type] =
+                      5; // Default confidence
                 }
               }),
             );
@@ -771,7 +823,12 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-  Widget _buildPredictionButton(String text, bool isSelected, VoidCallback onTap, Color color) {
+  Widget _buildPredictionButton(
+    String text,
+    bool isSelected,
+    VoidCallback onTap,
+    Color color,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -797,7 +854,11 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-  Widget _buildPredictionOptionButton(String option, bool isSelected, VoidCallback onTap) {
+  Widget _buildPredictionOptionButton(
+    String option,
+    bool isSelected,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -826,8 +887,10 @@ class _WeeklyMatchPredictionScreenState
     final matchId = (match['matchId'] ?? '').toString();
     final hasBasicPrediction = _selectedResults[matchId]?.isNotEmpty == true;
     final hasScorePrediction = _predictScoreFlags[matchId] == true;
-    final hasAdditionalOptions = _predictionOptions[matchId]?.isNotEmpty == true;
-    final canSubmit = hasBasicPrediction || hasScorePrediction || hasAdditionalOptions;
+    final hasAdditionalOptions =
+        _predictionOptions[matchId]?.isNotEmpty == true;
+    final canSubmit =
+        hasBasicPrediction || hasScorePrediction || hasAdditionalOptions;
 
     return SizedBox(
       width: double.infinity,
@@ -837,9 +900,7 @@ class _WeeklyMatchPredictionScreenState
           backgroundColor: canSubmit ? Colors.green : Colors.grey[300],
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           elevation: 0,
         ),
         child: Obx(() {
@@ -850,9 +911,9 @@ class _WeeklyMatchPredictionScreenState
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-      ),
-    );
-  }
+              ),
+            );
+          }
           return Text(
             'Submit Prediction',
             style: GoogleFonts.poppins(
@@ -887,7 +948,9 @@ class _WeeklyMatchPredictionScreenState
     }
 
     // If only additional prediction options are selected, require a match result
-    if (selectedResult == null && !predictScore && predictionOptions.isNotEmpty) {
+    if (selectedResult == null &&
+        !predictScore &&
+        predictionOptions.isNotEmpty) {
       Get.snackbar(
         'Error',
         'Please select a match result (Home Win, Draw, or Away Win) when making additional predictions',
@@ -912,14 +975,16 @@ class _WeeklyMatchPredictionScreenState
 
     try {
       // Create unified prediction with all options
-      if (selectedResult != null || predictScore || predictionOptions.isNotEmpty) {
+      if (selectedResult != null ||
+          predictScore ||
+          predictionOptions.isNotEmpty) {
         int? predictedHomeScore;
         int? predictedAwayScore;
-        
+
         if (predictScore) {
           predictedHomeScore = int.tryParse(homeScoreText);
           predictedAwayScore = int.tryParse(awayScoreText);
-          
+
           if (predictedHomeScore == null || predictedAwayScore == null) {
             Get.snackbar(
               'Error',
@@ -987,10 +1052,9 @@ class _WeeklyMatchPredictionScreenState
       // Remove the predicted match from the local list instead of full refresh
       setState(() {
         _predictionController.upcomingMatches.removeWhere(
-          (match) => (match['matchId'] ?? '').toString() == matchId
+          (match) => (match['matchId'] ?? '').toString() == matchId,
         );
       });
-
     } catch (e) {
       Get.snackbar(
         'Error',

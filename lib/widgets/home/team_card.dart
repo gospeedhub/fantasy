@@ -22,7 +22,9 @@ class TeamCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final color = _getColorFromString(teamConfig['color']?.toString() ?? 'purple');
+    final color = _getColorFromString(
+      teamConfig['color']?.toString() ?? 'purple',
+    );
     final title = teamConfig['title']?.toString() ?? 'Team Management';
     final subtitle = teamConfig['subtitle']?.toString() ?? 'Manage your team';
     final icon = _getIconFromString(teamConfig['icon']?.toString() ?? 'edit');
@@ -69,11 +71,8 @@ class TeamCard extends StatelessWidget {
             onPressed: () => _handleButtonPress(action),
             style: ElevatedButton.styleFrom(
               backgroundColor: color,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),

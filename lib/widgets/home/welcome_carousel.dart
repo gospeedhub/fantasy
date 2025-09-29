@@ -48,7 +48,9 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
             curve: Curves.easeInOut,
           );
         } catch (e) {
-          debugPrint('[WARNING] WelcomeCarousel: CarouselSlider not ready - $e');
+          debugPrint(
+            '[WARNING] WelcomeCarousel: CarouselSlider not ready - $e',
+          );
         }
       }
     });
@@ -90,7 +92,10 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
               _startAutoSlide();
             },
           ),
-          items: widget.cardsData.map((cardData) {
+          items: widget.cardsData.asMap().entries.map((entry) {
+            final index = entry.key;
+            final cardData = entry.value;
+
             return Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
@@ -104,23 +109,25 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: GestureDetector(
-                  onTap: () {
-                    final index = cardData['index'] as int? ?? 0;
+                child: FantasyCard(
+                  bgImage:
+                      cardData['bgImage']?.toString() ??
+                      'lib/assets/images/Onscreen/premmier.jpg',
+                  title: cardData['title']?.toString() ?? 'Welcome',
+                  subtitle: cardData['subtitle']?.toString() ?? 'Get started',
+                  location:
+                      cardData['location']?.toString() ?? 'Fantasy League',
+                  dateRange:
+                      cardData['dateRange']?.toString() ?? 'Season 2025/26',
+                  accentColor: Color(
+                    (cardData['accentColor'] as int?) ?? 0xFFFFD700,
+                  ),
+                  buttonText: cardData['buttonText']?.toString(),
+                  onButtonTap: () {
                     widget.onCardTap(index);
                     _stopAutoSlide();
                     _startAutoSlide();
                   },
-                  onPanDown: (_) => _stopAutoSlide(),
-                  onPanEnd: (_) => _startAutoSlide(),
-                  child: FantasyCard(
-                    bgImage: cardData['bgImage']?.toString() ?? 'lib/assets/images/Onscreen/premmier.jpg',
-                    title: cardData['title']?.toString() ?? 'Welcome',
-                    subtitle: cardData['subtitle']?.toString() ?? 'Get started',
-                    location: cardData['location']?.toString() ?? 'Fantasy League',
-                    dateRange: cardData['dateRange']?.toString() ?? 'Season 2025/26',
-                    accentColor: Color((cardData['accentColor'] as int?) ?? 0xFFFFD700),
-                  ),
                 ),
               ),
             );
