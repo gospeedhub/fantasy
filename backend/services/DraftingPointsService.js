@@ -143,20 +143,24 @@ class DraftingPointsService {
    */
   async createDraftingTransaction(userId, points, reason, playerId = null) {
     try {
-      const transactionId = this.db.collection('draftingTransactions').doc().id;
+      const transactionId = this.db.collection('userPointsTransactions').doc().id;
       
       const transactionData = {
         id: transactionId,
         userId: userId,
-        type: points > 0 ? 'refund' : 'usage',
+        source: 'drafting',
         points: points,
-        reason: reason,
-        playerId: playerId,
+        metadata: {
+          type: points > 0 ? 'refund' : 'usage',
+          reason: reason,
+          playerId: playerId,
+          source: 'drafting_system'
+        },
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       };
 
-      await this.db.collection('draftingTransactions').doc(transactionId).set(transactionData);
-      console.log(`DraftingPointsService: Created drafting transaction ${transactionId} for user ${userId}`);
+      await this.db.collection('userPointsTransactions').doc(transactionId).set(transactionData);
+      console.log(`DraftingPointsService: Created unified drafting transaction ${transactionId} for user ${userId}`);
     } catch (error) {
       console.error(`DraftingPointsService: Error creating drafting transaction:`, error);
       throw error;
@@ -174,8 +178,9 @@ class DraftingPointsService {
       console.log(`DraftingPointsService: Getting transaction history for user ${userId}`);
       
       const transactionsQuery = await this.db
-        .collection('draftingTransactions')
+        .collection('userPointsTransactions')
         .where('userId', '==', userId)
+        .where('source', '==', 'drafting')
         .orderBy('createdAt', 'desc')
         .limit(limit)
         .get();

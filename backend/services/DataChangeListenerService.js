@@ -33,6 +33,8 @@ class DataChangeListenerService {
     this.eventHandlers.set('scoring_ruleset_change', this.handleScoringRulesetChange.bind(this));
     this.eventHandlers.set('standings_change', this.handleStandingsChange.bind(this));
     this.eventHandlers.set('seasonal_rankings_change', this.handleSeasonalRankingsChange.bind(this));
+    this.eventHandlers.set('user_points_change', this.handleUserPointsChange.bind(this));
+    this.eventHandlers.set('points_transaction_change', this.handlePointsTransactionChange.bind(this));
   }
 
   /**
@@ -1096,6 +1098,103 @@ class DataChangeListenerService {
   clearProcessingQueue() {
     this.processingQueue.clear();
     console.log('[INFO] Processing queue cleared');
+  }
+
+  /**
+   * Handle user points change in unified system
+   */
+  async handleUserPointsChange(changeData) {
+    try {
+      const { changeType, docId, data, oldData } = changeData;
+      console.log(`[SUCCESS] Processing user points change: ${changeType} - ${docId}`);
+      
+      if (changeType === 'modified') {
+        // Check if total points changed - if so, update rankings
+        const oldTotalPoints = oldData?.totalPoints || 0;
+        const newTotalPoints = data?.totalPoints || 0;
+        
+        if (oldTotalPoints !== newTotalPoints) {
+          console.log(`[RANKING] User ${docId} points changed from ${oldTotalPoints} to ${newTotalPoints} - updating rankings`);
+          
+          // Import services dynamically to avoid circular dependencies
+          const RealTimeScoringService = require('./RealTimeScoringService');
+          const realTimeScoring = new RealTimeScoringService();
+          
+          // Update user's ranking
+          await realTimeScoring.updateUserRankingAsync(docId);
+          
+          // Recalculate seasonal rankings if significant change
+          if (Math.abs(newTotalPoints - oldTotalPoints) >= 10) {
+            await realTimeScoring.calculateSeasonalRankings('2025/26');
+          }
+        }
+      }
+      
+      // Log the event
+      await this.logAutomationEvent('user_points_change', {
+        changeType,
+        docId,
+        oldTotalPoints: oldData?.totalPoints || 0,
+        newTotalPoints: data?.totalPoints || 0,
+        status: 'processed'
+      });
+      
+      console.log(`[SUCCESS] User points change processed: ${docId}`);
+    } catch (error) {
+      console.error('[ERROR] Error handling user points change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('user_points_change_error', {
+        docId: changeData.docId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle points transaction change
+   */
+  async handlePointsTransactionChange(changeData) {
+    try {
+      const { changeType, docId, data } = changeData;
+      console.log(`[SUCCESS] Processing points transaction change: ${changeType} - ${docId}`);
+      
+      if (changeType === 'added' && data?.userId) {
+        // New transaction added - update user's unified points
+        const userId = data.userId;
+        const points = data.points || 0;
+        const source = data.source || 'unknown';
+        
+        console.log(`[TRANSACTION] New transaction for user ${userId}: +${points} points from ${source}`);
+        
+        // Import services dynamically to avoid circular dependencies
+        const UserPointsService = require('./UserPointsService');
+        const userPointsService = new UserPointsService();
+        
+        // Update unified points (this will also update rankings)
+        await userPointsService.updateUserPoints(userId, source, points, data.metadata || {});
+      }
+      
+      // Log the event
+      await this.logAutomationEvent('points_transaction_change', {
+        changeType,
+        docId,
+        userId: data?.userId,
+        points: data?.points || 0,
+        source: data?.source || 'unknown',
+        status: 'processed'
+      });
+      
+      console.log(`[SUCCESS] Points transaction change processed: ${docId}`);
+    } catch (error) {
+      console.error('[ERROR] Error handling points transaction change:', error);
+      
+      // Log the error
+      await this.logAutomationEvent('points_transaction_change_error', {
+        docId: changeData.docId,
+        error: error.message
+      });
+    }
   }
 }
 

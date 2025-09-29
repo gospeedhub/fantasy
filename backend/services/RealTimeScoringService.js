@@ -1171,7 +1171,89 @@ class RealTimeScoringService {
   }
 
   /**
-   * Process individual user for seasonal ranking (helper method for parallel processing)
+   * Process user for seasonal ranking using unified points system
+   */
+  async processUserForUnifiedSeasonalRanking(doc, season, currentGameweek) {
+    try {
+      const userPointsData = doc.data();
+      const userId = doc.id;
+      
+      // Get user display name and team info
+      let userDisplayName = 'Unknown User';
+      let teamName = 'Unknown Team';
+      
+      try {
+        const userDoc = await this.db.collection('users').doc(userId).get();
+        if (userDoc.exists) {
+          const userData = userDoc.data();
+          userDisplayName = userData.displayName || userData.email || 'Unknown User';
+        }
+        
+        const teamDoc = await this.db.collection('userTeams').doc(userId).get();
+        if (teamDoc.exists) {
+          const teamData = teamDoc.data();
+          teamName = teamData.teamName || 'Unknown Team';
+        }
+      } catch (userError) {
+        console.error(`[ERROR] Error fetching user/team data for ${userId}:`, userError);
+      }
+      
+      // Get gameweeks played from gameweek standings
+      let gameweeksPlayed = 0;
+      try {
+        const safeSeason = season.replace(/\//g, '-');
+        
+        // Count how many gameweeks this user has played
+        for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+          const standingsDoc = await this.db.collection('gameweekStandings')
+            .doc(`${gameweek}_${safeSeason}`)
+            .get();
+          
+          if (standingsDoc.exists) {
+            const standings = standingsDoc.data().standings || [];
+            const userStanding = standings.find(s => s.userId === userId);
+            
+            if (userStanding && userStanding.totalPoints !== undefined) {
+              gameweeksPlayed += 1;
+            }
+          }
+        }
+      } catch (error) {
+        console.error(`[ERROR] Error calculating gameweeks played for ${userId}:`, error);
+      }
+      
+      const totalSeasonPoints = userPointsData.totalPoints || 0;
+      const averagePoints = gameweeksPlayed > 0 ? totalSeasonPoints / gameweeksPlayed : 0;
+      
+      return {
+        userId,
+        userDisplayName,
+        teamName,
+        totalSeasonPoints,
+        gameweeksPlayed,
+        averagePoints,
+        currentGameweek,
+        season,
+        originalSeason: season,
+        pointsBreakdown: userPointsData.pointsBreakdown || {
+          teamPerformance: 0,
+          signupBonus: 0,
+          draftBonus: 0,
+          referralPoints: 0,
+          predictionPoints: 0
+        },
+        rank: 0, // Will be assigned later
+        recalculatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
+      
+    } catch (error) {
+      console.error(`[ERROR] Error processing user for unified seasonal ranking:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Process individual user for seasonal ranking (helper method for parallel processing) - LEGACY
    */
   async processUserForSeasonalRanking(doc, season, currentGameweek) {
     try {
@@ -1368,11 +1450,11 @@ class RealTimeScoringService {
   }
 
   /**
-   * Calculate seasonal rankings (OPTIMIZED FOR 1M+ USERS)
+   * Calculate seasonal rankings using unified points system (OPTIMIZED FOR 1M+ USERS)
    */
   async calculateSeasonalRankings(season = '2025/26') {
     try {
-      console.log(`[CALCULATE] Calculating seasonal rankings for ${season}`);
+      console.log(`[CALCULATE] Calculating seasonal rankings for ${season} using unified points system`);
       
       // Get current gameweek first
       const GameweekService = require('./GameweekService');
@@ -1381,26 +1463,28 @@ class RealTimeScoringService {
       
       console.log(`[INFO] Current gameweek: ${currentGameweek}`);
       
-      // Get all user teams
-      const userTeamsSnapshot = await this.db.collection('userTeams').get();
+      // Get all users from unified userPoints collection
+      const userPointsSnapshot = await this.db.collection('userPoints')
+        .orderBy('totalPoints', 'desc')
+        .get();
       
-      if (userTeamsSnapshot.empty) {
-        console.log('[WARNING] No user teams found for seasonal rankings');
+      if (userPointsSnapshot.empty) {
+        console.log('[WARNING] No users found in unified points system');
         return {
           success: false,
-          error: 'No user teams found',
+          error: 'No users found in unified points system',
           data: null
         };
       }
       
-      console.log(`[DATA] Found ${userTeamsSnapshot.docs.length} user teams`);
+      console.log(`[DATA] Found ${userPointsSnapshot.docs.length} users in unified points system`);
       
       const rankings = [];
       let processedCount = 0;
       let errorCount = 0;
       
       // Process users in parallel batches for better performance
-      const userDocs = userTeamsSnapshot.docs;
+      const userDocs = userPointsSnapshot.docs;
       const userBatches = [];
       
       for (let i = 0; i < userDocs.length; i += this.batchSize) {
@@ -1411,7 +1495,7 @@ class RealTimeScoringService {
       
       for (const batch of userBatches) {
         const batchOperations = batch.map(doc => 
-          () => this.processUserForSeasonalRanking(doc, season, currentGameweek)
+          () => this.processUserForUnifiedSeasonalRanking(doc, season, currentGameweek)
         );
         
         const batchResults = await this.processInParallel(batchOperations);

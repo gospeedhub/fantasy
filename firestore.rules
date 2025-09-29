@@ -166,6 +166,33 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
     
+    // ============================================================================
+    // UNIFIED POINTS SYSTEM COLLECTIONS
+    // ============================================================================
+    // User points - users can read their own points, authenticated users can read all for rankings
+    match /userPoints/{userId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update user points
+    }
+    
+    // User points transactions - users can read their own transactions
+    match /userPointsTransactions/{transactionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false; // Only backend can create transactions
+    }
+    
+    // Gameweek rankings - allow read for all authenticated users (needed for fantasy rankings)
+    match /gameweekRankings/{gameweekId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update gameweek rankings
+    }
+    
+    // Allow collection-level queries for gameweek rankings
+    match /gameweekRankings/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

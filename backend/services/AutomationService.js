@@ -562,6 +562,19 @@ class AutomationService {
       if (result.success) {
         console.log(`[SUCCESS] AutomationService: Complete weekly calculation finished for Gameweek ${gameweek}`);
         console.log(`[STATUS] Processed ${result.data.summary.totalTeams} teams`);
+        
+        // Step 3: Calculate and store gameweek rankings
+        console.log(`[STATUS] Step 3: Calculating and storing gameweek rankings for Gameweek ${gameweek}`);
+        try {
+          const gameweekRankingsResult = await this.processGameweekRankings(gameweek, season);
+          if (gameweekRankingsResult.success) {
+            console.log(`[SUCCESS] Gameweek rankings stored for Gameweek ${gameweek}`);
+          } else {
+            console.error(`[ERROR] Failed to store gameweek rankings: ${gameweekRankingsResult.error}`);
+          }
+        } catch (error) {
+          console.error(`[ERROR] Error processing gameweek rankings for Gameweek ${gameweek}:`, error);
+        }
       } else {
         console.error(`[ERROR] AutomationService: Weekly calculation failed for Gameweek ${gameweek}: ${result.error}`);
       }
@@ -1371,6 +1384,16 @@ class AutomationService {
           result = await this.realTimeScoring.calculateSeasonalRankings(season);
           break;
           
+        case 'userPoints':
+          // Process unified points system updates
+          result = await this.processUnifiedPointsUpdate(gameweek, season);
+          break;
+          
+        case 'gameweekRankings':
+          // Calculate and store gameweek-specific rankings
+          result = await this.processGameweekRankings(gameweek, season);
+          break;
+          
         default:
           throw new Error(`Unknown collection: ${collection}`);
       }
@@ -1381,6 +1404,94 @@ class AutomationService {
       };
 
     } catch (error) {
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Process unified points system updates
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Processing result
+   */
+  async processUnifiedPointsUpdate(gameweek, season) {
+    try {
+      console.log(`[UNIFIED] Processing unified points updates for gameweek ${gameweek}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Get all users who need points recalculation
+      const usersSnapshot = await this.db.collection('users').get();
+      let processedCount = 0;
+      let errorCount = 0;
+      
+      console.log(`[UNIFIED] Recalculating unified points for ${usersSnapshot.size} users`);
+      
+      // Process users in batches
+      const userIds = usersSnapshot.docs.map(doc => doc.id);
+      const batchResult = await userPointsService.batchRecalculateUserPoints(userIds, season);
+      
+      processedCount = batchResult.success;
+      errorCount = batchResult.errors;
+      
+      console.log(`[UNIFIED] Unified points update completed: ${processedCount} successful, ${errorCount} errors`);
+      
+      return {
+        success: true,
+        message: `Unified points updated for ${processedCount} users`,
+        data: {
+          processedCount,
+          errorCount,
+          totalUsers: usersSnapshot.size
+        }
+      };
+    } catch (error) {
+      console.error(`[ERROR] Error processing unified points update:`, error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Process gameweek-specific rankings
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Processing result
+   */
+  async processGameweekRankings(gameweek, season) {
+    try {
+      console.log(`[GAMEWEEK] Processing gameweek rankings for Gameweek ${gameweek}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Calculate gameweek rankings
+      const rankings = await userPointsService.getGameweekRankings(gameweek, season);
+      
+      // Store gameweek rankings
+      await userPointsService.storeGameweekRankings(gameweek, season, rankings);
+      
+      console.log(`[SUCCESS] Gameweek rankings processed for Gameweek ${gameweek}: ${rankings.length} users ranked`);
+      
+      return {
+        success: true,
+        message: `Gameweek ${gameweek} rankings calculated and stored`,
+        data: {
+          gameweek,
+          season,
+          totalUsers: rankings.length,
+          averagePoints: rankings.length > 0 ? 
+            rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0
+        }
+      };
+    } catch (error) {
+      console.error(`[ERROR] Error processing gameweek rankings:`, error);
       return {
         success: false,
         error: error.message

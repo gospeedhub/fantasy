@@ -564,6 +564,31 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       await batch.commit();
       console.log(`Successfully committed batch for user ${userId}`);
 
+      // Initialize unified points system for new users
+      if (!userExists) {
+        try {
+          const UserPointsService = require('./services/UserPointsService');
+          const userPointsService = new UserPointsService();
+          
+          // Initialize user in unified points system
+          await userPointsService.initializeUserPoints(userId);
+          
+          // Award signup bonus through unified system
+          if (signupBonusAwarded) {
+            await userPointsService.updateUserPoints(userId, 'signup_bonus', 30, {
+              source: 'registration',
+              referralCode: referralCode || null,
+              timestamp: Date.now()
+            });
+          }
+          
+          console.log(`[UNIFIED] Initialized unified points system for new user: ${userId}`);
+        } catch (unifiedError) {
+          console.error(`[ERROR] Failed to initialize unified points for user ${userId}:`, unifiedError);
+          // Don't fail registration if unified points initialization fails
+        }
+      }
+
       // Skip immediate notification - will be sent by frontend after FCM token registration
       if (signupBonusAwarded) {
         console.log(`📱 Signup bonus awarded to user ${userId} - notification will be sent after FCM token registration`);
@@ -838,6 +863,32 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
     await awardReferralPoints(batch, newUserId, referrerId, referralId);
     
     console.log(`Successfully processed referral for user ${newUserId}`);
+    
+    // Update unified points system for referral points
+    try {
+      const UserPointsService = require('./services/UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Award referral points to both users through unified system
+      await userPointsService.updateUserPoints(newUserId, 'referral_points', 5, {
+        source: 'referral_signup',
+        referralId,
+        referrerId,
+        description: 'Referral signup bonus'
+      });
+      
+      await userPointsService.updateUserPoints(referrerId, 'referral_points', 5, {
+        source: 'referral_bonus',
+        referralId,
+        referredUserId: newUserId,
+        description: 'Referral bonus'
+      });
+      
+      console.log(`[UNIFIED] Updated unified points for referral: ${newUserId} referred by ${referrerId}`);
+    } catch (unifiedError) {
+      console.error(`[ERROR] Failed to update unified points for referral:`, unifiedError);
+      // Don't fail referral processing if unified points update fails
+    }
   } catch (error) {
     console.error(`Error processing referral for user ${newUserId}:`, error);
     throw error;

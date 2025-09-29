@@ -1,12 +1,14 @@
 const admin = require('firebase-admin');
 const ScoringEngineService = require('./ScoringEngineService');
 const UserTeamService = require('./UserTeamService');
+const UserPointsService = require('./UserPointsService');
 
 class WeeklyPointsService {
   constructor() {
     this.db = admin.firestore();
     this.scoringEngine = new ScoringEngineService();
     this.userTeamService = new UserTeamService();
+    this.userPointsService = new UserPointsService();
     
     // Pause/Resume functionality
     this.isPaused = false;
@@ -102,7 +104,7 @@ class WeeklyPointsService {
       let processedCount = 0;
       let errorCount = 0;
       
-      // Step 2: Calculate points for each user's team
+      // Step 2: Calculate points for each user's team using unified points system
       for (const doc of userTeamsSnapshot.docs) {
         try {
           const teamData = doc.data();
@@ -1788,6 +1790,93 @@ class WeeklyPointsService {
       return doc.data();
     } catch (error) {
       console.error('[ERROR] Error getting gameweek standings:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update unified points system with team performance points
+   * @param {string} userId - User ID
+   * @param {number} gameweek - Gameweek number
+   * @param {number} gameweekPoints - Points earned this gameweek
+   * @param {string} season - Season identifier
+   * @returns {Promise<void>}
+   */
+  async updateUnifiedPointsWithTeamPerformance(userId, gameweek, gameweekPoints, season = '2025/26') {
+    try {
+      console.log(`[UNIFIED] Updating unified points for user ${userId}: +${gameweekPoints} team performance points (Gameweek ${gameweek})`);
+      
+      // Update unified points system with gameweek metadata
+      await this.userPointsService.updateUserPoints(userId, 'teamPerformance', gameweekPoints, {
+        gameweek,
+        season,
+        source: 'weekly_calculation',
+        description: `Team Performance - Gameweek ${gameweek}`
+      });
+      
+      console.log(`[SUCCESS] Updated unified points for user ${userId} with team performance points`);
+      
+      // Trigger gameweek ranking update for this gameweek (optional - can be done in batch later)
+      // Note: This could be optimized to batch update rankings after all users are processed
+      console.log(`[INFO] Team performance points updated for Gameweek ${gameweek} - rankings will be updated in batch`);
+      
+    } catch (error) {
+      console.error(`[ERROR] Error updating unified points for user ${userId}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Trigger gameweek ranking update after weekly calculation
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Update result
+   */
+  async triggerGameweekRankingUpdate(gameweek, season = '2025/26') {
+    try {
+      console.log(`[GAMEWEEK] Triggering gameweek ranking update for Gameweek ${gameweek}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Calculate and store gameweek rankings
+      const rankings = await userPointsService.getGameweekRankings(gameweek, season);
+      await userPointsService.storeGameweekRankings(gameweek, season, rankings);
+      
+      console.log(`[SUCCESS] Gameweek ranking update completed for Gameweek ${gameweek}: ${rankings.length} users ranked`);
+      
+      return {
+        success: true,
+        gameweek,
+        season,
+        rankingsCount: rankings.length
+      };
+    } catch (error) {
+      console.error(`[ERROR] Error triggering gameweek ranking update for Gameweek ${gameweek}:`, error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Recalculate all user points in unified system
+   * @param {string} userId - User ID
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Recalculation result
+   */
+  async recalculateUserUnifiedPoints(userId, season = '2025/26') {
+    try {
+      console.log(`[RECALCULATE] Recalculating unified points for user ${userId}`);
+      
+      // Use UserPointsService to recalculate all points sources
+      const result = await this.userPointsService.recalculateUserPoints(userId, season);
+      
+      console.log(`[SUCCESS] Recalculated unified points for user ${userId}`);
+      return result;
+    } catch (error) {
+      console.error(`[ERROR] Error recalculating unified points for user ${userId}:`, error);
       throw error;
     }
   }
