@@ -13,39 +13,39 @@ class WeeklyEmailDataService {
    */
   async generateEmailDataForUser(userId, gameweek) {
     try {
-      // Get user data
-      const userData = await this.getUserData(userId);
-      if (!userData) {
-        console.error(`[ERROR] User data not found for ${userId}`);
+      // Get user data from userPoints collection (NEW APPROACH)
+      const userPointsData = await this.getUserPointsData(userId);
+      if (!userPointsData) {
+        console.error(`[ERROR] User points data not found for ${userId}`);
         return null;
       }
 
-      // Get team performance
-      const teamPerformance = await this.getTeamPerformance(userId, gameweek);
+      // Get weekly stats from gameweekBreakdown
+      const weeklyStats = await this.getWeeklyStats(userId, gameweek);
       
-      // Get league standings
-      const leagueStandings = await this.getLeagueStandings(userId, gameweek);
+      // Get team performance (keep for player details)
+      const teamPerformance = await this.getTeamPerformance(userId, gameweek);
       
       // Get upcoming fixtures
       const upcomingFixtures = await this.getUpcomingFixtures(gameweek + 1);
 
       return {
         // User Personalization
-        displayName: userData.displayName || "Manager",
-        email: userData.email,
+        displayName: userPointsData.displayName || "Manager",
+        email: userPointsData.email || "unknown@example.com",
         
         // Gameweek Info
         gameweek: gameweek,
         gameweekDates: await this.formatGameweekDates(gameweek),
         
-        // User Stats
-        weeklyPoints: teamPerformance.weeklyPoints || 0,
-        totalPoints: userData.totalPoints || userData.seasonTeamPoints || 0,
-        leaguePosition: leagueStandings.position || "N/A",
-        rankChange: leagueStandings.rankChange || "N/A",
+        // User Stats (NEW: Using userPoints data)
+        weeklyPoints: weeklyStats.weeklyPoints || 0,
+        totalPoints: userPointsData.totalPoints || 0,
+        weeklyPosition: weeklyStats.weeklyPosition || "N/A", // CHANGED: weekly position instead of league position
+        rankChange: weeklyStats.rankChange || "N/A",
         
         // Team Performance
-        teamName: teamPerformance.teamName || "Your Team",
+        teamName: userPointsData.teamName || "Your Team",
         players: teamPerformance.players || [],
         
         // Upcoming Fixtures
@@ -63,7 +63,68 @@ class WeeklyEmailDataService {
   }
 
   /**
-   * Get user data from Firestore
+   * Get user data from userPoints collection (NEW METHOD)
+   * @param {string} userId - User ID
+   * @returns {Object} User points data
+   */
+  async getUserPointsData(userId) {
+    try {
+      const userPointsDoc = await this.db.collection('userPoints').doc(userId).get();
+      if (!userPointsDoc.exists) {
+        console.warn(`[WARNING] User points document not found for ${userId}`);
+        return null;
+      }
+      return userPointsDoc.data();
+    } catch (error) {
+      console.error(`[ERROR] Error getting user points data for ${userId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Get weekly stats from gameweekBreakdown (NEW METHOD)
+   * @param {string} userId - User ID
+   * @param {number} gameweek - Gameweek number
+   * @returns {Object} Weekly stats including position and rank change
+   */
+  async getWeeklyStats(userId, gameweek) {
+    try {
+      const userPointsData = await this.getUserPointsData(userId);
+      if (!userPointsData || !userPointsData.gameweekBreakdown) {
+        return {
+          weeklyPoints: 0,
+          weeklyPosition: "N/A",
+          rankChange: "N/A"
+        };
+      }
+
+      const gameweekData = userPointsData.gameweekBreakdown[gameweek.toString()];
+      const prevGameweekData = userPointsData.gameweekBreakdown[(gameweek - 1).toString()];
+
+      // Calculate rank change
+      let rankChange = "N/A";
+      if (gameweekData && prevGameweekData && gameweekData.rank && prevGameweekData.rank) {
+        const change = prevGameweekData.rank - gameweekData.rank;
+        rankChange = change > 0 ? `+${change}` : change.toString();
+      }
+
+      return {
+        weeklyPoints: gameweekData?.points || 0,
+        weeklyPosition: gameweekData?.rank || "N/A",
+        rankChange: rankChange
+      };
+    } catch (error) {
+      console.error(`[ERROR] Error getting weekly stats for ${userId}:`, error);
+      return {
+        weeklyPoints: 0,
+        weeklyPosition: "N/A",
+        rankChange: "N/A"
+      };
+    }
+  }
+
+  /**
+   * Get user data from Firestore (LEGACY METHOD - kept for backward compatibility)
    * @param {string} userId - User ID
    * @returns {Object} User data
    */
@@ -534,30 +595,49 @@ class WeeklyEmailDataService {
   }
 
   /**
-   * Get current gameweek
+   * Get current gameweek from API-based system config
    * @returns {number} Current gameweek number
    */
   async getCurrentGameweek() {
     try {
-      // Try to get from a gameweek collection or calculate based on current date
-      const gameweekDoc = await this.db.collection('gameweeks').doc('current').get();
+      // NEW APPROACH: Get from API-based system config
+      const systemConfigDoc = await this.db.collection('systemConfig').doc('gameweekConfig').get();
       
-      if (gameweekDoc.exists) {
-        return gameweekDoc.data().gameweek || 1;
+      if (systemConfigDoc.exists) {
+        const currentGameweek = systemConfigDoc.data().currentGameweek;
+        if (currentGameweek && currentGameweek > 0) {
+          console.log(`[INFO] Current gameweek from API: ${currentGameweek}`);
+          return currentGameweek;
+        }
       }
 
-      // Fallback: calculate based on current date
+      console.log(`[WARNING] No API gameweek found, trying legacy gameweeks collection...`);
+      
+      // LEGACY: Try old gameweek collection
+      const gameweekDoc = await this.db.collection('gameweeks').doc('current').get();
+      if (gameweekDoc.exists) {
+        const legacyGameweek = gameweekDoc.data().gameweek || 1;
+        console.log(`[INFO] Using legacy gameweek: ${legacyGameweek}`);
+        return legacyGameweek;
+      }
+
+      console.log(`[WARNING] No gameweek config found, calculating from date...`);
+      
+      // FALLBACK: Calculate based on current date
       const currentSeason = await this.getCurrentSeason();
       const seasonYear = parseInt(currentSeason.split('/')[0]); // e.g., 2025 from "2025/26"
       const seasonStart = new Date(`${seasonYear}-08-17`); // Premier League start
       const now = new Date();
       const weeksSinceStart = Math.floor((now - seasonStart) / (7 * 24 * 60 * 60 * 1000));
+      const calculatedGameweek = Math.max(1, weeksSinceStart + 1);
       
-      return Math.max(1, weeksSinceStart + 1);
+      console.log(`[WARNING] Using calculated gameweek: ${calculatedGameweek}`);
+      return calculatedGameweek;
 
     } catch (error) {
       console.error('[ERROR] Error getting current gameweek:', error);
-      return 1; // Fallback
+      console.log(`[ERROR] Falling back to gameweek 1`);
+      return 1; // Final fallback
     }
   }
 }

@@ -265,7 +265,7 @@ class HomeScreen extends StatelessWidget {
     HomeController controller,
   ) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -289,16 +289,16 @@ class HomeScreen extends StatelessWidget {
           // Game Week Title at the top
           Text(
             controller.cachedCurrentWeek.value.isNotEmpty
-                ? 'Game ${controller.cachedCurrentWeek.value}'
-                : 'Game Week 1',
+                ? controller.cachedCurrentWeek.value
+                : 'Week 1',
             style: GoogleFonts.poppins(
               color: Colors.white,
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Your Points, Weekly Rank, and Season Rank in a row
           Row(
@@ -334,14 +334,14 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Divider line
           Container(
             height: 1,
             color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Centered action buttons
           Row(

@@ -23,17 +23,17 @@ class PointsGridItem extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: Colors.white70,
+            color: Colors.white.withOpacity(0.9),
             fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         Text(
           value,
           style: GoogleFonts.poppins(
             color: Colors.white,
-            fontSize: isLarge ? 24 : 16,
+            fontSize: isLarge ? 20 : 14,
             fontWeight: FontWeight.bold,
           ),
         ),
