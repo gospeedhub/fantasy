@@ -75,21 +75,32 @@ exports.sendWeeklySummaryEmailsManual = onCall({
 #### Key Methods
 
 - **`generateEmailDataForUser(userId, gameweek)`**
-  - Collects all user-specific data for email
-  - Returns structured data object
+  - Collects all user-specific data for email using unified userPoints collection
+  - Returns structured data object with weekly position and rank change
 
-- **`getTeamPerformance(userId, gameweek)`**
-  - Fetches user's team and player performance
+- **`getUserPointsData(userId)`** ⭐ **NEW**
+  - Fetches user data directly from `userPoints` collection
+  - Single document read for all user statistics
+  - Includes gameweekBreakdown with weekly performance data
+
+- **`getWeeklyStats(userId, gameweek)`** ⭐ **NEW**
+  - Extracts weekly stats from gameweekBreakdown structure
+  - Calculates weekly position and rank change
+  - Uses gameweek-specific rank data for accurate weekly performance
+
+- **`getTeamPerformance(userId, gameweek)`** 🔄 **UPDATED**
+  - Still fetches detailed player performance for email table
   - Handles player points from `weekly_player_points` collection
   - Document ID format: `playerId_gameweek_season` (e.g., `1006_4_2025-26`)
 
-- **`getLeagueStandings(userId, gameweek)`**
-  - Retrieves user's league position and rank change
-  - Queries `gameweekStandings` collection
-  - Document ID format: `gameweek_season` (e.g., `4_2025-26`)
+- **`getCurrentGameweek()`** 🔄 **UPDATED**
+  - **NEW**: Uses API-based gameweek from `systemConfig/gameweekConfig/currentGameweek`
+  - **Fallback**: Legacy `gameweeks/current` collection
+  - **Final Fallback**: Date-based calculation
+  - Handles postponed matches and international breaks accurately
 
 - **`getUpcomingFixtures(gameweek)`**
-  - Fetches next gameweek fixtures
+  - Fetches next gameweek fixtures using accurate gameweek detection
   - Resolves team names from `teams` collection
   - Uses batch processing for performance optimization
 
@@ -102,11 +113,11 @@ exports.sendWeeklySummaryEmailsManual = onCall({
 
 ```mermaid
 graph TD
-    A[User Request] --> B[Get User Data]
-    B --> C[Get Team Performance]
-    C --> D[Get League Standings]
-    D --> E[Get Upcoming Fixtures]
-    E --> F[Get Current Season]
+    A[User Request] --> B[Get Current Gameweek from API]
+    B --> C[Get User Points Data]
+    C --> D[Get Weekly Stats from gameweekBreakdown]
+    D --> E[Get Team Performance Details]
+    E --> F[Get Upcoming Fixtures]
     F --> G[Format Gameweek Dates]
     G --> H[Generate Email Data]
     H --> I[Send Email]
@@ -141,7 +152,7 @@ graph TD
     <div class="content-section">
       <!-- Stats Grid (4 cards) -->
       <div class="stats-grid">
-        <!-- Points This Week, Total Points, League Position, Rank Change -->
+        <!-- Points This Week, Total Points, Weekly Position, Rank Change -->
       </div>
       
       <!-- Team Performance Table -->
@@ -189,20 +200,77 @@ class EmailServiceManager {
 
 ### Firestore Collections
 
-1. **`users`** - User profiles and email preferences
-2. **`userTeams`** - User team data and selected players
-3. **`weekly_player_points`** - Player performance data
-4. **`gameweekStandings`** - League standings and rankings
-5. **`fixtures`** - Upcoming match fixtures
-6. **`teams`** - Team information and names
-7. **`players`** - Player details and names
+1. **`userPoints`** ⭐ **NEW PRIMARY SOURCE** - Unified user points and weekly breakdown
+2. **`systemConfig`** ⭐ **NEW** - API-based gameweek configuration
+3. **`users`** - User profiles and email preferences
+4. **`userTeams`** - User team data and selected players
+5. **`weekly_player_points`** - Player performance data (for detailed player table)
+6. **`fixtures`** - Upcoming match fixtures
+7. **`teams`** - Team information and names
+8. **`players`** - Player details and names
 
 ### Document ID Formats
 
+- **User Points**: `userId` (e.g., `X48HbfgUsaPzGEbxd0PUBeBOwtn1`)
+- **System Config**: `gameweekConfig` (single document)
 - **Player Points**: `playerId_gameweek_season` (e.g., `1006_4_2025-26`)
-- **Gameweek Standings**: `gameweek_season` (e.g., `4_2025-26`)
 - **Teams**: Numeric ID (e.g., `1`, `2`, `3`)
 - **Fixtures**: Auto-generated IDs
+
+### userPoints Collection Structure
+
+The `userPoints` collection is the new primary data source for weekly email statistics. Each document uses the user ID as the document ID:
+
+```javascript
+// userPoints/{userId}
+{
+  _version: 288,
+  createdAt: timestamp,
+  displayName: "User Name",
+  
+  // Weekly performance breakdown
+  gameweekBreakdown: {
+    "1": {
+      points: 300,              // Weekly points
+      rank: 2,                  // Weekly rank (NOT overall season rank)
+      teamPerformance: 300,
+      predictionPoints: 0,
+      draftBonus: 0,
+      signupBonus: 0,
+      referralPoints: 0,
+      season: "2025-26",
+      updatedAt: timestamp
+    },
+    "2": {
+      points: 276,
+      rank: 1,                  // Weekly rank
+      teamPerformance: 276,
+      // ... other fields
+    }
+    // ... more weeks
+  },
+  
+  // Overall season statistics
+  totalPoints: 1386,           // Total accumulated points
+  rank: 3,                     // Overall season rank
+  percentile: 81.82,           // Season percentile
+  teamName: "Brighton",
+  season: "2025/26",
+  
+  // Migration and metadata
+  gameweekDataBackfilled: true,
+  migratedAt: timestamp,
+  migrationVersion: "1.0"
+}
+```
+
+#### Key Benefits of userPoints Collection:
+
+- **Single Document Read**: All user statistics in one query
+- **Weekly Rank Data**: Accurate gameweek-specific rankings
+- **Unified Structure**: Consistent data format across all users
+- **Performance**: Faster data access compared to multiple collection queries
+- **Accuracy**: API-sourced data ensures up-to-date information
 
 ## ⚙️ Configuration
 
@@ -296,9 +364,10 @@ sendWeeklySummaryEmailsManual({
 ### Email Content
 
 - **Personalized Greeting**: "Hello [Actual Name]" with "Manager" fallback
-- **Performance Stats**: 4 key metrics cards
+- **Performance Stats**: 4 key metrics cards (Points This Week, Total Points, Weekly Position, Rank Change)
+- **Weekly Position**: Shows user's rank for that specific gameweek (not overall season rank)
 - **Team Performance**: Table with all players and points
-- **Upcoming Fixtures**: Next gameweek matches
+- **Upcoming Fixtures**: Next gameweek matches (accurate due to API-based gameweek detection)
 - **Professional Design**: Clean, modern layout
 
 ## 🔒 Security & Privacy
@@ -420,11 +489,11 @@ console.log('[ERROR] Failed to send email:', error);
 {
   displayName: "John Doe",
   teamName: "Thunder Bolts FC",
-  weeklyPoints: 87,
-  totalPoints: 1247,
-  leaguePosition: "3rd",
-  rankChange: "+2",
-  gameweek: 15,
+  weeklyPoints: 87,           // From gameweekBreakdown[gameweek].points
+  totalPoints: 1247,          // From userPoints.totalPoints
+  weeklyPosition: "3rd",      // From gameweekBreakdown[gameweek].rank (NOT overall season rank)
+  rankChange: "+2",           // Calculated from consecutive week ranks
+  gameweek: 15,               // From API-based systemConfig/gameweekConfig/currentGameweek
   gameweekDates: "March 18-24, 2025",
   nextGameweek: 16,
   nextGameweekDates: "March 25-31, 2025",
@@ -483,14 +552,20 @@ console.log('[ERROR] Failed to send email:', error);
 
 ## 📝 Changelog
 
-### Version 1.0.0 (Current)
-- ✅ Initial implementation
+### Version 1.1.0 (Current)
+- ✅ **NEW**: userPoints collection integration for unified data access
+- ✅ **NEW**: API-based gameweek detection from systemConfig/gameweekConfig/currentGameweek
+- ✅ **NEW**: Weekly position display (gameweek-specific rank instead of overall season rank)
+- ✅ **NEW**: Improved rank change calculation using consecutive week data
+- ✅ **NEW**: getUserPointsData() and getWeeklyStats() methods
+- ✅ **IMPROVED**: More accurate gameweek detection handling postponed matches
+- ✅ **IMPROVED**: Single document read for user statistics (better performance)
+- ✅ **IMPROVED**: Robust fallback system for gameweek detection
 - ✅ Scheduled weekly emails
 - ✅ Manual testing function
 - ✅ Table-based email template
 - ✅ Dynamic year in footer
 - ✅ Push notifications enabled by default
-- ✅ Crash test button removed
 - ✅ Performance optimizations
 - ✅ Error handling improvements
 
@@ -503,4 +578,4 @@ console.log('[ERROR] Failed to send email:', error);
 ---
 
 *Last Updated: January 2025*
-*Version: 1.0.0*
+*Version: 1.1.0*

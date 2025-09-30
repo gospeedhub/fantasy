@@ -14,14 +14,13 @@ import 'team_controller.dart';
 import 'unified_points_controller.dart';
 import 'firebase_fantasy_rankings_controller.dart';
 
-
 /// Controller responsible for managing home screen business logic
 /// Separates business logic from UI concerns
 class HomeController extends GetxController {
   // Services
   final HomeService _homeService = Get.find<HomeService>();
   final GetStorage _storage = GetStorage();
-  
+
   // Unified points controller for real-time data
   UnifiedPointsController? _unifiedPointsController;
 
@@ -436,14 +435,19 @@ class HomeController extends GetxController {
     // Initialize UnifiedPointsController for real-time points data
     try {
       if (!Get.isRegistered<UnifiedPointsController>()) {
-        _unifiedPointsController = Get.put(UnifiedPointsController(), permanent: true);
+        _unifiedPointsController = Get.put(
+          UnifiedPointsController(),
+          permanent: true,
+        );
         print('[SUCCESS] HomeController: UnifiedPointsController initialized');
       } else {
         _unifiedPointsController = Get.find<UnifiedPointsController>();
         print('[INFO] HomeController: Using existing UnifiedPointsController');
       }
     } catch (e) {
-      print('[ERROR] HomeController: Failed to initialize UnifiedPointsController: $e');
+      print(
+        '[ERROR] HomeController: Failed to initialize UnifiedPointsController: $e',
+      );
     }
   }
 
@@ -868,9 +872,12 @@ class HomeController extends GetxController {
   /// Calculate user points from multiple sources (prioritizing unified system)
   String _calculateUserPoints() {
     // Try unified points system first (real-time data)
-    if (_unifiedPointsController != null && _unifiedPointsController!.hasUserPoints) {
+    if (_unifiedPointsController != null &&
+        _unifiedPointsController!.hasUserPoints) {
       final totalPoints = _unifiedPointsController!.totalPoints;
-      print('[INFO] HomeController: Using unified points system - Total: $totalPoints');
+      print(
+        '[INFO] HomeController: Using unified points system - Total: $totalPoints',
+      );
       return '$totalPoints';
     }
 
@@ -879,7 +886,9 @@ class HomeController extends GetxController {
     if (referralController != null) {
       final stats = referralController.stats.value;
       if (stats != null) {
-        print('[INFO] HomeController: Using referral system - Total: ${stats.totalPoints}');
+        print(
+          '[INFO] HomeController: Using referral system - Total: ${stats.totalPoints}',
+        );
         return '${stats.totalPoints}';
       }
     }
@@ -887,7 +896,9 @@ class HomeController extends GetxController {
     // Fallback to legacy points controller
     final pointsController = _safeFind<PointsController>();
     if (pointsController != null) {
-      print('[INFO] HomeController: Using legacy points system - Total: ${pointsController.totalPoints.value}');
+      print(
+        '[INFO] HomeController: Using legacy points system - Total: ${pointsController.totalPoints.value}',
+      );
       return '${pointsController.totalPoints.value}';
     }
 
@@ -897,6 +908,7 @@ class HomeController extends GetxController {
 
   /// Calculate user weekly rank from multiple sources (prioritizing userPoints collection)
   String _calculateUserRank() {
+
     // Try unified points system first (gameweek rank from userPoints collection)
     if (_unifiedPointsController != null && _unifiedPointsController!.hasUserPoints) {
       final currentGameweek = _getCurrentGameweekNumber();
@@ -906,6 +918,7 @@ class HomeController extends GetxController {
           print('[INFO] HomeController: Using unified points system - Gameweek Rank: $gameweekRank');
           return '${gameweekRank}${_getOrdinalSuffix(gameweekRank)}';
         }
+
       }
     }
 
@@ -930,6 +943,7 @@ class HomeController extends GetxController {
       }
     }
 
+
     // Try to get weekly rank from FirebaseFantasyRankingsController (weekly rankings)
     try {
       final firebaseController = Get.find<FirebaseFantasyRankingsController>();
@@ -943,8 +957,10 @@ class HomeController extends GetxController {
               if (ranking.userId == currentUser.uid) {
                 print('[INFO] HomeController: Using Firebase weekly rankings - Weekly Rank: ${i + 1}');
                 return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+
               }
             }
+            return '--';
           }
         }
       }
