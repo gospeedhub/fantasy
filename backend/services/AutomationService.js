@@ -1077,16 +1077,16 @@ class AutomationService {
         requiredGameweeks: []
       },
       'user_season_totals': {
-        dependencies: ['gameweekStandings'], // Now depends on standings, not userWeeklyPerformance
+        dependencies: ['gameweekRankings'], // Now depends on rankings, not userWeeklyPerformance
         canCalculate: true,
         requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
       },
       'teamScores': {
-        dependencies: ['gameweekStandings'], // Now depends on standings, not userWeeklyPerformance
+        dependencies: ['gameweekRankings'], // Now depends on rankings, not userWeeklyPerformance
         canCalculate: true,
         requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
       },
-      'gameweekStandings': {
+      'gameweekRankings': {
         dependencies: ['weekly_player_points', 'userTeams'], // Direct dependency on player points
         canCalculate: true,
         requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)

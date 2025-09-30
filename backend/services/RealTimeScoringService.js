@@ -293,11 +293,17 @@ class RealTimeScoringService {
         // Step 5: Trigger team score updates for all users with this player
         await this.triggerTeamScoreUpdates(playerId, playerStats.gameweek || 1);
         
-        // Step 6: Update user season totals for all users with this player
+        // Step 6: Update user season totals and UserPoints for all users with this player
         const usersWithPlayer = await this.getUsersWithPlayer(playerId);
         for (const userId of usersWithPlayer) {
           try {
             await this.updateUserSeasonTotals(userId, '2025/26');
+            
+            // : Trigger UserPoints recalculation for all users with this player
+            const UserPointsService = require('./UserPointsService');
+            const userPointsService = new UserPointsService();
+            await userPointsService.recalculateUserPoints(userId, '2025/26');
+            console.log(`[UNIFIED] Recalculated UserPoints for user ${userId} due to player ${playerId} stats change`);
           } catch (error) {
             console.log(`[WARNING] Could not update season totals for user ${userId}: ${error.message}`);
           }
@@ -555,6 +561,13 @@ class RealTimeScoringService {
       console.log('[CALCULATE] Calculating seasonal rankings after team creation...');
       await this.calculateSeasonalRankings(season);
       
+      // CRITICAL FIX: Recalculate gameweek rankings and update userPoints collection rankings after team creation
+      console.log('[RANKING] Recalculating gameweek rankings after team creation...');
+      await this.recalculateGameweekRankingsAfterTeamChange(currentGameweek, season);
+      
+      console.log('[RANKING] Updating userPoints collection rankings after team creation...');
+      await this.updateUserPointsRankingsAfterTeamDeletion(currentGameweek, season);
+      
       console.log(`[SUCCESS] User team change processed: ${userId}`);
       
       // Log success
@@ -586,7 +599,7 @@ class RealTimeScoringService {
       console.log(`[UPDATE] Adding team to all standings for gameweeks 1-${currentGameweek}: ${userId}`);
       
       const standingsCollections = [
-        'gameweekStandings',
+        'gameweekRankings',
         'leaderboards', 
         'overallStandings'
       ];
@@ -650,7 +663,7 @@ class RealTimeScoringService {
           if (gameweekDocSnapshot.exists) {
             // Document exists, add team to standings array
             const docData = gameweekDocSnapshot.data();
-            const standings = docData.standings || [];
+            const standings = docData.rankings || docData.standings || [];
             
             // Check if team already exists
             const existingTeamIndex = standings.findIndex(team => team.userId === userId);
@@ -675,7 +688,7 @@ class RealTimeScoringService {
             
             // Update document with proper metadata
             standingsBatch.update(gameweekDocRef, {
-              standings: standings,
+              rankings: standings,
               totalParticipants: standings.length,
               averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
               updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -691,7 +704,7 @@ class RealTimeScoringService {
               gameweek: gameweek,
               season: safeSeason, // Store the safe season format
               originalSeason: season, // Keep original season for reference
-              standings: newStandings,
+              rankings: newStandings,
               totalParticipants: 1,
               averagePoints: totalPoints,
               createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -852,7 +865,7 @@ class RealTimeScoringService {
       console.log(`[UPDATE] Adding team to all standings: ${userId}`);
       
       const standingsCollections = [
-        'gameweekStandings',
+        'gameweekRankings',
         'leaderboards', 
         'overallStandings'
       ];
@@ -881,7 +894,7 @@ class RealTimeScoringService {
           let docId = '';
           let docRef = null;
           
-          if (collectionName === 'gameweekStandings') {
+          if (collectionName === 'gameweekRankings') {
             docId = `${gameweek}_${season.replace('/', '-')}`;
             docRef = this.db.collection(collectionName).doc(docId);
           } else if (collectionName === 'leaderboards') {
@@ -1021,6 +1034,13 @@ class RealTimeScoringService {
       // Calculate seasonal rankings after cleanup and re-ranking complete
       console.log('[CALCULATE] Calculating seasonal rankings after team deletion...');
       await this.calculateSeasonalRankings(season);
+      
+      // CRITICAL FIX: Recalculate gameweek rankings and update userPoints collection rankings after team deletion
+      console.log('[RANKING] Recalculating gameweek rankings after team deletion...');
+      await this.recalculateGameweekRankingsAfterTeamChange(currentGameweek, season);
+      
+      console.log('[RANKING] Updating userPoints collection rankings after team deletion...');
+      await this.updateUserPointsRankingsAfterTeamDeletion(currentGameweek, season);
       
       console.log(`[SUCCESS] User team deletion processed: ${userId}`);
       
@@ -1205,12 +1225,12 @@ class RealTimeScoringService {
         
         // Count how many gameweeks this user has played
         for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
-          const standingsDoc = await this.db.collection('gameweekStandings')
+          const standingsDoc = await this.db.collection('gameweekRankings')
             .doc(`${gameweek}_${safeSeason}`)
             .get();
           
           if (standingsDoc.exists) {
-            const standings = standingsDoc.data().standings || [];
+            const standings = standingsDoc.data().rankings || standingsDoc.data().standings || [];
             const userStanding = standings.find(s => s.userId === userId);
             
             if (userStanding && userStanding.totalPoints !== undefined) {
@@ -1243,7 +1263,7 @@ class RealTimeScoringService {
           predictionPoints: 0
         },
         rank: 0, // Will be assigned later
-        recalculatedAt: admin.firestore.FieldValue.serverTimestamp()
+        recalculatedAt: new Date().toISOString()
       };
       
     } catch (error) {
@@ -1272,7 +1292,7 @@ class RealTimeScoringService {
         console.error(`[ERROR] Error fetching user data for ${userId}:`, userError);
       }
       
-      // Calculate total season points directly from gameweekStandings
+      // Calculate total season points directly from gameweekRankings
       let totalSeasonPoints = 0;
       let gameweeksPlayed = 0;
       let averagePoints = 0;
@@ -1284,7 +1304,7 @@ class RealTimeScoringService {
         const standingsPromises = [];
         for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
           standingsPromises.push(
-            this.db.collection('gameweekStandings')
+            this.db.collection('gameweekRankings')
               .doc(`${gameweek}_${safeSeason}`)
               .get()
           );
@@ -1294,7 +1314,7 @@ class RealTimeScoringService {
         
         standingsDocs.forEach((result, index) => {
           if (result.status === 'fulfilled' && result.value.exists) {
-            const standings = result.value.data().standings || [];
+            const standings = result.value.data().rankings || result.value.data().standings || [];
             const userStanding = standings.find(s => s.userId === userId);
             
             if (userStanding && userStanding.totalPoints) {
@@ -1597,6 +1617,42 @@ class RealTimeScoringService {
   }
 
   /**
+   * Clean up a specific collection for a user
+   * @param {String} collectionName - Collection name
+   * @param {String} userId - User ID
+   * @param {String} fieldName - Field name to match (default: 'userId')
+   * @returns {Promise<Number>} Number of records cleaned up
+   */
+  async cleanupCollection(collectionName, userId, fieldName = 'userId') {
+    try {
+      console.log(`[CLEANUP] Cleaning up ${collectionName} for user: ${userId}`);
+      
+      const snapshot = await this.db
+        .collection(collectionName)
+        .where(fieldName, '==', userId)
+        .get();
+      
+      if (snapshot.empty) {
+        console.log(`[INFO] No ${collectionName} records found for user ${userId}`);
+        return 0;
+      }
+      
+      const batch = this.db.batch();
+      snapshot.docs.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+      
+      await batch.commit();
+      console.log(`[SUCCESS] Cleaned up ${snapshot.docs.length} ${collectionName} records`);
+      
+      return snapshot.docs.length;
+    } catch (error) {
+      console.error(`[ERROR] Error cleaning up ${collectionName} for user ${userId}:`, error);
+      throw error;
+    }
+  }
+
+  /**
    * Comprehensive cleanup for deleted team data
    */
   async cleanupDeletedTeamData(userId, teamData) {
@@ -1607,63 +1663,50 @@ class RealTimeScoringService {
         teamScores: 0,
         userSeasonTotals: 0,
         userWeeklyPerformance: 0,
-        gameweekStandings: 0,
+        gameweekRankings: 0,
         seasonalRankings: 0,
         teamPerformanceHistory: 0,
         automationLogs: 0,
         teamManagementStats: 0
       };
 
-      // 1. Clean up team scores
-      console.log(`[CLEANUP] Cleaning up team scores for user: ${userId}`);
-      const teamScoresSnapshot = await this.db
-        .collection('teamScores')
-        .where('userId', '==', userId)
-        .get();
+      // PARALLEL CLEANUP: Execute all collection cleanups simultaneously
+      console.log(`[PARALLEL_CLEANUP] Starting parallel cleanup for user: ${userId}`);
       
-      const teamScoresBatch = this.db.batch();
-      teamScoresSnapshot.docs.forEach(doc => {
-        teamScoresBatch.delete(doc.ref);
-        cleanupResults.teamScores++;
-      });
-      await teamScoresBatch.commit();
-      console.log(`[SUCCESS] Cleaned up ${cleanupResults.teamScores} team score records`);
-
-      // 2. Clean up user season totals
-      console.log(`[CLEANUP] Cleaning up user season totals for user: ${userId}`);
-      const seasonTotalsSnapshot = await this.db
-        .collection('user_season_totals')
-        .where('userId', '==', userId)
-        .get();
+      const cleanupPromises = [
+        // 1. Clean up team scores
+        this.cleanupCollection('teamScores', userId, 'userId'),
+        // 2. Clean up user season totals
+        this.cleanupCollection('user_season_totals', userId, 'userId'),
+        // 3. Clean up user weekly performance
+        this.cleanupCollection('userWeeklyPerformance', userId, 'userId'),
+        // 4. Clean up team performance history
+        this.cleanupCollection('teamPerformanceHistory', userId, 'userId')
+      ];
       
-      const seasonTotalsBatch = this.db.batch();
-      seasonTotalsSnapshot.docs.forEach(doc => {
-        seasonTotalsBatch.delete(doc.ref);
-        cleanupResults.userSeasonTotals++;
-      });
-      await seasonTotalsBatch.commit();
-      console.log(`[SUCCESS] Cleaned up ${cleanupResults.userSeasonTotals} season total records`);
-
-      // 3. Clean up user weekly performance
-      console.log(`[CLEANUP] Cleaning up user weekly performance for user: ${userId}`);
-      const weeklyPerformanceSnapshot = await this.db
-        .collection('userWeeklyPerformance')
-        .where('userId', '==', userId)
-        .get();
+      // Wait for all collection cleanups to complete
+      const cleanupResultsArray = await Promise.allSettled(cleanupPromises);
       
-      const weeklyPerformanceBatch = this.db.batch();
-      weeklyPerformanceSnapshot.docs.forEach(doc => {
-        weeklyPerformanceBatch.delete(doc.ref);
-        cleanupResults.userWeeklyPerformance++;
+      // Process results
+      cleanupResultsArray.forEach((result, index) => {
+        const collectionNames = ['teamScores', 'user_season_totals', 'userWeeklyPerformance', 'teamPerformanceHistory'];
+        const collectionName = collectionNames[index];
+        
+        if (result.status === 'fulfilled') {
+          const count = result.value;
+          cleanupResults[collectionName] = count;
+          console.log(`[SUCCESS] Cleaned up ${count} ${collectionName} records`);
+        } else {
+          console.error(`[ERROR] Failed to cleanup ${collectionName}:`, result.reason);
+          cleanupResults[collectionName] = 0;
+        }
       });
-      await weeklyPerformanceBatch.commit();
-      console.log(`[SUCCESS] Cleaned up ${cleanupResults.userWeeklyPerformance} weekly performance records`);
 
       // 4. Clean up ALL standings collections (remove user from standings)
       console.log(`[CLEANUP] Cleaning up all standings for user: ${userId}`);
       
       const standingsCollections = [
-        'gameweekStandings',
+        'gameweekRankings',
         'leaderboards', 
         'overallStandings',
         'seasonalRankings'
@@ -1680,7 +1723,7 @@ class RealTimeScoringService {
           
           for (const doc of standingsSnapshot.docs) {
             const standingsData = doc.data();
-            const standings = standingsData.standings || standingsData.leaderboard || [];
+            const standings = standingsData.rankings || standingsData.standings || standingsData.leaderboard || [];
             
             // Remove user from standings array
             const updatedStandings = standings.filter(standing => standing.userId !== userId);
@@ -1691,7 +1734,9 @@ class RealTimeScoringService {
               };
               
               // Update the correct field based on collection structure
-              if (standingsData.standings) {
+              if (standingsData.rankings) {
+                updateData.rankings = updatedStandings;
+              } else if (standingsData.standings) {
                 updateData.standings = updatedStandings;
               } else if (standingsData.leaderboard) {
                 updateData.leaderboard = updatedStandings;
@@ -1708,9 +1753,9 @@ class RealTimeScoringService {
       }
       
       await standingsBatch.commit();
-      cleanupResults.gameweekStandings = standingsUpdated;
+      cleanupResults.gameweekRankings = standingsUpdated;
       cleanupResults.seasonalRankings = standingsUpdated; // Same count since we process all collections
-      console.log(`[SUCCESS] Updated ${cleanupResults.gameweekStandings} standings records across all collections (including seasonal rankings)`);
+      console.log(`[SUCCESS] Updated ${cleanupResults.gameweekRankings} standings records across all collections (including seasonal rankings)`);
 
       // 5. Clean up team performance history
       console.log(`[CLEANUP] Cleaning up team performance history for user: ${userId}`);
@@ -1757,6 +1802,15 @@ class RealTimeScoringService {
         console.log(`[INFO] No team management statistics found for user: ${userId}`);
       }
 
+      // 8.  Clean up UserPoints collection - remove teamPerformance data and gameweek breakdowns
+      console.log(`[CLEANUP] Cleaning up UserPoints collection for user: ${userId}`);
+      try {
+        await this.cleanupUserPointsData(userId);
+        console.log(`[SUCCESS] Cleaned up UserPoints collection`);
+      } catch (error) {
+        console.error(`[ERROR] Error cleaning up UserPoints collection for user ${userId}:`, error);
+      }
+
       // Log comprehensive cleanup results
       await this.logProcessingEvent('team_deletion_cleanup_completed', {
         userId,
@@ -1780,6 +1834,226 @@ class RealTimeScoringService {
         status: 'error'
       });
       
+      throw error;
+    }
+  }
+
+  /**
+   * : Clean up UserPoints collection - remove teamPerformance data and gameweek breakdowns
+   * @param {String} userId - User ID
+   */
+  async cleanupUserPointsData(userId) {
+    try {
+      console.log(`[USERPOINTS] Starting UserPoints cleanup for user: ${userId}`);
+      
+      const userPointsRef = this.db.collection('userPoints').doc(userId);
+      const userPointsDoc = await userPointsRef.get();
+      
+      if (!userPointsDoc.exists) {
+        console.log(`[INFO] No UserPoints document found for user: ${userId}`);
+        return;
+      }
+      
+      const userPointsData = userPointsDoc.data();
+      
+      // Calculate teamPerformance points to remove
+      const teamPerformancePoints = userPointsData.pointsBreakdown?.teamPerformance || 0;
+      const totalPointsToRemove = teamPerformancePoints;
+      
+      console.log(`[USERPOINTS] Removing ${teamPerformancePoints} teamPerformance points from UserPoints`);
+      
+      // Prepare update data to remove teamPerformance points and gameweek breakdowns
+      const updateData = {
+        // Remove teamPerformance points from total and breakdown
+        [`pointsBreakdown.teamPerformance`]: admin.firestore.FieldValue.increment(-teamPerformancePoints),
+        totalPoints: admin.firestore.FieldValue.increment(-totalPointsToRemove),
+        
+        // Update team name to indicate no team
+        teamName: 'No Team',
+        
+        // Update timestamps
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        _version: admin.firestore.FieldValue.increment(1)
+      };
+      
+      // Remove all gameweek breakdowns that contain teamPerformance data
+      const gameweekBreakdown = userPointsData.gameweekBreakdown || {};
+      const gameweeksToClean = [];
+      
+      for (const [gameweek, breakdown] of Object.entries(gameweekBreakdown)) {
+        if (breakdown.teamPerformance && breakdown.teamPerformance > 0) {
+          gameweeksToClean.push(gameweek);
+          
+          // Set gameweek breakdown to 0 for teamPerformance
+          updateData[`gameweekBreakdown.${gameweek}.teamPerformance`] = admin.firestore.FieldValue.increment(-breakdown.teamPerformance);
+          
+          // Recalculate gameweek total points from all remaining sources
+          const remainingSources = {
+            teamPerformance: 0, // Will be 0 after cleanup
+            signupBonus: breakdown.signupBonus || 0,
+            draftBonus: breakdown.draftBonus || 0,
+            referralPoints: breakdown.referralPoints || 0,
+            predictionPoints: breakdown.predictionPoints || 0
+          };
+          const newGameweekTotal = Object.values(remainingSources).reduce((sum, points) => sum + points, 0);
+          updateData[`gameweekBreakdown.${gameweek}.points`] = newGameweekTotal;
+          
+          // Update gameweek timestamp
+          updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = admin.firestore.FieldValue.serverTimestamp();
+          
+          console.log(`[USERPOINTS] Cleaning gameweek ${gameweek}: removing ${breakdown.teamPerformance} teamPerformance points`);
+        }
+      }
+      
+      // Update the UserPoints document
+      await userPointsRef.update(updateData);
+      
+      console.log(`[SUCCESS] UserPoints cleanup completed for user: ${userId}`);
+      console.log(`[SUMMARY] Removed ${teamPerformancePoints} teamPerformance points from ${gameweeksToClean.length} gameweeks`);
+      
+      return {
+        teamPerformancePointsRemoved: teamPerformancePoints,
+        gameweeksCleaned: gameweeksToClean.length,
+        gameweeksList: gameweeksToClean
+      };
+      
+    } catch (error) {
+      console.error(`[ERROR] Error cleaning up UserPoints data for user ${userId}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Recalculate gameweek rankings after team creation/deletion
+   * @param {Number} currentGameweek - Current gameweek
+   * @param {String} season - Season identifier
+   */
+  async recalculateGameweekRankingsAfterTeamChange(currentGameweek, season = '2025/26') {
+    try {
+      console.log(`[GAMEWEEK_RANK_RECALC] Recalculating gameweek rankings after team change for season ${season}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Recalculate gameweek rankings for all gameweeks
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          console.log(`[GAMEWEEK_RANK_RECALC] Recalculating gameweek ${gameweek} rankings...`);
+          
+          // Get all users with points for this gameweek
+          const rankings = await userPointsService.getGameweekRankings(gameweek, season);
+          
+          // Store updated rankings
+          await userPointsService.storeGameweekRankings(gameweek, season, rankings);
+          
+          console.log(`[SUCCESS] Recalculated gameweek ${gameweek} rankings: ${rankings.length} users`);
+          
+        } catch (error) {
+          console.error(`[ERROR] Error recalculating gameweek ${gameweek} rankings:`, error);
+        }
+      }
+      
+      console.log('[SUCCESS] Completed gameweek rankings recalculation after team change');
+      
+    } catch (error) {
+      console.error('[ERROR] Error recalculating gameweek rankings after team change:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * : Update userPoints collection rankings after team deletion
+   * This ensures both seasonal and gameweek rankings are properly updated in userPoints
+   * @param {Number} currentGameweek - Current gameweek
+   * @param {String} season - Season identifier
+   */
+  async updateUserPointsRankingsAfterTeamDeletion(currentGameweek, season = '2025/26') {
+    try {
+      console.log(`[USERPOINTS_RANKING] Starting userPoints ranking update after team deletion for season ${season}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // 1. Update seasonal rankings in userPoints collection
+      console.log('[USERPOINTS_RANKING] Updating seasonal rankings in userPoints collection...');
+      await this.updateSeasonalRankingsInUserPoints(season);
+      
+      // 2. Update gameweek rankings in userPoints collection for all gameweeks
+      console.log('[USERPOINTS_RANKING] Updating gameweek rankings in userPoints collection...');
+      for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
+        try {
+          await userPointsService.updateAllUsersGameweekRanks(gameweek, season);
+          console.log(`[SUCCESS] Updated gameweek ${gameweek} rankings in userPoints collection`);
+        } catch (error) {
+          console.error(`[ERROR] Error updating gameweek ${gameweek} rankings in userPoints:`, error);
+        }
+      }
+      
+      console.log('[SUCCESS] Completed userPoints ranking update after team deletion');
+      
+    } catch (error) {
+      console.error('[ERROR] Error updating userPoints rankings after team deletion:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update seasonal rankings in userPoints collection
+   * @param {String} season - Season identifier
+   */
+  async updateSeasonalRankingsInUserPoints(season = '2025/26') {
+    try {
+      console.log(`[SEASONAL_RANKING] Updating seasonal rankings in userPoints collection for ${season}`);
+      
+      const safeSeason = season.replace(/\//g, '-');
+      
+      // Get seasonal rankings
+      const seasonalDoc = await this.db.collection('seasonalRankings').doc(safeSeason).get();
+      
+      if (!seasonalDoc.exists) {
+        console.log(`[WARNING] No seasonal rankings found for ${season}`);
+        return;
+      }
+      
+      const seasonalData = seasonalDoc.data();
+      const rankings = seasonalData.rankings || [];
+      
+      console.log(`[INFO] Found ${rankings.length} users in seasonal rankings`);
+      
+      // Update userPoints collection with seasonal ranks
+      const batch = this.db.batch();
+      let batchCount = 0;
+      
+      for (const ranking of rankings) {
+        const userId = ranking.userId;
+        const seasonalRank = ranking.rank || 0;
+        
+        const userPointsRef = this.db.collection('userPoints').doc(userId);
+        batch.update(userPointsRef, {
+          rank: seasonalRank,
+          lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+        });
+        
+        batchCount++;
+        
+        // Commit batch when it reaches the limit
+        if (batchCount >= this.batchSize) {
+          await batch.commit();
+          console.log(`[BATCH] Committed ${batchCount} seasonal rank updates to userPoints`);
+          batchCount = 0;
+        }
+      }
+      
+      // Commit remaining updates
+      if (batchCount > 0) {
+        await batch.commit();
+        console.log(`[BATCH] Committed final ${batchCount} seasonal rank updates to userPoints`);
+      }
+      
+      console.log(`[SUCCESS] Updated seasonal rankings in userPoints collection for ${rankings.length} users`);
+      
+    } catch (error) {
+      console.error('[ERROR] Error updating seasonal rankings in userPoints:', error);
       throw error;
     }
   }
@@ -1818,7 +2092,7 @@ class RealTimeScoringService {
       
       const safeSeason = season.replace(/\//g, '-');
       const standingsDocId = `${gameweek}_${safeSeason}`;
-      const standingsDocRef = this.db.collection('gameweekStandings').doc(standingsDocId);
+      const standingsDocRef = this.db.collection('gameweekRankings').doc(standingsDocId);
       
       const standingsDoc = await standingsDocRef.get();
       
@@ -1828,7 +2102,7 @@ class RealTimeScoringService {
       }
       
       const standingsData = standingsDoc.data();
-      const standings = standingsData.standings || [];
+      const standings = standingsData.rankings || standingsData.standings || [];
       
       if (standings.length === 0) {
         console.log(`[WARNING] No standings found in Gameweek ${gameweek} document`);
@@ -1853,7 +2127,7 @@ class RealTimeScoringService {
       
       // Save updated standings back to Firestore
       await standingsDocRef.update({
-        standings: standings,
+        rankings: standings,
         lastUpdated: admin.firestore.FieldValue.serverTimestamp()
       });
       
@@ -2139,7 +2413,7 @@ class RealTimeScoringService {
       console.log(`[REFRESHING] Re-ranking standings for gameweeks 1-${currentGameweek} after team deletion`);
       
       const standingsCollections = [
-        'gameweekStandings',
+        'gameweekRankings',
         'leaderboards', 
         'overallStandings'
       ];
@@ -2185,7 +2459,7 @@ class RealTimeScoringService {
           
           // Get existing standings for this gameweek
           const standingsDoc = await this.db
-            .collection('gameweekStandings')
+            .collection('gameweekRankings')
             .doc(`${gameweek}_${safeSeason}`)
             .get();
           
@@ -2195,7 +2469,7 @@ class RealTimeScoringService {
           }
           
           const standingsData = standingsDoc.data();
-          const existingStandings = standingsData.standings || [];
+          const existingStandings = standingsData.rankings || standingsData.standings || [];
           
           if (existingStandings.length === 0) {
             console.log(`[WARNING] No teams in standings for gameweek ${gameweek}`);
@@ -2212,10 +2486,10 @@ class RealTimeScoringService {
           
           // Update the standings document
           await this.db
-            .collection('gameweekStandings')
+            .collection('gameweekRankings')
             .doc(`${gameweek}_${safeSeason}`)
             .update({
-              standings: rerankedStandings,
+              rankings: rerankedStandings,
               updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
           
@@ -2239,7 +2513,7 @@ class RealTimeScoringService {
       console.log(`[REFRESHING] Recalculating standings for gameweeks 1-${currentGameweek} after team deletion`);
       
       const standingsCollections = [
-        'gameweekStandings',
+        'gameweekRankings',
         'leaderboards', 
         'overallStandings'
       ];
@@ -2314,13 +2588,13 @@ class RealTimeScoringService {
             standing.rank = index + 1;
           });
           
-          // Update gameweek standings
+          // Update gameweek rankings
           const gameweekDocId = `${gameweek}_${safeSeason}`;
-          await this.db.collection('gameweekStandings').doc(gameweekDocId).set({
+          await this.db.collection('gameweekRankings').doc(gameweekDocId).set({
             gameweek: gameweek,
             season: safeSeason,
             originalSeason: season,
-            standings: standings,
+            rankings: standings,
             totalParticipants: standings.length,
             averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -2345,7 +2619,7 @@ class RealTimeScoringService {
   /**
    * Update overall standings collections (leaderboards, overallStandings)
    */
-  async updateOverallStandingsCollections(gameweekStandings, gameweek, currentGameweek, season) {
+  async updateOverallStandingsCollections(gameweekRankings, gameweek, currentGameweek, season) {
     try {
       const standingsCollections = ['leaderboards', 'overallStandings'];
       const safeSeason = season.replace(/\//g, '-');
@@ -2502,13 +2776,13 @@ class RealTimeScoringService {
         standing.rank = index + 1;
       });
       
-      // Update gameweek standings
+      // Update gameweek rankings
       const gameweekDocId = `${gameweek}_${safeSeason}`;
-      await this.db.collection('gameweekStandings').doc(gameweekDocId).set({
+      await this.db.collection('gameweekRankings').doc(gameweekDocId).set({
         gameweek: gameweek,
         season: safeSeason,
         originalSeason: season,
-        standings: standings,
+        rankings: standings,
         totalParticipants: standings.length,
         averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()

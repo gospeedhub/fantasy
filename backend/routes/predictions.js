@@ -87,9 +87,10 @@ router.get('/upcoming-fixtures', async (req, res) => {
     const fixtureService = predictionService.fixtureService;
     
     // Get upcoming fixtures sorted by kickoff time
+    // Only filter by gameweek if specifically requested, otherwise show all upcoming fixtures
     const fixtures = await fixtureService.getProcessedFixtures({ 
       upcoming: true,
-      gameweek: gameweek ? parseInt(gameweek) : null
+      gameweek: gameweek ? parseInt(gameweek) : undefined
     });
     
     // Sort by kickoff time (earliest first)
@@ -104,12 +105,12 @@ router.get('/upcoming-fixtures', async (req, res) => {
       matchId: fixture.matchId,
       homeTeamId: fixture.homeTeamId,
       homeTeamName: fixture.homeTeamName,
-      homeTeamLogo: fixture.homeTeam?.logo || null,
+      homeTeamLogo: fixture.homeTeam?.logoUrl || fixture.homeTeam?.logo || null,
       awayTeamId: fixture.awayTeamId,
       awayTeamName: fixture.awayTeamName,
-      awayTeamLogo: fixture.awayTeam?.logo || null,
+      awayTeamLogo: fixture.awayTeam?.logoUrl || fixture.awayTeam?.logo || null,
       kickoff: fixture.kickoff,
-      gameweek: fixture.week,
+      week: fixture.week,
       status: fixture.status,
       canPredict: fixture.canPredict,
       lockTime: fixture.lockTime,

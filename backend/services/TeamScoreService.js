@@ -55,6 +55,22 @@ class TeamScoreService {
       // 4. Store team score
       await this.storeTeamScore(userId, gameweek, season, teamScore);
 
+      // CRITICAL FIX: Update UserPoints collection to sync with team score changes
+      try {
+        const UserPointsService = require('./UserPointsService');
+        const userPointsService = new UserPointsService();
+        await userPointsService.updateUserPoints(userId, 'teamPerformance', teamScore.totalScore, {
+          gameweek: gameweek,
+          season: season,
+          source: 'team_score_calculation',
+          teamName: teamScore.teamName || 'My Team'
+        });
+        console.log(`[UNIFIED] Updated UserPoints for user ${userId}: +${teamScore.totalScore} team performance points`);
+      } catch (userPointsError) {
+        console.error(`[ERROR] Failed to update UserPoints for user ${userId}:`, userPointsError);
+        // Don't fail the entire operation if UserPoints update fails
+      }
+
       console.log(`[SUCCESS] Team score calculated: ${teamScore.totalScore} points`);
 
       return {
@@ -647,6 +663,22 @@ class TeamScoreService {
 
       // Update user season totals
       await this.updateUserSeasonTotalsRealtime(userId, season, teamScore.totalScore, gameweek);
+
+      // CRITICAL FIX: Update UserPoints collection to sync with team score changes
+      try {
+        const UserPointsService = require('./UserPointsService');
+        const userPointsService = new UserPointsService();
+        await userPointsService.updateUserPoints(userId, 'teamPerformance', teamScore.totalScore, {
+          gameweek: gameweek,
+          season: season,
+          source: 'team_score_calculation',
+          teamName: teamScore.teamName || 'My Team'
+        });
+        console.log(`[UNIFIED] Updated UserPoints for user ${userId}: +${teamScore.totalScore} team performance points`);
+      } catch (userPointsError) {
+        console.error(`[ERROR] Failed to update UserPoints for user ${userId}:`, userPointsError);
+        // Don't fail the entire operation if UserPoints update fails
+      }
 
       // Log the calculation
       await this.logTeamScoreCalculation('realtime_calculation', {

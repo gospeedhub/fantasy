@@ -1357,6 +1357,10 @@ app.use('/api/automation-test', automationTestRoutes);
 const apiFootballRoutes = require('./routes/api-football');
 app.use('/api/api-football', apiFootballRoutes);
 
+// Admin UserPoints API endpoints (ADMIN AUTH REQUIRED)
+const adminUserPointsRoutes = require('./routes/admin-user-points');
+app.use('/api/admin/user-points', adminUserPointsRoutes);
+
 // Intelligent automation features are now integrated into the existing automation routes
 
 // Initialize Automation Service
@@ -1366,6 +1370,9 @@ const automationService = new AutomationService();
 // Start automation services (always enabled like other systems)
 automationService.start();
 console.log('[AUTOMATION SERVICE] Automation services started');
+
+// CRITICAL FIX: UserPoints synchronization is now handled by DataChangeListenerService
+// The existing DataChangeListenerService has been enhanced with UserPoints triggers
 
 // Premier League API endpoints
 const PremierLeagueService = require('./services/PremierLeagueService');
@@ -2866,6 +2873,67 @@ app.get('/api/fcm/stats', async (req, res) => {
   }
 });
 
+// Internal Scheduler Management endpoints
+app.get('/api/scheduler/status', (req, res) => {
+  try {
+    if (!scheduler) {
+      return res.status(503).json({ 
+        error: 'Scheduler service not available',
+        scheduler: null 
+      });
+    }
+    
+    const status = scheduler.getStatus();
+    const nextRuns = scheduler.getNextRunTimes();
+    
+    res.json({
+      scheduler: status,
+      nextRunTimes: nextRuns,
+      message: 'Scheduler status retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Scheduler status error:', error);
+    res.status(500).json({ error: 'Failed to get scheduler status' });
+  }
+});
+
+// Manual trigger for testing
+app.post('/api/scheduler/trigger/:taskName', async (req, res) => {
+  try {
+    if (!scheduler) {
+      return res.status(503).json({ 
+        error: 'Scheduler service not available' 
+      });
+    }
+    
+    const { taskName } = req.params;
+    await scheduler.triggerTask(taskName);
+    
+    res.json({
+      success: true,
+      message: `Task '${taskName}' triggered successfully`,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('Scheduler trigger error:', error);
+    res.status(500).json({ 
+      error: 'Failed to trigger task',
+      details: error.message 
+    });
+  }
+});
+
+// Initialize Internal Scheduler Service
+let scheduler = null;
+try {
+  const InternalSchedulerService = require('./services/InternalSchedulerService');
+  scheduler = new InternalSchedulerService();
+  console.log('[SCHEDULER] Internal scheduler service initialized');
+} catch (error) {
+  console.error('[SCHEDULER ERROR] Failed to initialize scheduler:', error.message);
+  console.warn('[SCHEDULER] Server will run without automatic scheduling');
+}
+
 // Start server
 const PORT = appConfig.port;
 app.listen(PORT, '0.0.0.0', () => {
@@ -2881,6 +2949,21 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`[SERVICE] Mock Data Service: Available`);
   console.log(`[SERVICE] Premier League Service: Available`);
   console.log(`[SERVICE] FCM Service: Available`);
+  
+  // Start internal scheduler
+  if (scheduler) {
+    try {
+      scheduler.start();
+      console.log(`[SCHEDULER] Internal scheduler: ACTIVE`);
+      console.log(`[SCHEDULER] Daily gameweek updates: AUTOMATED (6:00 AM UTC)`);
+    } catch (error) {
+      console.error(`[SCHEDULER ERROR] Failed to start scheduler: ${error.message}`);
+      console.warn(`[SCHEDULER] Automatic updates will not work`);
+    }
+  } else {
+    console.log(`[SCHEDULER] Internal scheduler: DISABLED`);
+  }
+  
   console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
   console.log(`[API] Base URL: http://0.0.0.0:${PORT}/api`);
   console.log(`[LOGGING] API Logging: Enabled (all requests will be logged)`);
@@ -2969,6 +3052,10 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  POST /api/fcm/test/send');
   console.log('  POST /api/fcm/test/send-to-user/:userId');
   console.log('  GET  /api/fcm/stats');
+  
+  console.log('\n Scheduler Endpoints:');
+  console.log('  GET  /api/scheduler/status');
+  console.log('  POST /api/scheduler/trigger/:taskName');
 
   // Initialize Draft Reminder Service
   console.log('\n🕐 Initializing Draft Reminder Service...');

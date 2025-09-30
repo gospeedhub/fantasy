@@ -1,50 +1,76 @@
 const admin = require('firebase-admin');
+const GameweekFirestoreService = require('./GameweekFirestoreService');
 
 class GameweekService {
   constructor() {
     this.db = admin.firestore();
+    this.gameweekFirestoreService = new GameweekFirestoreService();
     
-    // 2025/26 Premier League Season Configuration
+    // Season configuration (no longer used for calculations, kept for compatibility)
     this.seasonConfig = {
       season: '2025/26',
-      seasonStart: new Date('2025-08-15'), // Premier League 2025/26 start date
-      seasonEnd: new Date('2026-05-25'),   // Estimated season end
       totalGameweeks: 38,
-      gameweekDuration: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     };
   }
 
   /**
-   * Get current gameweek
+   * Get current gameweek from Firestore (updated daily by cron job)
    * @returns {Promise<number>} Current gameweek number
    */
   async getCurrentGameweek() {
     try {
-      const currentDate = new Date();
-      const { seasonStart, totalGameweeks, gameweekDuration } = this.seasonConfig;
+      console.log('[INFO] GameweekService: Loading current gameweek from Firestore...');
       
-      // Calculate weeks since season start
-      const weeksSinceStart = Math.floor((currentDate - seasonStart) / gameweekDuration);
-      const currentGameweek = Math.max(1, Math.min(totalGameweeks, weeksSinceStart + 1));
+      // Get gameweek from centralized Firestore service
+      const gameweek = await this.gameweekFirestoreService.getCurrentGameweek();
       
-      // Additional validation: Check if we're in the correct season
-      if (currentDate < seasonStart) {
-        console.log(`📅 Current date is before season start (${seasonStart.toISOString().split('T')[0]}), returning gameweek 1`);
-        return 1;
-      }
+      console.log(`[SUCCESS] GameweekService: Current gameweek loaded from Firestore: ${gameweek}`);
+      return gameweek;
       
-      if (currentDate > new Date(seasonStart.getTime() + (totalGameweeks * gameweekDuration))) {
-        console.log(`📅 Current date is after season end, returning gameweek ${totalGameweeks}`);
-        return totalGameweeks;
-      }
-      
-      console.log(`📅 Current gameweek: ${currentGameweek} (Season: ${this.seasonConfig.season}, Start: ${seasonStart.toISOString().split('T')[0]})`);
-      return currentGameweek;
     } catch (error) {
-      console.error('[ERROR] Error getting current gameweek:', error);
-      return 1; // Default to gameweek 1
+      console.error('[ERROR] GameweekService: Error getting current gameweek from Firestore:', error);
+      
+      // Fallback: Safe default (do not use availableGameweeks as it includes future gameweeks)
+      console.log(`[WARNING] GameweekService: Using safe fallback gameweek: 6`);
+      return 6; // Safe fallback for current season (current is 6, upcoming is 7)
     }
   }
+
+  /**
+   * Discover available gameweeks from Firebase data
+   * @returns {Promise<Array<number>>} Array of available gameweek numbers
+   */
+  async discoverAvailableGameweeks() {
+    try {
+      console.log('[INFO] GameweekService: Discovering available gameweeks from Firebase...');
+      
+      // Check userPoints collection for gameweek breakdown data
+      const userPointsSnapshot = await this.db.collection('userPoints').limit(5).get();
+      const availableGameweeks = new Set();
+      
+      userPointsSnapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.gameweekBreakdown) {
+          Object.keys(data.gameweekBreakdown).forEach(gameweek => {
+            const gameweekNum = parseInt(gameweek);
+            if (!isNaN(gameweekNum) && gameweekNum > 0) {
+              availableGameweeks.add(gameweekNum);
+            }
+          });
+        }
+      });
+      
+      const gameweekArray = Array.from(availableGameweeks).sort((a, b) => a - b);
+      console.log(`[INFO] GameweekService: Found ${gameweekArray.length} available gameweeks: ${gameweekArray.join(', ')}`);
+      
+      return gameweekArray;
+      
+    } catch (error) {
+      console.error('[ERROR] GameweekService: Error discovering available gameweeks:', error);
+      return [];
+    }
+  }
+
 
   /**
    * Get next gameweek

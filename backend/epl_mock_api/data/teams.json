@@ -141,7 +141,7 @@
       "capacity": 31800,
       "city": "Brighton"
     },
-    "manager": "Fabian H\u00fcrzeler",
+    "manager": "Fabian Hürzeler",
     "colors": {
       "primary": {
         "r": 0,
@@ -298,7 +298,7 @@
   },
   {
     "id": 10,
-    "name": "Ipswich Town",
+    "name": "Ipswich",
     "shortName": "IPS",
     "founded": 1874,
     "stadium": {
@@ -331,7 +331,7 @@
   },
   {
     "id": 11,
-    "name": "Leicester City",
+    "name": "Leicester",
     "shortName": "LEI",
     "founded": 1892,
     "stadium": {
@@ -397,7 +397,7 @@
   },
   {
     "id": 13,
-    "name": "Manchester City",
+    "name": "Man City",
     "shortName": "MCI",
     "founded": 1881,
     "stadium": {
@@ -430,7 +430,7 @@
   },
   {
     "id": 14,
-    "name": "Manchester United",
+    "name": "Man United",
     "shortName": "MUN",
     "founded": 1878,
     "stadium": {
@@ -463,7 +463,7 @@
   },
   {
     "id": 15,
-    "name": "Newcastle United",
+    "name": "Newcastle",
     "shortName": "NEW",
     "founded": 1860,
     "stadium": {
@@ -504,7 +504,7 @@
       "capacity": 30445,
       "city": "Nottingham"
     },
-    "manager": "Nuno Esp\u00edrito Santo",
+    "manager": "Nuno Espírito Santo",
     "colors": {
       "primary": {
         "r": 200,
@@ -562,7 +562,7 @@
   },
   {
     "id": 18,
-    "name": "Tottenham Hotspur",
+    "name": "Spurs",
     "shortName": "TOT",
     "founded": 1865,
     "stadium": {
@@ -595,7 +595,7 @@
   },
   {
     "id": 19,
-    "name": "West Ham United",
+    "name": "West Ham",
     "shortName": "WHU",
     "founded": 1888,
     "stadium": {
@@ -628,7 +628,7 @@
   },
   {
     "id": 20,
-    "name": "Wolverhampton Wanderers",
+    "name": "Wolves",
     "shortName": "WOL",
     "founded": 1898,
     "stadium": {
