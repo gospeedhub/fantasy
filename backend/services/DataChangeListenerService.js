@@ -35,6 +35,11 @@ class DataChangeListenerService {
     this.eventHandlers.set('seasonal_rankings_change', this.handleSeasonalRankingsChange.bind(this));
     this.eventHandlers.set('user_points_change', this.handleUserPointsChange.bind(this));
     this.eventHandlers.set('points_transaction_change', this.handlePointsTransactionChange.bind(this));
+    // CRITICAL FIX: Add UserPoints update triggers for data source changes
+    this.eventHandlers.set('team_scores_change', this.handleTeamScoresChange.bind(this));
+    this.eventHandlers.set('referrals_change', this.handleReferralsChange.bind(this));
+    this.eventHandlers.set('predictions_change', this.handlePredictionsChange.bind(this));
+    this.eventHandlers.set('users_change', this.handleUsersChange.bind(this));
   }
 
   /**
@@ -133,6 +138,12 @@ class DataChangeListenerService {
     this.startUserTeamChangeListener();
     this.startUserChangeListener();
     this.startScoringRulesetListener();
+    
+    // CRITICAL FIX: Start UserPoints synchronization listeners
+    this.startTeamScoresListener();
+    this.startReferralsListener();
+    this.startPredictionsListener();
+    this.startUsersListener();
     
     // Start standings change listeners (COMMENTED OUT - causing errors)
     // this.startStandingsChangeListener();
@@ -542,13 +553,13 @@ class DataChangeListenerService {
   }
 
   /**
-   * Start listener for standings changes (gameweekStandings, leaderboards, overallStandings)
+   * Start listener for standings changes (gameweekRankings, leaderboards, overallStandings)
    * COMMENTED OUT - causing errors
    */
   startStandingsChangeListener() {
     console.log('[STARTING] Starting standings change listener...');
     
-    const standingsCollections = ['gameweekStandings', 'leaderboards', 'overallStandings'];
+    const standingsCollections = ['gameweekRankings', 'leaderboards', 'overallStandings'];
     
     standingsCollections.forEach(collectionName => {
       let isInitialLoad = true;
@@ -747,6 +758,381 @@ class DataChangeListenerService {
   }
 
   /**
+   * CRITICAL FIX: Handle team scores collection changes to trigger UserPoints updates
+   */
+  async handleTeamScoresChange(changeData) {
+    try {
+      console.log(`[TEAM_SCORES] Processing team scores change for user: ${changeData.userId}`);
+      
+      // Trigger UserPoints recalculation when team scores change
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
+      
+      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to team scores change`);
+      
+      // Log the event
+      await this.logAutomationEvent('team_scores_change', {
+        userId: changeData.userId,
+        gameweek: changeData.gameweek,
+        season: changeData.season,
+        status: 'processed'
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error handling team scores change:', error);
+      
+      await this.logAutomationEvent('team_scores_change_error', {
+        userId: changeData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Handle referrals collection changes to trigger UserPoints updates
+   */
+  async handleReferralsChange(changeData) {
+    try {
+      console.log(`[REFERRALS] Processing referrals change for user: ${changeData.referrerId}`);
+      
+      // Trigger UserPoints recalculation when referrals change
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      await userPointsService.recalculateUserPoints(changeData.referrerId, '2025/26');
+      
+      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.referrerId} due to referrals change`);
+      
+      // Log the event
+      await this.logAutomationEvent('referrals_change', {
+        referrerId: changeData.referrerId,
+        referredUserId: changeData.referredUserId,
+        status: 'processed'
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error handling referrals change:', error);
+      
+      await this.logAutomationEvent('referrals_change_error', {
+        referrerId: changeData.referrerId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Handle predictions collection changes to trigger UserPoints updates
+   */
+  async handlePredictionsChange(changeData) {
+    try {
+      console.log(`[PREDICTIONS] Processing predictions change for user: ${changeData.userId}`);
+      
+      // Trigger UserPoints recalculation when predictions change
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
+      
+      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to predictions change`);
+      
+      // Log the event
+      await this.logAutomationEvent('predictions_change', {
+        userId: changeData.userId,
+        matchId: changeData.matchId,
+        gameweek: changeData.gameweek,
+        status: 'processed'
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error handling predictions change:', error);
+      
+      await this.logAutomationEvent('predictions_change_error', {
+        userId: changeData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Handle users collection changes to trigger UserPoints updates
+   */
+  async handleUsersChange(changeData) {
+    try {
+      console.log(`[USERS] Processing users change for user: ${changeData.userId}`);
+      
+      // Trigger UserPoints recalculation when user data changes (signup/draft bonuses)
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
+      
+      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to users collection change`);
+      
+      // Log the event
+      await this.logAutomationEvent('users_change', {
+        userId: changeData.userId,
+        changeType: changeData.changeType,
+        status: 'processed'
+      });
+      
+    } catch (error) {
+      console.error('[ERROR] Error handling users change:', error);
+      
+      await this.logAutomationEvent('users_change_error', {
+        userId: changeData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Start team scores collection listener for UserPoints synchronization
+   */
+  startTeamScoresListener() {
+    try {
+      console.log('[INFO] Starting team scores collection listener...');
+      
+      const unsubscribe = this.db.collection('teamScores')
+        .onSnapshot(
+          (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+              try {
+                if (change.type === 'added' || change.type === 'modified') {
+                  const data = change.doc.data();
+                  const userId = data.userId;
+                  
+                  if (userId) {
+                    console.log(`[TEAM_SCORES] Team score change detected for user ${userId}`);
+                    
+                    // Trigger UserPoints recalculation
+                    await this.triggerUserPointsRecalculation(userId, 'team_scores_change', {
+                      gameweek: data.gameweek,
+                      season: data.season,
+                      totalScore: data.totalScore
+                    });
+                  }
+                }
+              } catch (error) {
+                console.error(`[TEAM_SCORES] Error processing team score change:`, error);
+              }
+            });
+          },
+          (error) => {
+            console.error('[TEAM_SCORES] Error in team scores listener:', error);
+          }
+        );
+
+      this.listeners.set('teamScores', unsubscribe);
+      console.log('[SUCCESS] Team scores listener started');
+      
+    } catch (error) {
+      console.error('[ERROR] Error starting team scores listener:', error);
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Start referrals collection listener for UserPoints synchronization
+   */
+  startReferralsListener() {
+    try {
+      console.log('[INFO] Starting referrals collection listener...');
+      
+      const unsubscribe = this.db.collection('referrals')
+        .onSnapshot(
+          (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+              try {
+                if (change.type === 'added' || change.type === 'modified') {
+                  const data = change.doc.data();
+                  const referrerId = data.referrerId;
+                  
+                  if (referrerId) {
+                    console.log(`[REFERRALS] Referral change detected for user ${referrerId}`);
+                    
+                    // Trigger UserPoints recalculation for referrer
+                    await this.triggerUserPointsRecalculation(referrerId, 'referrals_change', {
+                      referredUserId: data.referredUserId,
+                      pointsAwarded: data.pointsAwarded,
+                      status: data.status
+                    });
+                  }
+                }
+              } catch (error) {
+                console.error(`[REFERRALS] Error processing referral change:`, error);
+              }
+            });
+          },
+          (error) => {
+            console.error('[REFERRALS] Error in referrals listener:', error);
+          }
+        );
+
+      this.listeners.set('referrals', unsubscribe);
+      console.log('[SUCCESS] Referrals listener started');
+      
+    } catch (error) {
+      console.error('[ERROR] Error starting referrals listener:', error);
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Start predictions collection listener for UserPoints synchronization
+   */
+  startPredictionsListener() {
+    try {
+      console.log('[INFO] Starting weeklyMatchPredictions collection listener...');
+      
+      const unsubscribe = this.db.collection('weeklyMatchPredictions')
+        .onSnapshot(
+          (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+              try {
+                if (change.type === 'added' || change.type === 'modified') {
+                  const data = change.doc.data();
+                  const userId = data.userId;
+                  
+                  if (userId && data.isCorrect && data.pointsAwarded) {
+                    console.log(`[PREDICTIONS] Prediction points change detected for user ${userId}`);
+                    
+                    // Trigger UserPoints recalculation
+                    await this.triggerUserPointsRecalculation(userId, 'predictions_change', {
+                      matchId: data.matchId,
+                      gameweek: data.gameweek,
+                      pointsAwarded: data.pointsAwarded,
+                      isCorrect: data.isCorrect
+                    });
+                  }
+                }
+              } catch (error) {
+                console.error(`[PREDICTIONS] Error processing prediction change:`, error);
+              }
+            });
+          },
+          (error) => {
+            console.error('[PREDICTIONS] Error in predictions listener:', error);
+          }
+        );
+
+      this.listeners.set('weeklyMatchPredictions', unsubscribe);
+      console.log('[SUCCESS] Predictions listener started');
+      
+    } catch (error) {
+      console.error('[ERROR] Error starting predictions listener:', error);
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Start users collection listener for UserPoints synchronization
+   */
+  startUsersListener() {
+    try {
+      console.log('[INFO] Starting users collection listener...');
+      
+      const unsubscribe = this.db.collection('users')
+        .onSnapshot(
+          (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+              try {
+                if (change.type === 'added' || change.type === 'modified') {
+                  const data = change.doc.data();
+                  const userId = change.doc.id;
+                  
+                  // Check if signup or draft bonus fields changed
+                  if (userId && (data.signupBonus || data.draftBonus || data.hasReceivedSignupBonus || data.hasReceivedDraftBonus)) {
+                    console.log(`[USERS] User bonus change detected for user ${userId}`);
+                    
+                    // Trigger UserPoints recalculation
+                    await this.triggerUserPointsRecalculation(userId, 'users_change', {
+                      changeType: 'bonus_update',
+                      signupBonus: data.signupBonus,
+                      draftBonus: data.draftBonus,
+                      hasReceivedSignupBonus: data.hasReceivedSignupBonus,
+                      hasReceivedDraftBonus: data.hasReceivedDraftBonus
+                    });
+                  }
+                }
+              } catch (error) {
+                console.error(`[USERS] Error processing user change:`, error);
+              }
+            });
+          },
+          (error) => {
+            console.error('[USERS] Error in users listener:', error);
+          }
+        );
+
+      this.listeners.set('users', unsubscribe);
+      console.log('[SUCCESS] Users listener started');
+      
+    } catch (error) {
+      console.error('[ERROR] Error starting users listener:', error);
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Trigger UserPoints recalculation for a user
+   */
+  async triggerUserPointsRecalculation(userId, changeType, changeData) {
+    try {
+      console.log(`[UNIFIED] Triggering UserPoints recalculation for user ${userId} due to ${changeType}`);
+      
+      const UserPointsService = require('./UserPointsService');
+      const userPointsService = new UserPointsService();
+      
+      // Recalculate UserPoints
+      const result = await userPointsService.recalculateUserPoints(userId, '2025/26');
+      
+      console.log(`[UNIFIED] UserPoints recalculation completed for user ${userId}: ${result.totalPoints} total points`);
+      
+      // Log the trigger event
+      await this.logUserPointsTriggerEvent(userId, changeType, changeData, result);
+      
+    } catch (error) {
+      console.error(`[UNIFIED] Error triggering UserPoints recalculation for user ${userId}:`, error);
+      
+      // Log the error
+      await this.logUserPointsTriggerEvent(userId, changeType, changeData, null, error);
+    }
+  }
+
+  /**
+   * CRITICAL FIX: Log UserPoints trigger event for monitoring and debugging
+   */
+  async logUserPointsTriggerEvent(userId, changeType, changeData, result = null, error = null) {
+    try {
+      // Filter out undefined values from changeData to prevent Firestore errors
+      const cleanChangeData = {};
+      if (changeData) {
+        Object.keys(changeData).forEach(key => {
+          if (changeData[key] !== undefined) {
+            cleanChangeData[key] = changeData[key];
+          }
+        });
+      }
+
+      await this.db.collection('userPointsTriggers').add({
+        userId: userId,
+        changeType: changeType,
+        changeData: cleanChangeData,
+        result: result ? {
+          totalPoints: result.totalPoints,
+          breakdown: result.breakdown
+        } : null,
+        error: error ? {
+          message: error.message,
+          stack: error.stack
+        } : null,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        source: 'DataChangeListenerService'
+      });
+    } catch (logError) {
+      console.error('[UNIFIED] Error logging UserPoints trigger event:', logError);
+    }
+  }
+
+  /**
    * Handle user team deletion
    */
   async handleUserTeamDeletion(teamData) {
@@ -916,7 +1302,7 @@ class DataChangeListenerService {
         console.log(`[DELETE] Standings document removed: ${collectionName}/${docId}`);
         
         // If a standings document is removed, we need to recalculate standings
-        if (collectionName === 'gameweekStandings') {
+        if (collectionName === 'gameweekRankings') {
           // Extract gameweek from docId (format: "gameweek_season")
           const gameweekMatch = docId.match(/^(\d+)_/);
           if (gameweekMatch) {
@@ -943,7 +1329,7 @@ class DataChangeListenerService {
         if (needsRecalculation) {
           console.log(`[REFRESHING] Rankings need recalculation for ${collectionName}/${docId}`);
           
-          if (collectionName === 'gameweekStandings') {
+          if (collectionName === 'gameweekRankings') {
             // Extract gameweek from docId
             const gameweekMatch = docId.match(/^(\d+)_/);
             if (gameweekMatch) {

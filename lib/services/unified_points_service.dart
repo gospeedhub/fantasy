@@ -165,7 +165,28 @@ class UnifiedPointsService extends GetxService {
         return;
       }
 
-      final userPoints = UnifiedUserPoints.fromMap(data);
+      debugPrint('[DEBUG] UnifiedPointsService: Processing user points data:');
+      debugPrint('[DEBUG]   - Document ID: ${snapshot.id}');
+      debugPrint('[DEBUG]   - Total Points: ${data['totalPoints']}');
+      debugPrint('[DEBUG]   - Rank: ${data['rank']}');
+      debugPrint('[DEBUG]   - Has gameweekBreakdown: ${data.containsKey('gameweekBreakdown')}');
+      debugPrint('[DEBUG]   - Has pointsBreakdown: ${data.containsKey('pointsBreakdown')}');
+
+      var userPoints = UnifiedUserPoints.fromMap(data);
+      // Set the userId from the document ID if not present in data
+      if (userPoints.userId.isEmpty) {
+        userPoints = UnifiedUserPoints(
+          userId: snapshot.id,
+          totalPoints: userPoints.totalPoints,
+          rank: userPoints.rank,
+          percentile: userPoints.percentile,
+          breakdown: userPoints.breakdown,
+          gameweekBreakdown: userPoints.gameweekBreakdown,
+          lastUpdated: userPoints.lastUpdated,
+          rankingUpdatedAt: userPoints.rankingUpdatedAt,
+          version: userPoints.version,
+        );
+      }
       currentUserPoints.value = userPoints;
       
       debugPrint('[INFO] UnifiedPointsService: User points updated - Total: ${userPoints.totalPoints}, Rank: ${userPoints.rank}');
@@ -387,6 +408,29 @@ class UnifiedPointsService extends GetxService {
     );
     
     return userRanking?.percentile;
+  }
+
+  /// Get user's gameweek rank for a specific gameweek
+  int getGameweekRank(int gameweek) {
+    final userPoints = currentUserPoints.value;
+    if (userPoints == null) return 0;
+    
+    // Check if gameweek rank is available in gameweekBreakdown
+    final gameweekData = userPoints.gameweekBreakdown[gameweek.toString()];
+    if (gameweekData != null) {
+      return gameweekData.rank ?? 0;
+    }
+    
+    // Fallback: try to find in gameweek rankings
+    final userId = currentUserId;
+    if (userId != null) {
+      final userRanking = gameweekRankings.firstWhereOrNull(
+        (ranking) => ranking.userId == userId,
+      );
+      return userRanking?.rank ?? 0;
+    }
+    
+    return 0;
   }
 
   /// Check if user has points data

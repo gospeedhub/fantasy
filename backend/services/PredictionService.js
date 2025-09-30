@@ -311,9 +311,23 @@ class PredictionService {
     }
   }
 
-  // Get current gameweek
-  getCurrentGameweek() {
-    return this.fixtureService.getCurrentGameweek();
+  // Get current gameweek from Firestore (updated daily by cron job)
+  async getCurrentGameweek() {
+    try {
+      const GameweekFirestoreService = require('./GameweekFirestoreService');
+      const gameweekFirestoreService = new GameweekFirestoreService();
+      
+      const gameweek = await gameweekFirestoreService.getCurrentGameweek();
+      console.log(`[SUCCESS] PredictionService: Current gameweek from Firestore: ${gameweek}`);
+      return gameweek;
+      
+    } catch (error) {
+      console.log('[WARNING] PredictionService: Firestore failed, using safe fallback:', error.message);
+      
+      // Fallback to safe default (do not use fixture service to avoid circular dependency)
+      console.log(`[INFO] PredictionService: Using safe fallback gameweek: 6`);
+      return 6; // Safe fallback for current season (current is 6, upcoming is 7)
+    }
   }
 
   // Get next gameweek

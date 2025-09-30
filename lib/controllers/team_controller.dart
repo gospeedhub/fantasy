@@ -1909,11 +1909,18 @@ class TeamController extends GetxController {
       currentDraftTeam.value = draftTeam;
       hasDraftTeam.value = true;
 
-      // Update reactive draft team info immediately (silently during auto-save)
-      await _updateDraftTeamInfoSilently();
+      // Update reactive draft team info immediately with accurate player count
+      draftTeamInfo.value = {
+        'teamId': draftTeam.teamId,
+        'teamName': draftTeam.teamName,
+        'playerCount': draftTeam.selectedPlayerIds.length, // Accurate starting XI count
+        'hasFormation': draftTeam.formation != null,
+        'hasCoach': draftTeam.coach != null,
+        'totalPlayers': draftTeam.selectedPlayerIds.length + draftTeam.substitutePlayerIds.length,
+      };
 
       print(
-        '[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName}',
+        '[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName} (${draftTeam.selectedPlayerIds.length}/11 players)',
       );
     } catch (e) {
       print('[ERROR] Error auto-saving draft team: $e');
@@ -2244,6 +2251,9 @@ class TeamController extends GetxController {
     hasDraftTeam.value = false;
     draftTeamInfo.value = null;
 
+    // Clear draft team state immediately to prevent validation from restoring it
+    _clearDraftTeamStateImmediately();
+
     // Defer validation to next frame to ensure all state changes are complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _isTransitioning = false;
@@ -2348,6 +2358,26 @@ class TeamController extends GetxController {
 
   // ==================== STATE MANAGEMENT HELPERS ====================
 
+  /// Clear draft team state immediately (synchronous, for use during transitions)
+  void _clearDraftTeamStateImmediately() {
+    try {
+      print('[DEBUG] Immediately clearing draft team state');
+
+      // Clear reactive state immediately
+      currentDraftTeam.value = null;
+      hasDraftTeam.value = false;
+      selectedTeamId.value = null;
+      draftTeamInfo.value = null;
+
+      // Clear from local storage immediately
+      DraftTeamService.clearDraftTeam();
+
+      print('[SUCCESS] Draft team state cleared immediately');
+    } catch (e) {
+      print('[ERROR] Error immediately clearing draft team state: $e');
+    }
+  }
+
   /// Clear draft team state when team is saved (public method)
   Future<void> clearDraftTeamState() async {
     await _clearDraftTeamState();
@@ -2364,13 +2394,18 @@ class TeamController extends GetxController {
       // Clear from Firebase
       await _deleteDraftTeamFromFirebase();
 
-      // Clear from local storage
-      await DraftTeamService.clearDraftTeam();
+      // Clear from local storage (if not already cleared)
+      if (hasDraftTeam.value || draftTeamInfo.value != null) {
+        await DraftTeamService.clearDraftTeam();
+      }
 
-      // Clear reactive state
-      currentDraftTeam.value = null;
-      hasDraftTeam.value = false;
-      selectedTeamId.value = null;
+      // Clear reactive state (if not already cleared)
+      if (hasDraftTeam.value || draftTeamInfo.value != null) {
+        currentDraftTeam.value = null;
+        hasDraftTeam.value = false;
+        selectedTeamId.value = null;
+        draftTeamInfo.value = null;
+      }
 
       print('[SUCCESS] Draft team state cleared after team save');
     } catch (e) {

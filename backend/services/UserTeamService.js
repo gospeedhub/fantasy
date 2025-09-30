@@ -199,7 +199,7 @@ class UserTeamService {
       console.log(`[CLEANUP] Triggering comprehensive cleanup for deleted team: ${userId}`);
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoringService = new RealTimeScoringService();
-      await realTimeScoringService.processUserTeamDeletion(userId, teamData);
+      await realTimeScoringService.processUserTeamDeletion(teamData);
       
       console.log(`[SUCCESS] General fantasy team deleted successfully for user: ${userId}`);
       return { success: true, message: 'Team deleted successfully' };

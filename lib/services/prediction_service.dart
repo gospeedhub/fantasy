@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import '../services/api_service.dart';
+import '../services/gameweek_firestore_service.dart';
+import '../controllers/weekly_performance_controller.dart';
 import '../models/prediction_model.dart';
 import '../models/premier_league_team_model.dart';
 
@@ -143,10 +146,41 @@ class PredictionService {
     }
   }
 
-  /// Get current gameweek
+  /// Get current gameweek from GameweekFirestoreService
   Future<int> getCurrentGameweek() async {
-    // For now, return 1 - will be implemented when backend is ready
-    return 1;
+    try {
+      // Try GameweekFirestoreService first (most reliable)
+      try {
+        final gameweekService = Get.find<GameweekFirestoreService>();
+        final firestoreGameweek = await gameweekService.loadCurrentGameweek();
+        
+        if (firestoreGameweek > 0) {
+          print('[SUCCESS] PredictionService: Current gameweek loaded from Firestore: $firestoreGameweek');
+          return firestoreGameweek;
+        }
+      } catch (e) {
+        print('[WARNING] PredictionService: GameweekFirestoreService failed: $e');
+      }
+      
+      // Fallback: Try WeeklyPerformanceController
+      try {
+        final weeklyController = Get.find<WeeklyPerformanceController>();
+        if (weeklyController.currentGameweek.value > 0) {
+          print('[SUCCESS] PredictionService: Using gameweek from WeeklyPerformanceController: ${weeklyController.currentGameweek.value}');
+          return weeklyController.currentGameweek.value;
+        }
+      } catch (e) {
+        print('[WARNING] PredictionService: WeeklyPerformanceController not available: $e');
+      }
+      
+      // Ultimate fallback
+      print('[WARNING] PredictionService: Using fallback gameweek: 7');
+      return 7;
+      
+    } catch (error) {
+      print('[ERROR] PredictionService: Error getting current gameweek: $error');
+      return 7; // Default fallback
+    }
   }
 
   /// Get next gameweek

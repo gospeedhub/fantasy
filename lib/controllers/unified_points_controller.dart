@@ -146,6 +146,11 @@ class UnifiedPointsController extends GetxController {
     return _unifiedPointsService.getCurrentUserRank();
   }
 
+  /// Get user's gameweek rank for a specific gameweek
+  int getGameweekRank(int gameweek) {
+    return _unifiedPointsService.getGameweekRank(gameweek);
+  }
+
   /// Get user's current percentile from seasonal rankings
   double? getCurrentUserPercentile() {
     return _unifiedPointsService.getCurrentUserPercentile();
@@ -211,7 +216,7 @@ class UnifiedPointsController extends GetxController {
 
     return {
       'gameweek': gameweek,
-      'totalPoints': gameweekData.total,
+      'totalPoints': gameweekData.points,
       'breakdown': {
         'teamPerformance': gameweekData.teamPerformance,
         'signupBonus': gameweekData.signupBonus,

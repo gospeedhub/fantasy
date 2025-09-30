@@ -17,6 +17,9 @@ class FixtureProcessingService {
         const homeTeam = teams.find(t => t.id === fixture.homeTeamId);
         const awayTeam = teams.find(t => t.id === fixture.awayTeamId);
         
+        // Use stadium information from fixture data (from updated fixtures.json)
+        const venue = fixture.stadium ? fixture.stadium.name : 'TBD';
+        
         return {
           ...fixture,
           homeTeam: homeTeam || null,
@@ -26,14 +29,15 @@ class FixtureProcessingService {
           lockTime: this.getLockTime(fixture.kickoff),
           matchId: `match_${fixture.id}`,
           homeTeamName: homeTeam?.name || 'Unknown Team',
-          awayTeamName: awayTeam?.name || 'Unknown Team'
+          awayTeamName: awayTeam?.name || 'Unknown Team',
+          venue: venue
         };
       });
 
       // Apply filters
       let filteredFixtures = processedFixtures;
       
-      if (filters.gameweek) {
+      if (filters.gameweek !== undefined && filters.gameweek !== null) {
         filteredFixtures = filteredFixtures.filter(f => f.week === parseInt(filters.gameweek));
       }
       
@@ -46,11 +50,16 @@ class FixtureProcessingService {
         filteredFixtures = filteredFixtures.filter(f => new Date(f.kickoff) > now);
       }
       
+      // Sort by kickoff time (earliest first) if upcoming filter is applied
+      if (filters.upcoming) {
+        filteredFixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
+      }
+      
       if (filters.limit) {
         filteredFixtures = filteredFixtures.slice(0, parseInt(filters.limit));
       }
 
-      console.log(`[SUCCESS] Processed ${filteredFixtures.length} fixtures`);
+      console.log(`[SUCCESS] Processed ${filteredFixtures.length} fixtures${filters.upcoming ? ' (sorted by kickoff time)' : ''}`);
       return filteredFixtures;
     } catch (error) {
       console.error('[ERROR] Error processing fixtures:', error);
@@ -201,11 +210,16 @@ class FixtureProcessingService {
       console.log('[FIXTURE] Getting upcoming matches for prediction...', { limit });
       
       const fixtures = await this.getProcessedFixtures({ 
-        upcoming: true, 
-        limit: limit 
+        upcoming: true
       });
       
-      const upcomingMatches = fixtures.map(fixture => ({
+      // Sort by kickoff time (earliest first) BEFORE applying limit
+      fixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
+      
+      // Apply limit after sorting
+      const limitedFixtures = fixtures.slice(0, limit);
+      
+      const upcomingMatches = limitedFixtures.map(fixture => ({
         matchId: fixture.matchId,
         homeTeamId: fixture.homeTeamId.toString(),
         homeTeamName: fixture.homeTeamName,
@@ -220,7 +234,7 @@ class FixtureProcessingService {
         awayTeam: fixture.awayTeam
       }));
       
-      console.log(`[SUCCESS] Retrieved ${upcomingMatches.length} upcoming matches`);
+      console.log(`[SUCCESS] Retrieved ${upcomingMatches.length} upcoming matches (sorted by kickoff time)`);
       return upcomingMatches;
     } catch (error) {
       console.error('[ERROR] Error getting upcoming matches:', error);
@@ -239,23 +253,28 @@ class FixtureProcessingService {
     }
   }
 
-  // Get current gameweek based on today's date
-  getCurrentGameweek() {
+  // Get current gameweek from Firestore (updated daily by cron job)
+  async getCurrentGameweek() {
     try {
-      const now = new Date();
-      // This is a simplified calculation - in production you'd want more sophisticated logic
-      const seasonStart = new Date('2025-08-16'); // Season start date
-      const weeksSinceStart = Math.floor((now - seasonStart) / (7 * 24 * 60 * 60 * 1000));
-      return Math.max(1, Math.min(38, weeksSinceStart + 1)); // Between 1 and 38
+      const GameweekFirestoreService = require('./GameweekFirestoreService');
+      const gameweekFirestoreService = new GameweekFirestoreService();
+      
+      const gameweek = await gameweekFirestoreService.getCurrentGameweek();
+      console.log(`[SUCCESS] FixtureProcessingService: Current gameweek from Firestore: ${gameweek}`);
+      return gameweek;
+      
     } catch (error) {
-      console.error('[ERROR] Error calculating current gameweek:', error);
-      return 1; // Default to gameweek 1
+      console.log('[WARNING] FixtureProcessingService: Firestore failed, using fallback calculation:', error.message);
+      
+      // Fallback to safe default
+      console.log(`[INFO] FixtureProcessingService: Using safe fallback gameweek: 7`);
+      return 7; // Safe fallback for current season
     }
   }
 
   // Get next gameweek
-  getNextGameweek() {
-    const current = this.getCurrentGameweek();
+  async getNextGameweek() {
+    const current = await this.getCurrentGameweek();
     return Math.min(38, current + 1);
   }
 

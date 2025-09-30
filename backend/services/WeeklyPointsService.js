@@ -246,7 +246,7 @@ class WeeklyPointsService {
       const standingsDocId = `${gameweek}_${safeSeason}`;
       
       await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(standingsDocId)
         .set({
           gameweek,
@@ -358,7 +358,7 @@ class WeeklyPointsService {
       const standingsDocId = `${gameweek}_${safeSeason}`;
       
       await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(standingsDocId)
         .set({
           gameweek,
@@ -447,7 +447,7 @@ class WeeklyPointsService {
       const standingsDocId = `${gameweek}_${safeSeason}`;
       
       await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(standingsDocId)
         .set({
           gameweek,
@@ -597,6 +597,23 @@ class WeeklyPointsService {
           if (userPerformance.success) {
             // Save weekly performance
             await this.saveWeeklyPerformance(userPerformance.data);
+            
+            // CRITICAL FIX: Update UserPoints collection to sync with weekly performance
+            try {
+              const UserPointsService = require('./UserPointsService');
+              const userPointsService = new UserPointsService();
+              await userPointsService.updateUserPoints(userTeam.userId, 'teamPerformance', userPerformance.data.totalPoints, {
+                gameweek: gameweek,
+                season: season,
+                source: 'weekly_points_calculation',
+                teamName: userTeam.teamName || 'My Team'
+              });
+              console.log(`[UNIFIED] Updated UserPoints for user ${userTeam.userId}: +${userPerformance.data.totalPoints} team performance points`);
+            } catch (userPointsError) {
+              console.error(`[ERROR] Failed to update UserPoints for user ${userTeam.userId}:`, userPointsError);
+              // Don't fail the entire operation if UserPoints update fails
+            }
+            
             results.push({
               userId: userTeam.userId,
               success: true,
@@ -1044,7 +1061,7 @@ class WeeklyPointsService {
       const safeSeason = season.replace(/\//g, '-'); // Replace / with - for Firestore compatibility
       const standingsDocId = `${gameweek}_${safeSeason}`;
       await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(standingsDocId)
         .set({
           gameweek,
@@ -1305,7 +1322,7 @@ class WeeklyPointsService {
       // Since documents are stored with IDs like "1_2025-26", "2_2025-26", etc.
       // we'll get all documents and filter by document ID pattern
       const snapshot = await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .get();
 
       let gameweeks = [];
@@ -1779,7 +1796,7 @@ class WeeklyPointsService {
       const safeSeason = season.replace(/\//g, '-'); // Replace / with - for Firestore compatibility
       const docId = `${gameweek}_${safeSeason}`;
       const doc = await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(docId)
         .get();
 
