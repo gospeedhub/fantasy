@@ -213,7 +213,7 @@ class WeeklyEmailTemplateService {
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-number">${emailData.weeklyPoints}</div><div class="stat-label">Points This Week</div></div>
         <div class="stat-card"><div class="stat-number">${emailData.totalPoints.toLocaleString()}</div><div class="stat-label">Total Points</div></div>
-        <div class="stat-card"><div class="stat-number">${emailData.leaguePosition}</div><div class="stat-label">League Position</div></div>
+        <div class="stat-card"><div class="stat-number">${emailData.weeklyPosition}</div><div class="stat-label">Weekly Position</div></div>
         <div class="stat-card"><div class="stat-number">${emailData.rankChange}</div><div class="stat-label">Rank Change</div></div>
       </div>
 
