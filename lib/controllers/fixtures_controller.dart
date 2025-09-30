@@ -28,10 +28,9 @@ class FixturesController extends GetxController {
       
       final fixtures = await _apiService.getUpcomingFixtures(limit: limit);
       
-      // Sort fixtures by kickoff time (nearest first)
-      final sortedFixtures = _sortFixturesByKickoff(fixtures);
       
-      upcomingFixtures.assignAll(sortedFixtures);
+      // Backend already sorts fixtures by kickoff time, no need to sort again
+      upcomingFixtures.assignAll(fixtures);
       
       debugPrint('[SUCCESS] FixturesController: Loaded ${fixtures.length} upcoming fixtures');
     } catch (e) {
@@ -52,10 +51,8 @@ class FixturesController extends GetxController {
       
       final fixtures = await _apiService.getUpcomingFixtures(); // No limit
       
-      // Sort fixtures by kickoff time (nearest first)
-      final sortedFixtures = _sortFixturesByKickoff(fixtures);
-      
-      upcomingFixtures.assignAll(sortedFixtures);
+      // Backend already sorts fixtures by kickoff time, no need to sort again
+      upcomingFixtures.assignAll(fixtures);
       
       debugPrint('[SUCCESS] FixturesController: Loaded ${fixtures.length} upcoming fixtures');
     } catch (e) {
@@ -66,23 +63,53 @@ class FixturesController extends GetxController {
     }
   }
 
-  /// Format kickoff time for display
+  /// Format kickoff time for display with proper timezone handling
   String formatKickoffTime(String kickoffString) {
     try {
+      // Parse the kickoff time (it should already be in proper timezone format from backend)
       final kickoff = DateTime.parse(kickoffString);
-      final now = DateTime.now();
-      final difference = kickoff.difference(now);
       
-      if (difference.inDays > 0) {
-        return '${kickoff.day}/${kickoff.month} ${kickoff.hour.toString().padLeft(2, '0')}:${kickoff.minute.toString().padLeft(2, '0')}';
+      // Convert to local timezone for display
+      final localKickoff = kickoff.toLocal();
+      final now = DateTime.now();
+      final difference = localKickoff.difference(now);
+      
+      // Format month names for better readability
+      const monthNames = [
+        '', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      
+      if (difference.inDays > 7) {
+        // More than a week away - show full date
+        return '${localKickoff.day} ${monthNames[localKickoff.month]} ${localKickoff.hour.toString().padLeft(2, '0')}:${localKickoff.minute.toString().padLeft(2, '0')}';
+      } else if (difference.inDays > 1) {
+        // Multiple days away - show day and time
+        final dayName = _getDayName(localKickoff.weekday);
+        return '$dayName ${localKickoff.hour.toString().padLeft(2, '0')}:${localKickoff.minute.toString().padLeft(2, '0')}';
+      } else if (difference.inDays == 1 || (difference.inHours > 0 && localKickoff.day != now.day)) {
+        // Tomorrow or different day within 24 hours
+        return 'Tomorrow ${localKickoff.hour.toString().padLeft(2, '0')}:${localKickoff.minute.toString().padLeft(2, '0')}';
       } else if (difference.inHours > 0) {
-        return 'Today ${kickoff.hour.toString().padLeft(2, '0')}:${kickoff.minute.toString().padLeft(2, '0')}';
+        // Today
+        return 'Today ${localKickoff.hour.toString().padLeft(2, '0')}:${localKickoff.minute.toString().padLeft(2, '0')}';
+      } else if (difference.inMinutes > 0) {
+        // Within the hour
+        return '${localKickoff.hour.toString().padLeft(2, '0')}:${localKickoff.minute.toString().padLeft(2, '0')}';
       } else {
-        return '${kickoff.hour.toString().padLeft(2, '0')}:${kickoff.minute.toString().padLeft(2, '0')}';
+        // Started or past
+        return 'Live';
       }
     } catch (e) {
+      debugPrint('[ERROR] FixturesController: Error formatting kickoff time: $e');
       return 'TBD';
     }
+  }
+
+  /// Get day name from weekday number
+  String _getDayName(int weekday) {
+    const dayNames = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return dayNames[weekday];
   }
 
   /// Get time until kickoff
@@ -124,27 +151,4 @@ class FixturesController extends GetxController {
     await loadUpcomingFixtures();
   }
 
-  /// Sort fixtures by kickoff time (nearest first)
-  List<Map<String, dynamic>> _sortFixturesByKickoff(List<Map<String, dynamic>> fixtures) {
-    try {
-      final sortedFixtures = List<Map<String, dynamic>>.from(fixtures);
-      
-      sortedFixtures.sort((a, b) {
-        try {
-          final kickoffA = DateTime.parse(a['kickoff']);
-          final kickoffB = DateTime.parse(b['kickoff']);
-          return kickoffA.compareTo(kickoffB); // Ascending order (nearest first)
-        } catch (e) {
-          debugPrint('[ERROR] FixturesController: Error parsing kickoff time: $e');
-          return 0; // Keep original order if parsing fails
-        }
-      });
-      
-      debugPrint('[SUCCESS] FixturesController: Sorted ${sortedFixtures.length} fixtures by kickoff time');
-      return sortedFixtures;
-    } catch (e) {
-      debugPrint('[ERROR] FixturesController: Error sorting fixtures: $e');
-      return fixtures; // Return original list if sorting fails
-    }
-  }
 }

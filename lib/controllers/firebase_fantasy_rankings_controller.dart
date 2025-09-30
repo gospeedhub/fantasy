@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import '../services/api_service.dart';
+import '../services/gameweek_firestore_service.dart';
 import '../services/unified_points_service.dart';
 import '../constants/firestore_collections.dart';
 import 'weekly_performance_controller.dart';
@@ -278,16 +279,29 @@ class FirebaseFantasyRankingsController extends GetxController {
     }
   }
 
-  /// Load current gameweek from API with development override
+  /// Load current gameweek from Firestore (updated daily by cron job)
   Future<void> loadCurrentGameweek() async {
     try {
-
       debugPrint('[INFO] FirebaseFantasyRankingsController: Loading current gameweek...');
       
-      // First, discover available gameweeks and use the latest one
+      // Try GameweekFirestoreService first (most reliable)
+      try {
+        final gameweekService = Get.find<GameweekFirestoreService>();
+        final firestoreGameweek = await gameweekService.loadCurrentGameweek();
+        
+        if (firestoreGameweek > 0) {
+          _currentGameweek.value = firestoreGameweek;
+          _currentSeason.value = gameweekService.currentSeason;
+          debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from Firestore: $firestoreGameweek');
+          return;
+        }
+      } catch (e) {
+        debugPrint('[WARNING] FirebaseFantasyRankingsController: GameweekFirestoreService failed: $e');
+      }
+      
+      // Fallback: Discover available gameweeks and use the latest one
       await discoverAvailableGameweeks();
       
-      // If we found available gameweeks, use the latest one
       if (_availableGameweeks.isNotEmpty) {
         final latestGameweek = _availableGameweeks.last;
         _currentGameweek.value = latestGameweek;
@@ -296,37 +310,26 @@ class FirebaseFantasyRankingsController extends GetxController {
         return;
       }
       
-
-      final developmentGameweek = _calculateDevelopmentGameweek();
-      if (developmentGameweek > 1) {
-        _currentGameweek.value = developmentGameweek;
-        _currentSeason.value = '2024/25';
-        debugPrint(
-          '[SUCCESS] FirebaseFantasyRankingsController: Using development gameweek: $developmentGameweek',
-        );
-        return;
-      }
-
-      // Try API first
+      // Fallback: Try internal API
       try {
         final response = await _apiService.get('/api/weekly/current-gameweek');
         if (response.success == true) {
           final newGameweek = response.data['current'] ?? 1;
           _currentGameweek.value = newGameweek;
           debugPrint(
-            '[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from API: $newGameweek',
+            '[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from internal API: $newGameweek',
           );
           return;
         }
       } catch (e) {
-        debugPrint('[INFO] FirebaseFantasyRankingsController: API failed: $e');
+        debugPrint('[INFO] FirebaseFantasyRankingsController: Internal API failed: $e');
       }
 
-      // Fallback to development calculation
-      _currentGameweek.value = developmentGameweek;
-      _currentSeason.value = '2024/25';
+      // Ultimate fallback: safe default
+      _currentGameweek.value = 7; // Safe fallback for current season
+      _currentSeason.value = '2025/26'; // Updated to current season
       debugPrint(
-        '[WARNING] FirebaseFantasyRankingsController: Using development fallback gameweek: ${_currentGameweek.value}',
+        '[WARNING] FirebaseFantasyRankingsController: Using safe fallback gameweek: ${_currentGameweek.value}',
       );
     } catch (e) {
       debugPrint(
@@ -336,48 +339,6 @@ class FirebaseFantasyRankingsController extends GetxController {
     }
   }
 
-  /// Calculate current gameweek for development (2024/25 season)
-  int _calculateDevelopmentGameweek() {
-    try {
-      // 2024/25 Premier League Season Configuration
-      final seasonStart = DateTime(
-        2024,
-        8,
-        17,
-      ); // Premier League 2024/25 start date
-      const totalGameweeks = 38;
-
-      final currentDate = DateTime.now();
-
-      // Calculate weeks since season start
-      final weeksSinceStart = currentDate.difference(seasonStart).inDays ~/ 7;
-      int calculatedGameweek = (weeksSinceStart + 1).clamp(1, totalGameweeks);
-
-      // Additional validation: Check if we're in the correct season
-      if (currentDate.isBefore(seasonStart)) {
-        debugPrint(
-          '[GAMEWEEK] Current date is before season start, returning gameweek 1',
-        );
-        return 1;
-      }
-
-      final seasonEnd = seasonStart.add(Duration(days: totalGameweeks * 7));
-      if (currentDate.isAfter(seasonEnd)) {
-        debugPrint(
-          '[GAMEWEEK] Current date is after season end, returning gameweek $totalGameweeks',
-        );
-        return totalGameweeks;
-      }
-
-      debugPrint(
-        '[GAMEWEEK] Development current gameweek: $calculatedGameweek (Date: ${currentDate.toIso8601String().split('T')[0]}, Season Start: ${seasonStart.toIso8601String().split('T')[0]}, Weeks Since Start: $weeksSinceStart)',
-      );
-      return calculatedGameweek;
-    } catch (error) {
-      debugPrint('[ERROR] Error calculating development gameweek: $error');
-      return 1; // Default to gameweek 1
-    }
-  }
 
   /// Set up weekly rankings listener (using unified points system)
   void _setupWeeklyRankingsListener() {
@@ -387,35 +348,31 @@ class FirebaseFantasyRankingsController extends GetxController {
     
     debugPrint('[INFO] FirebaseFantasyRankingsController: Setting up weekly rankings listener for gameweek $gameweek, season $season');
     
-    // Try unified points system first
+    // Try unified points system first (userPoints collection with gameweekBreakdown)
     if (_unifiedPointsService != null) {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Using unified points system for gameweek rankings');
+      debugPrint('[INFO] FirebaseFantasyRankingsController: Using unified points system for gameweek rankings from userPoints collection');
       
-      // Listen to unified points gameweek rankings
+      // Listen to userPoints collection and filter by gameweek
       _weeklyRankingsSubscription = _firestore
-          .collection(FirestoreCollections.gameweekRankings)
-          .doc('${gameweek}_$season')
+          .collection(FirestoreCollections.userPoints)
           .snapshots()
           .listen(
-            _onUnifiedWeeklyRankingsUpdate,
+            (snapshot) => _onUnifiedWeeklyRankingsUpdate(snapshot, gameweek),
             onError: _onRankingsError,
           );
     } else {
       debugPrint('[INFO] FirebaseFantasyRankingsController: Using legacy gameweek rankings');
       
       // Fallback to legacy gameweek rankings
-
-    _weeklyRankingsSubscription = _firestore
-        .collection('gameweekStandings')
-        .doc('${gameweek}_$season')
-        .snapshots()
-
-        .listen(
-          _onWeeklyRankingsUpdate,
-          onError: _onRankingsError,
-        );
+      _weeklyRankingsSubscription = _firestore
+          .collection('gameweekStandings')
+          .doc('${gameweek}_$season')
+          .snapshots()
+          .listen(
+            _onWeeklyRankingsUpdate,
+            onError: _onRankingsError,
+          );
     }
-
   }
 
   /// Discover available gameweeks from Firebase data
@@ -546,47 +503,95 @@ class FirebaseFantasyRankingsController extends GetxController {
     }
   }
 
-  /// Handle unified weekly rankings updates from Firebase
-  void _onUnifiedWeeklyRankingsUpdate(DocumentSnapshot snapshot) {
+  /// Handle unified weekly rankings updates from userPoints collection with dynamic re-ranking
+  void _onUnifiedWeeklyRankingsUpdate(QuerySnapshot snapshot, int gameweek) {
     try {
-      if (!snapshot.exists) {
-        debugPrint('[WARNING] Unified gameweek rankings document does not exist');
-        _weeklyRankings.value = [];
-        return;
-      }
-
-      final data = snapshot.data() as Map<String, dynamic>?;
-      if (data == null) {
-        debugPrint('[WARNING] Unified gameweek rankings document has no data');
-        _weeklyRankings.value = [];
-        return;
-      }
-
-      final rankingsList = data['rankings'] as List<dynamic>?;
-      if (rankingsList == null) {
-        debugPrint('[WARNING] Unified gameweek rankings document has no rankings array');
-        _weeklyRankings.value = [];
-        return;
-      }
-
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Processing unified gameweek rankings update with ${rankingsList.length} users');
+      // Set loading to false when we receive any response
+      _isWeeklyLoading.value = false;
+      
+      debugPrint('[INFO] FirebaseFantasyRankingsController: Processing unified weekly rankings from userPoints collection for gameweek $gameweek with ${snapshot.docs.length} users');
       
       final List<FantasyRanking> rankings = [];
-      for (final rankingData in rankingsList) {
-        final ranking = FantasyRanking.fromMap(rankingData as Map<String, dynamic>);
-        rankings.add(ranking);
+      final Map<String, FantasyRanking> userRankings = {};
+      
+      // First pass: collect all users with gameweek data
+      final List<Map<String, dynamic>> gameweekUsers = [];
+      
+      for (final doc in snapshot.docs) {
+        final data = doc.data() as Map<String, dynamic>;
+        final userId = doc.id;
+        
+        // Check if user has gameweek breakdown for this gameweek
+        final gameweekBreakdown = data['gameweekBreakdown'] as Map<String, dynamic>?;
+        if (gameweekBreakdown != null && gameweekBreakdown.containsKey(gameweek.toString())) {
+          final gameweekData = gameweekBreakdown[gameweek.toString()] as Map<String, dynamic>;
+          final points = gameweekData['points'] as int? ?? gameweekData['total'] as int? ?? 0;
+          
+          // Include all users with points data (even 0 points) for proper ranking
+          gameweekUsers.add({
+            'userId': userId,
+            'displayName': data['displayName'] ?? 'Unknown User',
+            'teamName': data['teamName'] ?? 'Unknown Team',
+            'gameweekPoints': points,
+            'totalPoints': data['totalPoints'] ?? 0,
+            'gameweekData': gameweekData,
+          });
+        }
       }
       
-      _weeklyRankings.assignAll(rankings);
+      // Sort by gameweek points (descending) to calculate dynamic ranks
+      gameweekUsers.sort((a, b) => (b['gameweekPoints'] as int).compareTo(a['gameweekPoints'] as int));
       
+      // Second pass: create rankings with dynamic rank calculation
+      for (int i = 0; i < gameweekUsers.length; i++) {
+        final userData = gameweekUsers[i];
+        final userId = userData['userId'] as String;
+        final gameweekPoints = userData['gameweekPoints'] as int;
+        final storedRank = (userData['gameweekData'] as Map<String, dynamic>)['rank'] as int? ?? 0;
+        
+        // Calculate dynamic rank (1-based)
+        final dynamicRank = i + 1;
+        
+        // Use dynamic rank if it differs from stored rank, or if stored rank is 0
+        final finalRank = (storedRank == 0 || storedRank != dynamicRank) ? dynamicRank : storedRank;
+        
+        final ranking = FantasyRanking(
+          userId: userId,
+          userDisplayName: userData['displayName'] as String,
+          teamName: userData['teamName'] as String,
+          rank: finalRank,
+          totalPoints: userData['totalPoints'] as int,
+          gameweekPoints: gameweekPoints,
+          season: _currentSeason.value,
+          gameweek: gameweek,
+          lastUpdated: DateTime.now(),
+          rankChanged: storedRank > 0 && storedRank != dynamicRank,
+          pointsChanged: false, // Will be determined by _checkRankChanges
+        );
+        
+        rankings.add(ranking);
+        userRankings[userId] = ranking;
+        
+        // Log rank changes for debugging
+        if (storedRank > 0 && storedRank != dynamicRank) {
+          debugPrint('[RANKING] User ${userData['displayName']} rank changed from $storedRank to $dynamicRank (points: $gameweekPoints)');
+        }
+      }
+      
+      // Check for rank changes (this will detect both rank and points changes)
+      _checkRankChanges(userRankings, 'weekly');
+      
+      // Update observables
+      _weeklyRankings.assignAll(rankings);
+      _updateUserRankings(userRankings);
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
       
-      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Unified gameweek rankings updated with ${rankings.length} users');
+      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Dynamic weekly rankings updated with ${rankings.length} users for gameweek $gameweek (sorted by points)');
       
     } catch (e) {
-      debugPrint('[ERROR] FirebaseFantasyRankingsController: Error processing unified gameweek rankings: $e');
+      debugPrint('[ERROR] FirebaseFantasyRankingsController: Error processing unified weekly rankings: $e');
       _isConnected.value = false;
     }
   }
@@ -661,6 +666,9 @@ class FirebaseFantasyRankingsController extends GetxController {
   /// Handle unified seasonal rankings updates from Firebase
   void _onUnifiedSeasonalRankingsUpdate(QuerySnapshot snapshot) {
     try {
+      // Set loading to false when we receive any response
+      _isSeasonalLoading.value = false;
+      
       debugPrint('[INFO] FirebaseFantasyRankingsController: Processing unified seasonal rankings update with ${snapshot.docs.length} users');
       
       final List<FantasyRanking> rankings = [];
@@ -865,6 +873,25 @@ class FirebaseFantasyRankingsController extends GetxController {
     await discoverAvailableSeasonalData();
     // Restart seasonal rankings listener with correct season
     _setupSeasonalRankingsListener();
+  }
+
+  /// Force re-rank weekly standings based on current points
+  Future<void> rerankWeeklyStandings() async {
+    try {
+      debugPrint('[INFO] FirebaseFantasyRankingsController: Manually triggering weekly re-ranking...');
+      
+      // Force a fresh query to get latest data
+      final snapshot = await _firestore
+          .collection(FirestoreCollections.userPoints)
+          .get();
+      
+      // Process the snapshot to trigger re-ranking
+      _onUnifiedWeeklyRankingsUpdate(snapshot, _currentGameweek.value);
+      
+      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Weekly re-ranking completed');
+    } catch (e) {
+      debugPrint('[ERROR] FirebaseFantasyRankingsController: Failed to re-rank weekly standings: $e');
+    }
   }
 
   /// Get available gameweeks

@@ -230,17 +230,24 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 20),
 
         // Team management card - shows draft status and team actions
-        controller.cachedTeamConfig.isNotEmpty
-            ? TeamCard(
-                teamConfig: controller.cachedTeamConfig,
-                onManageTeam: () => Get.toNamed('/team-management'),
-                onContinueDraft: () => _continueDraftTeam(
-                  controller.cachedTeamConfig['draftInfo'],
-                ),
-                onStartDraft: () =>
-                    Get.to(() => const EPLTeamSelectionScreen()),
-              )
-            : const SizedBox.shrink(),
+        // Only show if team config exists and showCard is true
+        Obx(() {
+          final teamConfig = controller.cachedTeamConfig;
+          final showCard = teamConfig['showCard'] == true;
+          
+          if (teamConfig.isNotEmpty && showCard) {
+            return TeamCard(
+              teamConfig: teamConfig,
+              onManageTeam: () => Get.toNamed('/team-management'),
+              onContinueDraft: () => _continueDraftTeam(
+                teamConfig['draftInfo'],
+              ),
+              onStartDraft: () =>
+                  Get.to(() => const EPLTeamSelectionScreen()),
+            );
+          }
+          return const SizedBox.shrink();
+        }),
 
         const SizedBox(height: 20),
 
@@ -289,8 +296,8 @@ class HomeScreen extends StatelessWidget {
           // Game Week Title at the top
           Text(
             controller.cachedCurrentWeek.value.isNotEmpty
-                ? 'Game ${controller.cachedCurrentWeek.value}'
-                : 'Game Week 1',
+                ? ' ${controller.cachedCurrentWeek.value}'
+                : 'Week 1',
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontSize: 16,
@@ -708,7 +715,10 @@ class HomeScreen extends StatelessWidget {
     final awayTeamName = fixture['awayTeamName'] ?? 'Away Team';
     final kickoffTime =
         fixturesController?.formatKickoffTime(fixture['kickoff']) ?? 'TBD';
-    final gameweek = fixture['gameweek'] ?? 'TBD';
+    // Use 'week' field from backend, with fallback to 'gameweek' for backward compatibility
+    final gameweekValue = fixture['week'] ?? fixture['gameweek'];
+    final gameweek = gameweekValue?.toString() ?? 'TBD';
+    
     final venue = fixture['venue'] ?? 'TBD';
     final isLocked = fixturesController?.isPredictionLocked(fixture) ?? false;
 
@@ -807,7 +817,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Gameweek $gameweek',
+                      'Week $gameweek',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1173,7 +1183,7 @@ class HomeScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Gameweek ${fixture['gameweek'] ?? 'TBD'}',
+                                        'Week ${fixture['week'] ?? fixture['gameweek'] ?? 'TBD'}',
                                         style: GoogleFonts.poppins(
                                           color: Theme.of(
                                             context,

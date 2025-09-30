@@ -3,7 +3,6 @@ import '../services/auth_service.dart';
 import '../services/smart_invite_service.dart';
 import '../controllers/referral_controller.dart';
 import '../controllers/team_controller.dart';
-import '../controllers/team_management_controller.dart';
 import '../controllers/fixtures_controller.dart';
 import '../controllers/points_controller.dart';
 import '../controllers/drafting_points_controller.dart';
@@ -182,38 +181,28 @@ class HomeService extends GetxService {
     }
   }
 
-  /// Get team status information using TeamManagementController (same as team management screen)
+  /// Get team status information using TeamController as primary source
+  /// TeamController is the single source of truth for team state
   Map<String, dynamic> getTeamStatus() {
-    final teamManagementController = _safeFind<TeamManagementController>();
-    if (teamManagementController == null) {
+    final teamController = _safeFind<TeamController>();
+    if (teamController == null) {
       print(
-        '[WARNING] TeamManagementController not available, falling back to TeamController',
+        '[WARNING] TeamController not available, using default state',
       );
-      final teamController = _safeFind<TeamController>();
-      if (teamController == null) {
-        return {
-          'hasTeam': false,
-          'hasDraft': false,
-          'isViewMode': false,
-          'draftInfo': null,
-        };
-      }
       return {
-        'hasTeam': teamController.hasTeam.value,
-        'hasDraft': teamController.hasDraftTeam.value,
-        'isViewMode': teamController.isViewMode.value,
-        'draftInfo': teamController.draftTeamInfo.value,
+        'hasTeam': false,
+        'hasDraft': false,
+        'isViewMode': false,
+        'draftInfo': null,
       };
     }
 
-    // Use TeamManagementController (same logic as team management screen)
+    // Use TeamController as the single source of truth
     return {
-      'hasTeam': teamManagementController.hasTeam.value,
-      'hasDraft': teamManagementController.hasDraftTeam.value,
-      'isViewMode': !teamManagementController
-          .showProcessingState
-          .value, // Not in processing = view mode
-      'draftInfo': null, // TeamManagementController doesn't use draftInfo
+      'hasTeam': teamController.hasTeam.value,
+      'hasDraft': teamController.hasDraftTeam.value,
+      'isViewMode': teamController.isViewMode.value,
+      'draftInfo': teamController.draftTeamInfo.value,
     };
   }
 
@@ -224,7 +213,10 @@ class HomeService extends GetxService {
   }
 
   /// Get team card configuration based on current state
-  /// Matches the behavior from the provided home_screen.dart code
+  /// Implements the required state behavior:
+  /// - No team: Show "Start to draft team" state
+  /// - Draft team: Show "Continue to draft" state with correct player count
+  /// - Complete team: Hide card completely
   Map<String, dynamic> getTeamCardConfig() {
     final teamStatus = getTeamStatus();
     final hasTeam = teamStatus['hasTeam'] as bool;
@@ -232,7 +224,7 @@ class HomeService extends GetxService {
     final isViewMode = teamStatus['isViewMode'] as bool;
     final draftInfo = teamStatus['draftInfo'] as Map<String, dynamic>?;
 
-    // Debug logging for state analysis (matching provided code)
+    // Debug logging for state analysis
     print(
       '[DEBUG] Team Card State: hasTeam=$hasTeam, hasDraft=$hasDraft, isViewMode=$isViewMode, draftInfo=${draftInfo != null}',
     );
@@ -256,41 +248,38 @@ class HomeService extends GetxService {
       return {'showCard': false};
     }
 
-    // User has an incomplete draft
-    if (hasDraft && draftInfo != null) {
-      final playerCount =
-          draftInfo['playerCount'] ?? 0; // Only starting XI count
+    // User has a draft team - show continue draft state
+    if (hasDraft) {
+      // Get player count from draft info or calculate from team controller
+      int playerCount = 0;
+      if (draftInfo != null) {
+        playerCount = draftInfo['playerCount'] ?? 0;
+      } else {
+        // Fallback: get player count from team controller
+        final teamController = _safeFind<TeamController>();
+        if (teamController != null) {
+          playerCount = teamController.selected.length;
+        }
+      }
+
       print(
         '[DEBUG] Card state: Draft mode with $playerCount starting XI players',
       );
 
-      if (playerCount > 0) {
-        // User has some players selected in starting XI
-        return {
-          'showCard': true,
-          'color': 'orange',
-          'title': 'Continue Draft',
-          'subtitle': 'Complete your team draft ($playerCount/11 players)',
-          'icon': 'edit',
-          'buttonText': 'Continue',
-          'action': 'continue_draft',
-          'draftInfo': draftInfo,
-        };
-      } else {
-        // User has a draft but no players selected in starting XI - treat as new draft
-        return {
-          'showCard': true,
-          'color': 'purple',
-          'title': 'Start Drafting',
-          'subtitle': 'Choose an EPL team and draft your players',
-          'icon': 'edit',
-          'buttonText': 'Start',
-          'action': 'start_draft',
-        };
-      }
+      // Always show continue draft state if user has a draft team
+      return {
+        'showCard': true,
+        'color': 'orange',
+        'title': 'Continue Draft',
+        'subtitle': 'Complete your team draft ($playerCount/11 players)',
+        'icon': 'edit',
+        'buttonText': 'Continue',
+        'action': 'continue_draft',
+        'draftInfo': draftInfo,
+      };
     }
 
-    // No team or draft
+    // No team or draft - show start draft state
     print('[DEBUG] Card state: No team or draft - showing start option');
     return {
       'showCard': true,

@@ -11,6 +11,7 @@ import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/team_management_controller.dart';
+import '../../controllers/home_controller.dart';
 import '../../services/activity_tracking_service.dart';
 import 'team_preview_screen.dart';
 
@@ -79,21 +80,40 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     super.dispose();
   }
 
+  /// Auto-save draft when user leaves team builder without saving
+  /// This ensures the draft state is preserved and immediately visible on home screen
   Future<void> _autoSaveDraftOnExit() async {
     try {
-      if (_teamController.selected.isNotEmpty ||
+      // Check if user has made any changes (players, formation, coach, team selection)
+      final hasChanges = _teamController.selected.isNotEmpty ||
           _teamController.substitutes.isNotEmpty ||
           _teamController.selectedFormation.value != null ||
-          _teamController.selectedCoach.value != null) {
+          _teamController.selectedCoach.value != null ||
+          _teamController.selectedTeamId.value != null;
+
+      if (hasChanges) {
+        print('[INFO] Team builder: Auto-saving draft on exit...');
+        
+        // Auto-save the draft team
         await _teamController.autoSaveDraftTeam();
-        if (kDebugMode) {
-          print('[SUCCESS] Team builder: Draft auto-saved on exit');
+        
+        // Force refresh team state to ensure home screen shows draft state immediately
+        await _teamController.forceRefresh();
+        
+        // Also refresh home controller to update team card immediately
+        try {
+          final homeController = Get.find<HomeController>();
+          homeController.refreshTeamConfig();
+        } catch (e) {
+          print('[WARNING] Could not refresh home controller: $e');
         }
+        
+        print('[SUCCESS] Team builder: Draft auto-saved and state refreshed on exit');
+      } else {
+        print('[INFO] Team builder: No changes detected, skipping auto-save');
       }
     } catch (e) {
-      if (kDebugMode) {
-        print('[ERROR] Team builder: Error auto-saving draft on exit: $e');
-      }
+      print('[ERROR] Team builder: Error auto-saving draft on exit: $e');
     }
   }
 

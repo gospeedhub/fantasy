@@ -174,7 +174,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       // Update selected week to current gameweek when controller is initialized
       if (_rankingsController.isInitialized) {
         final controllerGameweek = _rankingsController.currentGameweek;
-        if (_selectedWeek != controllerGameweek) {
+        // Only update if the controller gameweek is available in our available weeks
+        if (_selectedWeek != controllerGameweek && _availableWeeks.contains(controllerGameweek)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               setState(() {

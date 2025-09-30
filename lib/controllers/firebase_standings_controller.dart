@@ -223,6 +223,7 @@ class FirebaseStandingsController extends GetxController {
     } catch (e) {
       debugPrint('[ERROR] FirebaseStandingsController: Failed to initialize - $e');
       _isConnected.value = false;
+      _isInitialized.value = true; // Set initialized to true even on error to prevent endless loading
     }
   }
 

@@ -569,7 +569,7 @@ class TeamManagementController extends GetxController {
     }
   }
 
-  /// Get draft team information
+  /// Get draft team information with accurate player count
   Future<Map<String, dynamic>?> getDraftTeamInfo() async {
     if (_currentUserId == null) return null;
     
@@ -582,12 +582,18 @@ class TeamManagementController extends GetxController {
       if (!draftDoc.exists) return null;
       
       final data = draftDoc.data()!;
+      
+      // Get accurate player count from selectedPlayerIds (starting XI only)
+      final selectedPlayerIds = data['selectedPlayerIds'] as List? ?? [];
+      final playerCount = selectedPlayerIds.length;
+      
       return {
         'teamId': data['teamId'],
         'teamName': data['teamName'],
-        'playerCount': (data['selectedPlayers'] as List?)?.length ?? 0,
+        'playerCount': playerCount, // Accurate count of starting XI players
         'hasFormation': data['formation'] != null,
         'hasCoach': data['coach'] != null,
+        'totalPlayers': (selectedPlayerIds.length) + ((data['substitutePlayerIds'] as List?)?.length ?? 0), // Total players including substitutes
       };
     } catch (e) {
       print('[ERROR] Error getting draft team info: $e');

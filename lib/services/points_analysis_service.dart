@@ -9,6 +9,7 @@ import '../models/user_team_model.dart';
 import '../models/unified_points_model.dart';
 import '../constants/firestore_collections.dart';
 import 'unified_points_service.dart';
+import 'gameweek_firestore_service.dart';
 
 /// Comprehensive service for points analysis with Firebase integration
 /// Combines business logic and data access in one service
@@ -18,9 +19,29 @@ class PointsAnalysisService extends GetxService {
   
   // Unified points service for new data source
   UnifiedPointsService? _unifiedPointsService;
+  
+  // Gameweek service for current gameweek detection
+  GameweekFirestoreService? _gameweekService;
 
   /// Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
+  
+  /// Get current gameweek from GameweekFirestoreService
+  Future<int> getCurrentGameweek() async {
+    try {
+      if (_gameweekService != null) {
+        final gameweek = await _gameweekService!.loadCurrentGameweek();
+        debugPrint('[INFO] PointsAnalysisService: Current gameweek: $gameweek');
+        return gameweek;
+      } else {
+        debugPrint('[WARNING] PointsAnalysisService: GameweekFirestoreService not available');
+        return 7; // Safe fallback
+      }
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get current gameweek: $e');
+      return 7; // Safe fallback
+    }
+  }
 
   @override
   void onInit() {
@@ -31,6 +52,14 @@ class PointsAnalysisService extends GetxService {
       debugPrint('[INFO] PointsAnalysisService: UnifiedPointsService found');
     } catch (e) {
       debugPrint('[INFO] PointsAnalysisService: UnifiedPointsService not available yet');
+    }
+    
+    // Initialize gameweek service if available
+    try {
+      _gameweekService = Get.find<GameweekFirestoreService>();
+      debugPrint('[INFO] PointsAnalysisService: GameweekFirestoreService found');
+    } catch (e) {
+      debugPrint('[INFO] PointsAnalysisService: GameweekFirestoreService not available yet');
     }
   }
   /// Calculate weekly average points
@@ -166,23 +195,42 @@ class PointsAnalysisService extends GetxService {
 
   /// Convert UnifiedUserPoints to PointsAnalysisModel
   Future<analysis.PointsAnalysisModel> _convertToPointsAnalysisModel(UnifiedUserPoints userPoints) async {
-    // Create weekly performance data from gameweek breakdown
+    // Get current gameweek to filter data
+    int currentGameweek = 1;
+    try {
+      if (_gameweekService != null) {
+        currentGameweek = await _gameweekService!.loadCurrentGameweek();
+        debugPrint('[INFO] PointsAnalysisService: Current gameweek: $currentGameweek');
+      } else {
+        debugPrint('[WARNING] PointsAnalysisService: GameweekFirestoreService not available, using fallback');
+      }
+    } catch (e) {
+      debugPrint('[ERROR] PointsAnalysisService: Failed to get current gameweek: $e');
+      currentGameweek = 7; // Safe fallback
+    }
+    
+    // Create weekly performance data from gameweek breakdown (only up to current gameweek)
     final weeklyPerformance = <analysis.WeeklyPerformance>[];
     for (final entry in userPoints.gameweekBreakdown.entries) {
       final gameweek = int.tryParse(entry.key) ?? 0;
       final gameweekData = entry.value;
       
-      weeklyPerformance.add(analysis.WeeklyPerformance(
-        gameweek: gameweek,
-        points: gameweekData.total,
-        rank: 0, // Will be calculated separately if needed
-        averagePoints: 0.0, // Will be calculated separately if needed
-        totalUsers: 0, // Will be calculated separately if needed
-      ));
+      // Only include data up to current gameweek
+      if (gameweek <= currentGameweek && gameweek > 0) {
+        weeklyPerformance.add(analysis.WeeklyPerformance(
+          gameweek: gameweek,
+          points: gameweekData.points,
+          rank: gameweekData.rank ?? 0,
+          averagePoints: 0.0, // Will be calculated separately if needed
+          totalUsers: 0, // Will be calculated separately if needed
+        ));
+      }
     }
 
     // Sort by gameweek
     weeklyPerformance.sort((a, b) => a.gameweek.compareTo(b.gameweek));
+    
+    debugPrint('[INFO] PointsAnalysisService: Filtered weekly performance data: ${weeklyPerformance.length} weeks (up to gameweek $currentGameweek)');
 
     // Create transaction history from unified transactions
     final transactions = <analysis.PointsTransaction>[];
@@ -310,6 +358,34 @@ class PointsAnalysisService extends GetxService {
       if (unifiedUserPoints == null) return null;
       return await _convertToPointsAnalysisModel(unifiedUserPoints);
     });
+  }
+  
+  /// Get filtered weekly performance data up to current gameweek
+  Future<List<analysis.WeeklyPerformance>> getFilteredWeeklyPerformance(UnifiedUserPoints userPoints) async {
+    final currentGameweek = await getCurrentGameweek();
+    final weeklyPerformance = <analysis.WeeklyPerformance>[];
+    
+    for (final entry in userPoints.gameweekBreakdown.entries) {
+      final gameweek = int.tryParse(entry.key) ?? 0;
+      final gameweekData = entry.value;
+      
+      // Only include data up to current gameweek
+      if (gameweek <= currentGameweek && gameweek > 0) {
+        weeklyPerformance.add(analysis.WeeklyPerformance(
+          gameweek: gameweek,
+          points: gameweekData.points,
+          rank: gameweekData.rank ?? 0,
+          averagePoints: 0.0,
+          totalUsers: 0,
+        ));
+      }
+    }
+    
+    // Sort by gameweek
+    weeklyPerformance.sort((a, b) => a.gameweek.compareTo(b.gameweek));
+    
+    debugPrint('[INFO] PointsAnalysisService: Filtered ${weeklyPerformance.length} weeks up to gameweek $currentGameweek');
+    return weeklyPerformance;
   }
 
   // ==================== LEGACY FIREBASE DATA ACCESS METHODS ====================

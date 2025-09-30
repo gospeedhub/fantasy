@@ -136,6 +136,14 @@ class HomeController extends GetxController {
             _refreshTeamConfigImmediately();
           });
 
+          // Listen to draftTeamInfo changes (for player count updates)
+          ever(teamController.draftTeamInfo, (Map<String, dynamic>? draftInfo) {
+            print(
+              '[INFO] HomeController: draftTeamInfo changed - refreshing team config',
+            );
+            _refreshTeamConfigImmediately();
+          });
+
           print(
             '[SUCCESS] HomeController: Now listening to team state changes',
           );
@@ -612,7 +620,7 @@ class HomeController extends GetxController {
         await weeklyController.loadSeasonalRankings();
       }
 
-      final newWeek = _calculateCurrentWeek();
+      final newWeek = await _calculateCurrentWeek();
       cachedCurrentWeek.value = newWeek;
       _storage.write('cached_current_week', newWeek);
 
@@ -636,7 +644,7 @@ class HomeController extends GetxController {
         await weeklyController.loadCurrentGameweek();
       }
 
-      final newWeek = _calculateCurrentWeek();
+      final newWeek = await _calculateCurrentWeek();
       if (newWeek != cachedCurrentWeek.value) {
         cachedCurrentWeek.value = newWeek;
         _storage.write('cached_current_week', newWeek);
@@ -647,34 +655,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Refresh team config immediately for fresh display (async version)
-  Future<void> _refreshTeamConfigImmediatelyAsync() async {
-    try {
-      print('[INFO] HomeController: Refreshing team config immediately...');
-
-      // Force refresh team controller to get latest state immediately
-      final teamController = _safeFind<TeamController>();
-      if (teamController != null) {
-        await teamController.initializeTeamState();
-        // Force refresh team state to ensure reactive variables are updated
-        await teamController.forceRefresh();
-        print('[INFO] HomeController: Team controller refreshed');
-      }
-
-      final newConfig = _homeService.getTeamCardConfig();
-      cachedTeamConfig.assignAll(newConfig);
-      _storage.write('cached_team_config', newConfig);
-
-      // Force UI update by triggering reactive variable change
-      cachedTeamConfig.refresh();
-
-      print('[SUCCESS] HomeController: Team config refreshed immediately');
-    } catch (e) {
-      print(
-        '[ERROR] HomeController: Failed to refresh team config immediately: $e',
-      );
-    }
-  }
 
   /// Refresh team config in background without UI changes
   Future<void> _refreshTeamConfigInBackground() async {
@@ -915,41 +895,64 @@ class HomeController extends GetxController {
     return '0';
   }
 
-  /// Calculate user rank from multiple sources (prioritizing unified system)
+  /// Calculate user weekly rank from multiple sources (prioritizing userPoints collection)
   String _calculateUserRank() {
-    // Try unified points system first (real-time data)
+    // Try unified points system first (gameweek rank from userPoints collection)
     if (_unifiedPointsController != null && _unifiedPointsController!.hasUserPoints) {
-      final rank = _unifiedPointsController!.rank;
-      if (rank > 0) {
-        print('[INFO] HomeController: Using unified points system - Rank: $rank');
-        return '${rank}${_getOrdinalSuffix(rank)}';
+      final currentGameweek = _getCurrentGameweekNumber();
+      if (currentGameweek > 0) {
+        final gameweekRank = _unifiedPointsController!.getGameweekRank(currentGameweek);
+        if (gameweekRank > 0) {
+          print('[INFO] HomeController: Using unified points system - Gameweek Rank: $gameweekRank');
+          return '${gameweekRank}${_getOrdinalSuffix(gameweekRank)}';
+        }
       }
     }
 
-    // Try to get rank from WeeklyPerformanceController (fantasy rankings)
+    // Try to get weekly rank from WeeklyPerformanceController (weekly standings)
     final weeklyController = _safeFind<WeeklyPerformanceController>();
     if (weeklyController != null &&
         weeklyController.weeklyStandings.isNotEmpty) {
       final authService = _authService;
       if (authService != null) {
         final currentUser = authService.currentUser;
-
-      if (currentUser != null) {
-        for (final standing in weeklyController.weeklyStandings) {
-          if (standing['userId'] == currentUser.uid) {
-            final rank = standing['rank'] ?? 0;
-            if (rank > 0) {
-              print('[INFO] HomeController: Using weekly performance system - Rank: $rank');
-              return '${rank}${_getOrdinalSuffix(rank)}';
-
+        if (currentUser != null) {
+          for (final standing in weeklyController.weeklyStandings) {
+            if (standing['userId'] == currentUser.uid) {
+              final rank = standing['rank'] ?? 0;
+              if (rank > 0) {
+                print('[INFO] HomeController: Using weekly performance system - Weekly Rank: $rank');
+                return '${rank}${_getOrdinalSuffix(rank)}';
+              }
             }
           }
-          return '--';
         }
       }
     }
 
-    // Try to get rank from scoring controller leaderboard
+    // Try to get weekly rank from FirebaseFantasyRankingsController (weekly rankings)
+    try {
+      final firebaseController = Get.find<FirebaseFantasyRankingsController>();
+      if (firebaseController.weeklyRankings.isNotEmpty) {
+        final authService = _authService;
+        if (authService != null) {
+          final currentUser = authService.currentUser;
+          if (currentUser != null) {
+            for (int i = 0; i < firebaseController.weeklyRankings.length; i++) {
+              final ranking = firebaseController.weeklyRankings[i];
+              if (ranking.userId == currentUser.uid) {
+                print('[INFO] HomeController: Using Firebase weekly rankings - Weekly Rank: ${i + 1}');
+                return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print('[WARNING] HomeController: FirebaseFantasyRankingsController not available: $e');
+    }
+
+    // Try to get rank from scoring controller leaderboard (weekly)
     final scoringController = _safeFind<ScoringController>();
     if (scoringController != null && scoringController.leaderboard.isNotEmpty) {
       final authService = _authService;
@@ -960,10 +963,10 @@ class HomeController extends GetxController {
             final entry = scoringController.leaderboard[i];
             if (entry['userId'] == currentUser.uid ||
                 entry['userEmail'] == currentUser.email) {
+              print('[INFO] HomeController: Using scoring controller - Weekly Rank: ${i + 1}');
               return '${i + 1}${_getOrdinalSuffix(i + 1)}';
             }
           }
-          return '--';
         }
       }
     }
@@ -973,15 +976,48 @@ class HomeController extends GetxController {
     if (referralController != null) {
       final stats = referralController.stats.value;
       if (stats != null && stats.referralLevel > 0) {
+        print('[INFO] HomeController: Using referral system - Weekly Rank: ${stats.referralLevel}');
         return '${stats.referralLevel}${_getOrdinalSuffix(stats.referralLevel)}';
       }
     }
 
+    print('[WARNING] HomeController: No weekly rank data available');
     return '--';
   }
 
   /// Calculate user season rank from seasonal rankings
   String _calculateUserSeasonRank() {
+    // Try unified points system first (seasonal rankings)
+    if (_unifiedPointsController != null && _unifiedPointsController!.hasUserPoints) {
+      final rank = _unifiedPointsController!.rank;
+      if (rank > 0) {
+        print('[INFO] HomeController: Using unified points system - Seasonal Rank: $rank');
+        return '${rank}${_getOrdinalSuffix(rank)}';
+      }
+    }
+
+    // Try to get season rank from FirebaseFantasyRankingsController (seasonal rankings)
+    try {
+      final firebaseController = Get.find<FirebaseFantasyRankingsController>();
+      if (firebaseController.seasonalRankings.isNotEmpty) {
+        final authService = _authService;
+        if (authService != null) {
+          final currentUser = authService.currentUser;
+          if (currentUser != null) {
+            for (int i = 0; i < firebaseController.seasonalRankings.length; i++) {
+              final ranking = firebaseController.seasonalRankings[i];
+              if (ranking.userId == currentUser.uid) {
+                print('[INFO] HomeController: Using Firebase seasonal rankings - Seasonal Rank: ${i + 1}');
+                return '${i + 1}${_getOrdinalSuffix(i + 1)}';
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print('[WARNING] HomeController: FirebaseFantasyRankingsController not available: $e');
+    }
+
     // Try to get season rank from WeeklyPerformanceController (seasonal rankings)
     final weeklyController = _safeFind<WeeklyPerformanceController>();
     if (weeklyController != null &&
@@ -994,57 +1030,23 @@ class HomeController extends GetxController {
             if (ranking['userId'] == currentUser.uid) {
               final rank = ranking['rank'] ?? 0;
               if (rank > 0) {
+                print('[INFO] HomeController: Using weekly performance seasonal rankings - Seasonal Rank: $rank');
                 return '${rank}${_getOrdinalSuffix(rank)}';
               }
             }
           }
-          return '--';
         }
       }
     }
 
-    // Try to get season rank from FirebaseFantasyRankingsController
-    try {
-      final firebaseController = Get.find<FirebaseFantasyRankingsController>();
-      if (firebaseController.seasonalRankings.isNotEmpty) {
-        final authService = _authService;
-        if (authService != null) {
-          final currentUser = authService.currentUser;
-          if (currentUser != null) {
-            for (
-              int i = 0;
-              i < firebaseController.seasonalRankings.length;
-              i++
-            ) {
-              final ranking = firebaseController.seasonalRankings[i];
-              if (ranking.userId == currentUser.uid) {
-                return '${i + 1}${_getOrdinalSuffix(i + 1)}';
-              }
-            }
-            return '--';
-          }
-        }
-      }
-    } catch (e) {
-      print(
-        '[WARNING] HomeController: FirebaseFantasyRankingsController not available: $e',
-      );
-    }
-
+    print('[WARNING] HomeController: No seasonal rank data available');
     return 'N/A';
   }
 
   /// Calculate current week from multiple sources
-  String _calculateCurrentWeek() {
-    // Use WeeklyPerformanceController data
+  Future<String> _calculateCurrentWeek() async {
+    // Use WeeklyPerformanceController currentGameweek (most reliable)
     final weeklyController = _safeFind<WeeklyPerformanceController>();
-    if (weeklyController != null &&
-        weeklyController.availableGameweeks.isNotEmpty) {
-      final currentWeek = weeklyController.availableGameweeks.last;
-      return 'Week $currentWeek';
-    }
-
-    // Fallback to currentGameweek from API
     if (weeklyController != null &&
         weeklyController.currentGameweek.value > 0) {
       return 'Week ${weeklyController.currentGameweek.value}';
@@ -1057,32 +1059,30 @@ class HomeController extends GetxController {
       return 'Week ${fixturesController.currentGameweek.value}';
     }
 
-    // Calculate current week based on actual date
-    final calculatedWeek = _calculateCurrentWeekFromDate();
-    if (calculatedWeek > 0) {
-      return 'Week $calculatedWeek';
-    }
-
-    return 'Week 12'; // Fallback value
+    // Fallback to safe default
+    return 'Week 7'; // Safe fallback for current season
   }
 
-  /// Calculate current week based on Premier League 2025/26 season dates
-  int _calculateCurrentWeekFromDate() {
-    try {
-      final seasonStart = DateTime(2025, 8, 15); // August 15, 2025
-      final now = DateTime.now();
 
-      if (now.isBefore(seasonStart)) {
-        return 1;
+  /// Get current gameweek number for rank calculations
+  int _getCurrentGameweekNumber() {
+    try {
+      // Try to get from WeeklyPerformanceController
+      final weeklyController = _safeFind<WeeklyPerformanceController>();
+      if (weeklyController != null && weeklyController.currentGameweek.value > 0) {
+        return weeklyController.currentGameweek.value;
       }
 
-      final daysSinceStart = now.difference(seasonStart).inDays;
-      final weeksSinceStart = (daysSinceStart / 7).floor();
-      final currentWeek = (weeksSinceStart + 1).clamp(1, 38);
+      // Try to get from FixturesController
+      final fixturesController = _safeFind<FixturesController>();
+      if (fixturesController != null && fixturesController.currentGameweek.value > 0) {
+        return fixturesController.currentGameweek.value;
+      }
 
-      return currentWeek;
+      // Fallback to safe default
+      return 7; // Safe fallback for current season
     } catch (e) {
-      print('Error calculating current week from date: $e');
+      print('[ERROR] Error getting current gameweek number: $e');
       return 0;
     }
   }

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../services/api_service.dart';
+import '../services/gameweek_firestore_service.dart';
 import '../constants/firestore_collections.dart';
 
 /// Ranking change data model for tracking position changes
@@ -89,71 +90,39 @@ class WeeklyPerformanceController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
 
-      // Development override: Calculate current gameweek based on 2024/25 season
-      final developmentGameweek = _calculateDevelopmentGameweek();
-      if (developmentGameweek > 1) {
-        currentGameweek.value = developmentGameweek;
-        selectedGameweek.value = currentGameweek.value;
-        debugPrint('[SUCCESS] WeeklyPerformanceController: Using development gameweek: $developmentGameweek');
-        return;
+      // Load current gameweek from GameweekFirestoreService
+      try {
+        final gameweekService = Get.find<GameweekFirestoreService>();
+        final firestoreGameweek = await gameweekService.loadCurrentGameweek();
+        
+        if (firestoreGameweek > 0) {
+          currentGameweek.value = firestoreGameweek;
+          selectedGameweek.value = currentGameweek.value;
+          debugPrint('[SUCCESS] WeeklyPerformanceController: Current gameweek loaded from Firestore: ${currentGameweek.value}');
+          return;
+        }
+      } catch (e) {
+        debugPrint('[WARNING] WeeklyPerformanceController: GameweekFirestoreService failed: $e');
       }
-
-      final response = await _apiService.get('/api/weekly/current-gameweek');
-      if (response.success == true) {
-        currentGameweek.value = response.data['current'] ?? 1;
-        selectedGameweek.value = currentGameweek.value;
-      } else {
-        // Fallback to development calculation
-        currentGameweek.value = developmentGameweek;
-        selectedGameweek.value = currentGameweek.value;
-        debugPrint('[WARNING] WeeklyPerformanceController: Using development fallback gameweek: $developmentGameweek');
-      }
+      
+      // Fallback to safe default
+      currentGameweek.value = 7;
+      selectedGameweek.value = currentGameweek.value;
+      debugPrint('[INFO] WeeklyPerformanceController: Using safe fallback gameweek: ${currentGameweek.value}');
+      return;
     } catch (e) {
       errorMessage.value = 'Failed to load current gameweek: $e';
       print('Error loading current gameweek: $e');
       
-      // Fallback to development calculation
-      final developmentGameweek = _calculateDevelopmentGameweek();
-      currentGameweek.value = developmentGameweek;
+      // Fallback to safe default
+      currentGameweek.value = 7;
       selectedGameweek.value = currentGameweek.value;
-      debugPrint('[WARNING] WeeklyPerformanceController: Using development fallback gameweek after error: $developmentGameweek');
+      debugPrint('[WARNING] WeeklyPerformanceController: Using safe fallback gameweek after error: ${currentGameweek.value}');
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// Calculate current gameweek for development (2024/25 season)
-  int _calculateDevelopmentGameweek() {
-    try {
-      // 2024/25 Premier League Season Configuration
-      final seasonStart = DateTime(2024, 8, 17); // Premier League 2024/25 start date
-      const totalGameweeks = 38;
-      
-      final currentDate = DateTime.now();
-      
-      // Calculate weeks since season start
-      final weeksSinceStart = currentDate.difference(seasonStart).inDays ~/ 7;
-      int calculatedGameweek = (weeksSinceStart + 1).clamp(1, totalGameweeks);
-      
-      // Additional validation: Check if we're in the correct season
-      if (currentDate.isBefore(seasonStart)) {
-        debugPrint('[GAMEWEEK] Current date is before season start, returning gameweek 1');
-        return 1;
-      }
-      
-      final seasonEnd = seasonStart.add(Duration(days: totalGameweeks * 7));
-      if (currentDate.isAfter(seasonEnd)) {
-        debugPrint('[GAMEWEEK] Current date is after season end, returning gameweek $totalGameweeks');
-        return totalGameweeks;
-      }
-      
-      debugPrint('[GAMEWEEK] Development current gameweek: $calculatedGameweek (Date: ${currentDate.toIso8601String().split('T')[0]}, Season Start: ${seasonStart.toIso8601String().split('T')[0]}, Weeks Since Start: $weeksSinceStart)');
-      return calculatedGameweek;
-    } catch (error) {
-      debugPrint('[ERROR] Error calculating development gameweek: $error');
-      return 1; // Default to gameweek 1
-    }
-  }
 
   /// Get seasonal rankings
   Future<ApiResponse> getSeasonalRankings({String season = '2025/26'}) async {
@@ -738,6 +707,21 @@ class WeeklyPerformanceController extends GetxController {
       loadUserPerformance(userId, selectedGameweek.value),
       loadTeamHistory(userId),
     ]);
+  }
+
+  /// Force re-rank weekly standings by triggering a fresh data load
+  Future<void> rerankWeeklyStandings() async {
+    try {
+      print('[INFO] WeeklyPerformanceController: Manually triggering weekly re-ranking...');
+      
+      // Force a fresh load of weekly standings
+      await loadWeeklyStandings(selectedGameweek.value);
+      
+      print('[SUCCESS] WeeklyPerformanceController: Weekly re-ranking completed');
+    } catch (e) {
+      print('[ERROR] WeeklyPerformanceController: Failed to re-rank weekly standings: $e');
+      errorMessage.value = 'Failed to re-rank weekly standings: $e';
+    }
   }
 
   // =============================================================================

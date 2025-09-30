@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../controllers/team_management_controller.dart';
 import '../../controllers/team_controller.dart';
+import '../../controllers/home_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import 'team_preview_screen.dart';
 import 'team_builder_screen.dart';
@@ -19,29 +20,33 @@ class TeamManagementScreen extends StatefulWidget {
 class _TeamManagementScreenState extends State<TeamManagementScreen>
     with TickerProviderStateMixin {
   late TeamManagementController _teamManagementController;
+  late TeamController _teamController;
   late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
 
-    // Initialize only TeamManagementController (completely independent)
+    // Initialize TeamManagementController and TeamController
     try {
       _teamManagementController = Get.find<TeamManagementController>();
+      _teamController = Get.find<TeamController>();
     } catch (e) {
-      print('[ERROR] Error initializing TeamManagementController: $e');
-      // Try to register it manually as a fallback
+      print('[ERROR] Error initializing controllers: $e');
+      // Try to register them manually as a fallback
       try {
         Get.put(TeamManagementController(), permanent: true);
+        Get.put(TeamController(), permanent: true);
         _teamManagementController = Get.find<TeamManagementController>();
-        print('[SUCCESS] TeamManagementController registered manually');
+        _teamController = Get.find<TeamController>();
+        print('[SUCCESS] Controllers registered manually');
       } catch (fallbackError) {
         print(
-          '[ERROR] Failed to register TeamManagementController manually: $fallbackError',
+          '[ERROR] Failed to register controllers manually: $fallbackError',
         );
         Get.snackbar(
           'Error',
-          'Team management controller not available. Please restart the app.',
+          'Team controllers not available. Please restart the app.',
           backgroundColor: Theme.of(context).colorScheme.error,
           colorText: Theme.of(context).colorScheme.onError,
         );
@@ -56,6 +61,31 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Refresh team state when returning to this screen
+    _refreshTeamState();
+  }
+
+  /// Refresh team state to ensure it's in sync with TeamController
+  void _refreshTeamState() {
+    try {
+      // Force refresh TeamController state
+      _teamController.forceRefresh();
+      
+      // Clear processing state if TeamController shows complete team
+      if (_teamController.hasTeam.value && _teamController.isViewMode.value) {
+        _teamManagementController.showProcessingState.value = false;
+        print('[INFO] Team management screen: Cleared processing state - team is complete');
+      }
+      
+      print('[INFO] Team management screen: Team state refreshed');
+    } catch (e) {
+      print('[ERROR] Team management screen: Failed to refresh team state: $e');
+    }
   }
 
   @override
@@ -84,7 +114,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           '[DEBUG] TeamManagementScreen build - isLoading: ${_teamManagementController.isLoading.value}',
         );
         print(
-          '[DEBUG] TeamManagementScreen build - hasTeam: ${_teamManagementController.hasTeam.value}',
+          '[DEBUG] TeamManagementScreen build - hasTeam: ${_teamController.hasTeam.value}',
+        );
+        print(
+          '[DEBUG] TeamManagementScreen build - hasDraftTeam: ${_teamController.hasDraftTeam.value}',
         );
 
         // Check authentication state
@@ -98,10 +131,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             : Obx(() {
                 try {
                   print(
-                    '[DEBUG] Inside Obx - hasTeam: ${_teamManagementController.hasTeam.value}',
+                    '[DEBUG] Inside Obx - hasTeam: ${_teamController.hasTeam.value}',
                   );
                   print(
-                    '[DEBUG] Inside Obx - hasDraftTeam: ${_teamManagementController.hasDraftTeam.value}',
+                    '[DEBUG] Inside Obx - hasDraftTeam: ${_teamController.hasDraftTeam.value}',
                   );
                   print(
                     '[DEBUG] Inside Obx - showProcessingState: ${_teamManagementController.showProcessingState.value}',
@@ -113,8 +146,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                     return _buildProcessingState();
                   }
 
-                  // Check if user has a complete team
-                  if (_teamManagementController.hasTeam.value) {
+                  // Check if user has a complete team - Use TeamController as source of truth
+                  if (_teamController.hasTeam.value) {
                     print('[DEBUG] Showing team management tabs');
                     return Column(
                       children: [
@@ -171,8 +204,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                       ],
                     );
                   }
-                  // Check if user has a draft team but no complete team
-                  else if (_teamManagementController.hasDraftTeam.value) {
+                  // Check if user has a draft team but no complete team - Use TeamController as source of truth
+                  else if (_teamController.hasDraftTeam.value) {
                     print('[DEBUG] Showing draft team state');
                     return _buildDraftTeamState();
                   }
@@ -362,6 +395,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           print('[WARNING] Could not clear TeamController state: $e');
         }
 
+        // CRITICAL: Refresh home controller to immediately show "no team" state
+        try {
+          final homeController = Get.find<HomeController>();
+          homeController.refreshTeamConfig();
+          print('[SUCCESS] Home controller refreshed after team deletion');
+        } catch (e) {
+          print('[WARNING] Could not refresh home controller: $e');
+        }
+
         // Show success message
         Get.snackbar(
           'Team Deleted',
@@ -541,19 +583,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Draft Status Card (if applicable)
+          // Draft Status Card (if applicable) - Use TeamController as source of truth
           Obx(() {
-            if (_teamManagementController.hasDraftTeam.value &&
-                !_teamManagementController.hasTeam.value) {
+            if (_teamController.hasDraftTeam.value &&
+                !_teamController.hasTeam.value) {
               return Column(
                 children: [_buildDraftStatusCard(), const SizedBox(height: 16)],
               );
             }
             return const SizedBox.shrink();
           }),
-          // Team Score Card (only show if there's a saved team)
+          // Team Score Card (only show if there's a saved team) - Use TeamController as source of truth
           Obx(() {
-            if (_teamManagementController.hasTeam.value) {
+            if (_teamController.hasTeam.value) {
               return Column(
                 children: [
                   _buildTeamScoreCard(),
@@ -568,10 +610,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
             }
             return const SizedBox.shrink();
           }),
-          // No Team State (when there's no team and no draft)
+          // No Team State (when there's no team and no draft) - Use TeamController as source of truth
           Obx(() {
-            if (!_teamManagementController.hasTeam.value &&
-                !_teamManagementController.hasDraftTeam.value) {
+            if (!_teamController.hasTeam.value &&
+                !_teamController.hasDraftTeam.value) {
               return _buildNoTeamOverviewState();
             }
             return const SizedBox.shrink();
@@ -588,7 +630,15 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         final draftInfo = snapshot.data;
         if (draftInfo == null) return const SizedBox.shrink();
 
-        final playerCount = draftInfo['playerCount'] as int? ?? 0;
+        // Get accurate player count from team controller if available
+        int playerCount = draftInfo['playerCount'] as int? ?? 0;
+        try {
+          final teamController = Get.find<TeamController>();
+          playerCount = teamController.selected.length;
+        } catch (e) {
+          // Fallback to draft info if team controller not available
+        }
+
         final hasFormation = draftInfo['hasFormation'] as bool? ?? false;
         final hasCoach = draftInfo['hasCoach'] as bool? ?? false;
         final teamName = draftInfo['teamName'] as String? ?? 'Unknown Team';

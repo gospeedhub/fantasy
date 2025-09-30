@@ -24,6 +24,8 @@ import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
 import 'services/unified_points_service.dart';
+import 'services/direct_firestore_service.dart';
+import 'services/gameweek_firestore_service.dart';
 import 'services/activity_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'services/home_service.dart';
@@ -160,6 +162,13 @@ void main() async {
 
     Get.put(UnifiedPointsService(), permanent: true);
     print('[SUCCESS] UnifiedPointsService initialized');
+
+    Get.put(DirectFirestoreService(), permanent: true);
+    print('[SUCCESS] DirectFirestoreService initialized');
+
+
+    Get.put(GameweekFirestoreService(), permanent: true);
+    print('[SUCCESS] GameweekFirestoreService initialized');
 
     Get.put(ActivityTrackingService(), permanent: true);
     print('[SUCCESS] ActivityTrackingService initialized');
