@@ -1,0 +1,466 @@
+/Users/Mwaka/fvm/versions/3.32.8/bin/cache/dart-sdk/bin/dart pub --suppress-analytics deps --json Process exited abnormally with exit code 66:
+Could not find a file named "pubspec.yaml" in "/Users/Mwaka/.pub-cache/hosted/pub.dev/lints-5.1.1".
+/Users/Mwaka/fvm/versions/3.32.8/bin/cache/dart-sdk/bin/dart pub --suppress-analytics deps --json Process exited abnormally with exit code 66:
+Could not find a file named "pubspec.yaml" in "/Users/Mwaka/.pub-cache/hosted/pub.dev/lints-5.1.1".
+/Users/Mwaka/fvm/versions/3.32.8/bin/cache/dart-sdk/bin/dart pub --suppress-analytics deps --json Process exited abnormally with exit code 66:
+Could not find a file named "pubspec.yaml" in "/Users/Mwaka/.pub-cache/hosted/pub.dev/lints-5.1.1".
+Analyzing gospeed_hub_admin_panel...                            
+
+warning • The include file 'package:lints/recommended.yaml' in '/Users/Mwaka/.pub-cache/hosted/pub.dev/flutter_lints-5.0.0/lib/flutter.yaml' can't be found when analyzing '/Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/gospeed_hub_admin_panel' • analysis_options.yaml:10:10 • include_file_not_found
+warning • The value of the field '_apiFootballService' isn't used • lib/controllers/admin/admin_analytics_controller.dart:18:28 • unused_field
+warning • The value of the field '_serverMetricsService' isn't used • lib/controllers/admin/admin_analytics_controller.dart:19:30 • unused_field
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:82:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:117:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:159:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:177:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:244:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_analytics_controller.dart:262:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:83:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:100:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:125:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:137:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:201:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:211:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:227:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:253:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:271:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/admin_dashboard_controller.dart:288:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:55:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:84:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:135:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:137:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:167:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:178:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:181:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:191:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:195:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:211:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:280:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:364:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/awards_management_controller.dart:422:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/leaderboards_controller.dart:106:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/leaderboards_controller.dart:191:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/server_metrics_controller.dart:48:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/server_metrics_controller.dart:83:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/server_metrics_controller.dart:86:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:89:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:102:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:144:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:166:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:182:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:196:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:237:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:311:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:335:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:357:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/user_detail_controller.dart:379:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/users_management_controller.dart:66:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/users_management_controller.dart:96:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/users_management_controller.dart:109:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/users_management_controller.dart:146:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/admin/users_management_controller.dart:283:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:23:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:25:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:33:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:45:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:51:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:53:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:58:3 • avoid_print
+   info • Don't invoke 'print' in production code • lib/main.dart:62:3 • avoid_print
+   info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion • lib/models/award_model.dart:204:22 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/admin_dashboard_screen.dart:156:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/admin_dashboard_screen.dart:204:33 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/screens/admin/admin_dashboard_screen.dart:431:9 • avoid_print
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/admin_dashboard_screen.dart:481:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/admin_dashboard_screen.dart:496:7 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/admin_dashboard_screen.dart:510:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/admin_dashboard_screen.dart:530:28 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/admin_dashboard_screen.dart:828:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/admin_dashboard_screen.dart:958:28 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:103:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:105:70 • deprecated_member_use
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/analytics/analytics_screen.dart:269:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/analytics/analytics_screen.dart:284:7 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/analytics/analytics_screen.dart:298:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/analytics/analytics_screen.dart:318:28 • use_build_context_synchronously
+   info • Don't invoke 'print' in production code • lib/screens/admin/analytics/analytics_screen.dart:580:7 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:726:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:961:39 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:988:37 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1404:37 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1608:37 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1711:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1782:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1792:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1877:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/analytics/analytics_screen.dart:1888:51 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/screens/admin/api_football/api_usage_screen.dart:99:7 • avoid_print
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/api_football/api_usage_screen.dart:131:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/api_football/api_usage_screen.dart:145:7 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/api_football/api_usage_screen.dart:159:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/api_football/api_usage_screen.dart:178:28 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/api_football/api_usage_screen.dart:269:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/api_football/api_usage_screen.dart:318:57 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/api_football/api_usage_screen.dart:320:76 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_login_screen.dart:93:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_login_screen.dart:120:9 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/auth/admin_login_screen.dart:167:51 • deprecated_member_use
+warning • Unused import: '../../../theme/theme.dart' • lib/screens/admin/auth/admin_register_screen.dart:12:8 • unused_import
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:269:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:291:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:298:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:308:15 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:380:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:398:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:401:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:404:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:410:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:513:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:518:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:664:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:679:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:681:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/auth/admin_register_screen.dart:696:7 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/auth/admin_register_screen.dart:790:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/auth/change_password_screen.dart:65:47 • deprecated_member_use
+  error • The named parameter 'isLoading' isn't defined • lib/screens/admin/auth/change_password_screen.dart:160:23 • undefined_named_parameter
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:169:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:291:33 • deprecated_member_use
+   info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion • lib/screens/admin/awards/awards_list_screen.dart:431:55 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1073:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1186:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1189:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1349:37 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1414:44 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1426:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1429:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1461:52 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1500:44 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1653:59 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/awards/awards_list_screen.dart:1671:49 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/screens/admin/cron_jobs/cron_jobs_screen.dart:80:9 • avoid_print
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/cron_jobs/cron_jobs_screen.dart:233:5 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/cron_jobs/cron_jobs_screen.dart:524:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/cron_jobs/cron_jobs_screen.dart:765:44 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:62:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:134:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:135:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:145:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:146:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/screens/admin/logs/usage_logs_screen.dart:174:7 • avoid_print
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/logs/usage_logs_screen.dart:209:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/logs/usage_logs_screen.dart:224:7 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/logs/usage_logs_screen.dart:238:13 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/logs/usage_logs_screen.dart:640:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/logs/usage_logs_screen.dart:640:75 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/logs/usage_logs_screen.dart:647:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/logs/usage_logs_screen.dart:648:28 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/logs/usage_logs_screen.dart:704:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/profile/admin_profile_screen.dart:93:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/profile/admin_profile_screen.dart:131:60 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/profile/admin_profile_screen.dart:209:60 • deprecated_member_use
+  error • The named parameter 'width' isn't defined • lib/screens/admin/profile/admin_profile_screen.dart:249:41 • undefined_named_parameter
+  error • The named parameter 'isLoading' isn't defined • lib/screens/admin/profile/admin_profile_screen.dart:250:41 • undefined_named_parameter
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:221:39 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:228:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:287:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:636:35 • deprecated_member_use
+   info • Use a 'SizedBox' to add whitespace to a layout • lib/screens/admin/users/user_detail_screen_old.dart:660:14 • sized_box_for_whitespace
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:769:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_screen_old.dart:783:22 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:239:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:291:49 • deprecated_member_use
+warning • The declaration '_buildInfoItem' isn't referenced • lib/screens/admin/users/user_detail_view.dart:364:10 • unused_element
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:474:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:560:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:698:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:757:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:852:35 • deprecated_member_use
+warning • The declaration '_buildActivityCard' isn't referenced • lib/screens/admin/users/user_detail_view.dart:891:10 • unused_element
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:899:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:1133:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:1169:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:1171:70 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/users/user_detail_view.dart:1428:40 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/users/user_detail_view.dart:1655:11 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:1824:35 • deprecated_member_use
+   info • Use a 'SizedBox' to add whitespace to a layout • lib/screens/admin/users/user_detail_view.dart:1848:14 • sized_box_for_whitespace
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/user_detail_view.dart:1969:43 • deprecated_member_use
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/users/user_detail_view.dart:2131:13 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/users/user_detail_view.dart:2146:7 • use_build_context_synchronously
+   info • 'dialogBackgroundColor' is deprecated and shouldn't be used. Use DialogThemeData.backgroundColor instead. This feature was deprecated after v3.27.0-0.1.pre • lib/screens/admin/users/user_detail_view.dart:2160:13 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/users/users_list_screen.dart:407:57 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/users/users_list_screen.dart:473:50 • use_build_context_synchronously
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/users/users_list_screen.dart:876:54 • use_build_context_synchronously
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/users/users_list_screen.dart:1081:52 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/videos/videos_management_screen.dart:209:33 • deprecated_member_use
+   info • 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:469:36 • deprecated_member_use
+   info • 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:470:47 • deprecated_member_use
+   info • 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:475:39 • deprecated_member_use
+   info • 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:491:36 • deprecated_member_use
+   info • 'MaterialState' is deprecated and shouldn't be used. Use WidgetState instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:492:47 • deprecated_member_use
+   info • 'MaterialStateProperty' is deprecated and shouldn't be used. Use WidgetStateProperty instead. Moved to the Widgets layer to make code available outside of Material. This feature was deprecated after v3.19.0-0.3.pre • lib/screens/admin/videos/videos_management_screen.dart:497:39 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/screens/admin/videos/videos_management_screen.dart:717:41 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:137:63 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:144:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:183:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:215:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:251:39 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/screens/admin/weekly_endpoints_screen.dart:253:58 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_auth_service.dart:36:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_auth_service.dart:87:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_auth_service.dart:224:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_auth_service.dart:323:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_auth_service.dart:368:7 • avoid_print
+   info • The import of 'package:cloud_firestore/cloud_firestore.dart' is unnecessary because all of the used elements are also provided by the import of 'package:firebase_auth/firebase_auth.dart' • lib/services/admin/admin_error_handler.dart:3:8 • unnecessary_import
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:32:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:42:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:45:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:51:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:58:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:64:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:65:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:66:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:69:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:76:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:80:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:82:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:85:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:88:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:95:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:96:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:97:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:103:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:104:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:105:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:110:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:113:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:117:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:121:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:125:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:130:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:139:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:145:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:150:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:153:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:158:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:159:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:160:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:164:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:165:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:166:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:172:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:178:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:181:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:188:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:190:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:198:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:200:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:204:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:212:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:215:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:218:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:223:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:228:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:234:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:239:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:243:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:244:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:245:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:250:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:254:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:267:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:275:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:276:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:280:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:287:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:289:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:292:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:293:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:304:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:305:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:306:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:307:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:308:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:313:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:316:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:320:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:322:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:325:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:329:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:330:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:333:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:334:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:335:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:343:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:345:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:347:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:355:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:359:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:360:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:361:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:362:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:363:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:366:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:367:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:370:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:375:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:377:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:380:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:383:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:385:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:386:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:387:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:388:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:389:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:390:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:396:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:397:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:399:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:408:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:410:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:413:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:422:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:423:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:427:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:433:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:435:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:438:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:439:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:449:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:450:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:457:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:464:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:466:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:470:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:476:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:478:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:494:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:495:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:496:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:497:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:498:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:501:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:507:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:516:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:522:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:532:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:536:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:541:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:558:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:562:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:567:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:569:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:577:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:578:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:579:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:582:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/admin_presence_service.dart:592:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:125:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:195:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:237:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:256:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:257:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:259:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:264:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:284:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:344:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:383:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:391:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:644:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:758:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:835:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:855:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:941:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:1020:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/analytics_service.dart:1198:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/api_football_service.dart:127:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/api_football_service.dart:163:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/api_football_service.dart:226:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/awards_admin_service.dart:71:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/awards_admin_service.dart:130:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/awards_admin_service.dart:224:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/awards_admin_service.dart:322:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/awards_admin_service.dart:346:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/cron_jobs_service.dart:30:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/cron_jobs_service.dart:72:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/global_cron_state_service.dart:49:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/global_cron_state_service.dart:74:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/global_cron_state_service.dart:81:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/usage_logs_service.dart:55:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/usage_logs_service.dart:81:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/usage_logs_service.dart:105:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/usage_logs_service.dart:230:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:106:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:127:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:421:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:435:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:455:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:469:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:483:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:504:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:550:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:578:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:599:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:648:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:674:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:772:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:817:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:865:9 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/admin/users_admin_service.dart:885:7 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/services/toast_service.dart:187:41 • deprecated_member_use
+   info • Don't invoke 'print' in production code • lib/services/usage_logging_service.dart:48:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/usage_logging_service.dart:77:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/usage_logging_service.dart:106:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/usage_logging_service.dart:135:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:38:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:39:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:40:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:41:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:42:11 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:67:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:113:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:130:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:147:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:178:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:200:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:236:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:276:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:296:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:327:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/video_service.dart:350:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:35:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:41:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:48:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:49:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:53:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:56:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:101:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:102:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/utils/network_config.dart:103:5 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:72:47 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:74:66 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:377:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:382:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:383:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:407:32 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:412:29 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/activity_chart_widget.dart:413:29 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/admin_filter_bar.dart:28:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/admin_filter_bar.dart:70:55 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/admin_sidebar.dart:389:47 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/admin_stat_card.dart:57:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/analytics_chart_widgets.dart:38:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/analytics_chart_widgets.dart:525:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/analytics_chart_widgets.dart:716:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/analytics_chart_widgets.dart:941:34 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/analytics_chart_widgets.dart:1151:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/gameweek_widget.dart:70:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/server_heatmap_chart.dart:82:40 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/server_heatmap_chart.dart:84:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/server_heatmap_chart.dart:86:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/server_heatmap_chart.dart:232:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/server_heatmap_chart.dart:233:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/widgets/admin/top_users_widget.dart:357:38 • deprecated_member_use
+
+456 issues found. (ran in 4.8s)
