@@ -9,7 +9,7 @@ class ApiFootballConfigService {
   // static const String _apiFootballKeyKey = 'api_football_key';
   // static const String _lastSyncKey = 'api_football_last_sync';
   
-  static bool _useRealData = false;
+  static bool _useRealData = true;
   static String? _apiFootballKey;
   static DateTime? _lastSync;
   
@@ -18,16 +18,12 @@ class ApiFootballConfigService {
     try {
       // Using in-memory storage for now to avoid dependency conflicts
       // You can replace with SharedPreferences later if needed
-      _useRealData = false; // Default to mock data (disable API Football)
-      _apiFootballKey = null; // No key needed (backend handles it)
+      // Always default to real data so API-Football is used without any UI toggle
+      _useRealData = true;
+      _apiFootballKey = null; // Backend manages the key exchange
       _lastSync = null;
       
       print('[REFRESHING] ApiFootballConfigService: Initialized with useRealData=$_useRealData');
-      if (_apiFootballKey != null && _apiFootballKey!.isNotEmpty) {
-        print('[SUCCESS] ApiFootballConfigService: API-Football key configured');
-      } else {
-        print('[WARNING] ApiFootballConfigService: API-Football key not configured');
-      }
     } catch (e) {
       print('[ERROR] ApiFootballConfigService: Failed to initialize: $e');
     }

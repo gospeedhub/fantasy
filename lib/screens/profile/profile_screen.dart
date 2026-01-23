@@ -3,49 +3,158 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../services/profile_picture_service.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/referral_widget.dart';
 import '../settings/settings_screen.dart';
 import '../../controllers/profile_controller.dart';
+import '../../controllers/unified_points_controller.dart';
+import '../../controllers/weekly_performance_controller.dart';
 import '../../utils/network_config.dart';
+import '../../utils/responsive.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _isDataReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureDataLoaded();
+  }
+
+  /// Ensure ProfileController data is loaded from existing sources before showing screen
+  Future<void> _ensureDataLoaded() async {
+    try {
+      print(
+        '[INFO] ProfileScreen: Ensuring data is loaded before showing screen...',
+      );
+
+      // Ensure ProfileController is registered and loads existing data immediately
+      if (!Get.isRegistered<ProfileController>()) {
+        Get.put(ProfileController(), permanent: true);
+      }
+
+      final controller = Get.find<ProfileController>();
+
+      // CRITICAL: Wait for WeeklyPerformanceController to load gameweek data first
+      // This is required for "Games Played" to have correct value (not zero)
+      int gameweekValue = 0;
+      try {
+        if (!Get.isRegistered<WeeklyPerformanceController>()) {
+          Get.put(WeeklyPerformanceController(), permanent: true);
+        }
+
+        final weeklyController = Get.find<WeeklyPerformanceController>();
+        print(
+          '[INFO] ProfileScreen: Waiting for WeeklyPerformanceController to load gameweek...',
+        );
+
+        // Load gameweek if not already loaded
+        if (weeklyController.currentGameweek.value <= 0) {
+          await weeklyController.loadCurrentGameweek();
+        }
+
+        // Wait for gameweek to be available (with timeout)
+        int retries = 0;
+        const maxRetries = 30; // 3 seconds max wait
+        while (retries < maxRetries &&
+            weeklyController.currentGameweek.value <= 0) {
+          await Future.delayed(const Duration(milliseconds: 100));
+          retries++;
+        }
+
+        gameweekValue = weeklyController.currentGameweek.value;
+        if (gameweekValue > 0) {
+          // Ensure ProfileController has the gameweek and games played
+          controller.currentGameweek.value = gameweekValue;
+          controller.gamesPlayed.value = gameweekValue.clamp(0, 38);
+          print(
+            '[SUCCESS] ProfileScreen: Gameweek loaded: ${controller.currentGameweek.value}, Games Played: ${controller.gamesPlayed.value}',
+          );
+        } else {
+          print(
+            '[WARNING] ProfileScreen: Gameweek still not loaded after waiting',
+          );
+        }
+      } catch (e) {
+        print('[ERROR] ProfileScreen: Error loading gameweek: $e');
+      }
+
+      // Load points from UnifiedPointsController if available
+      if (controller.totalPoints.value == 0 &&
+          Get.isRegistered<UnifiedPointsController>()) {
+        try {
+          final unifiedController = Get.find<UnifiedPointsController>();
+          if (unifiedController.hasUserPoints) {
+            final userPoints = unifiedController.currentUserPoints;
+            if (userPoints != null && userPoints.totalPoints > 0) {
+              controller.totalPoints.value = userPoints.totalPoints;
+              print(
+                '[INFO] ProfileScreen: Loaded points directly: ${userPoints.totalPoints}',
+              );
+            }
+          }
+        } catch (e) {
+          print(
+            '[DEBUG] ProfileScreen: Could not get points from UnifiedPointsController: $e',
+          );
+        }
+      }
+
+      // Only show screen when games played has valid data (not zero unless it's actually zero)
+      // But wait for at least one retry to ensure data was attempted to load
+      if (controller.gamesPlayed.value > 0 || gameweekValue > 0) {
+        print(
+          '[SUCCESS] ProfileScreen: Data ready - Games: ${controller.gamesPlayed.value}, Points: ${controller.totalPoints.value}',
+        );
+        setState(() {
+          _isDataReady = true;
+        });
+      } else {
+        // If still zero, wait a bit more and check again
+        await Future.delayed(const Duration(milliseconds: 200));
+        // Show screen anyway but log warning
+        print('[WARNING] ProfileScreen: Showing screen with default values');
+        setState(() {
+          _isDataReady = true;
+        });
+      }
+    } catch (e) {
+      print('[ERROR] ProfileScreen: Error ensuring data loaded: $e');
+      setState(() {
+        _isDataReady = true; // Show screen anyway
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final accent = AppTheme.accentColor;
     final AuthService authService = Get.find<AuthService>();
 
+    // Show loading screen while waiting for data
+    if (!_isDataReady) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        // appBar: const MainAppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Profile',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          // Logout Button
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () => _confirmLogout(context, authService),
-            tooltip: 'Logout',
-          ),
-        ],
-      ),
+      // appBar: const MainAppBar(),
       body: CustomScrollView(
         slivers: [
           // Content
@@ -55,26 +164,62 @@ class ProfileScreen extends StatelessWidget {
               return Column(
                 children: [
                   // Profile Header moved to main content
-                  Container(
-                    margin: const EdgeInsets.only(top: 20),
-                    child: _buildProfileHeader(context, user, accent),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: Responsive.maxContentWidth(context),
+                      ),
+                      child: Container(
+                        margin: EdgeInsets.only(
+                          top: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 8.0
+                              : 12.0,
+                        ),
+                        child: _buildProfileHeader(context, user, accent),
+                      ),
+                    ),
                   ),
 
-                  const SizedBox(height: 30),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 16.0,
+                  ),
 
                   // Stats Cards
-                  Container(
-                    transform: Matrix4.translationValues(0, 0, 0),
-                    child: _buildStatsCards(context),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: Responsive.maxContentWidth(context),
+                      ),
+                      child: Container(
+                        transform: Matrix4.translationValues(0, 0, 0),
+                        child: _buildStatsCards(context),
+                      ),
+                    ),
                   ),
 
                   // Referral Widget with enhanced design
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: const ReferralWidget(),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: Responsive.maxContentWidth(context),
+                      ),
+                      child: const ReferralWidget(),
+                    ),
                   ),
 
-                  const SizedBox(height: 30),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
 
                   // Account Section
                   _buildSection(
@@ -153,7 +298,13 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 32.0,
+                  ),
                 ],
               );
             }),
@@ -165,7 +316,7 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildProfileHeader(BuildContext context, dynamic user, Color accent) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       child: Row(
         children: [
           // Profile Picture with enhanced design
@@ -175,25 +326,41 @@ class ProfileScreen extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: Theme.of(context).colorScheme.shadow.withOpacity(0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Stack(
               children: [
                 Container(
-                  width: 100,
-                  height: 100,
+                  width: Responsive.isMobile(context)
+                      ? 60.0
+                      : Responsive.isTablet(context)
+                      ? 80.0
+                      : 100.0,
+                  height: Responsive.isMobile(context)
+                      ? 60.0
+                      : Responsive.isTablet(context)
+                      ? 80.0
+                      : 100.0,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: Theme.of(context).colorScheme.surface,
-                      width: 4,
+                      width: Responsive.isMobile(context)
+                          ? 2.0
+                          : Responsive.isTablet(context)
+                          ? 3.0
+                          : 4.0,
                     ),
                   ),
                   child: CircleAvatar(
-                    radius: 48,
+                    radius: Responsive.isMobile(context)
+                        ? 28.0
+                        : Responsive.isTablet(context)
+                        ? 38.0
+                        : 48.0,
                     backgroundColor: Theme.of(context).colorScheme.surface,
                     backgroundImage: user?.photoURL != null
                         ? NetworkImage(user!.photoURL!)
@@ -204,7 +371,11 @@ class ProfileScreen extends StatelessWidget {
                             color: Theme.of(
                               context,
                             ).colorScheme.onSurfaceVariant,
-                            size: 40,
+                            size: Responsive.isMobile(context)
+                                ? 24.0
+                                : Responsive.isTablet(context)
+                                ? 34.0
+                                : 44.0,
                           )
                         : null,
                   ),
@@ -213,8 +384,16 @@ class ProfileScreen extends StatelessWidget {
                   bottom: 0,
                   right: 0,
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: Responsive.isMobile(context)
+                        ? 22.0
+                        : Responsive.isTablet(context)
+                        ? 28.0
+                        : 34.0,
+                    height: Responsive.isMobile(context)
+                        ? 22.0
+                        : Responsive.isTablet(context)
+                        ? 28.0
+                        : 34.0,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Theme.of(context).colorScheme.surface,
@@ -223,13 +402,21 @@ class ProfileScreen extends StatelessWidget {
                           color: Theme.of(
                             context,
                           ).colorScheme.shadow.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
                         ),
                       ],
                     ),
                     child: IconButton(
-                      icon: Icon(Icons.camera_alt, color: accent, size: 18),
+                      icon: Icon(
+                        Icons.camera_alt,
+                        color: accent,
+                        size: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 14.0
+                            : 16.0,
+                      ),
                       onPressed: () => _showProfilePictureOptions(context),
                       padding: EdgeInsets.zero,
                     ),
@@ -239,7 +426,13 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(width: 24),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
 
           // User Name and Email in Column
           Expanded(
@@ -255,7 +448,12 @@ class ProfileScreen extends StatelessWidget {
                         text: user?.displayName ?? 'profile_no_name'.tr,
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 20,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 16,
+                            tablet: 18,
+                            desktop: 20,
+                          ),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -265,14 +463,25 @@ class ProfileScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
 
-                const SizedBox(height: 8),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 0.0
+                      : Responsive.isTablet(context)
+                      ? 2.0
+                      : 4.0,
+                ),
 
                 // User Email with subtle styling
                 Text(
                   user?.email ?? 'profile_no_email'.tr,
                   style: GoogleFonts.poppins(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 13,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 11,
+                      tablet: 12,
+                      desktop: 13,
+                    ),
                     fontWeight: FontWeight.w400,
                     height: 1.2,
                   ),
@@ -288,12 +497,16 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildStatsCards(BuildContext context) {
+    // Ensure ProfileController is initialized when screen builds
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController(), permanent: true);
+    }
+
     return GetBuilder<ProfileController>(
       init: Get.find<ProfileController>(),
       builder: (controller) {
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          padding: const EdgeInsets.symmetric(vertical: 20),
+          margin: Responsive.responsiveHorizontalPadding(context),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
@@ -305,70 +518,70 @@ class ProfileScreen extends StatelessWidget {
                     child: CircularProgressIndicator(),
                   ),
                 )
-              : controller.errorMessage.value.isNotEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20.0),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              color: Colors.red,
-                              size: 24,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Failed to load stats',
-                              style: TextStyle(color: Colors.red),
-                            ),
-                          ],
-                        ),
+              : Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        context,
+                        title: 'Games Played',
+                        value: controller.formattedGamesPlayed,
+                        icon: Icons.sports_soccer,
+                        color: Colors.blue,
                       ),
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            title: 'Games Played',
-                            value: controller.formattedGamesPlayed,
-                            icon: Icons.sports_soccer,
-                            color: Colors.blue,
-                          ),
-                        ),
-
-                        Container(
-                          height: 85,
-                          width: 2,
-                          color: Theme.of(context).colorScheme.outline,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            title: 'Win Rate',
-                            value: controller.formattedWinRate,
-                            icon: Icons.trending_up,
-                            color: Colors.green,
-                          ),
-                        ),
-                        Container(
-                          height: 85,
-                          width: 2,
-                          color: Theme.of(context).colorScheme.outline,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            title: 'Points',
-                            value: controller.formattedTotalPoints,
-                            icon: Icons.star,
-                            color: Colors.orangeAccent,
-                          ),
-                        ),
-                      ],
                     ),
+
+                    Container(
+                      height: Responsive.isMobile(context)
+                          ? 40.0
+                          : Responsive.isTablet(context)
+                          ? 50.0
+                          : 60.0,
+                      width: 1,
+                      color: Theme.of(context).colorScheme.outline,
+                      margin: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 8.0
+                            : 12.0,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildStatCard(
+                        context,
+                        title: 'Win Rate',
+                        value: controller.formattedWinRate,
+                        icon: Icons.trending_up,
+                        color: Colors.green,
+                      ),
+                    ),
+                    Container(
+                      height: Responsive.isMobile(context)
+                          ? 40.0
+                          : Responsive.isTablet(context)
+                          ? 50.0
+                          : 60.0,
+                      width: 1,
+                      color: Theme.of(context).colorScheme.outline,
+                      margin: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 8.0
+                            : 12.0,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildStatCard(
+                        context,
+                        title: 'Points',
+                        value: controller.formattedTotalPoints,
+                        icon: Icons.star,
+                        color: Colors.orangeAccent,
+                      ),
+                    ),
+                  ],
+                ),
         );
       },
     );
@@ -383,21 +596,51 @@ class ProfileScreen extends StatelessWidget {
   }) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: 12),
+        Icon(
+          icon,
+          color: color,
+          size: Responsive.isMobile(context)
+              ? 18.0
+              : Responsive.isTablet(context)
+              ? 22.0
+              : 26.0,
+        ),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 4.0
+              : Responsive.isTablet(context)
+              ? 6.0
+              : 8.0,
+        ),
         Text(
           value,
           style: GoogleFonts.poppins(
-            fontSize: 20,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 18,
+              tablet: 20,
+              desktop: 22,
+            ),
             fontWeight: FontWeight.bold,
             color: color,
           ),
         ),
-        const SizedBox(height: 6),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 0.0
+              : Responsive.isTablet(context)
+              ? 2.0
+              : 4.0,
+        ),
         Text(
           title,
           style: GoogleFonts.poppins(
-            fontSize: 13,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 11,
+              tablet: 12,
+              desktop: 13,
+            ),
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.grey
                 : Colors.black54,
@@ -415,47 +658,65 @@ class ProfileScreen extends StatelessWidget {
     required IconData icon,
     required List<Widget> children,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Padding(
+          padding: Responsive.responsiveHorizontalPadding(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+              Row(
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 18,
+                        tablet: 20,
+                        desktop: 22,
+                      ),
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppTheme.primaryColor.withOpacity(0.1),
+                      AppTheme.accentColor.withOpacity(0.1),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  // boxShadow: [
+                  //   BoxShadow(
+                  //     color: Colors.black.withOpacity(0.05),
+                  //     blurRadius: 10,
+                  //     offset: const Offset(0, 2),
+                  //   ),
+                  // ],
                 ),
+                child: Column(children: children),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryColor.withOpacity(0.1),
-                  AppTheme.accentColor.withOpacity(0.1),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              // boxShadow: [
-              //   BoxShadow(
-              //     color: Colors.black.withOpacity(0.05),
-              //     blurRadius: 10,
-              //     offset: const Offset(0, 2),
-              //   ),
-              // ],
-            ),
-            child: Column(children: children),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -474,18 +735,38 @@ class ProfileScreen extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: Responsive.responsivePadding(context),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(
+                  Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 14.0
+                      : 16.0,
+                ),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 24),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: Responsive.isMobile(context)
+                      ? 24.0
+                      : Responsive.isTablet(context)
+                      ? 28.0
+                      : 32.0,
+                ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,17 +774,33 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       title,
                       style: GoogleFonts.poppins(
-                        fontSize: 16,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 16,
+                          tablet: 17,
+                          desktop: 18,
+                        ),
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                      ),
                       Text(
                         subtitle,
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.white70
                               : Colors.black54,
@@ -519,42 +816,15 @@ class ProfileScreen extends StatelessWidget {
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.white70
                       : Colors.black54,
-                  size: 24,
+                  size: Responsive.isMobile(context)
+                      ? 24.0
+                      : Responsive.isTablet(context)
+                      ? 28.0
+                      : 32.0,
                 ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  void _confirmLogout(BuildContext context, AuthService authService) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('logout_title'.tr, style: GoogleFonts.poppins()),
-        content: Text('logout_confirm'.tr, style: GoogleFonts.poppins()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('cancel'.tr, style: GoogleFonts.poppins()),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              authService.signOut();
-            },
-            child: Text('logout'.tr, style: GoogleFonts.poppins()),
-          ),
-        ],
       ),
     );
   }
@@ -620,10 +890,7 @@ class ProfileScreen extends StatelessWidget {
                   if (response.statusCode == 200) {
                     await authService.refreshCurrentUser();
                     Navigator.of(ctx).pop();
-                    Get.snackbar(
-                      'profile_updated'.tr,
-                      'profile_name_updated'.tr,
-                    );
+                    ToastService.showSuccess('profile_name_updated'.tr);
                   } else {
                     throw Exception(
                       'Failed to update display name in database',
@@ -631,7 +898,9 @@ class ProfileScreen extends StatelessWidget {
                   }
                 } catch (e) {
                   Navigator.of(ctx).pop();
-                  Get.snackbar('Error', 'Failed to update display name: $e');
+                  ToastService.showError(
+                    'Failed to update display name. Please try again.',
+                  );
                 }
               }
             },
@@ -825,12 +1094,7 @@ class ProfileScreen extends StatelessWidget {
         print('[SUCCESS] ProfileScreen: Loading dialog closed after exception');
       }
 
-      Get.snackbar(
-        'Error',
-        'Failed to delete account: $e',
-        duration: const Duration(seconds: 5),
-        snackPosition: SnackPosition.TOP,
-      );
+      ToastService.showError('Failed to delete account. Please try again.');
     }
   }
 
@@ -933,7 +1197,9 @@ class ProfileScreen extends StatelessWidget {
       );
     } catch (e) {
       print('Error showing profile picture options: $e');
-      Get.snackbar('Error', 'Failed to load profile picture options');
+      ToastService.showError(
+        'Failed to load profile picture options. Please try again.',
+      );
     }
   }
 
@@ -1006,7 +1272,9 @@ class ProfileScreen extends StatelessWidget {
       }
     } catch (e) {
       print('Error updating profile picture: $e');
-      Get.snackbar('Error', 'Failed to update profile picture');
+      ToastService.showError(
+        'Failed to update profile picture. Please try again.',
+      );
     }
   }
 
@@ -1024,7 +1292,9 @@ class ProfileScreen extends StatelessWidget {
       }
     } catch (e) {
       print('Error removing profile picture: $e');
-      Get.snackbar('Error', 'Failed to remove profile picture');
+      ToastService.showError(
+        'Failed to remove profile picture. Please try again.',
+      );
     }
   }
 
@@ -1108,11 +1378,11 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             final newP = newController.text;
             final confirm = confirmController.text;
             if (current.isEmpty || newP.isEmpty || confirm.isEmpty) {
-              Get.snackbar('Error', 'please_fill_fields'.tr);
+              ToastService.showError('please_fill_fields'.tr);
               return;
             }
             if (newP != confirm) {
-              Get.snackbar('Error', 'passwords_do_not_match'.tr);
+              ToastService.showError('passwords_do_not_match'.tr);
               return;
             }
             final ok = await authService.updatePasswordWithReauth(

@@ -6,6 +6,9 @@ import '../../models/premier_league_player_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/main_app_bar.dart';
+import '../../widgets/skeletons/team_details_skeleton.dart';
 
 class TeamDetailsScreen extends StatefulWidget {
   const TeamDetailsScreen({super.key});
@@ -19,6 +22,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
+  final ScrollController _scrollController = ScrollController();
+  double _appBarOpacity = 0.0;
 
   Map<String, dynamic>? _teamStats;
   List<PremierLeaguePlayer> _teamPlayers = [];
@@ -37,6 +42,26 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     _slideAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
+
+    _scrollController.addListener(() {
+      final double offset = _scrollController.offset;
+      final double expandedHeight = Responsive.isMobile(context)
+          ? 200.0
+          : (Responsive.isTablet(context) ? 240.0 : 280.0);
+      final double collapseThreshold = expandedHeight - kToolbarHeight - 20;
+
+      double newOpacity = 0.0;
+      if (offset > collapseThreshold) {
+        newOpacity = ((offset - collapseThreshold) / 20).clamp(0.0, 1.0);
+      }
+
+      if (newOpacity != _appBarOpacity) {
+        setState(() {
+          _appBarOpacity = newOpacity;
+        });
+      }
+    });
+
     _initializeTeam();
   }
 
@@ -50,17 +75,18 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
       // Get data source info
       _dataSourceInfo = ApiFootballConfigService.getConfigInfo();
+      // Data source info stored for future use if needed
 
       final args = Get.arguments;
       if (args is PremierLeagueTeam) {
         _team = args;
         _loadTeamData();
       } else {
-        Get.snackbar('Error', 'No team data provided');
+        // Get.snackbar('Error', 'No team data provided');
         Get.back();
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to load team data: $e');
+      // Get.snackbar('Error', 'Failed to load team data: $e');
       Get.back();
     }
   }
@@ -68,6 +94,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   @override
   void dispose() {
     _animationController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -95,26 +122,26 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       _animationController.forward();
 
       // Show data source info
-      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-      Get.snackbar(
-        'Team Data Loaded',
-        'Loaded ${players.length} players from $dataSource',
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        colorText: Theme.of(context).colorScheme.onPrimary,
-        duration: const Duration(seconds: 2),
-      );
+      // final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      // Get.snackbar(
+      //   'Team Data Loaded',
+      //   'Loaded ${players.length} players from $dataSource',
+      //   backgroundColor: Theme.of(context).colorScheme.primary,
+      //   colorText: Theme.of(context).colorScheme.onPrimary,
+      //   duration: const Duration(seconds: 2),
+      // );
     } catch (e) {
       print('Error loading team data: $e');
       setState(() {
         _isLoadingStats = false;
         _isLoadingPlayers = false;
       });
-      Get.snackbar(
-        'Error',
-        'Failed to load team data: $e',
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      // Get.snackbar(
+      //   'Error',
+      //   'Failed to load team data: $e',
+      //   backgroundColor: Theme.of(context).colorScheme.error,
+      //   colorText: Theme.of(context).colorScheme.onError,
+      // );
     }
   }
 
@@ -134,35 +161,55 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     } catch (e) {
       print('Error navigating to player details: $e');
       print('Stack trace: ${StackTrace.current}');
-      Get.snackbar('Error', 'Failed to navigate to player details: $e');
+      // Get.snackbar('Error', 'Failed to navigate to player details: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_team == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const TeamDetailsSkeleton();
     }
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           _buildSliverAppBar(),
           SliverToBoxAdapter(
             child: FadeTransition(
               opacity: _slideAnimation,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTeamInfo(),
-                    const SizedBox(height: 24),
-                    _buildTeamStats(),
-                    const SizedBox(height: 24),
-                    _buildTeamPlayers(),
-                  ],
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: Responsive.maxContentWidth(context),
+                  ),
+                  child: Padding(
+                    padding: Responsive.responsivePadding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTeamInfo(),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+                        _buildTeamStats(),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+                        _buildTeamPlayers(),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -173,24 +220,53 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   }
 
   Widget _buildSliverAppBar() {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return SliverAppBar(
-      expandedHeight: 200,
+      expandedHeight: Responsive.isMobile(context)
+          ? 200.0
+          : Responsive.isTablet(context)
+          ? 240.0
+          : 280.0,
       pinned: true,
-      backgroundColor: AppTheme.primaryColor,
-      iconTheme: const IconThemeData(color: Colors.white),
+      backgroundColor: isDark
+          ? const Color(0xFF1A1A1A)
+          : const Color(0xFFF8F9FA),
+      elevation: _appBarOpacity > 0.5 ? 3 : 0,
+      shadowColor: Colors.black.withOpacity(0.4),
+      automaticallyImplyLeading: false,
+      titleSpacing: 0,
+      centerTitle: true,
+      title: Opacity(
+        opacity: _appBarOpacity,
+        child: IgnorePointer(
+          ignoring: _appBarOpacity < 0.5,
+          child: MainAppBar(title: _team?.name, showProfile: true),
+        ),
+      ),
       flexibleSpace: FlexibleSpaceBar(
-        title: Text(
-          _team?.name ?? '',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            shadows: const [
-              Shadow(
-                offset: Offset(0, 1),
-                blurRadius: 3,
-                color: Colors.black54,
+        centerTitle: true,
+        title: Opacity(
+          opacity: (1.0 - _appBarOpacity * 1.5).clamp(0.0, 1.0),
+          child: Text(
+            _team?.name ?? '',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 18,
+                tablet: 20,
+                desktop: 22,
               ),
-            ],
+              shadows: const [
+                Shadow(
+                  offset: Offset(0, 1),
+                  blurRadius: 3,
+                  color: Colors.black54,
+                ),
+              ],
+            ),
           ),
         ),
         background: Container(
@@ -230,8 +306,16 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               // Team Logo
               Center(
                 child: Container(
-                  width: 80,
-                  height: 80,
+                  width: Responsive.isMobile(context)
+                      ? 80.0
+                      : Responsive.isTablet(context)
+                      ? 100.0
+                      : 120.0,
+                  height: Responsive.isMobile(context)
+                      ? 80.0
+                      : Responsive.isTablet(context)
+                      ? 100.0
+                      : 120.0,
                   child: Image.network(
                     _team?.fullLogoUrl ?? '',
                     fit: BoxFit.contain,
@@ -239,11 +323,21 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                       return Container(
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(40),
+                          borderRadius: BorderRadius.circular(
+                            Responsive.isMobile(context)
+                                ? 40.0
+                                : Responsive.isTablet(context)
+                                ? 50.0
+                                : 60.0,
+                          ),
                         ),
                         child: Icon(
                           Icons.sports_soccer,
-                          size: 40,
+                          size: Responsive.isMobile(context)
+                              ? 40.0
+                              : Responsive.isTablet(context)
+                              ? 50.0
+                              : 60.0,
                           color: AppTheme.primaryColor,
                         ),
                       );
@@ -266,19 +360,30 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Team Information',
               style: GoogleFonts.poppins(
-                fontSize: 20,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             _buildInfoRow('Full Name', _team?.fullName ?? ''),
             _buildInfoRow('City', _team?.city ?? ''),
             _buildInfoRow('Stadium', _team?.stadium ?? ''),
@@ -293,16 +398,32 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   Widget _buildInfoRow(String label, String value, {bool isLink = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 80,
+            width: Responsive.isMobile(context)
+                ? 80.0
+                : Responsive.isTablet(context)
+                ? 100.0
+                : 120.0,
             child: Text(
               label,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -316,6 +437,12 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     child: Text(
                       value,
                       style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
                         color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
                       ),
@@ -325,6 +452,12 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     value,
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w500,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
@@ -382,19 +515,30 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Season Statistics',
               style: GoogleFonts.poppins(
-                fontSize: 20,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -404,7 +548,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     Icons.emoji_events,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Points',
@@ -412,7 +562,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     Icons.star,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Games',
@@ -422,7 +578,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -433,7 +595,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     color: Colors.green,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Draws',
@@ -442,7 +610,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     color: Colors.orange,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Losses',
@@ -453,7 +627,13 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -532,8 +712,12 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     Color? color,
   }) {
     return Container(
-      height: 120, // Fixed height for consistency
-      padding: const EdgeInsets.all(16),
+      height: Responsive.isMobile(context)
+          ? 130.0
+          : Responsive.isTablet(context)
+          ? 150.0
+          : 170.0,
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -545,31 +729,62 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color ?? AppTheme.primaryColor, size: 24),
-          const SizedBox(height: 8),
+          Icon(
+            icon,
+            color: color ?? AppTheme.primaryColor,
+            size: Responsive.isMobile(context)
+                ? 24.0
+                : Responsive.isTablet(context)
+                ? 28.0
+                : 32.0,
+          ),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
+          ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 20,
+                tablet: 22,
+                desktop: 24,
+              ),
               fontWeight: FontWeight.bold,
               color: color ?? AppTheme.primaryColor,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 6.0
+                : 8.0,
+          ),
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 12,
+                  tablet: 13,
+                  desktop: 14,
                 ),
-                textAlign: TextAlign.center,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[600],
               ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -609,19 +824,30 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Team Players',
               style: GoogleFonts.poppins(
-                fontSize: 20,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -701,39 +927,72 @@ class _PlayerListItem extends StatelessWidget {
                   player.name,
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15, // Reduced from 16 to 15
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 15,
+                      tablet: 16,
+                      desktop: 17,
+                    ),
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 3), // Reduced from 4 to 3
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 3.0
+                      : Responsive.isTablet(context)
+                      ? 4.0
+                      : 6.0,
+                ),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ), // Reduced from 6,3 to 5,2
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 5.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                        vertical: Responsive.isMobile(context)
+                            ? 2.0
+                            : Responsive.isTablet(context)
+                            ? 3.0
+                            : 4.0,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(
-                          8,
-                        ), // Reduced from 10 to 8
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         player.position,
                         style: GoogleFonts.poppins(
-                          fontSize: 10, // Reduced from 11 to 10
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 10,
+                            tablet: 11,
+                            desktop: 12,
+                          ),
                           fontWeight: FontWeight.bold,
                           color: AppTheme.primaryColor,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 5), // Reduced from 6 to 5
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 5.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
+                    ),
                     Expanded(
                       child: Text(
                         player.nationality,
                         style: GoogleFonts.poppins(
-                          fontSize: 10, // Reduced from 11 to 10
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 10,
+                            tablet: 11,
+                            desktop: 12,
+                          ),
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
                               : Colors.grey[600],
@@ -754,14 +1013,24 @@ class _PlayerListItem extends StatelessWidget {
                 '${player.stats['goals'] ?? 0}',
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
-                  fontSize: 16, // Reduced from 18 to 16
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 18,
+                    desktop: 20,
+                  ),
                   color: Colors.blue,
                 ),
               ),
               Text(
                 'Goals',
                 style: GoogleFonts.poppins(
-                  fontSize: 10, // Reduced from 11 to 10
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 10,
+                    tablet: 11,
+                    desktop: 12,
+                  ),
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey[400]
                       : Colors.grey[600],
@@ -769,7 +1038,13 @@ class _PlayerListItem extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: 10), // Reduced from 12 to 10
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 10.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -777,14 +1052,24 @@ class _PlayerListItem extends StatelessWidget {
                 '${player.stats['assists'] ?? 0}',
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
-                  fontSize: 16, // Reduced from 18 to 16
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 18,
+                    desktop: 20,
+                  ),
                   color: Colors.green,
                 ),
               ),
               Text(
                 'Assists',
                 style: GoogleFonts.poppins(
-                  fontSize: 10, // Reduced from 11 to 10
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 10,
+                    tablet: 11,
+                    desktop: 12,
+                  ),
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey[400]
                       : Colors.grey[600],

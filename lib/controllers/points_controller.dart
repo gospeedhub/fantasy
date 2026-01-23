@@ -135,13 +135,13 @@ class PointsController extends GetxController {
     
     transactions.add(transaction);
     
-    Get.snackbar(
-      'Points Awarded!',
-      '+$points points for $reason',
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
-    );
+    // Get.snackbar(
+    //   'Points Awarded!',
+    //   '+$points points for $reason',
+    //   backgroundColor: Colors.green,
+    //   colorText: Colors.white,
+    //   duration: const Duration(seconds: 3),
+    // );
   }
 
   /// Deduct points from user (penalties, etc.)
@@ -161,21 +161,21 @@ class PointsController extends GetxController {
       
       transactions.add(transaction);
       
-      Get.snackbar(
-        'Points Deducted',
-        '-$points points for $reason',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
+      // Get.snackbar(
+      //   'Points Deducted',
+      //   '-$points points for $reason',
+      //   backgroundColor: Colors.red,
+      //   colorText: Colors.white,
+      //   duration: const Duration(seconds: 3),
+      // );
     } else {
-      Get.snackbar(
-        'Insufficient Points',
-        'You don\'t have enough points for this deduction',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
+      // Get.snackbar(
+      //   'Insufficient Points',
+      //   'You don\'t have enough points for this deduction',
+      //   backgroundColor: Colors.orange,
+      //   colorText: Colors.white,
+      //   duration: const Duration(seconds: 3),
+      // );
     }
   }
 

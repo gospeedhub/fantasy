@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/theme.dart';
+import '../utils/responsive.dart';
 
 class SearchModalWidget extends StatefulWidget {
   final String selectedViewType;
@@ -177,7 +178,19 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
 
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 12.0
+            : 16.0,
+      ),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.only(
@@ -196,8 +209,16 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
         children: [
           // Handle bar - visual indicator for swipe
           Container(
-            width: 40,
-            height: 4,
+            width: Responsive.isMobile(context)
+                ? 40.0
+                : Responsive.isTablet(context)
+                ? 50.0
+                : 60.0,
+            height: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 5.0
+                : 6.0,
             decoration: BoxDecoration(
               color: _isDragging
                   ? Theme.of(context).colorScheme.onSurfaceVariant
@@ -205,7 +226,13 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
 
           // Title and close button
           Row(
@@ -217,17 +244,34 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                   Text(
                     'Search Rankings',
                     style: GoogleFonts.poppins(
-                      fontSize: 20,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 20,
+                        tablet: 22,
+                        desktop: 24,
+                      ),
                       fontWeight: FontWeight.w700,
                       color: AppTheme.primaryColor,
                     ),
+                  ),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 2.0
+                        : Responsive.isTablet(context)
+                        ? 4.0
+                        : 6.0,
                   ),
                   Text(
                     widget.selectedViewType == 'weekly'
                         ? 'Week ${widget.selectedWeek} Rankings'
                         : 'Seasonal Rankings',
                     style: GoogleFonts.poppins(
-                      fontSize: 14,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -236,7 +280,13 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
               InkWell(
                 onTap: _closeModal,
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(
+                    Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.grey[700]?.withOpacity(0.8)
@@ -248,7 +298,11 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.white
                         : Colors.black87,
-                    size: 20,
+                    size: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 28.0,
                   ),
                 ),
               ),
@@ -261,26 +315,66 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
 
   Widget _buildSearchInput() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 12.0
+            : 16.0,
+      ),
+      width: double.infinity,
       child: TextField(
         controller: _searchController,
         onChanged: (_) {
           _performSearch(); // Only update modal results
         },
+        style: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 14,
+            tablet: 15,
+            desktop: 16,
+          ),
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
         decoration: InputDecoration(
           filled: true,
           fillColor: Theme.of(context).colorScheme.surface,
           hintText: "Search by name, team, rank, or points...",
-          hintStyle: TextStyle(
+          hintStyle: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 15,
+              desktop: 16,
+            ),
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          prefixIcon: Icon(Icons.search, color: AppTheme.primaryColor),
+          prefixIcon: Icon(
+            Icons.search,
+            color: AppTheme.primaryColor,
+            size: Responsive.isMobile(context)
+                ? 20.0
+                : Responsive.isTablet(context)
+                ? 24.0
+                : 28.0,
+          ),
           suffixIcon: _searchController.text.isNotEmpty
               ? InkWell(
                   onTap: _clearSearch,
                   child: Icon(
                     Icons.clear,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 28.0,
                   ),
                 )
               : null,
@@ -300,12 +394,19 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
           ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+            vertical: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
           ),
         ),
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
@@ -398,14 +499,31 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
       children: [
         // Results header
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          margin: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context)
+                ? 20.0
+                : Responsive.isTablet(context)
+                ? 24.0
+                : 28.0,
+            vertical: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 8.0
+                : 12.0,
+          ),
+          width: double.infinity,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Found ${_searchResults.length} result${_searchResults.length == 1 ? '' : 's'}',
                 style: GoogleFonts.poppins(
-                  fontSize: 14,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
                   fontWeight: FontWeight.w600,
                   color: AppTheme.primaryColor,
                 ),
@@ -415,7 +533,12 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                 child: Text(
                   'Clear',
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     color: AppTheme.primaryColor,
                     fontWeight: FontWeight.w500,
                   ),
@@ -428,7 +551,13 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
         // Results list
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: EdgeInsets.symmetric(
+              horizontal: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             itemCount: _searchResults.length,
             itemBuilder: (context, index) {
               final player = _searchResults[index];
@@ -437,7 +566,13 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
               final isCurrentUser = player["isCurrentUser"] == true;
 
               return Container(
-                margin: const EdgeInsets.only(bottom: 8),
+                margin: EdgeInsets.only(
+                  bottom: Responsive.isMobile(context)
+                      ? 6.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 14.0,
+                ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -457,15 +592,27 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                   ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 16.0,
                   ),
                   child: Row(
                     children: [
                       // Rank
                       SizedBox(
-                        width: 40,
+                        width: Responsive.isMobile(context)
+                            ? 40.0
+                            : Responsive.isTablet(context)
+                            ? 48.0
+                            : 56.0,
                         child: Text(
                           isNoDataUser || isNotFoundUser
                               ? "--"
@@ -480,17 +627,36 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                 ? Colors.white
                                 : AppTheme.primaryColor,
                             fontWeight: FontWeight.w600,
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 12.0
+                            : 16.0,
+                      ),
 
                       // Profile Picture
                       SizedBox(
-                        width: 50,
+                        width: Responsive.isMobile(context)
+                            ? 50.0
+                            : Responsive.isTablet(context)
+                            ? 60.0
+                            : 70.0,
                         child: CircleAvatar(
-                          radius: 18,
+                          radius: Responsive.isMobile(context)
+                              ? 18.0
+                              : Responsive.isTablet(context)
+                              ? 22.0
+                              : 26.0,
                           backgroundColor: isCurrentUser
                               ? Colors.green.withOpacity(0.2)
                               : isNotFoundUser
@@ -508,11 +674,21 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                       Brightness.dark
                                 ? Colors.grey[400]
                                 : Colors.grey[600],
-                            size: 20,
+                            size: Responsive.isMobile(context)
+                                ? 20.0
+                                : Responsive.isTablet(context)
+                                ? 24.0
+                                : 28.0,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 12.0
+                            : 16.0,
+                      ),
 
                       // Name and Team (Column)
                       Expanded(
@@ -536,12 +712,23 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                     ? Colors.green[700]
                                     : Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w500,
-                                fontSize: 14,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                             ),
-                            const SizedBox(height: 2),
+                            SizedBox(
+                              height: Responsive.isMobile(context)
+                                  ? 2.0
+                                  : Responsive.isTablet(context)
+                                  ? 4.0
+                                  : 6.0,
+                            ),
                             Text(
                               isNoDataUser
                                   ? "--"
@@ -560,7 +747,12 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                     : Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,
-                                fontSize: 11,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 11,
+                                  tablet: 12,
+                                  desktop: 13,
+                                ),
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
@@ -568,14 +760,32 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 12.0
+                            : 16.0,
+                      ),
 
                       // Points
                       SizedBox(
-                        width: 50,
+                        width: Responsive.isMobile(context)
+                            ? 50.0
+                            : Responsive.isTablet(context)
+                            ? 60.0
+                            : 70.0,
                         child: Container(
-                          width: 36,
-                          height: 36,
+                          width: Responsive.isMobile(context)
+                              ? 36.0
+                              : Responsive.isTablet(context)
+                              ? 44.0
+                              : 52.0,
+                          height: Responsive.isMobile(context)
+                              ? 36.0
+                              : Responsive.isTablet(context)
+                              ? 44.0
+                              : 52.0,
                           decoration: BoxDecoration(
                             color: isNoDataUser || isNotFoundUser
                                 ? Colors.grey[300]
@@ -600,7 +810,12 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                                     ? Colors.grey[600]
                                     : Colors.white,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 12,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 12,
+                                  tablet: 13,
+                                  desktop: 14,
+                                ),
                               ),
                             ),
                           ),
@@ -637,34 +852,54 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
               onPanEnd: _handlePanEnd,
               child: Transform.translate(
                 offset: Offset(0, _dragOffset),
-                child: Container(
-                  height: MediaQuery.of(context).size.height * 0.9,
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surface.withOpacity(_isDragging ? 0.95 : 1.0),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      topRight: Radius.circular(20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: Responsive.isMobile(context)
+                          ? double.infinity
+                          : Responsive.maxContentWidth(context),
+                      maxHeight: MediaQuery.of(context).size.height * 0.9,
                     ),
-                    boxShadow: _isDragging
-                        ? [
-                            BoxShadow(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withOpacity(0.1),
-                              blurRadius: 10,
-                              offset: const Offset(0, -2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Column(
-                    children: [
-                      _buildHeader(),
-                      _buildSearchInput(),
-                      Expanded(child: _buildSearchResults()),
-                    ],
+                    child: Container(
+                      width: Responsive.isMobile(context)
+                          ? double.infinity
+                          : Responsive.maxContentWidth(context),
+                      height: MediaQuery.of(context).size.height * 0.9,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface
+                            .withOpacity(_isDragging ? 0.95 : 1.0),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(20),
+                        ),
+                        boxShadow: _isDragging
+                            ? [
+                                BoxShadow(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, -2),
+                                ),
+                              ]
+                            : [
+                                BoxShadow(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, -2),
+                                ),
+                              ],
+                      ),
+                      child: Column(
+                        children: [
+                          _buildHeader(),
+                          _buildSearchInput(),
+                          Expanded(child: _buildSearchResults()),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

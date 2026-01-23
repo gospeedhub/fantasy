@@ -5,6 +5,7 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
+import '../screens/auth/tutorial_gate_screen.dart';
 import '../screens/home/home_screen.dart';
 
 import '../screens/fantasy_team/team_builder_screen.dart';
@@ -36,6 +37,14 @@ import '../screens/awards/awards_screen.dart';
 
 import '../screens/main/main_screen.dart';
 import '../screens/points/points_analysis_screen.dart';
+import '../screens/settings/settings_screen.dart';
+import '../screens/legal/privacy_policy_screen.dart';
+import '../screens/legal/terms_of_service_screen.dart';
+import '../screens/legal/data_deletion_screen.dart';
+
+import '../screens/support/help_faq_screen.dart';
+import '../screens/support/contact_support_screen.dart';
+import '../screens/support/about_app_screen.dart';
 
 class AppRoutes {
   static const splash = '/';
@@ -74,8 +83,20 @@ class AppRoutes {
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';
   static const awards = '/awards';
+  static const tutorial = '/tutorial';
+  static const settings = '/settings';
 
   static const main = '/main';
+
+  // Legal
+  static const privacyPolicy = '/legal/privacy';
+  static const termsOfService = '/legal/terms';
+  static const dataDeletion = '/legal/data-deletion';
+
+  // Support
+  static const helpFAQ = '/support/faq';
+  static const contactSupport = '/support/contact';
+  static const aboutApp = '/support/about';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -162,5 +183,28 @@ class AppRoutes {
     GetPage(name: teamPerformance, page: () => const TeamPerformanceScreen()),
     GetPage(name: pointsAnalysis, page: () => const PointsAnalysisScreen()),
     GetPage(name: awards, page: () => const AwardsScreen()),
+    GetPage(
+      name: tutorial,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return TutorialGateScreen(
+          title: args?['title'] ?? 'Watch Tutorial Video',
+          description:
+              args?['description'] ??
+              'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+        );
+      },
+    ),
+    GetPage(name: settings, page: () => const SettingsScreen()),
+
+    // Legal Routes
+    GetPage(name: privacyPolicy, page: () => const PrivacyPolicyScreen()),
+    GetPage(name: termsOfService, page: () => const TermsOfServiceScreen()),
+    GetPage(name: dataDeletion, page: () => const DataDeletionScreen()),
+
+    // Support Routes
+    GetPage(name: helpFAQ, page: () => const HelpFAQScreen()),
+    GetPage(name: contactSupport, page: () => const ContactSupportScreen()),
+    GetPage(name: aboutApp, page: () => const AboutAppScreen()),
   ];
 }

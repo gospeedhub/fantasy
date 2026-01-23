@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:async';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import '../../services/auth_service.dart';
 import '../../services/activity_tracking_service.dart';
+import '../../services/toast_service.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/home_service.dart';
 import '../../controllers/fixtures_controller.dart';
@@ -13,6 +16,9 @@ import '../fantasy_team/team_builder_screen.dart';
 import '../../widgets/home/home_widgets.dart';
 import '../../widgets/home/team_card.dart';
 import '../../widgets/home/welcome_carousel.dart';
+import '../../widgets/home/home_right_sidebar.dart';
+import '../../widgets/predictions/prediction_countdown_banner.dart';
+import '../../controllers/prediction_controller.dart';
 
 /// Refactored HomeScreen that focuses only on UI rendering
 /// Business logic is handled by HomeController
@@ -43,169 +49,59 @@ class HomeScreen extends StatelessWidget {
       debugPrint('Activity tracking error: $e');
     }
 
-    return GetX<HomeController>(
+    return GetBuilder<HomeController>(
       builder: (controller) => Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: _buildAppBar(context),
-        body: _buildBody(context, controller),
+        body: RefreshIndicator(
+          onRefresh: () => controller.refreshAllData(),
+          child: _buildBodyWithSidebar(context, controller),
+        ),
       ),
     );
   }
 
-  /// Build the app bar
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    // Safely get auth service
-    AuthService? authService;
-    try {
-      authService = Get.find<AuthService>();
-    } catch (e) {
-      debugPrint('AuthService not found: $e');
+  /// Build body with optional right sidebar for large screens
+  Widget _buildBodyWithSidebar(
+    BuildContext context,
+    HomeController controller,
+  ) {
+    final isDesktop = Responsive.isDesktop(context);
+
+    if (isDesktop) {
+      // Large screen: perfectly centered main content + relative right sidebar
+      return Stack(
+        children: [
+          // Center content
+          Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: Responsive.maxContentWidth(context),
+              child: _buildBody(context, controller),
+            ),
+          ),
+
+          // Right sidebar (positioned relative to center)
+          Positioned(
+            left:
+                (MediaQuery.of(context).size.width * 0.5) +
+                (Responsive.maxContentWidth(context) * 0.5) +
+                2,
+            top: 8,
+            bottom: 0,
+            child: const Align(
+              alignment: Alignment.topCenter,
+              child: HomeRightSidebar(),
+            ),
+          ),
+        ],
+      );
     }
 
-    final accent = AppTheme.accentColor;
-
-    return AppBar(
-      backgroundColor: AppTheme.primaryColor,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      title: authService != null
-          ? Obx(() {
-              final user = authService!.currentUser;
-              final name = user?.displayName?.trim().isNotEmpty == true
-                  ? user!.displayName!
-                  : 'Manager';
-
-              return Row(
-                children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: accent.withOpacity(0.2),
-                    backgroundImage: user?.photoURL != null
-                        ? NetworkImage(user!.photoURL!)
-                        : null,
-                    child: user?.photoURL == null
-                        ? Icon(Icons.person, color: Colors.white)
-                        : null,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Welcome!',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          name,
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            })
-          : Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: accent.withOpacity(0.2),
-                  child: Icon(Icons.person, color: Colors.white),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Welcome!',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Manager',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-      actions: [
-        PopupMenuButton<String>(
-          icon: Icon(
-            Icons.more_vert,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.white,
-          ),
-          onSelected: (value) {
-            if (value == 'logout' && authService != null) {
-              _showLogoutDialog(context, authService);
-            } else if (value == 'profile') {
-              Get.toNamed('/profile');
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: 'profile',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.person,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Profile',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'logout',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.logout,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Logout',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+    // Mobile: just the main content
+    return _buildBody(context, controller);
   }
+
+  /// Build the app bar
 
   /// Build the main body content - always shows content immediately
   Widget _buildBody(BuildContext context, HomeController controller) {
@@ -217,50 +113,130 @@ class HomeScreen extends StatelessWidget {
 
   /// Build the main content list
   Widget _buildMainContent(BuildContext context, HomeController controller) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+    // Helper to hide scrollbars
+    Widget noScrollbar({required Widget child}) {
+      return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: child,
+      );
+    }
+
+    // On mobile & tablet: everything is in constrained layout
+    if (!Responsive.isDesktop(context)) {
+      return noScrollbar(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: Padding(
+                padding: Responsive.responsivePadding(
+                  context,
+                ).copyWith(top: 8.0),
+                child: Column(
+                  children: [
+                    // User's points summary with invite functionality
+                    _buildPointsInviteSection(context, controller),
+                    SizedBox(
+                      height: Responsive.responsiveSpacing(context) * 1.5,
+                    ),
+
+                    // Welcome carousel with rotating cards and navigation
+                    _buildDynamicWelcomeSection(context, controller),
+                    SizedBox(
+                      height: Responsive.responsiveSpacing(context) * 1.5,
+                    ),
+
+                    // Prediction countdown banner
+                    const PredictionCountdownBanner(
+                      showOnPredictionsScreen: false,
+                    ),
+                    const SizedBox(height: 2.0),
+
+                    // Rest of content
+                    _buildContentBelowCarousel(context, controller),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      // Desktop/Tablet: constraints handled by _buildBodyWithSidebar
+      return noScrollbar(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: Responsive.responsivePadding(context).copyWith(top: 8.0),
+            child: Column(
+              children: [
+                // Prediction countdown banner (moved to top on desktop)
+                const PredictionCountdownBanner(showOnPredictionsScreen: false),
+                const SizedBox(height: 2.0),
+
+                // Welcome carousel with rotating cards and navigation
+                _buildDynamicWelcomeSection(context, controller),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2.5),
+
+                // Rest of content (fixtures & quick actions are in right sidebar)
+                _buildContentBelowCarousel(context, controller),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Build content that appears below the carousel
+  Widget _buildContentBelowCarousel(
+    BuildContext context,
+    HomeController controller,
+  ) {
+    final showSidebar = Responsive.isDesktop(context);
+
+    return Column(
       children: [
-        // User's points summary with invite functionality
-        _buildPointsInviteSection(context, controller),
-        const SizedBox(height: 20),
-
-        // Welcome carousel with rotating cards and navigation
-        _buildDynamicWelcomeSection(context, controller),
-        const SizedBox(height: 20),
-
         // Team management card - shows draft status and team actions
         // Only show if team config exists and showCard is true
         Obx(() {
           final teamConfig = controller.cachedTeamConfig;
           final showCard = teamConfig['showCard'] == true;
-          
+
           if (teamConfig.isNotEmpty && showCard) {
             return TeamCard(
               teamConfig: teamConfig,
               onManageTeam: () => Get.toNamed('/team-management'),
-              onContinueDraft: () => _continueDraftTeam(
-                teamConfig['draftInfo'],
-              ),
-              onStartDraft: () =>
-                  Get.to(() => const EPLTeamSelectionScreen()),
+              onContinueDraft: () =>
+                  _continueDraftTeam(teamConfig['draftInfo']),
+              onStartDraft: () => Get.to(() => const EPLTeamSelectionScreen()),
             );
           }
           return const SizedBox.shrink();
         }),
-
-        const SizedBox(height: 20),
+        SizedBox(
+          height: Responsive.isDesktop(context)
+              ? Responsive.responsiveSpacing(context) * 1.0
+              : Responsive.responsiveSpacing(context) * 2.5,
+        ),
 
         // Premier League navigation shortcuts (teams, standings, etc.)
         _buildLeagueRow(context),
-        const SizedBox(height: 20),
 
-        // Upcoming match fixtures with prediction options
-        _buildFixtures(context),
-        const SizedBox(height: 20),
+        // Only show fixtures and quick actions on mobile/tablet (they're in sidebar on desktop)
+        if (!showSidebar) ...[
+          SizedBox(height: Responsive.responsiveSpacing(context) * 2.5),
 
-        // Quick action buttons for common tasks
-        _buildQuickActions(context),
+          // Upcoming match fixtures with prediction options
+          _buildFixtures(context),
+          SizedBox(height: Responsive.responsiveSpacing(context) * 2.5),
+
+          // Quick action buttons for common tasks
+          _buildQuickActions(context),
+        ],
       ],
     );
   }
@@ -271,21 +247,27 @@ class HomeScreen extends StatelessWidget {
     BuildContext context,
     HomeController controller,
   ) {
+    // On desktop/tablet: edge-to-edge with internal padding, on mobile: with padding and border radius
+    final isDesktopTablet =
+        Responsive.isDesktop(context) || Responsive.isTablet(context);
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktopTablet
+            ? (Responsive.isTablet(context) ? 20.0 : 24.0)
+            : Responsive.responsivePadding(context).horizontal,
+        vertical: isDesktopTablet
+            ? Responsive.responsiveSpacing(context) *
+                  1.0 // reduced vertical padding on large screens
+            : Responsive.responsivePadding(context).vertical,
+      ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: AppTheme.brandBlue,
+        borderRadius: BorderRadius.circular(isDesktopTablet ? 12 : 16),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.2),
+            color: AppTheme.brandBlue.withOpacity(0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -296,18 +278,21 @@ class HomeScreen extends StatelessWidget {
           // Game Week Title at the top
           Text(
             controller.cachedCurrentWeek.value.isNotEmpty
-
                 ? controller.cachedCurrentWeek.value
-
                 : 'Week 1',
             style: GoogleFonts.poppins(
               color: Colors.white,
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: Responsive.responsiveSpacing(context)),
 
           // Your Points, Weekly Rank, and Season Rank in a row
           Row(
@@ -321,7 +306,7 @@ class HomeScreen extends StatelessWidget {
                   isLarge: false,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: Responsive.responsiveSpacing(context)),
               Expanded(
                 child: PointsGridItem(
                   label: 'Weekly',
@@ -331,7 +316,7 @@ class HomeScreen extends StatelessWidget {
                   isLarge: false,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: Responsive.responsiveSpacing(context)),
               Expanded(
                 child: PointsGridItem(
                   label: 'Season',
@@ -343,14 +328,14 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: Responsive.responsiveSpacing(context)),
 
           // Divider line
           Container(
             height: 1,
             color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: Responsive.responsiveSpacing(context)),
 
           // Centered action buttons
           Row(
@@ -360,12 +345,14 @@ class HomeScreen extends StatelessWidget {
                 text: 'Invite',
                 icon: Icons.share,
                 onTap: () => _sharePoints(),
+                textColor: AppTheme.brandBlue,
               ),
               const SizedBox(width: 12),
               ActionButton(
                 text: 'View More',
                 icon: Icons.arrow_forward,
                 onTap: () => Get.toNamed('/points-analysis'),
+                textColor: AppTheme.brandBlue,
               ),
             ],
           ),
@@ -420,7 +407,12 @@ class HomeScreen extends StatelessWidget {
         Text(
           'Premier League',
           style: GoogleFonts.poppins(
-            fontSize: 20,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 20,
+              tablet: 22,
+              desktop: 24,
+            ),
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.onSurface,
           ),
@@ -468,10 +460,6 @@ class HomeScreen extends StatelessWidget {
         fixturesController != null
             ? Obx(() {
                 final fixtures = fixturesController!.upcomingFixtures;
-                final totalFixtures = fixtures.length;
-                final displayText = totalFixtures > 3
-                    ? 'Show All ($totalFixtures)'
-                    : 'Show All';
 
                 return Column(
                   children: [
@@ -480,7 +468,12 @@ class HomeScreen extends StatelessWidget {
                         Text(
                           'Upcoming Fixtures',
                           style: GoogleFonts.poppins(
-                            fontSize: 20,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 20,
+                              tablet: 22,
+                              desktop: 24,
+                            ),
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
@@ -488,11 +481,23 @@ class HomeScreen extends StatelessWidget {
                         const Spacer(),
                         TextButton(
                           onPressed: () => _showAllFixtures(context),
-                          child: Text(displayText),
+                          child: Builder(
+                            builder: (context) => Text(
+                              'Show All',
+                              style: TextStyle(
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: Responsive.responsiveSpacing(context)),
                     // Show fixtures based on state (matching provided code behavior)
                     if (fixturesController.isLoading.value)
                       // Show loading state with skeleton placeholders
@@ -582,12 +587,20 @@ class HomeScreen extends StatelessWidget {
                     else
                       // Show actual fixtures
                       SizedBox(
-                        height: 160,
+                        height: Responsive.isMobile(context)
+                            ? 180
+                            : Responsive.isTablet(context)
+                            ? 220
+                            : 250,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          itemCount: fixtures.take(3).length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 12),
+                          itemCount: fixtures.length >= 3 ? 3 : fixtures.length,
+                          separatorBuilder: (_, __) => Builder(
+                            builder: (context) => SizedBox(
+                              width:
+                                  Responsive.responsiveSpacing(context) * 1.5,
+                            ),
+                          ),
                           itemBuilder: (ctx, i) =>
                               _buildFixtureCard(context, fixtures[i]),
                         ),
@@ -601,11 +614,14 @@ class HomeScreen extends StatelessWidget {
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.sports_soccer, color: Colors.grey),
+                      Icon(
+                        Icons.sports_soccer,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       SizedBox(height: 8),
                       Text('Fixtures unavailable'),
                     ],
@@ -635,22 +651,38 @@ class HomeScreen extends StatelessWidget {
         Text(
           'Quick Actions',
           style: GoogleFonts.poppins(
-            fontSize: 20,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 20,
+              tablet: 22,
+              desktop: 24,
+            ),
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
         LayoutBuilder(
           builder: (context, constraints) {
-            const spacing = 12.0;
-            final columns = constraints.maxWidth > 680 ? 3 : 2;
+            final spacing = Responsive.responsiveSpacing(context) * 1.5;
+            // Responsive columns: mobile=2, tablet=3, desktop=4
+            final columns = Responsive.isMobile(context)
+                ? 2
+                : Responsive.isTablet(context)
+                ? 3
+                : 3;
             final itemWidth =
                 (constraints.maxWidth - (spacing * (columns - 1))) / columns;
 
             final cards = actions.map((action) {
+              // Calculate appropriate height based on screen size - mobile unchanged, tablet/desktop reduced
+              final baseHeight = Responsive.isMobile(context)
+                  ? 200.0
+                  : Responsive.isTablet(context)
+                  ? 200.0
+                  : 220.0;
               return ActionCard(
-                height: 180,
+                height: baseHeight,
                 width: itemWidth,
                 icon: _getIconFromString(
                   action['icon']?.toString() ?? 'sports_soccer',
@@ -683,17 +715,34 @@ class HomeScreen extends StatelessWidget {
     switch (route) {
       case 'coming_soon':
         // Show snackbar for "See How" button
-        Get.snackbar(
-          'Coming Soon',
-          'This feature is under development',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: AppTheme.primaryColor,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
-        );
+        ToastService.showInfo('This feature is under development.');
         break;
       case '/premier-league-teams':
         Get.to(() => const PremierLeagueTeamsScreen());
+        break;
+      case '/tutorial':
+        String userName = 'Challenger';
+        try {
+          if (Get.isRegistered<AuthService>()) {
+            final user = Get.find<AuthService>().currentUser;
+            if (user != null &&
+                user.displayName != null &&
+                user.displayName!.isNotEmpty) {
+              userName = user.displayName!;
+            }
+          }
+        } catch (e) {
+          debugPrint('Error getting user name: $e');
+        }
+
+        Get.toNamed(
+          route,
+          arguments: {
+            'title': 'Welcome $userName!',
+            'description':
+                'Here is your video instruction to help you master using the application.',
+          },
+        );
         break;
       default:
         Get.toNamed(route);
@@ -720,135 +769,207 @@ class HomeScreen extends StatelessWidget {
     // Use 'week' field from backend, with fallback to 'gameweek' for backward compatibility
     final gameweekValue = fixture['week'] ?? fixture['gameweek'];
     final gameweek = gameweekValue?.toString() ?? 'TBD';
-    
+
     final venue = fixture['venue'] ?? 'TBD';
     final isLocked = fixturesController?.isPredictionLocked(fixture) ?? false;
 
-    return Container(
-      width: 240,
-      constraints: const BoxConstraints(minHeight: 180),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isLocked
-              ? Colors.red.withOpacity(0.3)
-              : accent.withOpacity(0.2),
-          width: isLocked ? 2 : 1,
+    return Builder(
+      builder: (context) => Container(
+        width: Responsive.isMobile(context)
+            ? 240
+            : Responsive.isTablet(context)
+            ? 280
+            : 300,
+        height: Responsive.isMobile(context)
+            ? 180
+            : Responsive.isTablet(context)
+            ? 220
+            : 250,
+        constraints: BoxConstraints(
+          minHeight: Responsive.isMobile(context)
+              ? 180
+              : Responsive.isTablet(context)
+              ? 220
+              : 250,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Theme.of(context).colorScheme.shadow.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isLocked
+                ? Colors.red.withOpacity(0.3)
+                : accent.withOpacity(0.2),
+            width: isLocked ? 2 : 1,
           ),
-        ],
-      ),
-      child: InkWell(
-        onTap: () => _showFixtureDetails(context, fixture),
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header with teams and lock status
-              Row(
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.black.withOpacity(0.3)
+                  : Theme.of(context).colorScheme.shadow.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: InkWell(
+          onTap: () => _showFixtureDetails(context, fixture),
+          borderRadius: BorderRadius.circular(16),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: Responsive.responsivePadding(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.max,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '$homeTeamName vs $awayTeamName',
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (isLocked)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'LOCKED',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
+                  // Header with teams and lock status
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$homeTeamName vs $awayTeamName',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.bold,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                      if (isLocked)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal:
+                                Responsive.responsiveSpacing(context) * 0.75,
+                            vertical:
+                                Responsive.responsiveSpacing(context) * 0.25,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'LOCKED',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 8,
+                                tablet: 9,
+                                desktop: 10,
+                              ),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
 
-              // Kickoff time
-              Row(
-                children: [
-                  Icon(Icons.calendar_today, size: 14, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      kickoffTime,
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurface,
+                  // Kickoff time
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_today,
+                        size: Responsive.responsiveIconSize(context) * 0.7,
+                        color: accent,
                       ),
-                    ),
+                      SizedBox(
+                        width: Responsive.responsiveSpacing(context) * 0.75,
+                      ),
+                      Expanded(
+                        child: Text(
+                          kickoffTime,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w500,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: Responsive.responsiveSpacing(context) * 0.75,
+                  ),
+
+                  // Gameweek
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.sports_soccer,
+                        size: Responsive.responsiveIconSize(context) * 0.7,
+                        color: accent,
+                      ),
+                      SizedBox(
+                        width: Responsive.responsiveSpacing(context) * 0.75,
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Week $gameweek',
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: Responsive.responsiveSpacing(context) * 0.75,
+                  ),
+
+                  // Venue
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on,
+                        size: Responsive.responsiveIconSize(context) * 0.7,
+                        color: accent,
+                      ),
+                      SizedBox(
+                        width: Responsive.responsiveSpacing(context) * 0.75,
+                      ),
+                      Expanded(
+                        child: Text(
+                          venue,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-
-              // Gameweek
-              Row(
-                children: [
-                  Icon(Icons.sports_soccer, size: 14, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Week $gameweek',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-
-              // Venue
-              Row(
-                children: [
-                  Icon(Icons.location_on, size: 14, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      venue,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -980,23 +1101,73 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      Get.toNamed('/predictions');
-                    },
-                    icon: const Icon(Icons.sports_soccer),
-                    label: const Text('Make Prediction'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
+            // Only show prediction button when window is open
+            Builder(
+              builder: (context) {
+                try {
+                  if (!Get.isRegistered<PredictionController>()) {
+                    // Controller not registered, don't show button
+                    return const SizedBox.shrink();
+                  }
+
+                  final predictionController = Get.find<PredictionController>();
+                  final isWindowOpen = predictionController
+                      .isPredictionWindowOpen();
+
+                  if (isWindowOpen) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                Get.toNamed('/predictions');
+                              },
+                              icon: const Icon(Icons.sports_soccer),
+                              label: const Text('Make Prediction'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryColor,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  } else {
+                    // Show countdown until predictions open with live updates
+                    return _PredictionCountdownWidget(
+                      predictionController: predictionController,
+                    );
+                  }
+                } catch (e) {
+                  // If controller not found, show button anyway (fallback)
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            Get.toNamed('/predictions');
+                          },
+                          icon: const Icon(Icons.sports_soccer),
+                          label: const Text('Make Prediction'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+              },
             ),
           ],
         ),
@@ -1013,7 +1184,7 @@ class HomeScreen extends StatelessWidget {
       fixturesController = Get.find<FixturesController>();
     } catch (e) {
       debugPrint('FixturesController not found: $e');
-      Get.snackbar('Error', 'Fixtures service not available');
+      ToastService.showError('Fixtures service not available.');
       return;
     }
 
@@ -1261,42 +1432,11 @@ class HomeScreen extends StatelessWidget {
         final homeService = Get.find<HomeService>();
         await homeService.sharePointsInvite();
       } else {
-        Get.snackbar('Error', 'Service not available');
+        ToastService.showError('Service not available.');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to share invite link: $e');
+      ToastService.showError('Failed to share invite link. Please try again.');
     }
-  }
-
-  /// Shows logout confirmation dialog
-  /// Handles user logout with confirmation prompt
-  void _showLogoutDialog(BuildContext context, AuthService authService) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              Get.snackbar(
-                'Logging out...',
-                'You are signed out',
-                duration: const Duration(seconds: 1),
-                snackPosition: SnackPosition.TOP,
-              );
-              authService.signOut();
-            },
-            child: const Text('Logout'),
-          ),
-        ],
-      ),
-    );
   }
 
   /// Converts string color names to Flutter Color objects
@@ -1339,5 +1479,96 @@ class HomeScreen extends StatelessWidget {
       default:
         return Icons.sports_soccer;
     }
+  }
+}
+
+/// Widget that displays a live countdown until prediction window opens
+/// Updates every second, similar to the prediction countdown banner
+class _PredictionCountdownWidget extends StatefulWidget {
+  final PredictionController predictionController;
+
+  const _PredictionCountdownWidget({required this.predictionController});
+
+  @override
+  State<_PredictionCountdownWidget> createState() =>
+      _PredictionCountdownWidgetState();
+}
+
+class _PredictionCountdownWidgetState
+    extends State<_PredictionCountdownWidget> {
+  Timer? _countdownTimer;
+  String _countdownText = 'Calculating...';
+
+  @override
+  void initState() {
+    super.initState();
+    _updateCountdown();
+    // Update countdown every second
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        _updateCountdown();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _updateCountdown() {
+    try {
+      // Use controller's method to get time until prediction window opens
+      final timeUntilWindowOpens = widget.predictionController
+          .getTimeUntilPredictionWindowOpens();
+
+      if (timeUntilWindowOpens != null && !timeUntilWindowOpens.isNegative) {
+        setState(() {
+          _countdownText = widget.predictionController.formatCountdown(
+            timeUntilWindowOpens,
+          );
+        });
+      } else {
+        setState(() {
+          _countdownText = 'Soon';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _countdownText = 'Soon';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.schedule, size: 18, color: Colors.orange.shade700),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              'Predictions open in $_countdownText',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: Colors.orange.shade700,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

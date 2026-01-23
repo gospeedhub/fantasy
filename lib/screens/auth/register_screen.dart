@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../widgets/custom_textfield.dart';
-import '../../widgets/custom_button.dart';
-import '../../widgets/otp_countdown_timer.dart';
-import '../../theme/theme.dart';
-import '../../services/auth_service.dart';
-import '../../controllers/referral_controller.dart';
 import 'package:flutter/services.dart'; // Added for FilteringTextInputFormatter
+import 'package:google_fonts/google_fonts.dart';
+import '../../controllers/referral_controller.dart';
+import '../../services/auth_service.dart';
+import '../../theme/theme.dart';
+import '../../widgets/custom_button.dart';
+import '../../widgets/custom_textfield.dart';
+import '../../widgets/otp_countdown_timer.dart';
+import '../../services/toast_service.dart';
+import '../../utils/responsive.dart';
+import 'tutorial_gate_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -51,6 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+
   void _startResendCooldown() {
     _canResend = false;
     _resendCooldown = 60; // 1 minute cooldown
@@ -70,38 +73,108 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
+  String _getSignupRequirementMessage() {
+    if (!is18) {
+      return 'Please confirm you are 18 years or above to continue.';
+    }
+    return '';
+  }
+
+  bool _validateFields() {
+    if (nameController.text.trim().isEmpty) {
+      ToastService.showError('Please enter your name.');
+      return false;
+    }
+
+    if (emailController.text.trim().isEmpty) {
+      ToastService.showError('Please enter your email address.');
+      return false;
+    }
+
+    if (!useOtp) {
+      if (passwordController.text.isEmpty) {
+        ToastService.showError('Please enter your password.');
+        return false;
+      }
+
+      if (confirmPasswordController.text.isEmpty) {
+        ToastService.showError('Please confirm your password.');
+        return false;
+      }
+
+      if (passwordController.text != confirmPasswordController.text) {
+        ToastService.showError('Passwords do not match.');
+        return false;
+      }
+
+      if (passwordController.text.length < 6) {
+        ToastService.showError('Password must be at least 6 characters long.');
+        return false;
+      }
+    } else {
+      if (otpController.text.trim().isEmpty) {
+        ToastService.showError('Please enter the verification code.');
+        return false;
+      }
+
+      if (otpController.text.trim().length != 6) {
+        ToastService.showError('Please enter the complete 6-digit code.');
+        return false;
+      }
+
+      if (!RegExp(r'^[0-9]{6}$').hasMatch(otpController.text.trim())) {
+        ToastService.showError('Code must contain only numbers.');
+        return false;
+      }
+    }
+
+    if (!is18) {
+      ToastService.showError('You must be 18 years or older to register.');
+      return false;
+    }
+
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canAttemptSignup = is18 && !_isLoading;
+    final showSignupReminder = !is18;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // App Logo
-                Container(
-                  width: 100,
-                  height: 100,
+            padding: Responsive.responsivePadding(context),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.isMobile(context)
+                    ? double.infinity
+                    : Responsive.isTablet(context)
+                        ? 600
+                        : 500,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // App Logo
+                  Container(
+                    width: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
+                    height: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
-                      // Outer glow effect
                       BoxShadow(
                         color: accent.withOpacity(0.3),
                         blurRadius: 30,
                         spreadRadius: 5,
                         offset: const Offset(0, 0),
                       ),
-                      // Inner glow effect
                       BoxShadow(
                         color: accent.withOpacity(0.2),
                         blurRadius: 20,
                         spreadRadius: 2,
                         offset: const Offset(0, 0),
                       ),
-                      // Subtle depth shadow
                       BoxShadow(
                         color: Colors.black.withOpacity(0.1),
                         blurRadius: 15,
@@ -110,53 +183,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ],
                   ),
                   child: ClipOval(
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0xFF001F65), // dark navy blue
-                            Color(0xFF6895FD), // bright sky blue
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withOpacity(0.1),
-                            blurRadius: 10,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        'lib/assets/applogo/foreground.png',
-                        fit: BoxFit.contain,
-                      ),
+                    child: Image.asset(
+                      'lib/assets/applogo/icon.png',
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
                 Text(
                   'Create Account',
                   style: GoogleFonts.poppins(
-                    fontSize: 28,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 28,
+                      tablet: 32,
+                      desktop: 36,
+                    ),
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
                 Text(
-                  'Join the global fantasy league!',
+                  'Join the global GoSpeed Hub!',
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 16,
+                      tablet: 18,
+                      desktop: 20,
+                    ),
                     fontWeight: FontWeight.w400,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 24),
-
+                SizedBox(height: Responsive.responsiveSpacing(context) * 3),
                 Padding(
                   padding: const EdgeInsets.all(5.0),
                   child: Column(
@@ -245,19 +306,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           if (emailController.text
                                               .trim()
                                               .isEmpty) {
-                                            Get.snackbar(
-                                              'Error',
-                                              'Please enter your email first',
-                                            );
+                                            ToastService.showError('Please enter your email first.');
                                             return;
                                           }
                                           if (nameController.text
                                               .trim()
                                               .isEmpty) {
-                                            Get.snackbar(
-                                              'Error',
-                                              'Please enter your name first',
-                                            );
+                                            ToastService.showError('Please enter your name first.');
                                             return;
                                           }
 
@@ -267,10 +322,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                                 emailController.text.trim(),
                                               );
                                           if (emailExists) {
-                                            Get.snackbar(
-                                              'Error',
-                                              'An account with this email already exists. Please sign in instead.',
-                                            );
+                                            ToastService.showError('An account with this email already exists. Please sign in instead.');
                                             return;
                                           }
 
@@ -352,7 +404,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             Builder(
                               builder: (context) {
                                 final otpLength = otpController.text.length;
-                                final email = emailController.text.trim();
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -399,24 +450,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 },
                                 onResend: () async {
                                   if (emailController.text.trim().isEmpty) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'Please enter your email first',
-                                    );
+                                    ToastService.showError('Please enter your email first.');
                                     return;
                                   }
                                   if (nameController.text.trim().isEmpty) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'Please enter your name first',
-                                    );
+                                    ToastService.showError('Please enter your name first.');
                                     return;
                                   }
                                   if (!_canResend) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'Please wait before resending',
-                                    );
+                                    ToastService.showWarning('Please wait before resending.');
                                     return;
                                   }
 
@@ -426,10 +468,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         emailController.text.trim(),
                                       );
                                   if (emailExists) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'An account with this email already exists. Please sign in instead.',
-                                    );
+                                    ToastService.showError('An account with this email already exists. Please sign in instead.');
                                     return;
                                   }
 
@@ -447,18 +486,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     } else {
                                       // Don't reset timer if there was an error (auth service returned false)
                                       print('OTP resending failed');
-                                      Get.snackbar(
-                                        'Error',
-                                        'Failed to send new verification code',
-                                      );
+                                      ToastService.showError('Failed to send new verification code. Please try again.');
                                     }
                                   } catch (e) {
                                     // Don't reset timer if there was an error
                                     print('Error resending OTP: $e');
-                                    Get.snackbar(
-                                      'Error',
-                                      'Failed to send new verification code',
-                                    );
+                                    ToastService.showError('Failed to send new verification code. Please try again.');
                                   }
                                 },
                               ),
@@ -486,7 +519,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Text(
                             useOtp ? 'Use password instead' : 'Use OTP instead',
                             style: GoogleFonts.poppins(
-                              fontSize: 14,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
                               fontWeight: FontWeight.w600,
                               color: accent,
                             ),
@@ -503,8 +541,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Text(
                             'Have a referral code?',
                             style: GoogleFonts.poppins(
-                              fontSize: 16,
-
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 17,
+                                desktop: 18,
+                              ),
                               color: accent,
                             ),
                           ),
@@ -516,7 +558,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             child: Text(
                               showReferralField ? 'Hide' : 'Enter Code',
                               style: GoogleFonts.poppins(
-                                fontSize: 14,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
                                 fontWeight: FontWeight.w600,
                                 color: accent,
                               ),
@@ -679,7 +726,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             child: Text(
                               'I am 18 years or above',
                               style: GoogleFonts.poppins(
-                                fontSize: 16,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 16,
+                                  tablet: 17,
+                                  desktop: 18,
+                                ),
                                 fontWeight: FontWeight.w500,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
@@ -692,10 +744,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         text: useOtp ? 'Sign up with OTP' : 'Sign up',
                         backgroundColor: accent,
                         textColor: Colors.white,
-                        onPressed: _isLoading
+                        onPressed: !canAttemptSignup
                             ? null
-                            : () async {
+                              : () async {
                                 if (_isLoading) return;
+
+                                // Validate all fields first
+                                if (!_validateFields()) {
+                                  return;
+                                }
+
+                                // Check if email already exists BEFORE navigating to tutorial
+                                setState(() {
+                                  _isLoading = true;
+                                });
+
+                                try {
+                                  final emailExists = await _authService.checkEmailExists(
+                                    emailController.text.trim(),
+                                  );
+
+                                  if (emailExists) {
+                                    ToastService.showError('An account already exists for this email. Please sign in instead.');
+                                    return;
+                                  }
+                                } catch (e) {
+                                  print('Error checking email existence: $e');
+                                  // If check fails, we'll still try to sign up and let Firebase handle the error
+                                  // But show a warning
+                                  ToastService.showWarning('Could not verify email availability. Proceeding with registration...');
+                                } finally {
+                                  if (mounted) {
+                                    setState(() {
+                                      _isLoading = false;
+                                    });
+                                  }
+                                }
+
+                                // Navigate to tutorial gate screen only if email doesn't exist
+                                final tutorialWatched = await Get.to<bool>(
+                                  () => TutorialGateScreen(
+                                    title: 'Watch Tutorial Video',
+                                    description:
+                                        'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+                                  ),
+                                );
+
+                                // Only proceed with sign up if tutorial was watched
+                                if (tutorialWatched != true) {
+                                  ToastService.showWarning('Please watch the tutorial video to complete registration.');
+                                  return;
+                                }
+
                                 setState(() {
                                   _isLoading = true;
                                 });
@@ -715,18 +815,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 }
                               },
                       ),
+                      if (showSignupReminder)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            _getSignupRequirementMessage(),
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       'Already have an account?',
                       style: GoogleFonts.poppins(
-                        fontSize: 14,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -735,7 +853,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Text(
                         'Sign in',
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w600,
                           color: accent,
                         ),
@@ -745,6 +868,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ],
             ),
+            ),
           ),
         ),
       ),
@@ -752,29 +876,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleSignUp() async {
-    // Validation
-    if (nameController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
-        passwordController.text.isEmpty ||
-        confirmPasswordController.text.isEmpty) {
-      Get.snackbar('Error', 'Please fill in all fields');
-      return;
-    }
-
-    if (passwordController.text != confirmPasswordController.text) {
-      Get.snackbar('Error', 'Passwords do not match');
-      return;
-    }
-
-    if (passwordController.text.length < 6) {
-      Get.snackbar('Error', 'Password must be at least 6 characters long');
-      return;
-    }
-
-    if (!is18) {
-      Get.snackbar('Error', 'You must be 18 years or older to register');
-      return;
-    }
+    // Validation is done before tutorial, so we can proceed directly
 
     // Validate referral code if provided
     final referralCode = referralCodeController.text.trim().toUpperCase();
@@ -783,10 +885,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         referralCode,
       );
       if (!isValid) {
-        Get.snackbar(
-          'Invalid Referral Code',
-          'Please check your referral code and try again',
-        );
+        ToastService.showError('Invalid referral code. Please check and try again.');
         return;
       }
     }
@@ -806,52 +905,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (referralSuccess) {
-        Get.snackbar(
-          'Welcome!',
-          'Account created successfully! You are now logged in.',
-        );
+        ToastService.showSuccess('Account created successfully! You are now logged in.');
         // Navigation is handled automatically by AuthWrapper listening to user state changes
       } else {
-        Get.snackbar(
-          'Account Created',
-          'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-        );
+        ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
       }
     }
   }
 
   Future<void> _handleOtpSignUp() async {
-    // Enhanced validation
-    if (nameController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Please enter your name');
-      return;
-    }
-
-    if (emailController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Please enter your email address');
-      return;
-    }
-
-    if (!is18) {
-      Get.snackbar('Error', 'You must be 18 years or older to register');
-      return;
-    }
-
-    if (otpController.text.trim().isEmpty) {
-      Get.snackbar('Error', 'Please enter the verification code');
-      return;
-    }
-
-    if (otpController.text.trim().length != 6) {
-      Get.snackbar('Error', 'Please enter the complete 6-digit code');
-      return;
-    }
-
-    if (!RegExp(r'^[0-9]{6}$').hasMatch(otpController.text.trim())) {
-      Get.snackbar('Error', 'Code must contain only numbers');
-      return;
-    }
-
+    // Validation is done before tutorial, so we can proceed directly
     print(
       'RegisterScreen: Starting OTP sign up for email: ${emailController.text.trim()}',
     ); // Debug print
@@ -864,10 +927,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           referralCode,
         );
         if (!isValid) {
-          Get.snackbar(
-            'Invalid Referral Code',
-            'Please check your referral code and try again',
-          );
+          ToastService.showError('Please check your referral code and try again.');
           return;
         }
         print(
@@ -877,10 +937,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         print(
           'RegisterScreen: Referral code validation error: $e',
         ); // Debug print
-        Get.snackbar(
-          'Error',
-          'Failed to validate referral code. Please try again.',
-        );
+        ToastService.showError('Failed to validate referral code. Please try again.');
         return;
       }
     }
@@ -908,15 +965,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
 
           if (referralSuccess) {
-            Get.snackbar('Welcome!', 'Account created successfully!');
+            ToastService.showSuccess('Account created successfully!');
             print(
               'RegisterScreen: Referral registration successful',
             ); // Debug print
           } else {
-            Get.snackbar(
-              'Account Created',
-              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-            );
+            ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
             print(
               'RegisterScreen: Referral registration failed',
             ); // Debug print
@@ -925,10 +979,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           print(
             'RegisterScreen: Referral registration error: $e',
           ); // Debug print
-          Get.snackbar(
-            'Account Created',
-            'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-          );
+          ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
         }
 
         // Navigation is handled automatically by AuthWrapper listening to user state changes
@@ -941,21 +992,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
           print(
             'RegisterScreen: NOT on /auth route, manual navigation needed',
           ); // Debug print
-          // If we're not on /auth route, manually navigate to home
-          Get.offAllNamed('/home');
+          // If we're not on /auth route, manually navigate to main (not /home)
+          // to ensure bottom navigation bar is visible
+          Get.offAllNamed('/main');
         }
       } else {
         print(
           'RegisterScreen: OTP sign up failed - no result returned',
         ); // Debug print
-        Get.snackbar(
-          'Error',
-          'Account creation failed. Please check your code and try again.',
-        );
+        ToastService.showError('Account creation failed. Please check your code and try again.');
       }
     } catch (e) {
       print('RegisterScreen: OTP sign up error: $e'); // Debug print
-      Get.snackbar('Error', 'Account creation failed: $e');
+      ToastService.showError('Account creation failed. Please try again.');
     }
   }
 

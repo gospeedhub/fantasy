@@ -4,12 +4,7 @@ import '../controllers/unified_points_controller.dart';
 import '../services/unified_points_service.dart';
 import '../models/unified_points_model.dart';
 import '../services/direct_firestore_service.dart';
-import '../services/gameweek_firestore_service.dart';
 import '../controllers/weekly_performance_controller.dart';
-import '../controllers/fixtures_controller.dart';
-import '../controllers/firebase_fantasy_rankings_controller.dart';
-import '../controllers/referral_controller.dart';
-import '../controllers/points_controller.dart';
 
 class ProfileController extends GetxController {
   late final AuthService _authService;
@@ -61,11 +56,13 @@ class ProfileController extends GetxController {
       // Set up reactive listener for UnifiedPointsController data changes
       _setupUnifiedPointsListener();
       
-      print('[INFO] ProfileController: Scheduling data load in 2000ms to ensure UnifiedPointsController is ready...');
+      // CRITICAL: Load existing data synchronously first (from already-loaded sources)
+      _loadExistingDataSynchronously();
       
-      // Load gameplay statistics with a delay to ensure UnifiedPointsController is ready
-      Future.delayed(const Duration(milliseconds: 2000), () {
-        loadGameplayStats();
+      // Then load/refresh data asynchronously if needed
+      _loadExistingDataImmediately().then((_) {
+        // After loading existing data, wait for services and load fresh if needed
+        _waitForServicesAndLoad();
       });
     } catch (e, stackTrace) {
       print('[ERROR] ╔════════════════════════════════════════════════════════╗');
@@ -80,8 +77,17 @@ class ProfileController extends GetxController {
       print('[ERROR] ║    - UnifiedPointsController: ${Get.isRegistered<UnifiedPointsController>()}');
       print('[ERROR] ╚════════════════════════════════════════════════════════╝');
       
-      // Set error message for UI
-      errorMessage.value = 'Profile initialization failed: $e';
+      // Don't set error message - use default values instead
+      errorMessage.value = '';
+      // Set default values
+      gamesPlayed.value = 0;
+      totalPoints.value = 0;
+      winRate.value = 'N/A';
+      selectedEplTeam.value = 'Not Selected';
+      currentGameweek.value = 1;
+      
+      // Still try to load data asynchronously
+      Future.microtask(() => _waitForServicesAndLoad());
     }
   }
 
@@ -105,12 +111,14 @@ class ProfileController extends GetxController {
       print('[INFO] ProfileController: ✅ User authenticated: ${user.uid}');
       print('[INFO] ProfileController: Loading stats for: ${user.email}');
 
-      // Load all stats in parallel
+      // Load gameweek first (needed by other methods)
+      await _loadCurrentGameweek();
+      
+      // Load all other stats in parallel (gameweek already loaded)
       await Future.wait([
         _loadGamesPlayed(),
         _loadTotalPoints(),
         _loadSelectedEplTeam(user.uid),
-        _loadCurrentGameweek(),
         _loadWinRate(user.uid),
       ]);
 
@@ -123,13 +131,25 @@ class ProfileController extends GetxController {
       print('[SUCCESS] ║  Win Rate: ${winRate.value}');
       print('[SUCCESS] ║  Selected Team: ${selectedEplTeam.value}');
       print('[SUCCESS] ╚════════════════════════════════════════════════════════╝');
-    } catch (e) {
+    } catch (e, stackTrace) {
       print('[ERROR] ╔════════════════════════════════════════════════════════╗');
       print('[ERROR] ║  FAILED TO LOAD GAMEPLAY STATS                         ║');
       print('[ERROR] ╠════════════════════════════════════════════════════════╣');
       print('[ERROR] ║  Error: $e');
+      print('[ERROR] ║  Stack Trace: $stackTrace');
       print('[ERROR] ╚════════════════════════════════════════════════════════╝');
-      errorMessage.value = 'Failed to load gameplay statistics';
+      
+      // Always clear error message - show default values instead
+      errorMessage.value = '';
+      
+      // Ensure we have default values displayed
+      if (gamesPlayed.value == 0) gamesPlayed.value = 0;
+      if (totalPoints.value == 0) totalPoints.value = 0;
+      if (winRate.value.isEmpty) winRate.value = 'N/A';
+      if (selectedEplTeam.value.isEmpty) selectedEplTeam.value = 'Not Selected';
+      if (currentGameweek.value == 0) currentGameweek.value = 1;
+      
+      print('[INFO] ProfileController: Using default values after error');
     } finally {
       isLoading.value = false;
     }
@@ -140,67 +160,53 @@ class ProfileController extends GetxController {
     try {
       print('[DEBUG] ProfileController: Loading games played using home screen method...');
       
-      // Get current gameweek first
-      await _loadCurrentGameweek();
+      // Use current gameweek that was already loaded (don't call _loadCurrentGameweek() again)
+      final gameweek = currentGameweek.value;
       
       // Use current gameweek as games played (same logic as home screen)
-      final played = currentGameweek.value.clamp(0, 38);
+      final played = gameweek > 0 ? gameweek.clamp(0, 38) : 0;
       gamesPlayed.value = played;
       
-      print('[INFO] ProfileController: Games played: $played (current gameweek: ${currentGameweek.value})');
+      print('[INFO] ProfileController: Games played: $played (current gameweek: $gameweek)');
     } catch (e) {
       print('[ERROR] ProfileController: Error loading games played: $e');
       gamesPlayed.value = 0;
     }
   }
 
-  /// Load total points using same method as home screen
+  /// Load total points using UnifiedPointsController (same as HomeController)
   Future<void> _loadTotalPoints() async {
     try {
-      print('[DEBUG] ========================================');
-      print('[DEBUG] ProfileController: Loading total points...');
-      print('[DEBUG] UnifiedPointsController initialized: ${_unifiedPointsController.isInitialized.value}');
-      print('[DEBUG] UnifiedPointsController hasUserPoints: ${_unifiedPointsController.hasUserPoints}');
+      print('[DEBUG] ProfileController: Loading total points from UnifiedPointsController...');
       
-      // Check if we have user points data
-      final userPoints = _unifiedPointsController.currentUserPoints;
-      print('[DEBUG] currentUserPoints is null: ${userPoints == null}');
-      
-      if (userPoints != null) {
-        print('[DEBUG] UserPoints data found:');
-        print('[DEBUG]   - userId: ${userPoints.userId}');
-        print('[DEBUG]   - totalPoints: ${userPoints.totalPoints}');
-        print('[DEBUG]   - rank: ${userPoints.rank}');
-        print('[DEBUG]   - percentile: ${userPoints.percentile}');
-        print('[DEBUG]   - lastUpdated: ${userPoints.lastUpdated}');
-        print('[DEBUG]   - Breakdown:');
-        print('[DEBUG]     * teamPerformance: ${userPoints.breakdown.teamPerformance}');
-        print('[DEBUG]     * signupBonus: ${userPoints.breakdown.signupBonus}');
-        print('[DEBUG]     * draftBonus: ${userPoints.breakdown.draftBonus}');
-        print('[DEBUG]     * referralPoints: ${userPoints.breakdown.referralPoints}');
-        print('[DEBUG]     * predictionPoints: ${userPoints.breakdown.predictionPoints}');
-        
-        // Use the actual data from UnifiedPointsController
-        totalPoints.value = userPoints.totalPoints;
-        print('[SUCCESS] ProfileController: Total points loaded from UnifiedPointsController: ${userPoints.totalPoints}');
-      } else {
-        print('[WARNING] ProfileController: No user points data found yet, using fallback...');
-        print('[INFO] ProfileController: UnifiedPointsController will update points reactively when data loads');
-        
-        // Use fallback method for immediate display
-        final pointsString = _calculateUserPoints();
-        final pointsValue = int.tryParse(pointsString) ?? 0;
-        totalPoints.value = pointsValue;
-        
-        print('[INFO] ProfileController: Using fallback points for now: $pointsValue');
-        print('[INFO] ProfileController: Points will update automatically when UnifiedPointsController loads data');
+      // Use UnifiedPointsController (same as HomeController)
+      if (_unifiedPointsController.hasUserPoints) {
+        final userPoints = _unifiedPointsController.currentUserPoints;
+        if (userPoints != null) {
+          totalPoints.value = userPoints.totalPoints;
+          print('[SUCCESS] ProfileController: Total points loaded: ${totalPoints.value}');
+          return;
+        }
       }
       
-      print('[INFO] ProfileController: Total points loaded: ${totalPoints.value}');
-      print('[DEBUG] ========================================');
+      // If not available yet, check UnifiedPointsService directly
+      try {
+        final unifiedService = Get.find<UnifiedPointsService>();
+        if (unifiedService.hasUserPoints) {
+          final serviceUserPoints = unifiedService.currentUserPoints.value;
+          if (serviceUserPoints != null && serviceUserPoints.totalPoints > 0) {
+            totalPoints.value = serviceUserPoints.totalPoints;
+            print('[SUCCESS] ProfileController: Total points loaded from UnifiedPointsService: ${totalPoints.value}');
+            return;
+          }
+        }
+      } catch (e) {
+        print('[DEBUG] ProfileController: UnifiedPointsService not available: $e');
+      }
+      
+      print('[INFO] ProfileController: Points not available yet, will update reactively');
     } catch (e) {
       print('[ERROR] ProfileController: Error loading total points: $e');
-      print('[ERROR] Stack trace: ${StackTrace.current}');
       totalPoints.value = 0;
     }
   }
@@ -208,63 +214,49 @@ class ProfileController extends GetxController {
   /// Load user's selected EPL team
   Future<void> _loadSelectedEplTeam(String userId) async {
     try {
+      print('[DEBUG] ProfileController: Loading selected EPL team for user: $userId');
+      
+      // Check if DirectFirestoreService is available
+      if (!Get.isRegistered<DirectFirestoreService>()) {
+        print('[WARNING] ProfileController: DirectFirestoreService not registered');
+        selectedEplTeam.value = 'Not Selected';
+        return;
+      }
+      
       final userTeam = await _directFirestoreService.getUserTeam(userId);
       if (userTeam != null && userTeam['teamName'] != null) {
-        selectedEplTeam.value = userTeam['teamName'];
+        selectedEplTeam.value = userTeam['teamName'] as String;
         print('[INFO] ProfileController: Selected EPL team: ${userTeam['teamName']}');
       } else {
         selectedEplTeam.value = 'Not Selected';
-        print('[WARNING] ProfileController: No EPL team selected');
+        print('[WARNING] ProfileController: No EPL team selected or team data is null');
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       print('[ERROR] ProfileController: Error loading selected EPL team: $e');
+      print('[ERROR] ProfileController: Stack trace: $stackTrace');
       selectedEplTeam.value = 'Not Selected';
+      // Don't throw - this is not critical, just use default value
     }
   }
 
-  /// Load current gameweek from Firestore (updated daily by cron job)
+  /// Load current gameweek using WeeklyPerformanceController (same as HomeController)
   Future<void> _loadCurrentGameweek() async {
     try {
-      print('[DEBUG] ProfileController: Loading current gameweek from Firestore...');
+      print('[DEBUG] ProfileController: Loading current gameweek from WeeklyPerformanceController...');
       
-      // Try GameweekFirestoreService first (most reliable)
-      try {
-        final gameweekService = Get.find<GameweekFirestoreService>();
-        print('[DEBUG] ProfileController: GameweekFirestoreService found, loading gameweek...');
-        print('[DEBUG] ProfileController: Service status: ${gameweekService.getServiceStatus()}');
-        
-        final firestoreGameweek = await gameweekService.loadCurrentGameweek();
-        print('[DEBUG] ProfileController: Firestore returned gameweek: $firestoreGameweek');
-        
-        if (firestoreGameweek > 0) {
-          currentGameweek.value = firestoreGameweek;
-          print('[SUCCESS] ProfileController: Current gameweek loaded from Firestore: $firestoreGameweek');
-          return;
-        } else {
-          print('[WARNING] ProfileController: Firestore returned invalid gameweek: $firestoreGameweek');
-        }
-      } catch (e) {
-        print('[WARNING] ProfileController: GameweekFirestoreService failed: $e');
-        print('[ERROR] ProfileController: Stack trace: ${e.toString()}');
-      }
+      // Use WeeklyPerformanceController (same as HomeController)
+      await _weeklyPerformanceController.loadCurrentGameweek();
       
-      // Fallback to other methods
-      final fallbackGameweek = _getCurrentGameweekNumber();
-      
-      // If the calculated gameweek seems too high (like 38), use a more reasonable fallback
-      if (fallbackGameweek >= 30) {
-        print('[WARNING] ProfileController: Calculated gameweek ($fallbackGameweek) seems too high, using safe fallback');
-        currentGameweek.value = 7; // Safe fallback for current season
+      if (_weeklyPerformanceController.currentGameweek.value > 0) {
+        currentGameweek.value = _weeklyPerformanceController.currentGameweek.value;
+        print('[SUCCESS] ProfileController: Current gameweek loaded: ${currentGameweek.value}');
       } else {
-        currentGameweek.value = fallbackGameweek;
+        print('[WARNING] ProfileController: WeeklyPerformanceController gameweek not available');
+        currentGameweek.value = 1;
       }
-      
-      print('[INFO] ProfileController: Current gameweek loaded from fallback: ${currentGameweek.value}');
-      
-      print('[INFO] ProfileController: Final current gameweek: ${currentGameweek.value}');
     } catch (e) {
       print('[ERROR] ProfileController: Error loading current gameweek: $e');
-      currentGameweek.value = 7; // Safe fallback
+      currentGameweek.value = 1;
     }
   }
 
@@ -281,6 +273,200 @@ class ProfileController extends GetxController {
     }
   }
 
+
+  /// Load existing data synchronously from already-loaded sources (no async calls)
+  void _loadExistingDataSynchronously() {
+    try {
+      print('[INFO] ProfileController: Loading existing data synchronously...');
+      
+      final user = _authService.currentUser;
+      if (user == null) {
+        print('[INFO] ProfileController: No user authenticated');
+        return;
+      }
+      
+      // Load points from UnifiedPointsController (same as HomeController)
+      if (_unifiedPointsController.hasUserPoints) {
+        final userPoints = _unifiedPointsController.currentUserPoints;
+        if (userPoints != null && userPoints.totalPoints > 0) {
+          totalPoints.value = userPoints.totalPoints;
+          print('[SUCCESS] ProfileController: Points loaded synchronously: ${totalPoints.value}');
+        }
+      }
+      
+      // Load gameweek from WeeklyPerformanceController (same as HomeController)
+      if (_weeklyPerformanceController.currentGameweek.value > 0) {
+        currentGameweek.value = _weeklyPerformanceController.currentGameweek.value;
+        gamesPlayed.value = currentGameweek.value.clamp(0, 38);
+        print('[SUCCESS] ProfileController: Gameweek loaded synchronously: ${currentGameweek.value}');
+      }
+      
+      // Set win rate
+      winRate.value = 'N/A';
+      
+      print('[SUCCESS] ProfileController: Synchronous data load complete - Points: ${totalPoints.value}, Gameweek: ${currentGameweek.value}');
+      
+    } catch (e) {
+      print('[WARNING] ProfileController: Error loading existing data synchronously: $e');
+    }
+  }
+
+  /// Load existing data immediately if already available (async for Firestore calls)
+  Future<void> _loadExistingDataImmediately() async {
+    try {
+      print('[INFO] ProfileController: Loading existing data immediately...');
+      
+      final user = _authService.currentUser;
+      if (user == null) {
+        print('[INFO] ProfileController: No user authenticated, skipping immediate load');
+        return;
+      }
+      
+      // Load gameweek from WeeklyPerformanceController (same as HomeController)
+      await _weeklyPerformanceController.loadCurrentGameweek();
+      if (_weeklyPerformanceController.currentGameweek.value > 0) {
+        currentGameweek.value = _weeklyPerformanceController.currentGameweek.value;
+        gamesPlayed.value = currentGameweek.value.clamp(0, 38);
+        print('[INFO] ProfileController: Gameweek loaded: ${currentGameweek.value}');
+      }
+      
+      // Load points from UnifiedPointsController (same as HomeController)
+      if (_unifiedPointsController.hasUserPoints) {
+        final userPoints = _unifiedPointsController.currentUserPoints;
+        if (userPoints != null && userPoints.totalPoints > 0) {
+          totalPoints.value = userPoints.totalPoints;
+          print('[INFO] ProfileController: Points loaded: ${totalPoints.value}');
+        }
+      }
+      
+      // Load EPL team
+      try {
+        final userTeam = await _directFirestoreService.getUserTeam(user.uid);
+        if (userTeam != null && userTeam['teamName'] != null) {
+          selectedEplTeam.value = userTeam['teamName'] as String;
+          print('[INFO] ProfileController: EPL team loaded: ${selectedEplTeam.value}');
+        }
+      } catch (e) {
+        print('[DEBUG] ProfileController: Could not load EPL team: $e');
+      }
+      
+      // Set win rate
+      winRate.value = 'N/A';
+      
+      print('[SUCCESS] ProfileController: Existing data loaded - Points: ${totalPoints.value}, Gameweek: ${currentGameweek.value}');
+      
+    } catch (e) {
+      print('[WARNING] ProfileController: Error loading existing data immediately: $e');
+    }
+  }
+
+  /// Wait for authentication and services to be ready before loading data
+  Future<void> _waitForServicesAndLoad() async {
+    try {
+      print('[INFO] ProfileController: Waiting for authentication and services to be ready...');
+      
+      // Wait for user to be authenticated
+      int retries = 0;
+      const maxRetries = 10;
+      
+      while (retries < maxRetries) {
+        final user = _authService.currentUser;
+        if (user != null) {
+          print('[INFO] ProfileController: User authenticated: ${user.uid}');
+          break;
+        }
+        
+        // Wait 200ms before retrying
+        await Future.delayed(const Duration(milliseconds: 200));
+        retries++;
+      }
+      
+      // Check if user is authenticated
+      final user = _authService.currentUser;
+      if (user == null) {
+        print('[WARNING] ProfileController: User not authenticated after waiting');
+        // Don't set error - just use default values
+        errorMessage.value = '';
+        isLoading.value = false;
+        // Set default values and return
+        gamesPlayed.value = 0;
+        totalPoints.value = 0;
+        winRate.value = 'N/A';
+        selectedEplTeam.value = 'Not Selected';
+        currentGameweek.value = 1;
+        return;
+      }
+      
+      // Wait for UnifiedPointsController to be initialized (but don't fail if it takes time)
+      retries = 0;
+      bool unifiedPointsReady = false;
+      while (retries < maxRetries) {
+        try {
+          if (_unifiedPointsController.isInitialized.value) {
+            print('[INFO] ProfileController: UnifiedPointsController is initialized');
+            unifiedPointsReady = true;
+            break;
+          }
+        } catch (e) {
+          print('[WARNING] ProfileController: Error checking UnifiedPointsController: $e');
+        }
+        
+        await Future.delayed(const Duration(milliseconds: 200));
+        retries++;
+      }
+      
+      if (!unifiedPointsReady) {
+        print('[WARNING] ProfileController: UnifiedPointsController not ready after waiting, proceeding anyway');
+      }
+      
+      // Wait a bit more for data to load
+      await Future.delayed(const Duration(milliseconds: 300));
+      
+      // Wait for UnifiedPointsService to load data (user is already checked above)
+      print('[INFO] ProfileController: Waiting for UnifiedPointsService to load data...');
+      
+      // Wait for UnifiedPointsService to have data (it loads via listeners)
+      int waitRetries = 0;
+      while (waitRetries < 30) {
+        final unifiedService = Get.find<UnifiedPointsService>();
+        if (unifiedService.hasUserPoints) {
+          final userPoints = unifiedService.currentUserPoints.value;
+          if (userPoints != null && userPoints.totalPoints > 0) {
+            totalPoints.value = userPoints.totalPoints;
+            print('[SUCCESS] ProfileController: Points loaded from UnifiedPointsService: ${totalPoints.value}');
+            break;
+          }
+        }
+        await Future.delayed(const Duration(milliseconds: 100));
+        waitRetries++;
+      }
+      
+      print('[INFO] ProfileController: UnifiedPointsService data check complete');
+      
+      // Now load gameplay statistics - always load to ensure all data is fresh
+      print('[INFO] ProfileController: Services ready, loading fresh gameplay statistics...');
+      await loadGameplayStats();
+      
+    } catch (e, stackTrace) {
+      print('[ERROR] ProfileController: Error waiting for services: $e');
+      print('[ERROR] ProfileController: Stack trace: $stackTrace');
+      
+      // Try to load stats anyway with error handling - never show error, just defaults
+      try {
+        await loadGameplayStats();
+      } catch (loadError) {
+        print('[ERROR] ProfileController: Failed to load stats: $loadError');
+        // Don't set error message - use default values
+        errorMessage.value = '';
+        // Set default values
+        gamesPlayed.value = 0;
+        totalPoints.value = 0;
+        winRate.value = 'N/A';
+        selectedEplTeam.value = 'Not Selected';
+        currentGameweek.value = 1;
+      }
+    }
+  }
 
   /// Set up reactive listener for UnifiedPointsController data changes
   void _setupUnifiedPointsListener() {
@@ -337,88 +523,6 @@ class ProfileController extends GetxController {
   /// Get formatted selected EPL team
   String get formattedSelectedEplTeam {
     return selectedEplTeam.value;
-  }
-
-  // ============================================================================
-  // HELPER METHODS (copied from HomeController for consistency)
-  // ============================================================================
-
-  /// Calculate user points from multiple sources (same as HomeController)
-  String _calculateUserPoints() {
-    print('[DEBUG] _calculateUserPoints: Starting calculation...');
-    print('[DEBUG] _calculateUserPoints: hasUserPoints = ${_unifiedPointsController.hasUserPoints}');
-    
-    // Try unified points system first (real-time data)
-    if (_unifiedPointsController.hasUserPoints) {
-      final totalPoints = _unifiedPointsController.totalPoints;
-      print('[SUCCESS] ProfileController: ✅ Using unified points system - Total: $totalPoints');
-      return '$totalPoints';
-    }
-
-    // Fallback to referral system (same as HomeController)
-    try {
-      final referralController = Get.find<ReferralController>();
-      final stats = referralController.stats.value;
-      if (stats != null) {
-        print('[INFO] ProfileController: Using referral system - Total: ${stats.totalPoints}');
-        return '${stats.totalPoints}';
-      }
-    } catch (e) {
-      print('[DEBUG] ProfileController: ReferralController not available: $e');
-    }
-
-    // Fallback to legacy points controller (same as HomeController)
-    try {
-      final pointsController = Get.find<PointsController>();
-      print('[INFO] ProfileController: Using legacy points system - Total: ${pointsController.totalPoints.value}');
-      return '${pointsController.totalPoints.value}';
-    } catch (e) {
-      print('[DEBUG] ProfileController: PointsController not available: $e');
-    }
-
-    print('[WARNING] ProfileController: ❌ No points data available from any source');
-    print('[WARNING]   Returning default value: 0');
-    return '0';
-  }
-
-  /// Get current gameweek number (same as home screen)
-  int _getCurrentGameweekNumber() {
-    try {
-      // Try to get from FirebaseFantasyRankingsController first (most reliable)
-      try {
-        final rankingsController = Get.find<FirebaseFantasyRankingsController>();
-        if (rankingsController.currentGameweek > 0) {
-          print('[DEBUG] ProfileController: Using gameweek from FirebaseFantasyRankingsController: ${rankingsController.currentGameweek}');
-          return rankingsController.currentGameweek;
-        }
-      } catch (e) {
-        print('[WARNING] ProfileController: FirebaseFantasyRankingsController not available: $e');
-      }
-
-      // Try to get from WeeklyPerformanceController
-      if (_weeklyPerformanceController.currentGameweek.value > 0) {
-        print('[DEBUG] ProfileController: Using gameweek from WeeklyPerformanceController: ${_weeklyPerformanceController.currentGameweek.value}');
-        return _weeklyPerformanceController.currentGameweek.value;
-      }
-
-      // Try to get from FixturesController
-      try {
-        final fixturesController = Get.find<FixturesController>();
-        if (fixturesController.currentGameweek.value > 0) {
-          print('[DEBUG] ProfileController: Using gameweek from FixturesController: ${fixturesController.currentGameweek.value}');
-          return fixturesController.currentGameweek.value;
-        }
-      } catch (e) {
-        print('[WARNING] ProfileController: FixturesController not available: $e');
-      }
-
-      // Fallback to safe default
-      print('[DEBUG] ProfileController: Using safe fallback gameweek: 7');
-      return 7; // Safe fallback for current season
-    } catch (e) {
-      print('[ERROR] ProfileController: Error getting current gameweek number: $e');
-      return 0;
-    }
   }
 
 }

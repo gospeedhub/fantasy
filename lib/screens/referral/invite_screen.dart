@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
-import '../../widgets/custom_button.dart';
 import '../../services/smart_invite_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/toast_service.dart';
+import '../../utils/responsive.dart';
 
 class InviteScreen extends StatelessWidget {
   const InviteScreen({super.key});
@@ -21,404 +23,615 @@ class InviteScreen extends StatelessWidget {
     } catch (e) {
       print('ReferralController not available: $e');
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Invite Friends'),
-          backgroundColor: AppTheme.primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          iconTheme: const IconThemeData(color: Colors.white),
-        ),
+        appBar: const MainAppBar(title: 'Invite Friends', showSearch: false),
         body: const Center(child: Text('Referral system not available')),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Invite Friends',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
+      appBar: const MainAppBar(title: 'Invite Friends', showSearch: false),
       body: RefreshIndicator(
         onRefresh: () async {
           await referralController.loadReferralStats();
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header Section
-              Container(
-                height: 200,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  image: const DecorationImage(
-                    image: AssetImage('lib/assets/images/Onscreen/reward.jpg'),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.black.withOpacity(
-                      0.4,
-                    ), // Dark overlay for text readability
-                  ),
-                  child: Stack(
-                    children: [
-                      // Background SVG Icon (Back)
-                      Positioned(
-                        right: 10,
-                        bottom: 10,
-                        child: SvgPicture.asset(
-                          'lib/assets/svgs/referrals.svg',
-                          width: 60,
-                          height: 60,
-                          colorFilter: const ColorFilter.mode(
-                            Colors.white,
-                            BlendMode.srcIn,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: Padding(
+                padding: Responsive.responsivePadding(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header Section
+                    Container(
+                      height: Responsive.isMobile(context)
+                          ? 170.0
+                          : Responsive.isTablet(context)
+                          ? 220.0
+                          : 240.0,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        image: const DecorationImage(
+                          image: AssetImage(
+                            'lib/assets/images/Onscreen/reward.jpg',
                           ),
+                          fit: BoxFit.cover,
                         ),
                       ),
-                      // Content
-                      Padding(
-                        padding: const EdgeInsets.all(16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: Colors.black.withOpacity(
+                            0.4,
+                          ), // Dark overlay for text readability
+                        ),
+                        child: Stack(
+                          children: [
+                            // Background SVG Icon (Back)
+                            Positioned(
+                              right: 10,
+                              bottom: 10,
+                              child: SvgPicture.asset(
+                                'lib/assets/svgs/referrals.svg',
+                                width: 60,
+                                height: 60,
+                                colorFilter: const ColorFilter.mode(
+                                  Colors.white,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ),
+                            // Content
+                            Padding(
+                              padding: Responsive.responsivePadding(context),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Top section with icon and text
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Front SVG Icon
+                                      SvgPicture.asset(
+                                        'lib/assets/svgs/referrals.svg',
+                                        width: Responsive.isMobile(context)
+                                            ? 24.0
+                                            : Responsive.isTablet(context)
+                                            ? 28.0
+                                            : 32.0,
+                                        height: Responsive.isMobile(context)
+                                            ? 24.0
+                                            : Responsive.isTablet(context)
+                                            ? 28.0
+                                            : 32.0,
+                                        colorFilter: const ColorFilter.mode(
+                                          Colors.white,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        height: Responsive.isMobile(context)
+                                            ? 8.0
+                                            : Responsive.isTablet(context)
+                                            ? 10.0
+                                            : 12.0,
+                                      ),
+                                      Text(
+                                        'Earn Rewards by Inviting Friends!',
+                                        style: GoogleFonts.poppins(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize:
+                                              Responsive.responsiveFontSize(
+                                                context,
+                                                mobile: 16,
+                                                tablet: 18,
+                                                desktop: 20,
+                                              ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        height: Responsive.isMobile(context)
+                                            ? 6.0
+                                            : Responsive.isTablet(context)
+                                            ? 8.0
+                                            : 10.0,
+                                      ),
+                                      Text(
+                                        'Get 5 points for each friend you invite, plus bonus points when they invite others!',
+                                        style: GoogleFonts.poppins(
+                                          color: Colors.white.withOpacity(0.9),
+                                          fontSize:
+                                              Responsive.responsiveFontSize(
+                                                context,
+                                                mobile: 13,
+                                                tablet: 14,
+                                                desktop: 15,
+                                              ),
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                  // Call to action at bottom
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: Responsive.isMobile(context)
+                                          ? 10.0
+                                          : Responsive.isTablet(context)
+                                          ? 12.0
+                                          : 16.0,
+                                      vertical: Responsive.isMobile(context)
+                                          ? 5.0
+                                          : Responsive.isTablet(context)
+                                          ? 6.0
+                                          : 8.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.stars,
+                                          color: Colors.white,
+                                          size: Responsive.isMobile(context)
+                                              ? 14.0
+                                              : Responsive.isTablet(context)
+                                              ? 16.0
+                                              : 18.0,
+                                        ),
+                                        SizedBox(
+                                          width: Responsive.isMobile(context)
+                                              ? 4.0
+                                              : Responsive.isTablet(context)
+                                              ? 6.0
+                                              : 8.0,
+                                        ),
+                                        Text(
+                                          'Start Earning Now',
+                                          style: GoogleFonts.poppins(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize:
+                                                Responsive.responsiveFontSize(
+                                                  context,
+                                                  mobile: 11,
+                                                  tablet: 12,
+                                                  desktop: 13,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 16.0
+                          : Responsive.isTablet(context)
+                          ? 20.0
+                          : 24.0,
+                    ),
+
+                    // Points Breakdown
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: Responsive.responsivePadding(context),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            // Top section with icon and text
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Front SVG Icon
-                                SvgPicture.asset(
-                                  'lib/assets/svgs/referrals.svg',
-                                  width: 32,
-                                  height: 32,
-                                  colorFilter: const ColorFilter.mode(
-                                    Colors.white,
-                                    BlendMode.srcIn,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Earn Rewards by Inviting Friends!',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Get 5 points for each friend you invite, plus bonus points when they invite others!',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white.withOpacity(0.9),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                            // Call to action at bottom
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.stars,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Start Earning Now',
-                                    style: GoogleFonts.poppins(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Points Breakdown
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reward Structure',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildRewardRow(
-                        icon: Icons.person_add,
-                        title: 'Direct Invite (Level 1)',
-                        points: '5 points',
-                        color: Colors.green,
-                        context: context,
-                      ),
-                      const SizedBox(height: 8),
-                      _buildRewardRow(
-                        icon: Icons.people,
-                        title: 'Level 2 Referral',
-                        points: '3 points',
-                        color: Colors.orange,
-                        context: context,
-                      ),
-                      const SizedBox(height: 8),
-                      _buildRewardRow(
-                        icon: Icons.groups,
-                        title: 'Level 3 Referral',
-                        points: '1 point',
-                        color: Colors.blue,
-                        context: context,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Invite Code Section
-              Obx(() {
-                final stats = referralController.stats.value;
-                if (stats == null) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                return Column(
-                  children: [
-                    // Invite Code Card
-                    Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
                           children: [
                             Text(
-                              'Your Invite Code',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Code Display
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 16,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.accentColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppTheme.accentColor.withOpacity(0.3),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    stats.inviteCode ?? 'N/A',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 4,
-                                          color: AppTheme.accentColor,
-                                        ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  IconButton(
-                                    onPressed: () => _copyToClipboard(
-                                      stats.inviteCode ?? '',
-                                      'Invite code',
-                                    ),
-                                    icon: Icon(
-                                      Icons.copy,
-                                      color: AppTheme.accentColor,
-                                    ),
-                                    tooltip: 'Copy code',
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            // Action Buttons
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CustomButton(
-                                    text: 'Share Link',
-                                    onPressed: () async {
-                                      try {
-                                        // Use the smart invite service for intelligent sharing
-                                        final smartInviteService =
-                                            Get.find<SmartInviteService>();
-                                        final authService =
-                                            Get.find<AuthService>();
-                                        final currentUser =
-                                            authService.currentUser;
-
-                                        if (currentUser != null &&
-                                            stats.inviteCode != null) {
-                                          await smartInviteService
-                                              .shareSmartInviteLink(
-                                                referrerId: currentUser.uid,
-                                                inviteCode: stats.inviteCode,
-                                                customMessage:
-                                                    'Join me on Fantasy League!',
-                                              );
-                                        } else {
-                                          // User or invite code not available, show error
-                                          Get.snackbar(
-                                            'Error',
-                                            'User or invite code not available',
-                                          );
-                                          print(
-                                            'Error: User or invite code not available for sharing',
-                                          );
-                                        }
-                                      } catch (e) {
-                                        print(
-                                          'Error using smart invite service: $e',
-                                        );
-                                        Get.snackbar(
-                                          'Error',
-                                          'Failed to share invite link: $e',
-                                        );
-                                      }
-                                    },
-                                    backgroundColor: AppTheme.accentColor,
-                                    textColor: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: CustomButton(
-                                    text: 'Copy Link',
-                                    onPressed: () => _copyToClipboard(
-                                      stats.inviteLink ?? '',
-                                      'Invite link',
-                                    ),
-                                    backgroundColor: AppTheme.accentColor,
-                                    textColor: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // QR Code Section
-                    Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            Text(
-                              'QR Code',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: QrImageView(
-                                data: stats.inviteLink ?? '',
-                                version: QrVersions.auto,
-                                size: 200.0,
-                                backgroundColor: Colors.white,
-                                foregroundColor: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Let friends scan this QR code to join with your referral',
+                              'Reward Structure',
                               style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: Theme.of(
+                                fontSize: Responsive.responsiveFontSize(
                                   context,
-                                ).colorScheme.onSurfaceVariant,
+                                  mobile: 18,
+                                  tablet: 20,
+                                  desktop: 22,
+                                ),
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
-                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(
+                              height: Responsive.isMobile(context)
+                                  ? 16.0
+                                  : Responsive.isTablet(context)
+                                  ? 20.0
+                                  : 24.0,
+                            ),
+                            _buildRewardRow(
+                              icon: Icons.person_add,
+                              title: 'Direct Invite (Level 1)',
+                              points: '5 points',
+                              color: Colors.green,
+                              context: context,
+                            ),
+                            SizedBox(
+                              height: Responsive.isMobile(context)
+                                  ? 8.0
+                                  : Responsive.isTablet(context)
+                                  ? 10.0
+                                  : 12.0,
+                            ),
+                            _buildRewardRow(
+                              icon: Icons.people,
+                              title: 'Level 2 Referral',
+                              points: '3 points',
+                              color: Colors.orange,
+                              context: context,
+                            ),
+                            SizedBox(
+                              height: Responsive.isMobile(context)
+                                  ? 8.0
+                                  : Responsive.isTablet(context)
+                                  ? 10.0
+                                  : 12.0,
+                            ),
+                            _buildRewardRow(
+                              icon: Icons.groups,
+                              title: 'Level 3 Referral',
+                              points: '1 point',
+                              color: Colors.blue,
+                              context: context,
                             ),
                           ],
                         ),
                       ),
                     ),
+
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 12.0
+                          : Responsive.isTablet(context)
+                          ? 16.0
+                          : 20.0,
+                    ),
+
+                    // Invite Code Section
+                    Obx(() {
+                      final stats = referralController.stats.value;
+                      if (stats == null) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      return Column(
+                        children: [
+                          // Invite Code Card
+                          Card(
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: Responsive.responsivePadding(context),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'Your Invite Code',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 18,
+                                        tablet: 20,
+                                        desktop: 22,
+                                      ),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 12.0
+                                        : Responsive.isTablet(context)
+                                        ? 16.0
+                                        : 20.0,
+                                  ),
+
+                                  // Code Display
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: Responsive.isMobile(context)
+                                          ? 24.0
+                                          : Responsive.isTablet(context)
+                                          ? 32.0
+                                          : 40.0,
+                                      vertical: Responsive.isMobile(context)
+                                          ? 10.0
+                                          : Responsive.isTablet(context)
+                                          ? 12.0
+                                          : 16.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.accentColor.withOpacity(
+                                        0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppTheme.accentColor.withOpacity(
+                                          0.3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          stats.inviteCode ?? 'N/A',
+                                          style: GoogleFonts.poppins(
+                                            fontSize:
+                                                Responsive.responsiveFontSize(
+                                                  context,
+                                                  mobile: 20,
+                                                  tablet: 24,
+                                                  desktop: 28,
+                                                ),
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 4,
+                                            color: AppTheme.accentColor,
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: Responsive.isMobile(context)
+                                              ? 16.0
+                                              : Responsive.isTablet(context)
+                                              ? 20.0
+                                              : 24.0,
+                                        ),
+                                        IconButton(
+                                          onPressed: () => _copyToClipboard(
+                                            stats.inviteCode ?? '',
+                                            'Invite code',
+                                          ),
+                                          icon: Icon(
+                                            Icons.copy,
+                                            color: AppTheme.accentColor,
+                                            size: Responsive.isMobile(context)
+                                                ? 24.0
+                                                : Responsive.isTablet(context)
+                                                ? 28.0
+                                                : 32.0,
+                                          ),
+                                          tooltip: 'Copy code',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 12.0
+                                        : Responsive.isTablet(context)
+                                        ? 16.0
+                                        : 20.0,
+                                  ),
+
+                                  // Action Buttons
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 40,
+                                          child: ElevatedButton(
+                                            onPressed: () async {
+                                              try {
+                                                // Use the smart invite service for intelligent sharing
+                                                final smartInviteService =
+                                                    Get.find<
+                                                      SmartInviteService
+                                                    >();
+                                                final authService =
+                                                    Get.find<AuthService>();
+                                                final currentUser =
+                                                    authService.currentUser;
+
+                                                if (currentUser != null &&
+                                                    stats.inviteCode != null) {
+                                                  await smartInviteService
+                                                      .shareSmartInviteLink(
+                                                        referrerId:
+                                                            currentUser.uid,
+                                                        inviteCode:
+                                                            stats.inviteCode,
+                                                        customMessage:
+                                                            'Join me on Fantasy League!',
+                                                      );
+                                                } else {
+                                                  // User or invite code not available, show error
+                                                  ToastService.showError(
+                                                    'User or invite code not available.',
+                                                  );
+                                                  print(
+                                                    'Error: User or invite code not available for sharing',
+                                                  );
+                                                }
+                                              } catch (e) {
+                                                print(
+                                                  'Error using smart invite service: $e',
+                                                );
+                                                ToastService.showError(
+                                                  'Failed to share invite link. Please try again.',
+                                                );
+                                              }
+                                            },
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppTheme.accentColor,
+                                              foregroundColor: Colors.white,
+                                              textStyle: GoogleFonts.poppins(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: const Text('Share Link'),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: Responsive.isMobile(context)
+                                            ? 12.0
+                                            : Responsive.isTablet(context)
+                                            ? 16.0
+                                            : 20.0,
+                                      ),
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 40,
+                                          child: ElevatedButton(
+                                            onPressed: () => _copyToClipboard(
+                                              stats.inviteLink ?? '',
+                                              'Invite link',
+                                            ),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppTheme.accentColor,
+                                              foregroundColor: Colors.white,
+                                              textStyle: GoogleFonts.poppins(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            child: const Text('Copy Link'),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 16.0
+                                : Responsive.isTablet(context)
+                                ? 20.0
+                                : 24.0,
+                          ),
+
+                          // QR Code Section
+                          Card(
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: Responsive.responsivePadding(context),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'QR Code',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 18,
+                                        tablet: 20,
+                                        desktop: 22,
+                                      ),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 16.0
+                                        : Responsive.isTablet(context)
+                                        ? 20.0
+                                        : 24.0,
+                                  ),
+                                  Container(
+                                    padding: Responsive.responsivePadding(
+                                      context,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: Colors.grey.shade300,
+                                      ),
+                                    ),
+                                    child: QrImageView(
+                                      data: stats.inviteLink ?? '',
+                                      version: QrVersions.auto,
+                                      size: Responsive.isMobile(context)
+                                          ? 160.0
+                                          : Responsive.isTablet(context)
+                                          ? 200.0
+                                          : 240.0,
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.black,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 12.0
+                                        : Responsive.isTablet(context)
+                                        ? 16.0
+                                        : 20.0,
+                                  ),
+                                  Text(
+                                    'Let friends scan this QR code to join with your referral',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 12,
+                                        tablet: 13,
+                                        desktop: 14,
+                                      ),
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
                   ],
-                );
-              }),
-            ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -435,26 +648,61 @@ class InviteScreen extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(
+            Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
+          ),
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: color, size: 20),
+          child: Icon(
+            icon,
+            color: color,
+            size: Responsive.isMobile(context)
+                ? 20.0
+                : Responsive.isTablet(context)
+                ? 24.0
+                : 28.0,
+          ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(
+          width: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 14.0
+              : 16.0,
+        ),
         Expanded(
           child: Text(
             title,
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.w500,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
         Text(
           points,
-          style: GoogleFonts.poppins(color: color, fontWeight: FontWeight.bold),
+          style: GoogleFonts.poppins(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 15,
+              desktop: 16,
+            ),
+          ),
         ),
       ],
     );
@@ -462,12 +710,6 @@ class InviteScreen extends StatelessWidget {
 
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
-    Get.snackbar(
-      'Copied!',
-      '$label copied to clipboard',
-      duration: const Duration(seconds: 2),
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-    );
+    ToastService.showSuccess('$label copied to clipboard.');
   }
 }

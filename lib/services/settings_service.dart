@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:get/get.dart';
 import 'fcm_service.dart';
+import 'toast_service.dart';
 
 class SettingsService extends GetxService {
   static SettingsService get to => Get.find();
@@ -46,11 +47,17 @@ class SettingsService extends GetxService {
       final savedTheme = _storage.read(_themeKey);
 
       if (savedTheme == null) {
-        // First install - detect system theme
-        final systemTheme = await _detectSystemTheme();
-        themeMode.value = systemTheme;
-        await _storage.write(_themeKey, systemTheme);
-        print('[INFO] First install - System theme detected: $systemTheme');
+        // First install - use light theme as default
+        themeMode.value = 'light';
+        await _storage.write(_themeKey, 'light');
+        print('[INFO] First install - Using light theme as default');
+        
+        // TODO: Uncomment below to enable system theme detection on first install
+        // // First install - detect system theme
+        // final systemTheme = await _detectSystemTheme();
+        // themeMode.value = systemTheme;
+        // await _storage.write(_themeKey, systemTheme);
+        // print('[INFO] First install - System theme detected: $systemTheme');
       } else {
         // Use saved preference
         themeMode.value = savedTheme;
@@ -86,29 +93,9 @@ class SettingsService extends GetxService {
           return true;
         } else {
           print('[ERROR] Notification permission denied');
-          Get.snackbar(
-            'Permission Required',
-            'Please enable notifications in your device settings .',
-            snackPosition: SnackPosition.TOP,
-            backgroundColor: Get.theme.colorScheme.error,
-            colorText: Colors.white,
-            duration: const Duration(seconds: 7),
-            mainButton: TextButton(
-              onPressed: () async {
-                // Close the snackbar first
-                Get.closeCurrentSnackbar();
-                // Open app settings
-                await openAppSettings();
-              },
-              child: const Text(
-                'Go to Settings',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          );
+          ToastService.showWarning('Please enable notifications in your device settings.');
+          // Open app settings automatically
+          await openAppSettings();
           return false;
         }
       } else {
@@ -123,13 +110,7 @@ class SettingsService extends GetxService {
       }
     } catch (e) {
       print('[ERROR] Error toggling push notifications: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to update notification settings. Please try again.',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Get.theme.colorScheme.error,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Failed to update notification settings. Please try again.');
       return false;
     }
   }

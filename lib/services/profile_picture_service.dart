@@ -3,6 +3,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
+import 'toast_service.dart';
 
 class ProfilePictureService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
@@ -25,7 +26,7 @@ class ProfilePictureService {
       return null;
     } catch (e) {
       print('Error picking image from gallery: $e');
-      Get.snackbar('Error', 'Failed to pick image from gallery');
+      ToastService.showError('Failed to pick image from gallery. Please try again.');
       return null;
     }
   }
@@ -46,7 +47,7 @@ class ProfilePictureService {
       return null;
     } catch (e) {
       print('Error taking photo with camera: $e');
-      Get.snackbar('Error', 'Failed to take photo with camera');
+      ToastService.showError('Failed to take photo with camera. Please try again.');
       return null;
     }
   }
@@ -56,7 +57,7 @@ class ProfilePictureService {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not authenticated');
+        ToastService.showError('You are not signed in.');
         return null;
       }
 
@@ -69,20 +70,17 @@ class ProfilePictureService {
       // Upload the file
       final uploadTask = storageRef.putFile(imageFile);
       
-      // Show progress
-      Get.snackbar('Uploading', 'Please wait while we upload your profile picture...');
-      
       // Wait for upload to complete
       final snapshot = await uploadTask;
       
       // Get download URL
       final downloadUrl = await snapshot.ref.getDownloadURL();
       
-      Get.snackbar('Success', 'Profile picture uploaded successfully!');
+      ToastService.showSuccess('Profile picture uploaded successfully!');
       return downloadUrl;
     } catch (e) {
       print('Error uploading profile picture: $e');
-      Get.snackbar('Error', 'Failed to upload profile picture');
+      ToastService.showError('Failed to upload profile picture. Please try again.');
       return null;
     }
   }
@@ -92,7 +90,7 @@ class ProfilePictureService {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not authenticated');
+        ToastService.showError('You are not signed in.');
         return false;
       }
 
@@ -100,7 +98,7 @@ class ProfilePictureService {
       return true;
     } catch (e) {
       print('Error updating profile picture URL: $e');
-      Get.snackbar('Error', 'Failed to update profile picture');
+      ToastService.showError('Failed to update profile picture. Please try again.');
       return false;
     }
   }
@@ -110,7 +108,7 @@ class ProfilePictureService {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        Get.snackbar('Error', 'User not authenticated');
+        ToastService.showError('You are not signed in.');
         return false;
       }
 
@@ -150,7 +148,7 @@ class ProfilePictureService {
       // Verify the path structure
       if (!storagePath.startsWith('profile_pictures/')) {
         print('Invalid storage path format: $storagePath');
-        Get.snackbar('Error', 'Invalid profile picture path format');
+        ToastService.showError('Invalid profile picture path format.');
         return false;
       }
 
@@ -158,7 +156,7 @@ class ProfilePictureService {
       final pathParts = storagePath.split('/');
       if (pathParts.length < 3) {
         print('Invalid path structure: $storagePath');
-        Get.snackbar('Error', 'Invalid profile picture path structure');
+        ToastService.showError('Invalid profile picture path structure.');
         return false;
       }
 
@@ -171,7 +169,7 @@ class ProfilePictureService {
       // Verify the user owns this file
       if (userId != user.uid) {
         print('User ${user.uid} cannot delete file owned by $userId');
-        Get.snackbar('Error', 'You can only delete your own profile picture');
+        ToastService.showError('You can only delete your own profile picture.');
         return false;
       }
 
@@ -186,20 +184,20 @@ class ProfilePictureService {
       await user.updatePhotoURL(null);
       print('User profile photoURL updated to null');
 
-      Get.snackbar('Success', 'Profile picture removed successfully!');
+      ToastService.showSuccess('Profile picture removed successfully!');
       return true;
     } catch (e) {
       print('Error deleting profile picture: $e');
       
       // Provide more specific error messages
       if (e.toString().contains('storage/unauthorized')) {
-        Get.snackbar('Error', 'You are not authorized to delete this file');
+        ToastService.showError('You are not authorized to delete this file.');
       } else if (e.toString().contains('storage/not-found')) {
-        Get.snackbar('Error', 'Profile picture not found in storage');
+        ToastService.showError('Profile picture not found in storage.');
       } else if (e.toString().contains('storage/network-error')) {
-        Get.snackbar('Error', 'Network error while deleting profile picture');
+        ToastService.showError('Network error while deleting profile picture. Please try again.');
       } else {
-        Get.snackbar('Error', 'Failed to remove profile picture: ${e.toString()}');
+        ToastService.showError('Failed to remove profile picture. Please try again.');
       }
       
       return false;

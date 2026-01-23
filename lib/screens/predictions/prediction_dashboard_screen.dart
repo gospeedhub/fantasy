@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../controllers/prediction_dashboard_controller.dart';
-import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import 'predictions_screen.dart';
 import 'prediction_results_screen.dart';
@@ -44,51 +45,64 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Prediction Dashboard',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
-
-        // actions: [
-        //   IconButton(
-        //     onPressed: _loadData,
-        //     icon: const Icon(Icons.refresh),
-        //     tooltip: 'Refresh',
-        //   ),
-        // ],
+      appBar: const MainAppBar(
+        title: 'Prediction Dashboard',
+        showSearch: false,
       ),
       body: Obx(() {
         if (_dashboardController.isLoading.value ||
             _predictionController.isLoading.value) {
-          return const TeamListSkeleton();
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: const TeamListSkeleton(),
+            ),
+          );
         }
 
         return RefreshIndicator(
           onRefresh: _loadData,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildStatsOverviewGrid(),
-                const SizedBox(height: 24),
-                _buildSeasonPredictionSection(),
-                const SizedBox(height: 24),
-                _buildWeeklyPredictionsSection(),
-                const SizedBox(height: 24),
-                _buildQuickActionsSection(), // redesigned to remove overflow & ellipses
-              ],
+            padding: Responsive.responsivePadding(context),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.maxContentWidth(context),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStatsOverviewGrid(),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 24.0
+                          : Responsive.isTablet(context)
+                          ? 32.0
+                          : 40.0,
+                    ),
+                    _buildSeasonPredictionSection(),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 24.0
+                          : Responsive.isTablet(context)
+                          ? 32.0
+                          : 40.0,
+                    ),
+                    _buildWeeklyPredictionsSection(),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 24.0
+                          : Responsive.isTablet(context)
+                          ? 32.0
+                          : 40.0,
+                    ),
+                    _buildQuickActionsSection(), // redesigned to remove overflow & ellipses
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -126,22 +140,50 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       children: [
         Text(
           'Performance Overview',
-          style: TextStyle(
-            fontSize: 20,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 20,
+              tablet: 22,
+              desktop: 24,
+            ),
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 22.0,
+        ),
         GridView.builder(
           itemCount: items.length,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisExtent: 140,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: Responsive.gridCrossAxisCount(
+              context,
+              mobile: 2,
+              tablet: 2,
+              desktop: 4,
+            ),
+            mainAxisExtent: Responsive.isMobile(context)
+                ? 140.0
+                : Responsive.isTablet(context)
+                ? 170.0
+                : 190.0,
+            mainAxisSpacing: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 22.0,
+            crossAxisSpacing: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 22.0,
           ),
           itemBuilder: (_, i) => _buildStatCard(items[i]),
         ),
@@ -151,7 +193,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
   Widget _buildStatCard(_StatItem item) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -170,43 +212,78 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
         ],
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(
+              Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 10.0,
+            ),
             decoration: BoxDecoration(
               color: Theme.of(context).brightness == Brightness.dark
                   ? item.color.withOpacity(0.2)
                   : item.color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(item.icon, color: item.color, size: 24),
-          ),
-          const SizedBox(height: 10),
-          Flexible(
-            child: Text(
-              item.value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: item.color,
-              ),
+            child: Icon(
+              item.icon,
+              color: item.color,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 22.0
+                  : 20.0,
             ),
           ),
-          const SizedBox(height: 4),
-          Flexible(
-            child: Text(
-              item.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 10.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 12.0,
+          ),
+          Text(
+            item.value,
+            maxLines: 1,
+            overflow: TextOverflow.visible,
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 20,
+                tablet: 22,
+                desktop: 20,
               ),
-              textAlign: TextAlign.center,
+              fontWeight: FontWeight.bold,
+              color: item.color,
             ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 6.0
+                : 5.0,
+          ),
+          Text(
+            item.title,
+            maxLines: 2,
+            overflow: TextOverflow.visible,
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 12,
+                tablet: 13,
+                desktop: 14,
+              ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+            ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -221,7 +298,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -246,27 +323,48 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.all(
+                  Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.blue.withOpacity(0.2)
                       : Colors.blue.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.emoji_events,
                   color: Colors.blue,
-                  size: 20,
+                  size: Responsive.isMobile(context)
+                      ? 20.0
+                      : Responsive.isTablet(context)
+                      ? 22.0
+                      : 24.0,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 12.0
+                    : Responsive.isTablet(context)
+                    ? 16.0
+                    : 20.0,
+              ),
               Expanded(
                 child: Text(
                   'Season Winner',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 18,
+                      tablet: 19,
+                      desktop: 20,
+                    ),
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
@@ -277,19 +375,49 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   children: [
                     TextButton.icon(
                       onPressed: () => _navigateToPredictions(1),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text(
+                      icon: Icon(
+                        Icons.add,
+                        size: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 18.0
+                            : 20.0,
+                      ),
+                      label: Text(
                         'Predict',
                         overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
+                        ),
                       ),
                       style: TextButton.styleFrom(
                         backgroundColor: Colors.blue,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 10.0
+                              : 12.0,
                         ),
-                        minimumSize: const Size(0, 36),
+                        minimumSize: Size(
+                          0,
+                          Responsive.isMobile(context)
+                              ? 36.0
+                              : Responsive.isTablet(context)
+                              ? 40.0
+                              : 44.0,
+                        ),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -300,11 +428,17 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
 
           if (seasonPrediction != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: Responsive.responsivePadding(context),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.blue.withOpacity(0.1)
@@ -322,19 +456,34 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   // Team row (overflow-safe)
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.sports_soccer,
                         color: Colors.blue,
-                        size: 20,
+                        size: Responsive.isMobile(context)
+                            ? 20.0
+                            : Responsive.isTablet(context)
+                            ? 22.0
+                            : 24.0,
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                      ),
                       Expanded(
                         child: Text(
                           seasonPrediction.predictedTeamName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 16,
+                              tablet: 17,
+                              desktop: 18,
+                            ),
                             fontWeight: FontWeight.bold,
                             color: Colors.blue,
                           ),
@@ -343,26 +492,48 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                     ],
                   ),
                   if (seasonPrediction.predictedGoals != null) ...[
-                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
                     Text(
                       'Predicted Goals: ${seasonPrediction.predictedGoals}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                   if (seasonPrediction.topScorer != null) ...[
-                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
+                    ),
                     Text(
                       'Top Scorer: ${seasonPrediction.topScorer}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w500,
                       ),
@@ -374,7 +545,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           ] else ...[
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: Responsive.responsivePadding(context),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey.withOpacity(0.1)
@@ -391,14 +562,29 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   Icon(
                     Icons.info_outline,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 28,
+                    size: Responsive.isMobile(context)
+                        ? 28.0
+                        : Responsive.isTablet(context)
+                        ? 32.0
+                        : 36.0,
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 16.0,
+                  ),
                   Text(
                     'No season winner prediction made yet',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w500,
                     ),
@@ -421,7 +607,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -446,37 +632,72 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.all(
+                  Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.orange.withOpacity(0.2)
                       : Colors.orange.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.sports_soccer,
                   color: Colors.orange,
-                  size: 20,
+                  size: Responsive.isMobile(context)
+                      ? 20.0
+                      : Responsive.isTablet(context)
+                      ? 22.0
+                      : 24.0,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 12.0
+                    : Responsive.isTablet(context)
+                    ? 16.0
+                    : 20.0,
+              ),
               Expanded(
                 child: Text(
                   'Weekly Matches',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 18,
+                      tablet: 19,
+                      desktop: 20,
+                    ),
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                padding: EdgeInsets.symmetric(
+                  horizontal: Responsive.isMobile(context)
+                      ? 10.0
+                      : Responsive.isTablet(context)
+                      ? 12.0
+                      : 14.0,
+                  vertical: Responsive.isMobile(context)
+                      ? 6.0
+                      : Responsive.isTablet(context)
+                      ? 8.0
+                      : 10.0,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.orange.withOpacity(0.1),
@@ -486,8 +707,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   '${unpredictedMatches.length} available',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                     color: Colors.orange,
                     fontWeight: FontWeight.w600,
                   ),
@@ -495,13 +721,25 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
 
           if (weeklyPredictions.isNotEmpty) ...[
             ...weeklyPredictions.take(3).map((prediction) {
               return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
+                margin: EdgeInsets.only(
+                  bottom: Responsive.isMobile(context)
+                      ? 10.0
+                      : Responsive.isTablet(context)
+                      ? 12.0
+                      : 16.0,
+                ),
+                padding: Responsive.responsivePadding(context),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.orange.withOpacity(0.1)
@@ -521,21 +759,46 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                         prediction.homeTeamName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
                     // Score chip (constrained)
                     ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 56),
+                      constraints: BoxConstraints(
+                        minWidth: Responsive.isMobile(context)
+                            ? 56.0
+                            : Responsive.isTablet(context)
+                            ? 64.0
+                            : 72.0,
+                      ),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 10.0
+                              : 12.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 6.0
+                              : 8.0,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.orange.withOpacity(0.2),
@@ -547,8 +810,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                             prediction.predictedScoreDisplay,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 12,
+                                tablet: 13,
+                                desktop: 14,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.orange,
                             ),
@@ -556,7 +824,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
                     // Away name
                     Expanded(
                       child: Text(
@@ -564,8 +838,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
@@ -576,7 +855,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
               );
             }).toList(),
             if (weeklyPredictions.length > 3) ...[
-              const SizedBox(height: 4),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 4.0
+                    : Responsive.isTablet(context)
+                    ? 6.0
+                    : 8.0,
+              ),
               Center(
                 child: TextButton(
                   onPressed: () => _navigateToPredictionResults(),
@@ -584,7 +869,13 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                     'View all ${weeklyPredictions.length} predictions',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
                       color: Colors.orange,
                       fontWeight: FontWeight.w600,
                     ),
@@ -647,13 +938,24 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           children: [
             Text(
               'Quick Actions',
-              style: TextStyle(
-                fontSize: 20,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
 
             // Wrap lays out two items per row based on computed width, grows in height as needed.
             Wrap(
@@ -723,10 +1025,14 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        constraints: const BoxConstraints(
-          minHeight: 140,
+        constraints: BoxConstraints(
+          minHeight: Responsive.isMobile(context)
+              ? 140.0
+              : Responsive.isTablet(context)
+              ? 150.0
+              : 160.0,
         ), // enough room for full text
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.responsivePadding(context),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
@@ -748,32 +1054,68 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(
+                Responsive.isMobile(context)
+                    ? 12.0
+                    : Responsive.isTablet(context)
+                    ? 14.0
+                    : 16.0,
+              ),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? color.withOpacity(0.2)
                     : color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(
+                icon,
+                color: color,
+                size: Responsive.isMobile(context)
+                    ? 24.0
+                    : Responsive.isTablet(context)
+                    ? 26.0
+                    : 28.0,
+              ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 10.0
+                  : Responsive.isTablet(context)
+                  ? 12.0
+                  : 14.0,
+            ),
             // No ellipsis: wrap fully within the card width
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 16,
+                  tablet: 17,
+                  desktop: 18,
+                ),
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 4.0
+                  : Responsive.isTablet(context)
+                  ? 6.0
+                  : 8.0,
+            ),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 12,
+                  tablet: 13,
+                  desktop: 14,
+                ),
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

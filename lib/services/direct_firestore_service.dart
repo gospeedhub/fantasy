@@ -39,11 +39,35 @@ class DirectFirestoreService extends GetxService {
     try {
       // Check cache first
       if (_isCacheValid('userTeam_$userId')) {
+        print('[CACHE] DirectFirestoreService: Using cached user team for $userId');
         return _userTeamCache['userTeam_$userId'];
       }
 
       print('[STATUS] DirectFirestoreService: Fetching user team for $userId');
       
+      // Try direct document access first (faster if userId is the doc ID)
+      try {
+        final doc = await _firestore
+            .collection('userTeams')
+            .doc(userId)
+            .get();
+
+        if (doc.exists) {
+          final teamData = doc.data()!;
+          teamData['id'] = doc.id;
+
+          // Cache the result
+          _userTeamCache['userTeam_$userId'] = teamData;
+          _cacheTimestamps['userTeam_$userId'] = DateTime.now();
+
+          print('[SUCCESS] User team loaded via direct doc access: ${teamData['teamName']}');
+          return teamData;
+        }
+      } catch (directDocError) {
+        print('[DEBUG] DirectFirestoreService: Direct doc access failed, trying query: $directDocError');
+      }
+      
+      // Fallback to query method if direct doc access doesn't work
       final doc = await _firestore
           .collection('userTeams')
           .where('userId', isEqualTo: userId)
@@ -62,7 +86,7 @@ class DirectFirestoreService extends GetxService {
       _userTeamCache['userTeam_$userId'] = teamData;
       _cacheTimestamps['userTeam_$userId'] = DateTime.now();
 
-      print('[SUCCESS] User team loaded: ${teamData['teamName']}');
+      print('[SUCCESS] User team loaded via query: ${teamData['teamName']}');
       return teamData;
     } catch (e) {
       print('[ERROR] Error fetching user team: $e');
@@ -217,7 +241,7 @@ class DirectFirestoreService extends GetxService {
       
       for (final player in players) {
         final playerId = player['id'] as String;
-        final stats = await getPlayerStatistics(playerId);
+        final stats = await getPlayerStatistics(playerId, season: '2023/24');
         
         playersWithStats.add({
           ...player,
@@ -239,35 +263,42 @@ class DirectFirestoreService extends GetxService {
   // ============================================================================
 
   /// Get player statistics
-  Future<Map<String, dynamic>?> getPlayerStatistics(String playerId) async {
+  /// Firestore path: players/{playerId}/statistics/{seasonId}
+  Future<Map<String, dynamic>?> getPlayerStatistics(String playerId, {String season = '2023/24'}) async {
     try {
+      final cacheKey = 'playerStats_${playerId}_$season';
+      
       // Check cache first
-      if (_isCacheValid('playerStats_$playerId')) {
-        return _playerStatsCache['playerStats_$playerId']?.first;
+      if (_isCacheValid(cacheKey)) {
+        return _playerStatsCache[cacheKey]?.first;
       }
 
-      print('📈 DirectFirestoreService: Fetching statistics for player $playerId');
+      print('📈 DirectFirestoreService: Fetching statistics for player $playerId (season: $season)');
       
-      // Try to get aggregated stats first
-      final aggregatedDoc = await _firestore
-          .collection('player_stats')
+      // Sanitize season ID for Firestore document ID (2023/24 -> 2023_24)
+      final seasonId = season.replaceAll('/', '_');
+      
+      // Get player statistics from subcollection
+      final statsDoc = await _firestore
+          .collection('players')
           .doc(playerId)
+          .collection('statistics')
+          .doc(seasonId)
           .get();
 
-      if (aggregatedDoc.exists) {
-        final statsData = aggregatedDoc.data()!;
+      if (statsDoc.exists) {
+        final statsData = statsDoc.data()!;
         
         // Cache the result
-        _playerStatsCache['playerStats_$playerId'] = [statsData];
-        _cacheTimestamps['playerStats_$playerId'] = DateTime.now();
+        _playerStatsCache[cacheKey] = [statsData];
+        _cacheTimestamps[cacheKey] = DateTime.now();
         
-        print('[SUCCESS] Player statistics loaded from aggregated data');
+        print('[SUCCESS] Player statistics loaded from Firestore');
         return statsData;
       }
 
-      // Fallback: Calculate from match stats
-      print('[WARNING] No aggregated stats found, calculating from match data...');
-      return await _calculatePlayerStatsFromMatches(playerId);
+      print('[WARNING] No statistics found for player $playerId in season $season');
+      return null;
     } catch (e) {
       print('[ERROR] Error fetching player statistics: $e');
       return null;
@@ -390,9 +421,12 @@ class DirectFirestoreService extends GetxService {
     try {
       print('[INFO] DirectFirestoreService: Fetching players for team $teamId');
       
+      // Handle teamId (should already be string)
+      final teamIdValue = teamId.toString();
+      
       final snapshot = await _firestore
           .collection('players')
-          .where('teamId', isEqualTo: int.parse(teamId))
+          .where('teamId', isEqualTo: teamIdValue)
           .get();
 
       final players = snapshot.docs.map((doc) {
@@ -409,27 +443,31 @@ class DirectFirestoreService extends GetxService {
     }
   }
 
-  /// Get team statistics
-  Future<Map<String, dynamic>?> getTeamStatistics(String teamId) async {
+  /// Get team statistics from standings
+  /// Firestore path: standings/{seasonId}/teams/{teamId}
+  Future<Map<String, dynamic>?> getTeamStatistics(String teamId, {String season = '2023/24'}) async {
     try {
-      print('[STATUS] DirectFirestoreService: Fetching team statistics for $teamId');
+      print('[STATUS] DirectFirestoreService: Fetching team statistics for $teamId (season: $season)');
       
-      // Try to get team stats from standings or dedicated collection
-      final standingsSnapshot = await _firestore
+      // Sanitize season ID for Firestore document ID (2023/24 -> 2023_24)
+      final seasonId = season.replaceAll('/', '_');
+      
+      // Get team stats from standings subcollection
+      final standingDoc = await _firestore
           .collection('standings')
-          .where('teamId', isEqualTo: teamId)
-          .limit(1)
+          .doc(seasonId)
+          .collection('teams')
+          .doc(teamId)
           .get();
 
-      if (standingsSnapshot.docs.isNotEmpty) {
-        final statsData = standingsSnapshot.docs.first.data();
+      if (standingDoc.exists) {
+        final statsData = standingDoc.data()!;
         print('[SUCCESS] Team statistics loaded from standings');
         return statsData;
       }
 
-      // Fallback: Calculate from team players' stats
-      print('[WARNING] No team stats found, calculating from player data...');
-      return await _calculateTeamStatsFromPlayers(teamId);
+      print('[WARNING] No team stats found in standings for team $teamId');
+      return null;
     } catch (e) {
       print('[ERROR] Error fetching team statistics: $e');
       return null;
@@ -488,12 +526,19 @@ class DirectFirestoreService extends GetxService {
   // ============================================================================
 
   /// Get league standings
-  Future<List<Map<String, dynamic>>> getLeagueStandings() async {
+  /// Firestore path: standings/{seasonId}/teams/{teamId}
+  Future<List<Map<String, dynamic>>> getLeagueStandings({String season = '2023/24'}) async {
     try {
-      print('[INFO] DirectFirestoreService: Fetching league standings');
+      print('[INFO] DirectFirestoreService: Fetching league standings (season: $season)');
       
+      // Sanitize season ID for Firestore document ID (2023/24 -> 2023_24)
+      final seasonId = season.replaceAll('/', '_');
+      
+      // Get standings from subcollection
       final snapshot = await _firestore
           .collection('standings')
+          .doc(seasonId)
+          .collection('teams')
           .orderBy('position')
           .get();
 
@@ -509,6 +554,63 @@ class DirectFirestoreService extends GetxService {
       print('[ERROR] Error fetching league standings: $e');
       return [];
     }
+  }
+
+  /// Get fixtures
+  /// Firestore path: fixtures/{seasonId}/matches/{fixtureId}
+  Future<List<Map<String, dynamic>>> getFixtures({String season = '2023/24', int? gameweek, int? limit}) async {
+    try {
+      print('[INFO] DirectFirestoreService: Fetching fixtures (season: $season${gameweek != null ? ', gameweek: $gameweek' : ''})');
+      
+      // Sanitize season ID for Firestore document ID (2023/24 -> 2023_24)
+      final seasonId = season.replaceAll('/', '_');
+      
+      Query query = _firestore
+          .collection('fixtures')
+          .doc(seasonId)
+          .collection('matches');
+      
+      // Filter by gameweek if provided
+      if (gameweek != null) {
+        query = query.where('gameweek', isEqualTo: gameweek);
+      } else {
+        // Filter upcoming fixtures (kickoff > now)
+        final now = DateTime.now().toIso8601String();
+        query = query.where('kickoff', isGreaterThan: now);
+      }
+      
+      // Order by kickoff time
+      query = query.orderBy('kickoff');
+      
+      // Apply limit if provided
+      if (limit != null) {
+        query = query.limit(limit);
+      }
+      
+      final snapshot = await query.get();
+
+      final fixtures = snapshot.docs.map((doc) {
+        final fixtureData = doc.data() as Map<String, dynamic>;
+        fixtureData['id'] = doc.id;
+        return fixtureData;
+      }).toList();
+
+      print('[SUCCESS] Loaded ${fixtures.length} fixtures');
+      return fixtures;
+    } catch (e) {
+      print('[ERROR] Error fetching fixtures: $e');
+      return [];
+    }
+  }
+
+  /// Get upcoming fixtures (convenience method)
+  Future<List<Map<String, dynamic>>> getUpcomingFixtures({int limit = 10}) async {
+    return await getFixtures(limit: limit);
+  }
+
+  /// Get fixtures by gameweek
+  Future<List<Map<String, dynamic>>> getFixturesByGameweek(int gameweek, {String season = '2023/24'}) async {
+    return await getFixtures(season: season, gameweek: gameweek);
   }
 
   /// Get fantasy league leaderboard

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import '../../controllers/prediction_result_controller.dart';
@@ -38,29 +40,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Prediction Results',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
-
-        // actions: [
-        //   IconButton(
-        //     onPressed: _controller.refreshPredictionResults,
-        //     icon: const Icon(Icons.refresh),
-        //     tooltip: 'Refresh',
-        //   ),
-        // ],
-      ),
+      appBar: const MainAppBar(title: 'Prediction Results', showSearch: false),
       body: Column(
         children: [
           _buildTabSection(),
@@ -68,7 +48,14 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           Expanded(
             child: Obx(() {
               if (_controller.isLoading) {
-                return const TeamListSkeleton();
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: Responsive.maxContentWidth(context),
+                    ),
+                    child: const TeamListSkeleton(),
+                  ),
+                );
               }
 
               if (_controller.errorMessage.isNotEmpty) {
@@ -93,89 +80,189 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget _buildTabSection() {
     return Container(
       color: Theme.of(context).colorScheme.surface,
-      child: TabBar(
-        controller: _tabController,
-        indicatorColor: Theme.of(context).colorScheme.primary,
-        labelColor: Theme.of(context).colorScheme.primary,
-        unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        indicatorWeight: 3,
-        tabs: const [
-          Tab(text: 'All'),
-          Tab(text: 'Weekly'),
-          Tab(text: 'Season'),
-        ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
+          ),
+          child: TabBar(
+            controller: _tabController,
+            indicatorColor: Theme.of(context).colorScheme.primary,
+            labelColor: Theme.of(context).colorScheme.primary,
+            unselectedLabelColor: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant,
+            indicatorWeight: 3,
+            labelStyle: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
+              fontWeight: FontWeight.w400,
+            ),
+            tabs: const [
+              Tab(text: 'All'),
+              Tab(text: 'Weekly'),
+              Tab(text: 'Season'),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildSearchAndFilterSection() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.grey.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          padding: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.black.withOpacity(0.3)
+                    : Colors.grey.withOpacity(0.1),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Search bar
-          TextField(
-            controller: _searchController,
-            onChanged: _controller.updateSearchQuery,
-            decoration: InputDecoration(
-              hintText: 'Search predictions...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _controller.filter.searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        _controller.updateSearchQuery('');
-                      },
-                    )
-                  : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.outline,
+          child: Column(
+            children: [
+              // Search bar
+              TextField(
+                controller: _searchController,
+                onChanged: _controller.updateSearchQuery,
+                decoration: InputDecoration(
+                  hintText: 'Search predictions...',
+                  hintStyle: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    size: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 22.0
+                        : 24.0,
+                  ),
+                  suffixIcon: _controller.filter.searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            size: Responsive.isMobile(context)
+                                ? 20.0
+                                : Responsive.isTablet(context)
+                                ? 22.0
+                                : 24.0,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            _controller.updateSearchQuery('');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.primaryColor),
+                  ),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 16.0
+                        : Responsive.isTablet(context)
+                        ? 20.0
+                        : 24.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
+                ),
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
                 ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.outline,
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 12.0
+                    : Responsive.isTablet(context)
+                    ? 16.0
+                    : 20.0,
+              ),
+              // Filter chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip('all', 'All'),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
+                    _buildFilterChip('correct', 'Correct'),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
+                    _buildFilterChip('incorrect', 'Incorrect'),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
+                    _buildFilterChip('pending', 'Pending'),
+                  ],
                 ),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.primaryColor),
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          // Filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildFilterChip('all', 'All'),
-                const SizedBox(width: 8),
-                _buildFilterChip('correct', 'Correct'),
-                const SizedBox(width: 8),
-                _buildFilterChip('incorrect', 'Incorrect'),
-                const SizedBox(width: 8),
-                _buildFilterChip('pending', 'Pending'),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -191,7 +278,13 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         },
         selectedColor: AppTheme.primaryColor.withOpacity(0.2),
         checkmarkColor: AppTheme.primaryColor,
-        labelStyle: TextStyle(
+        labelStyle: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 12,
+            tablet: 13,
+            desktop: 14,
+          ),
           color: isSelected
               ? AppTheme.primaryColor
               : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -211,13 +304,20 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
       return RefreshIndicator(
         onRefresh: _controller.refreshPredictionResults,
-        child: ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: predictions.length,
-          itemBuilder: (context, index) {
-            final prediction = predictions[index];
-            return _buildPredictionCard(prediction);
-          },
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.maxContentWidth(context),
+            ),
+            child: ListView.builder(
+              padding: Responsive.responsivePadding(context),
+              itemCount: predictions.length,
+              itemBuilder: (context, index) {
+                final prediction = predictions[index];
+                return _buildPredictionCard(prediction);
+              },
+            ),
+          ),
         ),
       );
     });
@@ -230,7 +330,13 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     );
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(
+        bottom: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -249,7 +355,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -257,31 +363,67 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(
+                    Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                  ),
                   decoration: BoxDecoration(
                     color: predictionColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(predictionIcon, color: predictionColor, size: 20),
+                  child: Icon(
+                    predictionIcon,
+                    color: predictionColor,
+                    size: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 22.0
+                        : 24.0,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 14.0
+                      : 16.0,
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         prediction.title,
-                        style: TextStyle(
-                          fontSize: 16,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 16,
+                            tablet: 17,
+                            desktop: 18,
+                          ),
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 2.0
+                            : Responsive.isTablet(context)
+                            ? 4.0
+                            : 6.0,
+                      ),
                       Text(
                         prediction.subtitle,
-                        style: TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -290,20 +432,40 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
 
             // Prediction details by category
             _buildPredictionDetailsByCategory(prediction),
 
             // Points and date row
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             Row(
               children: [
                 if (prediction.pointsAwarded > 0) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                      vertical: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.green.withOpacity(0.1),
@@ -312,12 +474,31 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.stars, color: Colors.green, size: 16),
-                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.stars,
+                          color: Colors.green,
+                          size: Responsive.isMobile(context)
+                              ? 16.0
+                              : Responsive.isTablet(context)
+                              ? 18.0
+                              : 20.0,
+                        ),
+                        SizedBox(
+                          width: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 6.0
+                              : 8.0,
+                        ),
                         Text(
                           '+${prediction.pointsAwarded} pts',
-                          style: const TextStyle(
-                            fontSize: 12,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: Colors.green,
                           ),
@@ -325,13 +506,24 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 14.0
+                        : 16.0,
+                  ),
                 ],
                 Expanded(
                   child: Text(
                     _controller.formatDate(prediction.createdAt),
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 12,
+                        tablet: 13,
+                        desktop: 14,
+                      ),
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -347,7 +539,13 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget _buildPredictionDetailsByCategory(PredictionResult prediction) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(
+        Responsive.isMobile(context)
+            ? 12.0
+            : Responsive.isTablet(context)
+            ? 16.0
+            : 20.0,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
             ? Colors.grey.withOpacity(0.1)
@@ -362,14 +560,26 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
           // Correct Score Prediction (if available)
           if (_hasCorrectScorePrediction(prediction)) ...[
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             _buildCorrectScorePrediction(prediction),
           ],
 
           // More Options Results (if available)
           if (prediction.moreOptions != null &&
               prediction.moreOptions!.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             _buildMoreOptionsResults(prediction),
           ],
         ],
@@ -419,7 +629,13 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     required bool isCorrect,
   }) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: EdgeInsets.all(
+        Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       decoration: BoxDecoration(
         color: isCorrect
             ? Colors.green.withOpacity(0.1)
@@ -440,17 +656,33 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 4.0
+                      : Responsive.isTablet(context)
+                      ? 6.0
+                      : 8.0,
+                ),
                 Text(
                   predictedValue,
-                  style: TextStyle(
-                    fontSize: 14,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
@@ -459,24 +691,46 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
             ),
           ),
           if (actualValue != null) ...[
-            const SizedBox(width: 8),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Results:',
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 12,
+                        tablet: 13,
+                        desktop: 14,
+                      ),
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 4.0
+                        : Responsive.isTablet(context)
+                        ? 6.0
+                        : 8.0,
+                  ),
                   Text(
                     actualValue,
-                    style: TextStyle(
-                      fontSize: 14,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
                       fontWeight: FontWeight.w500,
                       color: isCorrect ? Colors.green : Colors.red,
                     ),
@@ -485,10 +739,20 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
               ),
             ),
           ],
-          const SizedBox(width: 8),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
+          ),
           Icon(
             isCorrect ? Icons.check_circle : Icons.cancel,
-            size: 20,
+            size: Responsive.isMobile(context)
+                ? 20.0
+                : Responsive.isTablet(context)
+                ? 22.0
+                : 24.0,
             color: isCorrect ? Colors.green : Colors.red,
           ),
         ],
@@ -547,13 +811,24 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
       children: [
         Text(
           'More Options:',
-          style: TextStyle(
-            fontSize: 12,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
             fontWeight: FontWeight.w600,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+        ),
         ...validOptions.map((entry) {
           final key = entry.key;
           final predictedValue = entry.value.toString();
@@ -565,8 +840,20 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           );
 
           return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(8),
+            margin: EdgeInsets.only(
+              bottom: Responsive.isMobile(context)
+                  ? 6.0
+                  : Responsive.isTablet(context)
+                  ? 8.0
+                  : 10.0,
+            ),
+            padding: EdgeInsets.all(
+              Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             decoration: BoxDecoration(
               color: isCorrect
                   ? Colors.green.withOpacity(0.1)
@@ -587,17 +874,33 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     children: [
                       Text(
                         _formatMoreOptionLabel(key),
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 12,
+                            tablet: 13,
+                            desktop: 14,
+                          ),
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                      ),
                       Text(
                         predictedValue,
-                        style: TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
@@ -606,24 +909,46 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                   ),
                 ),
                 if (actualValue != null) ...[
-                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Results:',
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: Colors.grey.shade700,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 6.0
+                              : 8.0,
+                        ),
                         Text(
                           _formatActualValue(key, actualValue),
-                          style: TextStyle(
-                            fontSize: 14,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w500,
                             color: isCorrect ? Colors.green : Colors.red,
                           ),
@@ -632,24 +957,46 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     ),
                   ),
                 ] else ...[
-                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Results:',
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: Colors.grey.shade700,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 6.0
+                              : 8.0,
+                        ),
                         Text(
                           'Pending',
-                          style: TextStyle(
-                            fontSize: 14,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w500,
                             color: Theme.of(
                               context,
@@ -660,10 +1007,20 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                     ),
                   ),
                 ],
-                const SizedBox(width: 8),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
                 Icon(
                   isCorrect ? Icons.check_circle : Icons.cancel,
-                  size: 20,
+                  size: Responsive.isMobile(context)
+                      ? 20.0
+                      : Responsive.isTablet(context)
+                      ? 22.0
+                      : 24.0,
                   color: isCorrect ? Colors.green : Colors.red,
                 ),
               ],
@@ -740,71 +1097,148 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.analytics_outlined,
-            size: 64,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No predictions found',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Start making predictions to see your results here',
-            style: TextStyle(
-              fontSize: 14,
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.analytics_outlined,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            Text(
+              'No predictions found',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
+            Text(
+              'Start making predictions to see your results here',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildErrorState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Error Loading Results',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
               color: Theme.of(context).colorScheme.error,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _controller.errorMessage,
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _controller.refreshPredictionResults,
-            child: const Text('Retry'),
-          ),
-        ],
+            Text(
+              'Error Loading Results',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
+            Text(
+              _controller.errorMessage,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            ElevatedButton(
+              onPressed: _controller.refreshPredictionResults,
+              style: ElevatedButton.styleFrom(
+                padding: Responsive.responsivePadding(context),
+              ),
+              child: Text(
+                'Retry',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

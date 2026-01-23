@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../controllers/team_controller.dart';
 import '../models/premier_league_player_model.dart';
 import '../models/formation_model.dart';
+import '../services/toast_service.dart';
+import '../utils/responsive.dart';
 
 /// External widget for displaying a custom drawn football pitch with players
 class FootballPitchWidget extends StatelessWidget {
@@ -32,24 +34,13 @@ class FootballPitchWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Calculate pitch dimensions from constraints or use provided values
-        // Add fallback dimensions to prevent zero-size issues
-        final screenWidth = MediaQuery.of(context).size.width;
-        final fallbackWidth = screenWidth - 32; // Account for padding
-        final fallbackHeight = 450.0;
+        // Use provided dimensions or constraints, ensuring we fill available space
+        final pitchWidth = width ?? (constraints.maxWidth > 0 ? constraints.maxWidth : double.infinity);
+        final pitchHeight = height ?? (constraints.maxHeight > 0 ? constraints.maxHeight : double.infinity);
 
-        final pitchWidth =
-            width ??
-            (constraints.maxWidth > 0 ? constraints.maxWidth : fallbackWidth);
-        final pitchHeight =
-            height ??
-            (constraints.maxHeight > 0
-                ? constraints.maxHeight
-                : fallbackHeight);
-
-        // Ensure minimum dimensions
-        final finalWidth = pitchWidth > 0 ? pitchWidth : fallbackWidth;
-        final finalHeight = pitchHeight > 0 ? pitchHeight : fallbackHeight;
+        // Use available space, but ensure minimum reasonable dimensions
+        final finalWidth = pitchWidth > 0 ? pitchWidth : constraints.maxWidth;
+        final finalHeight = pitchHeight > 0 ? pitchHeight : constraints.maxHeight;
 
         return SizedBox(
           width: finalWidth,
@@ -60,7 +51,7 @@ class FootballPitchWidget extends StatelessWidget {
             child: Stack(
               children: [
                 // Players positioned on pitch using the same coordinate system as drawings
-                ..._getPositionedPlayers(finalWidth, finalHeight),
+                ..._getPositionedPlayers(context, finalWidth, finalHeight),
               ],
             ),
           ),
@@ -69,13 +60,29 @@ class FootballPitchWidget extends StatelessWidget {
     );
   }
 
-  List<Widget> _getPositionedPlayers(double pitchWidth, double pitchHeight) {
+  List<Widget> _getPositionedPlayers(
+    BuildContext context,
+    double pitchWidth,
+    double pitchHeight,
+  ) {
     if (players.isEmpty) return [];
 
     final positionedPlayers = <Widget>[];
-    const double playerSize = 75.0; // Player circle size
-    const double playerOffset =
-        playerSize / 2; // Half the player size for centering
+    
+    // Mobile base values from the original design (preserved exactly)
+    const double mobilePlayerSize = 75.0; // Player container size (matches root file)
+    const double mobileCircleSize = 50.0; // Circle size inside widget (matches root file)
+    const double mobileBaseWidth = 400.0; // Typical mobile pitch width for scaling reference
+    
+    // Calculate scale factor based on pitch width relative to mobile
+    // This ensures proportional scaling while preserving mobile design
+    final scaleFactor = Responsive.isMobile(context) 
+        ? 1.0 // No scaling on mobile - preserve exact design
+        : (pitchWidth / mobileBaseWidth).clamp(1.0, 2.0); // Scale up for tablet/desktop
+    
+    // Calculate player sizes - mobile uses exact values, larger screens scale proportionally
+    final playerSize = mobilePlayerSize * scaleFactor;
+    final playerOffset = playerSize / 2; // Half the player size for centering
 
     // Get formation from parameter or team controller
     Formation? currentFormation = formation;
@@ -154,6 +161,7 @@ class FootballPitchWidget extends StatelessWidget {
       if (playerToPlace != null) {
         positionedPlayers.add(
           Positioned(
+            // Use same positioning logic as mobile - preserves exact positions
             left: formationPos.x * pitchWidth - playerOffset,
             top: formationPos.y * pitchHeight - playerOffset,
             child: SizedBox(
@@ -163,6 +171,8 @@ class FootballPitchWidget extends StatelessWidget {
                 player: playerToPlace,
                 onTap: interactive ? onPlayerTap : null,
                 onSubstitute: interactive ? onPlayerSubstitute : null,
+                scaleFactor: scaleFactor, // Pass scale factor to widget
+                mobileCircleSize: mobileCircleSize, // Pass mobile base for scaling
               ),
             ),
           ),
@@ -347,34 +357,54 @@ class PlayerOnPitchWidget extends StatelessWidget {
   final PremierLeaguePlayer player;
   final Function(PremierLeaguePlayer)? onTap;
   final Function(PremierLeaguePlayer)? onSubstitute;
+  final double scaleFactor; // Scale factor for responsive sizing
+  final double mobileCircleSize; // Mobile base circle size
 
   const PlayerOnPitchWidget({
     super.key,
     required this.player,
     this.onTap,
     this.onSubstitute,
+    this.scaleFactor = 1.0,
+    this.mobileCircleSize = 50.0,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Preserve mobile design exactly - mobile uses fixed values from root file
+    // Scale proportionally for tablet/desktop based on scaleFactor
+    // Apply reduction factor for tablet/desktop to make circles smaller on larger screens
+    final circleReductionFactor = scaleFactor > 1.0 ? 0.85 : 1.0; // Reduce by 15% for tablet/desktop
+    final circleSize = mobileCircleSize * scaleFactor * circleReductionFactor;
+    final borderWidth = 1.0 * scaleFactor; // Mobile: 1.0, scales up for larger screens
+    final shadowBlur = 4.0 * scaleFactor; // Mobile: 4.0, scales up for larger screens
+    final fontSize = 12.0 * scaleFactor * circleReductionFactor; // Scale font with circle size
+    final nameFontSize = 10.0 * scaleFactor * circleReductionFactor; // Scale font with circle size
+    final spacing = 4.0 * scaleFactor; // Mobile: 4.0, scales up for larger screens
+    final paddingHorizontal = 6.0 * scaleFactor * circleReductionFactor; // Scale padding with circle
+    final paddingVertical = 2.0 * scaleFactor * circleReductionFactor; // Scale padding with circle
+    
     return GestureDetector(
       onTap: () => _handlePlayerTap(context),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Player circle with initials
+          // Player circle with initials - preserves mobile design exactly
           Container(
-            width: 50,
-            height: 50,
+            width: circleSize,
+            height: circleSize,
             decoration: BoxDecoration(
               color: _getPositionColor(player.position),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1),
+              border: Border.all(
+                color: Colors.white,
+                width: borderWidth,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 4,
-                  offset: const Offset(2, 2),
+                  color: Colors.black26, // Mobile: Colors.black26
+                  blurRadius: shadowBlur,
+                  offset: const Offset(2, 2), // Mobile: Offset(2, 2)
                 ),
               ],
             ),
@@ -384,28 +414,31 @@ class PlayerOnPitchWidget extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: fontSize,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          // Player name below the circle
+          SizedBox(height: spacing),
+          // Player name below the circle - preserves mobile design exactly
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: EdgeInsets.symmetric(
+              horizontal: paddingHorizontal,
+              vertical: paddingVertical,
+            ),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.7),
-              borderRadius: BorderRadius.circular(8),
+              color: Colors.black.withOpacity(0.7), // Mobile: 0.7
+              borderRadius: BorderRadius.circular(8), // Mobile: 8
             ),
             child: Text(
               player.name,
               style: GoogleFonts.poppins(
                 color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
+                fontSize: nameFontSize,
+                fontWeight: FontWeight.bold, // Mobile: bold
               ),
               textAlign: TextAlign.center,
-              maxLines: 1,
+              maxLines: 1, // Mobile: 1
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -498,13 +531,7 @@ class PlayerOnPitchWidget extends StatelessWidget {
         .toList();
 
     if (availableSubstitutes.isEmpty) {
-      Get.snackbar(
-        'No Substitutes Available',
-        'No substitute players available for position ${startingXIPlayer.position}.',
-        duration: const Duration(seconds: 3),
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
-      );
+      ToastService.showWarning('No substitute players available for position ${startingXIPlayer.position}.');
       return;
     }
 
@@ -512,8 +539,12 @@ class PlayerOnPitchWidget extends StatelessWidget {
       AlertDialog(
         title: Text(
           'Substitute ${startingXIPlayer.name}',
-          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
+            fontWeight: FontWeight.bold,
+          ),
         ),
+        contentPadding: Responsive.responsivePadding(context),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,34 +552,46 @@ class PlayerOnPitchWidget extends StatelessWidget {
             Text(
               'Choose a substitute for position ${startingXIPlayer.position}:',
               style: GoogleFonts.poppins(
-                fontSize: 16,
+                fontSize: Responsive.responsiveFontSize(context, mobile: 16, tablet: 17, desktop: 18),
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0),
             ...availableSubstitutes.map(
               (sub) => ListTile(
+                contentPadding: Responsive.responsiveHorizontalPadding(context),
                 leading: CircleAvatar(
                   backgroundColor: _getPositionColor(
                     sub.position,
                   ).withOpacity(0.1),
+                  radius: Responsive.isMobile(context) ? 20.0 : Responsive.isTablet(context) ? 24.0 : 28.0,
                   child: Text(
                     sub.name.split(' ').map((n) => n[0]).join(''),
                     style: GoogleFonts.poppins(
                       color: _getPositionColor(sub.position),
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
                     ),
                   ),
                 ),
-                title: Text(sub.name),
-                subtitle: Text('${sub.teamShortName} • ${sub.pointsDisplay}'),
+                title: Text(
+                  sub.name,
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+                  ),
+                ),
+                subtitle: Text(
+                  '${sub.teamShortName} • ${sub.pointsDisplay}',
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
+                  ),
+                ),
                 trailing: Text(
                   '${sub.totalPoints} pts',
                   style: GoogleFonts.poppins(
                     color: Colors.grey[600],
                     fontWeight: FontWeight.w500,
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
                   ),
                 ),
                 onTap: () {
@@ -563,7 +606,15 @@ class PlayerOnPitchWidget extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -716,3 +767,4 @@ class PlayerPosition {
 
   PlayerPosition(this.position, this.x, this.y);
 }
+

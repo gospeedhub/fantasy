@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 
 class FixturesController extends GetxController {
   // Get ApiService lazily to avoid initialization order issues
@@ -11,11 +13,61 @@ class FixturesController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
   final RxInt currentGameweek = 1.obs;
+  
+  AuthService? _authService;
+  StreamSubscription? _authSubscription;
+  bool _hasTriedInitialLoad = false;
 
   @override
   void onInit() {
     super.onInit();
-    loadUpcomingFixtures();
+    _initializeAuthListener();
+  }
+  
+  /// Initialize authentication listener to wait for user authentication before loading fixtures
+  void _initializeAuthListener() {
+    try {
+      _authService = Get.find<AuthService>();
+      
+      // Listen to authentication state changes
+      _authSubscription = _authService!.user.listen((user) {
+        if (user != null && !_hasTriedInitialLoad) {
+          _hasTriedInitialLoad = true;
+          debugPrint('[INFO] FixturesController: User authenticated, loading fixtures...');
+          loadUpcomingFixtures();
+        } else if (user == null) {
+          // Clear fixtures when user logs out
+          upcomingFixtures.clear();
+          errorMessage.value = '';
+          _hasTriedInitialLoad = false;
+        }
+      });
+      
+      // If user is already authenticated, load fixtures immediately
+      final currentUser = _authService!.user.value;
+      if (currentUser != null && !_hasTriedInitialLoad) {
+        _hasTriedInitialLoad = true;
+        debugPrint('[INFO] FixturesController: User already authenticated, loading fixtures...');
+        // Add a small delay to ensure services are ready
+        Future.delayed(const Duration(milliseconds: 200), () {
+          loadUpcomingFixtures();
+        });
+      } else {
+        debugPrint('[INFO] FixturesController: Waiting for authentication before loading fixtures...');
+      }
+    } catch (e) {
+      debugPrint('[ERROR] FixturesController: Failed to initialize auth listener: $e');
+      // Retry after delay
+      Future.delayed(const Duration(milliseconds: 500), () {
+        _initializeAuthListener();
+      });
+    }
+  }
+  
+  @override
+  void onClose() {
+    _authSubscription?.cancel();
+    super.onClose();
   }
 
   /// Load upcoming fixtures for home screen display

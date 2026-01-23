@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../utils/responsive.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -42,10 +44,20 @@ class CustomTextField extends StatelessWidget {
       onChanged: onChanged,
       onTap: onTap,
       inputFormatters: inputFormatters,
+      style: GoogleFonts.poppins(
+        fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+      ),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
-        suffixIcon: suffixIcon, // Add suffix icon to decoration
+        labelStyle: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+        ),
+        prefixIcon: Icon(
+          icon,
+          size: 20.0,
+        ),
+        suffixIcon: suffixIcon,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
   }

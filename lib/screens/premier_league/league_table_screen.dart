@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/league_table_controller.dart';
 import '../../models/league_table_model.dart';
 import '../../theme/theme.dart';
 import '../../utils/network_config.dart';
+import '../../utils/responsive.dart';
 
 class LeagueTableScreen extends StatefulWidget {
   const LeagueTableScreen({super.key});
@@ -52,7 +54,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
-      appBar: _buildAppBar(),
+      appBar: const MainAppBar(title: 'EPL League Table', showSearch: false),
       body: Obx(() {
         if (_controller.isLoading.value) {
           return _buildLoadingState();
@@ -78,38 +80,30 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      title: Text(
-        'EPL League Table',
-        style: GoogleFonts.poppins(
-          fontSize: 23,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      backgroundColor: AppTheme.primaryColor,
-      elevation: 0,
-      centerTitle: true,
-      iconTheme: const IconThemeData(color: Colors.white),
-      /*actions: [
-        IconButton(
-          icon: const Icon(Icons.refresh),
-          onPressed: () => _controller.refreshLeagueTable(),
-          tooltip: 'Refresh',
-        ),
-      ],*/
-    );
-  }
-
   Widget _buildLoadingState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text('Loading league table...'),
+          const CircularProgressIndicator(),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
+          Text(
+            'Loading league table...',
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -117,41 +111,132 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
 
   Widget _buildErrorState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            'Failed to load league table',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _controller.errorMessage.value,
-            style: Theme.of(context).textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _controller.refreshLeagueTable(),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
+              color: Colors.red,
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            Text(
+              'Failed to load league table',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
+            Text(
+              _controller.errorMessage.value,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
+            ),
+            ElevatedButton.icon(
+              onPressed: () => _controller.refreshLeagueTable(),
+              icon: Icon(
+                Icons.refresh,
+                size: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 22.0
+                    : 24.0,
+              ),
+              label: Text(
+                'Retry',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                padding: Responsive.responsivePadding(context),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.table_chart, size: 64, color: Colors.grey),
-          SizedBox(height: 16),
-          Text('No league table data available'),
-        ],
+    return Center(
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.table_chart,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
+              color: Colors.grey,
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            Text(
+              'No league table data available',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -168,96 +253,180 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   }
 
   Widget _buildHeaderInfo(LeagueTable leagueTable) {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.8),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'English Premier League ${leagueTable.season}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Gameweek ${leagueTable.gameweek}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 14),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Updated ${_formatLastUpdated(leagueTable.lastUpdated)}',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
-                ),
+        child: Container(
+          margin: Responsive.responsivePadding(context),
+          padding: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppTheme.primaryColor,
+                AppTheme.primaryColor.withOpacity(0.8),
               ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withOpacity(0.3),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.emoji_events,
-              color: Colors.white,
-              size: 32,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'English Premier League ${leagueTable.season}',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 18,
+                          tablet: 20,
+                          desktop: 22,
+                        ),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
+                    ),
+                    Text(
+                      'Gameweek ${leagueTable.gameweek}',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white70,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                    ),
+                    Text(
+                      'Updated ${_formatLastUpdated(leagueTable.lastUpdated)}',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white60,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.emoji_events,
+                  color: Colors.white,
+                  size: Responsive.isMobile(context)
+                      ? 32.0
+                      : Responsive.isTablet(context)
+                      ? 36.0
+                      : 40.0,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildStandingsTitle() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: const Text(
-        'Standings',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          margin: Responsive.responsiveHorizontalPadding(context),
+          child: Text(
+            'Standings',
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 18,
+                desktop: 20,
+              ),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildLeaguePositions() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _buildPositionChip('Champions League', Colors.blue, '1-4'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Europa League', Colors.purple, '5-6'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Conference League', Colors.teal, '7'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Relegation', Colors.red, '18-20'),
-          ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          margin: Responsive.responsivePadding(context),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildPositionChip('Champions League', Colors.blue, '1-4'),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                _buildPositionChip('Europa League', Colors.purple, '5-6'),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                _buildPositionChip('Conference League', Colors.teal, '7'),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                _buildPositionChip('Relegation', Colors.red, '18-20'),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -265,7 +434,18 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
 
   Widget _buildPositionChip(String label, Color color, String positions) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+        vertical: Responsive.isMobile(context)
+            ? 4.0
+            : Responsive.isTablet(context)
+            ? 6.0
+            : 8.0,
+      ),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
@@ -275,16 +455,35 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 4),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 6.0
+                : 8.0,
+          ),
           Text(
             '$label ($positions)',
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               color: color,
-              fontSize: 10,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 10,
+                tablet: 11,
+                desktop: 12,
+              ),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -294,69 +493,118 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   }
 
   Widget _buildTable(LeagueTable leagueTable) {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          margin: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: 800, // Fixed width to ensure all columns are visible
-              child: Column(
-                children: [
-                  _buildTableHeader(),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: leagueTable.entries.length,
-                      itemBuilder: (context, index) {
-                        final entry = leagueTable.entries[index];
-                        return _buildTableRow(entry, index);
-                      },
-                    ),
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 800.0
+                      : Responsive.isTablet(context)
+                      ? 900.0
+                      : 1000.0,
+                  child: Column(
+                    children: [
+                      _buildTableHeader(),
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: leagueTable.entries.length,
+                          itemBuilder: (context, index) {
+                            final entry = leagueTable.entries[index];
+                            return _buildTableRow(entry, index);
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          // Scroll indicator
-          Positioned(
-            right: 8,
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.grey[600]!.withOpacity(0.8),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.swipe_left, color: Colors.white, size: 12),
-                  SizedBox(width: 4),
-                  Text(
-                    'Swipe',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                    ),
+              // Scroll indicator
+              Positioned(
+                right: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+                top: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 4.0
+                        : Responsive.isTablet(context)
+                        ? 6.0
+                        : 8.0,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: Colors.grey[600]!.withOpacity(0.8),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.swipe_left,
+                        color: Colors.white,
+                        size: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 14.0
+                            : 16.0,
+                      ),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                      ),
+                      Text(
+                        'Swipe',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 10,
+                            tablet: 11,
+                            desktop: 12,
+                          ),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -397,9 +645,14 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   Widget _buildHeaderText(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: GoogleFonts.poppins(
         fontWeight: FontWeight.bold,
-        fontSize: 12,
+        fontSize: Responsive.responsiveFontSize(
+          context,
+          mobile: 12,
+          tablet: 13,
+          desktop: 14,
+        ),
         color: Colors.grey,
       ),
       textAlign: TextAlign.center,
@@ -525,8 +778,13 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   Widget _buildStatText(String text, {bool isPoints = false}) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 12,
+      style: GoogleFonts.poppins(
+        fontSize: Responsive.responsiveFontSize(
+          context,
+          mobile: 12,
+          tablet: 13,
+          desktop: 14,
+        ),
         fontWeight: isPoints ? FontWeight.bold : FontWeight.normal,
         color: isPoints ? AppTheme.primaryColor : Colors.black87,
       ),

@@ -53,24 +53,24 @@ class TeamStanding {
 
   factory TeamStanding.fromMap(Map<String, dynamic> map) {
     return TeamStanding(
-      teamId: map['teamId'] ?? 0,
+      teamId: (map['teamId'] as num?)?.toInt() ?? 0,
       teamName: map['teamName'] ?? 'Unknown Team',
       teamShortName: map['teamShortName'] ?? 'UNK',
       teamLogoUrl: map['teamLogoUrl'] ?? '',
-      played: map['played'] ?? 0,
-      won: map['won'] ?? 0,
-      drawn: map['drawn'] ?? 0,
-      lost: map['lost'] ?? 0,
-      goalsFor: map['goalsFor'] ?? 0,
-      goalsAgainst: map['goalsAgainst'] ?? 0,
-      goalDifference: map['goalDifference'] ?? 0,
-      points: map['points'] ?? 0,
-      position: map['position'] ?? 0,
-      previousPosition: map['previousPosition'] ?? 0,
+      played: (map['played'] as num?)?.toInt() ?? 0,
+      won: (map['won'] as num?)?.toInt() ?? 0,
+      drawn: (map['drawn'] as num?)?.toInt() ?? 0,
+      lost: (map['lost'] as num?)?.toInt() ?? 0,
+      goalsFor: (map['goalsFor'] as num?)?.toInt() ?? 0,
+      goalsAgainst: (map['goalsAgainst'] as num?)?.toInt() ?? 0,
+      goalDifference: (map['goalDifference'] as num?)?.toInt() ?? 0,
+      points: (map['points'] as num?)?.toInt() ?? 0,
+      position: (map['position'] as num?)?.toInt() ?? 0,
+      previousPosition: (map['previousPosition'] as num?)?.toInt() ?? 0,
       form: map['form'] ?? '',
       lastUpdated: _parseDateTime(map['lastUpdated']) ?? DateTime.now(),
       season: map['season'] ?? '',
-      gameweek: map['gameweek'] ?? 0,
+      gameweek: (map['gameweek'] as num?)?.toInt() ?? 0,
       positionChanged: map['positionChanged'] ?? false,
       pointsChanged: map['pointsChanged'] ?? false,
       goalsChanged: map['goalsChanged'] ?? false,
@@ -166,7 +166,7 @@ class PositionChange {
 /// Firebase Standings Controller with real-time data management
 class FirebaseStandingsController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
+
   // Observable data
   final RxList<TeamStanding> _standings = <TeamStanding>[].obs;
   final RxMap<int, TeamStanding> _teamStandings = <int, TeamStanding>{}.obs;
@@ -193,6 +193,16 @@ class FirebaseStandingsController extends GetxController {
     super.onInit();
     debugPrint('[INFO] FirebaseStandingsController: Initializing...');
     _initializeStandings();
+
+    // Safety timeout for production web to prevent endless loading
+    Future.delayed(const Duration(seconds: 10), () {
+      if (!_isInitialized.value) {
+        debugPrint(
+          '[WARNING] FirebaseStandingsController: Safety timeout reached. Forcing initialized to true.',
+        );
+        _isInitialized.value = true;
+      }
+    });
   }
 
   @override
@@ -202,60 +212,107 @@ class FirebaseStandingsController extends GetxController {
     super.onClose();
   }
 
+  /// Reinitialize for a new user (called when user logs in)
+  Future<void> reinitializeForNewUser() async {
+    debugPrint(
+      '🔄 FirebaseStandingsController: Reinitializing for new user...',
+    );
+    clearAllData();
+    await _initializeStandings();
+  }
+
+  /// Clear all data in the controller
+  void clearAllData() {
+    debugPrint('🧹 FirebaseStandingsController: Clearing all data...');
+    _standingsSubscription?.cancel();
+    _standings.clear();
+    _teamStandings.clear();
+    _recentChanges.clear();
+    _isInitialized.value = false;
+    _isConnected.value = true;
+    _lastUpdateTime.value = '';
+    _totalUpdates.value = 0;
+  }
+
   /// Initialize standings with real-time listener
   Future<void> _initializeStandings() async {
     try {
-      debugPrint('[INFO] FirebaseStandingsController: Setting up real-time listener...');
-      
+      debugPrint(
+        '[INFO] FirebaseStandingsController: Setting up real-time listener...',
+      );
+
       // Set up real-time listener
       _standingsSubscription = _firestore
           .collection('standings')
           .orderBy('position')
           .snapshots()
-          .listen(
-            _onStandingsUpdate,
-            onError: _onStandingsError,
-          );
+          .listen(_onStandingsUpdate, onError: _onStandingsError);
 
-      _isInitialized.value = true;
-      debugPrint('[SUCCESS] FirebaseStandingsController: Real-time listener established');
-      
+      // Don't set initialized here - wait for first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      debugPrint(
+        '[SUCCESS] FirebaseStandingsController: Real-time listener established, waiting for first snapshot...',
+      );
     } catch (e) {
-      debugPrint('[ERROR] FirebaseStandingsController: Failed to initialize - $e');
+      debugPrint(
+        '[ERROR] FirebaseStandingsController: Failed to initialize - $e',
+      );
       _isConnected.value = false;
-      _isInitialized.value = true; // Set initialized to true even on error to prevent endless loading
+      _isInitialized.value =
+          true; // Set initialized to true even on error to prevent endless loading
     }
   }
 
   /// Handle standings updates from Firebase
   void _onStandingsUpdate(QuerySnapshot snapshot) {
     try {
-      debugPrint('[INFO] FirebaseStandingsController: Received standings update with ${snapshot.docs.length} teams');
-      
+      debugPrint(
+        '[INFO] FirebaseStandingsController: Received standings update with ${snapshot.docs.length} teams',
+      );
+
       final List<TeamStanding> newStandings = [];
       final Map<int, TeamStanding> newTeamStandings = {};
-      
+
       for (final doc in snapshot.docs) {
-        final standing = TeamStanding.fromMap(doc.data() as Map<String, dynamic>);
+        final standing = TeamStanding.fromMap(
+          doc.data() as Map<String, dynamic>,
+        );
         newStandings.add(standing);
         newTeamStandings[standing.teamId] = standing;
       }
 
       // Check for position changes
       _checkPositionChanges(newTeamStandings);
-      
+
       // Update observables
       _standings.value = newStandings;
       _teamStandings.value = newTeamStandings;
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
-      
-      debugPrint('[SUCCESS] FirebaseStandingsController: Standings updated successfully');
-      
+
+      // Mark as initialized after receiving first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+        debugPrint(
+          '[SUCCESS] FirebaseStandingsController: Initialized with first data snapshot',
+        );
+      }
+
+      debugPrint(
+        '[SUCCESS] FirebaseStandingsController: Standings updated successfully',
+      );
     } catch (e) {
-      debugPrint('[ERROR] FirebaseStandingsController: Failed to process standings update - $e');
+      debugPrint(
+        '[ERROR] FirebaseStandingsController: Failed to process standings update - $e',
+      );
       _isConnected.value = false;
+
+      // Mark as initialized even on error to prevent endless loading
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+      }
     }
   }
 
@@ -268,29 +325,33 @@ class FirebaseStandingsController extends GetxController {
   /// Check for position changes and track them
   void _checkPositionChanges(Map<int, TeamStanding> newStandings) {
     final Map<int, TeamStanding> oldStandings = Map.from(_teamStandings);
-    
+
     for (final entry in newStandings.entries) {
       final teamId = entry.key;
       final newStanding = entry.value;
       final oldStanding = oldStandings[teamId];
-      
+
       if (oldStanding != null && oldStanding.position != newStanding.position) {
         final change = PositionChange(
           teamId: teamId,
           oldPosition: oldStanding.position,
           newPosition: newStanding.position,
           timestamp: DateTime.now(),
-          changeType: newStanding.position < oldStanding.position ? 'up' : 'down',
+          changeType: newStanding.position < oldStanding.position
+              ? 'up'
+              : 'down',
         );
-        
+
         _recentChanges.add(change);
-        
+
         // Keep only last 10 changes
         if (_recentChanges.length > 10) {
           _recentChanges.removeAt(0);
         }
-        
-        debugPrint('[INFO] FirebaseStandingsController: Team $teamId moved from position ${oldStanding.position} to ${newStanding.position}');
+
+        debugPrint(
+          '[INFO] FirebaseStandingsController: Team $teamId moved from position ${oldStanding.position} to ${newStanding.position}',
+        );
       }
     }
   }
@@ -325,13 +386,18 @@ class FirebaseStandingsController extends GetxController {
     _recentChanges.clear();
   }
 
-  /// Refresh standings manually (if needed)
+  /// Refresh standings manually (restarts listener)
   Future<void> refreshStandings() async {
     try {
-      debugPrint('[INFO] FirebaseStandingsController: Manual refresh requested');
-      // The real-time listener will handle the update automatically
+      debugPrint(
+        '[INFO] FirebaseStandingsController: Manual refresh requested - restarting listener',
+      );
+      _standingsSubscription?.cancel();
+      await _initializeStandings();
     } catch (e) {
-      debugPrint('[ERROR] FirebaseStandingsController: Failed to refresh standings - $e');
+      debugPrint(
+        '[ERROR] FirebaseStandingsController: Failed to refresh standings - $e',
+      );
     }
   }
 
@@ -345,12 +411,12 @@ class FirebaseStandingsController extends GetxController {
   /// Get last update time formatted
   String getFormattedLastUpdate() {
     if (_lastUpdateTime.value.isEmpty) return 'Never';
-    
+
     try {
       final lastUpdate = DateTime.parse(_lastUpdateTime.value);
       final now = DateTime.now();
       final difference = now.difference(lastUpdate);
-      
+
       if (difference.inSeconds < 60) {
         return '${difference.inSeconds}s ago';
       } else if (difference.inMinutes < 60) {

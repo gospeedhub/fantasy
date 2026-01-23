@@ -4,6 +4,7 @@ import '../models/points_transaction_model.dart';
 import '../services/referral_service.dart';
 import '../services/auth_service.dart';
 import '../services/smart_invite_service.dart';
+import '../services/toast_service.dart';
 import '../controllers/unified_points_controller.dart';
 
 class ReferralController extends GetxController {
@@ -146,11 +147,32 @@ class ReferralController extends GetxController {
   // LEGACY REFERRAL METHODS (ENHANCED WITH UNIFIED POINTS)
   // ============================================================================
 
+  bool _isLoadingReferralStats = false;
+  DateTime? _lastReferralStatsLoad;
+  
   // Load user's referral statistics (enhanced with unified points)
   Future<void> loadReferralStats() async {
     if (_authService.currentUser == null) return;
+    
+    // Prevent multiple simultaneous calls
+    if (_isLoadingReferralStats) {
+      print('[DEBUG] ReferralController: Already loading referral stats, skipping');
+      return;
+    }
+    
+    // Debounce: Don't load more than once every 30 seconds
+    final now = DateTime.now();
+    if (_lastReferralStatsLoad != null) {
+      final timeSinceLastLoad = now.difference(_lastReferralStatsLoad!);
+      if (timeSinceLastLoad.inSeconds < 30) {
+        print('[DEBUG] ReferralController: Referral stats load debounced (last load ${timeSinceLastLoad.inSeconds}s ago)');
+        return;
+      }
+    }
 
     try {
+      _isLoadingReferralStats = true;
+      _lastReferralStatsLoad = now;
       isLoading.value = true;
       
       // Try to reinitialize unified points controller if not available
@@ -199,6 +221,7 @@ class ReferralController extends GetxController {
       }
     } finally {
       isLoading.value = false;
+      _isLoadingReferralStats = false;
     }
   }
 
@@ -350,7 +373,7 @@ class ReferralController extends GetxController {
   // Validate invite code (for signup - no authentication required)
   Future<bool> validateInviteCodeForSignup(String code) async {
     if (code.isEmpty || code.length != 8) {
-      Get.snackbar('Invalid Code', 'Invite code must be 8 characters long');
+      ToastService.showError('Invite code must be 8 characters long.');
       return false;
     }
 
@@ -364,15 +387,11 @@ class ReferralController extends GetxController {
       if (result['valid'] == true) {
         final referrer = result['referrer'];
         if (referrer != null) {
-          Get.snackbar(
-            'Valid Code!', 
-            'Invite from ${referrer['displayName']}',
-            duration: const Duration(seconds: 3),
-          );
+          ToastService.showSuccess('Valid code! Invite from ${referrer['displayName']}.');
         }
         return true;
       } else {
-        Get.snackbar('Invalid Code', result['error'] ?? 'This invite code is not valid');
+        ToastService.showError(result['error'] ?? 'This invite code is not valid.');
         return false;
       }
     } finally {
@@ -383,7 +402,7 @@ class ReferralController extends GetxController {
   // Validate invite code (authenticated - for additional security)
   Future<bool> validateInviteCode(String code) async {
     if (code.isEmpty || code.length != 8) {
-      Get.snackbar('Invalid Code', 'Invite code must be 8 characters long');
+      ToastService.showError('Invite code must be 8 characters long.');
       return false;
     }
 
@@ -397,15 +416,11 @@ class ReferralController extends GetxController {
       if (result['valid'] == true) {
         final referrer = result['referrer'];
         if (referrer != null) {
-          Get.snackbar(
-            'Valid Code!', 
-            'Invite from ${referrer['displayName']}',
-            duration: const Duration(seconds: 3),
-          );
+          ToastService.showSuccess('Valid code! Invite from ${referrer['displayName']}.');
         }
         return true;
       } else {
-        Get.snackbar('Invalid Code', result['error'] ?? 'This invite code is not valid');
+        ToastService.showError(result['error'] ?? 'This invite code is not valid.');
         return false;
       }
     } finally {
@@ -436,12 +451,10 @@ class ReferralController extends GetxController {
         // Load referral stats for the newly registered user
         await loadReferralStats();
         
-        Get.snackbar(
-          'Welcome!', 
+        ToastService.showSuccess(
           referralCode != null 
             ? 'Registration successful! You\'ve been referred and points have been awarded.'
             : 'Registration successful! Your invite code: ${result['inviteCode']}',
-          duration: const Duration(seconds: 5),
         );
         return true;
       }
@@ -468,15 +481,15 @@ class ReferralController extends GetxController {
           );
         } else {
           // User not available, show error
-          Get.snackbar('Error', 'User not available for sharing');
+          ToastService.showError('User not available for sharing.');
           print('Error: User not available for sharing invite link');
         }
       } catch (e) {
         print('Error using smart invite service: $e');
-        Get.snackbar('Error', 'Failed to share invite link: $e');
+        ToastService.showError('Failed to share invite link. Please try again.');
       }
     } else {
-      Get.snackbar('Error', 'Invite link not available');
+      ToastService.showError('Invite link not available.');
     }
   }
   
@@ -513,11 +526,11 @@ class ReferralController extends GetxController {
         // Reload stats to get the new code
         await loadReferralStats();
         
-        Get.snackbar(
-          'Success!', 
-          'New invite code generated: ${result['inviteCode']}',
-          duration: const Duration(seconds: 3),
-        );
+        // Get.snackbar(
+        //   'Success!', 
+        //   'New invite code generated: ${result['inviteCode']}',
+        //   duration: const Duration(seconds: 3),
+        // );
       }
     } finally {
       isLoading.value = false;

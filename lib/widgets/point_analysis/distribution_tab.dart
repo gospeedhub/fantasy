@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../models/point_analysis_model.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class DistributionTab extends StatelessWidget {
   final List<PointSource> pointSources;
@@ -20,47 +22,53 @@ class DistributionTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: Responsive.responsivePadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(
+                      Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.blue.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.bar_chart,
                       color: Colors.blue,
-                      size: 20,
+                      size: Responsive.isMobile(context) ? 20.0 : Responsive.isTablet(context) ? 24.0 : 28.0,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Points Distribution Analysis',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppTheme.primaryColor,
-                      fontWeight: FontWeight.bold,
+                  SizedBox(width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
+                  Expanded(
+                    child: Text(
+                      'Points Distribution Analysis',
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
               Text(
                 'Statistical analysis of point accumulation patterns',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
                   color: Colors.grey[600],
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
               SizedBox(
-                height: 400,
+                height: Responsive.isMobile(context) ? 400.0 : Responsive.isTablet(context) ? 450.0 : 500.0,
                 child: _buildDistributionChart(),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
               _buildDistributionStats(context),
             ],
           ),
@@ -190,29 +198,32 @@ class DistributionTab extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0),
         Row(
           children: [
             Expanded(
               child: _buildStatCard(
+                context,
                 'Average Points',
                 avgPoints.toStringAsFixed(1),
                 Icons.analytics,
                 Colors.blue[400]!,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
             Expanded(
               child: _buildStatCard(
+                context,
                 'Highest Source',
                 '${maxSource.category}\n${maxSource.points.toStringAsFixed(1)} pts',
                 Icons.trending_up,
                 Colors.green[400]!,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
             Expanded(
               child: _buildStatCard(
+                context,
                 'Lowest Source',
                 '${minSource.category}\n${minSource.points.toStringAsFixed(1)} pts',
                 Icons.trending_down,
@@ -225,9 +236,9 @@ class DistributionTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(BuildContext context, String title, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Colors.grey[50],
         borderRadius: BorderRadius.circular(8),
@@ -238,26 +249,30 @@ class DistributionTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 16),
-              const SizedBox(width: 6),
+              Icon(
+                icon,
+                color: color,
+                size: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0,
+              ),
+              SizedBox(width: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.grey[600],
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
           Text(
             value,
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
               color: Colors.black87,
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
               fontWeight: FontWeight.bold,
             ),
           ),

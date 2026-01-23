@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/firebase_standings_controller.dart';
 import '../utils/network_config.dart';
+import '../utils/responsive.dart';
 
 /// Animated standings table row with original design
 class AnimatedStandingsRow extends StatefulWidget {
@@ -128,7 +129,10 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
 
   Widget _buildRowContent(Color positionColor) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: Responsive.isTablet(context) ? 8 : 12,
+      ),
       child: Row(
         children: [
           // Position with change indicator
@@ -394,20 +398,23 @@ class RealTimeStandingsTable extends StatelessWidget {
                 child: Column(
                   children: [
                     _buildTableHeader(),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: standings.length,
-                        itemBuilder: (context, index) {
-                          final standing = standings[index];
-                          return AnimatedStandingsRow(
-                            key: ValueKey(
-                              '${standing.teamId}_${standing.position}',
-                            ),
-                            standing: standing,
-                            index: index,
-                          );
-                        },
-                      ),
+                    // Remove Expanded to allow the list to take its natural height
+                    // This enables the table to be part of a larger scrollable page
+                    ListView.builder(
+                      shrinkWrap: true, // efficient for ~20 items
+                      physics:
+                          const NeverScrollableScrollPhysics(), // defer scrolling to parent
+                      itemCount: standings.length,
+                      itemBuilder: (context, index) {
+                        final standing = standings[index];
+                        return AnimatedStandingsRow(
+                          key: ValueKey(
+                            '${standing.teamId}_${standing.position}',
+                          ),
+                          standing: standing,
+                          index: index,
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -468,7 +475,10 @@ class RealTimeStandingsTable extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: Responsive.isTablet(context) ? 8 : 12,
+          ),
           child: Row(
             children: [
               SizedBox(width: 50, child: _buildHeaderText('Pos')),

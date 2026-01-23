@@ -41,6 +41,22 @@ class FirestoreCollections {
   static const String seasonWinnerPredictions = 'seasonWinnerPredictions';
   static const String weeklyMatchPredictions = 'weeklyMatchPredictions';
   
+  // Admin collections
+  static const String adminUsers = 'adminUsers';
+  static const String adminActivityLogs = 'adminActivityLogs';
+  static const String awards = 'awards';
+  static const String userAwards = 'userAwards';
+  static const String systemConfig = 'systemConfig';
+  static const String cronJobLogs = 'cronJobLogs';
+    static const String serverMetrics = 'serverMetrics';
+    static const String appUsageLogs = 'appUsageLogs'; // Legacy - not used, see usageLogs below
+    static const String usageLogs = 'usageLogs'; // Application usage logs collection
+    static const String adminInvites = 'adminInvites';
+  
+  // Video collections
+  static const String tutorialVideos = 'tutorialVideos';
+  static const String adVideos = 'adVideos';
+  
   // Private constructor to prevent instantiation
   FirestoreCollections._();
 }

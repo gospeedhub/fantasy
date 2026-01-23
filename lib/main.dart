@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
@@ -14,6 +15,8 @@ import 'services/auth_service.dart';
 import 'services/api_service.dart';
 import 'services/referral_service.dart';
 import 'services/app_launch_service.dart';
+import 'services/network_service.dart';
+import 'services/presence_service.dart';
 import 'services/profile_picture_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/smart_invite_service.dart';
@@ -27,8 +30,11 @@ import 'services/unified_points_service.dart';
 import 'services/direct_firestore_service.dart';
 import 'services/gameweek_firestore_service.dart';
 import 'services/activity_tracking_service.dart';
+import 'services/session_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'services/home_service.dart';
+import 'services/usage_logging_service.dart';
+import 'widgets/usage_logging_navigator_observer.dart';
 import 'controllers/firebase_standings_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/fixtures_controller.dart';
@@ -86,6 +92,11 @@ void main() async {
 
     // Initialize Analytics and Crashlytics
     try {
+      // Initialize Firebase Analytics
+      final analytics = FirebaseAnalytics.instance;
+      await analytics.setAnalyticsCollectionEnabled(true);
+      print('[SUCCESS] Firebase Analytics initialized and enabled');
+
       // Set up Crashlytics error handling
       FlutterError.onError =
           FirebaseCrashlytics.instance.recordFlutterFatalError;
@@ -115,8 +126,14 @@ void main() async {
 
   // Initialize services as singletons (always register these)
   try {
+    Get.put(NetworkService(), permanent: true);
+    print('[SUCCESS] NetworkService initialized');
+
     Get.put(AuthService(), permanent: true);
     print('[SUCCESS] AuthService initialized');
+
+    Get.put(PresenceService(), permanent: true);
+    print('[SUCCESS] PresenceService initialized');
 
     Get.put(ApiService(), permanent: true);
     print('[SUCCESS] ApiService initialized');
@@ -166,9 +183,11 @@ void main() async {
     Get.put(DirectFirestoreService(), permanent: true);
     print('[SUCCESS] DirectFirestoreService initialized');
 
-
     Get.put(GameweekFirestoreService(), permanent: true);
     print('[SUCCESS] GameweekFirestoreService initialized');
+
+    Get.put(SessionTrackingService(), permanent: true);
+    print('[SUCCESS] SessionTrackingService initialized');
 
     Get.put(ActivityTrackingService(), permanent: true);
     print('[SUCCESS] ActivityTrackingService initialized');
@@ -178,6 +197,9 @@ void main() async {
 
     Get.put(HomeService(), permanent: true);
     print('[SUCCESS] HomeService initialized');
+
+    Get.put(UsageLoggingService(), permanent: true);
+    print('[SUCCESS] UsageLoggingService initialized');
 
     // Initialize controllers (depend on services) - with individual error handling
     try {
@@ -268,7 +290,9 @@ void main() async {
       Get.put(FirebaseFantasyRankingsController(), permanent: true);
       print('[SUCCESS] FirebaseFantasyRankingsController initialized');
     } catch (e) {
-      print('[ERROR] Failed to initialize FirebaseFantasyRankingsController: $e');
+      print(
+        '[ERROR] Failed to initialize FirebaseFantasyRankingsController: $e',
+      );
     }
 
     try {
@@ -350,29 +374,32 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetX<SettingsController>(
-      builder: (settingsController) {
-        // Ensure theme is properly initialized
-        final themeMode = settingsController.currentTheme == 'light'
-            ? ThemeMode.light
-            : ThemeMode.dark;
+    // Initial theme setup (SettingsController.themeMode will update via Get.changeThemeMode)
+    final SettingsController settingsController =
+        Get.find<SettingsController>();
+    final themeMode = settingsController.currentTheme == 'light'
+        ? ThemeMode.light
+        : ThemeMode.dark;
 
-        print('[INFO] App theme mode: $themeMode');
+    print('[INFO] App initial theme mode: $themeMode');
 
-        return GetMaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'Fantasy League',
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: themeMode,
-          // Fixed English locale per request; intl switching removed for now
-          translations: AppTranslations(),
-          locale: const Locale('en'),
-          fallbackLocale: const Locale('en'),
-          initialRoute: AppRoutes.splash,
-          getPages: AppRoutes.routes,
-        );
-      },
+    return GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'GoSpeed Hub',
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
+      // Fixed English locale per request; intl switching removed for now
+      translations: AppTranslations(),
+      locale: const Locale('en'),
+      fallbackLocale: const Locale('en'),
+      initialRoute: AppRoutes.splash,
+      getPages: AppRoutes.routes,
+      // Automatically track screen views with Firebase Analytics and usage logging
+      navigatorObservers: [
+        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
+        UsageLoggingNavigatorObserver(),
+      ],
     );
   }
 }

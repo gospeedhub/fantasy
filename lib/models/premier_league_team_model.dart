@@ -54,24 +54,24 @@ class PremierLeagueTeam {
     final id = json['id']?.toString() ?? '';
     final name = json['name'] as String? ?? '';
     final shortName = json['shortName'] as String? ?? '';
-    
+
     // Handle mock data structure
-    final stadium = json['stadium'] is Map 
+    final stadium = json['stadium'] is Map
         ? (json['stadium']['name'] as String? ?? '')
         : (json['stadium'] as String? ?? '');
-    
-    final city = json['stadium'] is Map 
+
+    final city = json['stadium'] is Map
         ? (json['stadium']['city'] as String? ?? '')
         : (json['city'] as String? ?? '');
-    
+
     final founded = json['founded']?.toString() ?? '';
     final manager = json['manager'] as String? ?? '';
     final website = json['website'] as String? ?? '';
-    
+
     // Handle colors from mock data
     String primaryColor = '#000000';
     String secondaryColor = '#FFFFFF';
-    
+
     if (json['colors'] != null) {
       final colors = json['colors'] as Map<String, dynamic>;
       if (colors['primary'] != null) {
@@ -79,36 +79,41 @@ class PremierLeagueTeam {
         final r = primary['r'] as int? ?? 0;
         final g = primary['g'] as int? ?? 0;
         final b = primary['b'] as int? ?? 0;
-        primaryColor = '#${(r << 16 | g << 8 | b).toRadixString(16).padLeft(6, '0')}';
+        primaryColor =
+            '#${(r << 16 | g << 8 | b).toRadixString(16).padLeft(6, '0')}';
       }
       if (colors['secondary'] != null) {
         final secondary = colors['secondary'] as Map<String, dynamic>;
         final r = secondary['r'] as int? ?? 0;
         final g = secondary['g'] as int? ?? 0;
         final b = secondary['b'] as int? ?? 0;
-        secondaryColor = '#${(r << 16 | g << 8 | b).toRadixString(16).padLeft(6, '0')}';
+        secondaryColor =
+            '#${(r << 16 | g << 8 | b).toRadixString(16).padLeft(6, '0')}';
       }
     } else {
       primaryColor = json['primaryColor'] as String? ?? '#000000';
       secondaryColor = json['secondaryColor'] as String? ?? '#FFFFFF';
     }
-    
+
     // Handle badge/logo URLs
     final badge = json['badge'] as String? ?? '';
     final logoUrl = json['logoUrl'] as String? ?? badge;
     final crestUrl = json['crestUrl'] as String? ?? badge;
-    
+
     // Handle league stats (default to 0 if not available)
     final leaguePosition = json['leaguePosition'] as int? ?? 0;
     final points = json['points'] as int? ?? 0;
-    final gamesPlayed = json['gamesPlayed'] as int? ?? json['played'] as int? ?? 0;
+    final gamesPlayed =
+        json['gamesPlayed'] as int? ?? json['played'] as int? ?? 0;
     final wins = json['wins'] as int? ?? json['won'] as int? ?? 0;
     final draws = json['draws'] as int? ?? json['drawn'] as int? ?? 0;
     final losses = json['losses'] as int? ?? json['lost'] as int? ?? 0;
     final goalsFor = json['goalsFor'] as int? ?? json['gf'] as int? ?? 0;
-    final goalsAgainst = json['goalsAgainst'] as int? ?? json['ga'] as int? ?? 0;
-    final goalDifference = json['goalDifference'] as int? ?? json['gd'] as int? ?? 0;
-    
+    final goalsAgainst =
+        json['goalsAgainst'] as int? ?? json['ga'] as int? ?? 0;
+    final goalDifference =
+        json['goalDifference'] as int? ?? json['gd'] as int? ?? 0;
+
     return PremierLeagueTeam(
       id: id,
       name: name,
@@ -216,49 +221,55 @@ class PremierLeagueTeam {
   String get formDisplay {
     final recentResults = [wins, draws, losses];
     if (recentResults.every((r) => r == 0)) return 'N/A';
-    
+
     final total = wins + draws + losses;
     final winRate = (wins / total * 100).round();
     return '$winRate%';
   }
-  
+
   // Get full image URLs
   String get fullLogoUrl {
-    if (logoUrl.startsWith('http')) return logoUrl;
-    if (logoUrl.startsWith('images/')) {
+    String url = logoUrl;
+    if (logoUrl.startsWith('http')) {
+      url = logoUrl;
+    } else if (logoUrl.startsWith('images/')) {
       // Try the dedicated image endpoint first
       final parts = logoUrl.split('/');
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+        url = '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+      } else {
+        // Fallback to static endpoint
+        url = '${NetworkConfig.staticFilesUrl}/$logoUrl';
       }
-      // Fallback to static endpoint
-      return '${NetworkConfig.staticFilesUrl}/$logoUrl';
+    } else if (logoUrl.startsWith('/static/')) {
+      url = '${NetworkConfig.imageBaseUrl}$logoUrl';
     }
-    if (logoUrl.startsWith('/static/')) {
-      return '${NetworkConfig.imageBaseUrl}$logoUrl';
-    }
-    return logoUrl;
+
+    return NetworkConfig.sanitizeUrl(url);
   }
-  
+
   String get fullCrestUrl {
-    if (crestUrl.startsWith('http')) return crestUrl;
-    if (crestUrl.startsWith('images/')) {
+    String url = crestUrl;
+    if (crestUrl.startsWith('http')) {
+      url = crestUrl;
+    } else if (crestUrl.startsWith('images/')) {
       // Try the dedicated image endpoint first
       final parts = crestUrl.split('/');
       if (parts.length >= 3) {
         final type = parts[1]; // 'badges' or 'players' (skip 'images')
         final filename = parts[2]; // filename
-        return '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+        url = '${NetworkConfig.mockImagesApiUrl}/$type/$filename';
+      } else {
+        // Fallback to static endpoint
+        url = '${NetworkConfig.staticFilesUrl}/$crestUrl';
       }
-      // Fallback to static endpoint
-      return '${NetworkConfig.staticFilesUrl}/$crestUrl';
+    } else if (crestUrl.startsWith('/static/')) {
+      url = '${NetworkConfig.imageBaseUrl}$crestUrl';
     }
-    if (crestUrl.startsWith('/static/')) {
-      return '${NetworkConfig.imageBaseUrl}$crestUrl';
-    }
-    return crestUrl;
+
+    return NetworkConfig.sanitizeUrl(url);
   }
 
   String get goalDifferenceDisplay {
@@ -271,7 +282,7 @@ class PremierLeagueTeam {
       1 => 'st',
       2 => 'nd',
       3 => 'rd',
-      _ => 'th'
+      _ => 'th',
     };
     return '$leaguePosition$suffix';
   }

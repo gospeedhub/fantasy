@@ -3,6 +3,7 @@ import '../models/premier_league_player_model.dart';
 import '../models/formation_model.dart';
 import '../models/coach_model.dart';
 import '../services/api_service.dart';
+import 'api_football_config_service.dart';
 
 /// Unified PremierLeagueService that uses the unified ApiService
 /// This maintains backward compatibility while using the new unified architecture
@@ -136,12 +137,128 @@ class PremierLeagueService {
   // Fetch player from API (internal method)
   Future<PremierLeaguePlayer> _fetchPlayerFromAPI(String playerId) async {
     print('[PREMIER LEAGUE] Fetching player details for ID: $playerId');
+
+    // Check if we should use real API-Football data
+    if (ApiFootballConfigService.useRealData) {
+      try {
+        final data = await _apiService.getApiFootballPlayerData(playerId);
+
+        final player = data['player'];
+        final statistics =
+            data['statistics'] != null &&
+                (data['statistics'] as List).isNotEmpty
+            ? data['statistics'][0]
+            : null;
+
+        final playerModel = PremierLeaguePlayer(
+          id: player['id'].toString(),
+          name: player['name'] ?? '',
+          position: _mapPosition(statistics?['games']?['position']),
+          teamId: statistics?['team']?['id']?.toString() ?? '0',
+          teamName: statistics?['team']?['name'] ?? 'Unknown',
+          teamShortName:
+              statistics?['team']?['name']?.substring(0, 3).toUpperCase() ??
+              'TBD',
+          nationality: player['nationality'] ?? '',
+          age: player['age'] ?? 0,
+          price: _estimateMarketValue(statistics).toDouble() / 1000000.0,
+          points: 50,
+          imageUrl: player['photo'] ?? '',
+          photoUrl: player['photo'] ?? '',
+          stats: _extractPlayerStats(statistics),
+        );
+
+        print(
+          '[PREMIER LEAGUE] Successfully fetched player details from API-Football for $playerId: ${playerModel.name}',
+        );
+        return playerModel;
+      } catch (e) {
+        print(
+          '[ERROR] PremierLeagueService: Failed to fetch from API-Football, falling back: $e',
+        );
+        // Fallback to regular API
+      }
+    }
+
     final data = await _apiService.getPremierLeaguePlayerDetails(playerId);
     final player = PremierLeaguePlayer.fromJson(data);
     print(
       '[PREMIER LEAGUE] Successfully fetched player details for $playerId: ${player.name}',
     );
     return player;
+  }
+
+  /// Map API position to our position format
+  String _mapPosition(String? apiPosition) {
+    if (apiPosition == null) return 'MID';
+
+    const positionMap = {
+      'Goalkeeper': 'GK',
+      'Defender': 'DEF',
+      'Midfielder': 'MID',
+      'Attacker': 'FWD',
+      'Forward': 'FWD',
+    };
+    return positionMap[apiPosition] ?? 'MID';
+  }
+
+  /// Estimate market value based on performance
+  int _estimateMarketValue(Map<String, dynamic>? stats) {
+    if (stats == null) return 1000000;
+
+    int value = 1000000; // Base value
+
+    final goals = (stats['goals']?['total'] ?? 0) as int;
+    final assists = (stats['goals']?['assists'] ?? 0) as int;
+    final appearances = (stats['games']?['appearences'] ?? 0) as int;
+
+    // Add value based on performance
+    if (goals > 0) value += goals * 5001000;
+    if (assists > 0) value += assists * 3000000;
+    if (appearances > 10) value += 2000000;
+
+    return value.clamp(1000000, 200000000); // Cap at 200M
+  }
+
+  /// Extract player statistics
+  Map<String, dynamic> _extractPlayerStats(Map<String, dynamic>? stats) {
+    if (stats == null) {
+      return {
+        'goals': 0,
+        'assists': 0,
+        'minutesPlayed': 0,
+        'shotsOnTarget': 0,
+        'keyPasses': 0,
+        'cleanSheets': 0,
+        'tackles': 0,
+        'blocks': 0,
+        'interceptions': 0,
+        'clearances': 0,
+        'saves': 0,
+        'penaltySaves': 0,
+        'goalsAgainst': 0,
+        'yellowCards': 0,
+        'redCards': 0,
+      };
+    }
+
+    return {
+      'goals': stats['goals']?['total'] ?? 0,
+      'assists': stats['goals']?['assists'] ?? 0,
+      'minutesPlayed': stats['games']?['minutes'] ?? 0,
+      'shotsOnTarget': stats['shots']?['on'] ?? 0,
+      'keyPasses': stats['passes']?['key'] ?? 0,
+      'cleanSheets': stats['goals']?['conceded'] == 0 ? 1 : 0,
+      'tackles': stats['tackles']?['total'] ?? 0,
+      'blocks': stats['tackles']?['blocks'] ?? 0,
+      'interceptions': stats['tackles']?['interceptions'] ?? 0,
+      'clearances': stats['tackles']?['clearances'] ?? 0,
+      'saves': stats['goals']?['saves'] ?? 0,
+      'penaltySaves': stats['penalty']?['saved'] ?? 0,
+      'goalsAgainst': stats['goals']?['conceded'] ?? 0,
+      'yellowCards': stats['cards']?['yellow'] ?? 0,
+      'redCards': stats['cards']?['red'] ?? 0,
+    };
   }
 
   // Check if cache entry is valid

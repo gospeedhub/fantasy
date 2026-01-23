@@ -1,15 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'dart:async';
-import '../constants/firestore_collections.dart';
+import 'api_service.dart';
 import '../models/unified_points_model.dart';
 
-/// Unified Points Service with Real-time Firebase Listeners
-/// This service provides direct access to the unified points system with real-time updates
+/// Unified Points Service with API-based data fetching
+/// Data is loaded on-demand and refreshed via pull-to-refresh (no real-time listeners)
 class UnifiedPointsService extends GetxService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final ApiService _apiService = ApiService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // Observable data with real-time updates
@@ -25,11 +23,7 @@ class UnifiedPointsService extends GetxService {
   final RxInt currentGameweek = 1.obs;
   final RxString currentSeason = '2025/26'.obs;
 
-  // Stream subscriptions for real-time updates
-  StreamSubscription<DocumentSnapshot>? _userPointsSubscription;
-  StreamSubscription<QuerySnapshot>? _seasonalRankingsSubscription;
-  StreamSubscription<DocumentSnapshot>? _gameweekRankingsSubscription;
-  StreamSubscription<QuerySnapshot>? _transactionsSubscription;
+  // No real-time listeners - all data loaded via API on demand
 
   /// Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
@@ -37,310 +31,170 @@ class UnifiedPointsService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    debugPrint('[INFO] UnifiedPointsService: Initializing with real-time listeners...');
+    debugPrint('[INFO] UnifiedPointsService: Initializing - no real-time listeners, data loads on demand');
     
-    // Initialize real-time listeners when user is authenticated
+    // Clear data when user signs out
     _auth.authStateChanges().listen((User? user) {
-      if (user != null) {
-        debugPrint('[INFO] UnifiedPointsService: User authenticated, setting up listeners');
-        _setupRealTimeListeners();
-      } else {
-        debugPrint('[INFO] UnifiedPointsService: User signed out, cleaning up listeners');
-        _cleanupListeners();
+      if (user == null) {
+        debugPrint('[INFO] UnifiedPointsService: User signed out, clearing data');
+        _clearAllData();
       }
     });
   }
 
   @override
   void onClose() {
-    _cleanupListeners();
+    _clearAllData();
     super.onClose();
   }
 
-  /// Set up all real-time listeners
-  Future<void> _setupRealTimeListeners() async {
+  /// Load user points from API
+  Future<void> loadUserPoints() async {
     final userId = currentUserId;
-    if (userId == null) return;
+    if (userId == null) {
+      debugPrint('[WARNING] UnifiedPointsService: No user ID available');
+      return;
+    }
 
     try {
-      debugPrint('[INFO] UnifiedPointsService: Setting up real-time listeners for user: $userId');
+      isLoading.value = true;
+      errorMessage.value = '';
+      debugPrint('[INFO] UnifiedPointsService: Loading user points from API for: $userId');
+
+      final response = await _apiService.get('/api/user-points/user/$userId');
       
-      // Set up user points listener
-      _setupUserPointsListener(userId);
-      
-      // Set up seasonal rankings listener
-      _setupSeasonalRankingsListener();
-      
-      // Set up transactions listener
-      _setupTransactionsListener(userId);
-      
-      // Load current gameweek and set up gameweek rankings listener
-      await _loadCurrentGameweek();
-      _setupGameweekRankingsListener();
-      
-      isConnected.value = true;
-      debugPrint('[SUCCESS] UnifiedPointsService: All real-time listeners established');
-      
+      if (response.success && response.data != null) {
+        // Backend returns: { success: true, data: userPoints, message: ... }
+        // ApiService.get() wraps this in ApiResponse, so response.data is the full JSON object
+        final responseData = response.data as Map<String, dynamic>;
+        
+        // Extract the actual user points data from the nested 'data' field
+        final userPointsData = responseData['data'] as Map<String, dynamic>?;
+        
+        if (userPointsData == null) {
+          throw Exception('Invalid response format: missing data field');
+        }
+        
+        final userPoints = UnifiedUserPoints.fromMap(userPointsData);
+        currentUserPoints.value = userPoints;
+        debugPrint('[SUCCESS] UnifiedPointsService: User points loaded - Total: ${userPoints.totalPoints}, Rank: ${userPoints.rank}');
+        isConnected.value = true;
+      } else {
+        throw Exception('Failed to load user points: ${response.message}');
+      }
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to set up listeners: $e');
+      debugPrint('[ERROR] UnifiedPointsService: Failed to load user points: $e');
       errorMessage.value = e.toString();
       isConnected.value = false;
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  /// Set up real-time listener for user's points
-  void _setupUserPointsListener(String userId) {
-    debugPrint('[INFO] UnifiedPointsService: Setting up user points listener for: $userId');
-    
-    _userPointsSubscription = _firestore
-        .collection(FirestoreCollections.userPoints)
-        .doc(userId)
-        .snapshots()
-        .listen(
-          _onUserPointsUpdate,
-          onError: _onListenerError,
-        );
-  }
-
-  /// Set up real-time listener for seasonal rankings
-  void _setupSeasonalRankingsListener() {
-    debugPrint('[INFO] UnifiedPointsService: Setting up seasonal rankings listener');
-    
-    _seasonalRankingsSubscription = _firestore
-        .collection(FirestoreCollections.userPoints)
-        .orderBy('totalPoints', descending: true)
-        .snapshots()
-        .listen(
-          _onSeasonalRankingsUpdate,
-          onError: _onListenerError,
-        );
-  }
-
-  /// Set up real-time listener for gameweek rankings
-  void _setupGameweekRankingsListener() {
-    final gameweek = currentGameweek.value;
-    final season = currentSeason.value.replaceAll('/', '-');
-    
-    debugPrint('[INFO] UnifiedPointsService: Setting up gameweek rankings listener for gameweek $gameweek, season $season');
-    
-    _gameweekRankingsSubscription = _firestore
-        .collection(FirestoreCollections.gameweekRankings)
-        .doc('${gameweek}_$season')
-        .snapshots()
-        .listen(
-          _onGameweekRankingsUpdate,
-          onError: _onListenerError,
-        );
-  }
-
-  /// Set up real-time listener for user transactions
-  void _setupTransactionsListener(String userId) {
-    debugPrint('[INFO] UnifiedPointsService: Setting up transactions listener for: $userId');
-    
-    _transactionsSubscription = _firestore
-        .collection(FirestoreCollections.userPointsTransactions)
-        .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .snapshots()
-        .listen(
-          _onTransactionsUpdate,
-          onError: _onListenerError,
-        );
-  }
-
-  /// Handle user points updates
-  void _onUserPointsUpdate(DocumentSnapshot snapshot) {
+  /// Load seasonal rankings from API
+  Future<void> loadSeasonalRankings({int limit = 1000}) async {
     try {
-      if (!snapshot.exists) {
-        debugPrint('[WARNING] UnifiedPointsService: User points document does not exist');
-        currentUserPoints.value = null;
-        return;
-      }
+      isLoading.value = true;
+      errorMessage.value = '';
+      debugPrint('[INFO] UnifiedPointsService: Loading seasonal rankings from API (limit: $limit)');
 
-      final data = snapshot.data() as Map<String, dynamic>?;
-      if (data == null) {
-        debugPrint('[WARNING] UnifiedPointsService: User points document has no data');
-        currentUserPoints.value = null;
-        return;
-      }
-
-      debugPrint('[DEBUG] UnifiedPointsService: Processing user points data:');
-      debugPrint('[DEBUG]   - Document ID: ${snapshot.id}');
-      debugPrint('[DEBUG]   - Total Points: ${data['totalPoints']}');
-      debugPrint('[DEBUG]   - Rank: ${data['rank']}');
-      debugPrint('[DEBUG]   - Has gameweekBreakdown: ${data.containsKey('gameweekBreakdown')}');
-      debugPrint('[DEBUG]   - Has pointsBreakdown: ${data.containsKey('pointsBreakdown')}');
-
-      var userPoints = UnifiedUserPoints.fromMap(data);
-      // Set the userId from the document ID if not present in data
-      if (userPoints.userId.isEmpty) {
-        userPoints = UnifiedUserPoints(
-          userId: snapshot.id,
-          totalPoints: userPoints.totalPoints,
-          rank: userPoints.rank,
-          percentile: userPoints.percentile,
-          breakdown: userPoints.breakdown,
-          gameweekBreakdown: userPoints.gameweekBreakdown,
-          lastUpdated: userPoints.lastUpdated,
-          rankingUpdatedAt: userPoints.rankingUpdatedAt,
-          version: userPoints.version,
-        );
-      }
-      currentUserPoints.value = userPoints;
+      final response = await _apiService.get(
+        '/api/user-points/rankings',
+        queryParams: {'limit': limit.toString()},
+      );
       
-      debugPrint('[INFO] UnifiedPointsService: User points updated - Total: ${userPoints.totalPoints}, Rank: ${userPoints.rank}');
-      
-    } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Error processing user points update: $e');
-      errorMessage.value = 'Failed to update user points: $e';
-    }
-  }
-
-  /// Handle seasonal rankings updates
-  void _onSeasonalRankingsUpdate(QuerySnapshot snapshot) {
-    try {
-      debugPrint('[INFO] UnifiedPointsService: Processing seasonal rankings update with ${snapshot.docs.length} users');
-      
-      final List<SeasonalRanking> rankings = [];
-      
-      for (int i = 0; i < snapshot.docs.length; i++) {
-        final doc = snapshot.docs[i];
-        final data = doc.data() as Map<String, dynamic>;
+      if (response.success && response.data != null) {
+        // Backend returns: { success: true, data: { season, rankings, totalUsers }, message: ... }
+        final responseData = response.data as Map<String, dynamic>;
+        final nestedData = responseData['data'] as Map<String, dynamic>?;
         
-        // Get user display name and team name from other collections
-        final ranking = SeasonalRanking(
-          userId: doc.id,
-          displayName: data['displayName'] ?? 'Unknown User',
-          teamName: data['teamName'] ?? 'Unknown Team',
-          totalPoints: data['totalPoints'] ?? 0,
-          rank: i + 1, // Calculate rank based on position
-          percentile: _calculatePercentile(i + 1, snapshot.docs.length),
-          createdAt: DateTime.now(),
-        );
+        if (nestedData == null) {
+          throw Exception('Invalid response format: missing data field');
+        }
         
-        rankings.add(ranking);
+        final rankingsList = nestedData['rankings'] as List<dynamic>? ?? [];
+        
+        final List<SeasonalRanking> rankings = [];
+        for (int i = 0; i < rankingsList.length; i++) {
+          final rankingData = rankingsList[i] as Map<String, dynamic>;
+          final ranking = SeasonalRanking(
+            userId: rankingData['userId'] ?? '',
+            displayName: rankingData['displayName'] ?? 'Unknown User',
+            teamName: rankingData['teamName'] ?? 'Unknown Team',
+            totalPoints: rankingData['totalPoints'] ?? 0,
+            rank: rankingData['rank'] ?? (i + 1),
+            percentile: rankingData['percentile']?.toDouble() ?? _calculatePercentile(i + 1, rankingsList.length),
+            createdAt: DateTime.now(),
+          );
+          rankings.add(ranking);
+        }
+        
+        seasonalRankings.assignAll(rankings);
+        debugPrint('[SUCCESS] UnifiedPointsService: Seasonal rankings loaded - ${rankings.length} users');
+        isConnected.value = true;
+      } else {
+        throw Exception('Failed to load seasonal rankings: ${response.message}');
       }
-      
-      seasonalRankings.assignAll(rankings);
-      debugPrint('[SUCCESS] UnifiedPointsService: Seasonal rankings updated with ${rankings.length} users');
-      
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Error processing seasonal rankings: $e');
-      errorMessage.value = 'Failed to update seasonal rankings: $e';
+      debugPrint('[ERROR] UnifiedPointsService: Failed to load seasonal rankings: $e');
+      errorMessage.value = e.toString();
+      isConnected.value = false;
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  /// Handle gameweek rankings updates
-  void _onGameweekRankingsUpdate(DocumentSnapshot snapshot) {
+  /// Load gameweek rankings from API
+  Future<void> loadGameweekRankings(int gameweek, {String? season}) async {
     try {
-      if (!snapshot.exists) {
-        debugPrint('[WARNING] UnifiedPointsService: Gameweek rankings document does not exist');
-        gameweekRankings.clear();
-        return;
-      }
+      isLoading.value = true;
+      errorMessage.value = '';
+      final targetSeason = season ?? currentSeason.value.replaceAll('/', '-');
+      debugPrint('[INFO] UnifiedPointsService: Loading gameweek rankings from API for gameweek $gameweek, season $targetSeason');
 
-      final data = snapshot.data() as Map<String, dynamic>?;
-      if (data == null) {
-        debugPrint('[WARNING] UnifiedPointsService: Gameweek rankings document has no data');
-        gameweekRankings.clear();
-        return;
-      }
-
-      final rankingsList = data['rankings'] as List<dynamic>?;
-      if (rankingsList == null) {
-        debugPrint('[WARNING] UnifiedPointsService: Gameweek rankings document has no rankings array');
-        gameweekRankings.clear();
-        return;
-      }
-
-      debugPrint('[INFO] UnifiedPointsService: Processing gameweek rankings update with ${rankingsList.length} users');
+      final response = await _apiService.get('/api/user-points/gameweek-rankings/$gameweek');
       
-      final List<GameweekRanking> rankings = [];
-      for (final rankingData in rankingsList) {
-        final ranking = GameweekRanking.fromMap(rankingData as Map<String, dynamic>);
-        rankings.add(ranking);
+      if (response.success && response.data != null) {
+        // Backend returns: { success: true, data: { gameweek, season, rankings, totalUsers }, message: ... }
+        final responseData = response.data as Map<String, dynamic>;
+        final nestedData = responseData['data'] as Map<String, dynamic>?;
+        
+        if (nestedData == null) {
+          throw Exception('Invalid response format: missing data field');
+        }
+        
+        final rankingsList = nestedData['rankings'] as List<dynamic>? ?? [];
+        
+        final List<GameweekRanking> rankings = [];
+        for (final rankingData in rankingsList) {
+          final ranking = GameweekRanking.fromMap(rankingData as Map<String, dynamic>);
+          rankings.add(ranking);
+        }
+        
+        gameweekRankings.assignAll(rankings);
+        debugPrint('[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - ${rankings.length} users');
+        isConnected.value = true;
+      } else {
+        throw Exception('Failed to load gameweek rankings: ${response.message}');
       }
-      
-      gameweekRankings.assignAll(rankings);
-      debugPrint('[SUCCESS] UnifiedPointsService: Gameweek rankings updated with ${rankings.length} users');
-      
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Error processing gameweek rankings: $e');
-      errorMessage.value = 'Failed to update gameweek rankings: $e';
+      debugPrint('[ERROR] UnifiedPointsService: Failed to load gameweek rankings: $e');
+      errorMessage.value = e.toString();
+      isConnected.value = false;
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  /// Handle transactions updates
-  void _onTransactionsUpdate(QuerySnapshot snapshot) {
-    try {
-      debugPrint('[INFO] UnifiedPointsService: Processing transactions update with ${snapshot.docs.length} transactions');
-      
-      final List<UnifiedPointsTransaction> transactions = [];
-      for (final doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        final transaction = UnifiedPointsTransaction.fromMap(data);
-        transactions.add(transaction);
-      }
-      
-      userTransactions.assignAll(transactions);
-      debugPrint('[SUCCESS] UnifiedPointsService: Transactions updated with ${transactions.length} entries');
-      
-    } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Error processing transactions: $e');
-      errorMessage.value = 'Failed to update transactions: $e';
-    }
-  }
-
-  /// Handle listener errors
-  void _onListenerError(dynamic error) {
-    debugPrint('[ERROR] UnifiedPointsService: Listener error: $error');
-    errorMessage.value = 'Real-time update error: $error';
-    isConnected.value = false;
-  }
-
-  /// Clean up all listeners
-  void _cleanupListeners() {
-    debugPrint('[INFO] UnifiedPointsService: Cleaning up all listeners');
-    
-    _userPointsSubscription?.cancel();
-    _seasonalRankingsSubscription?.cancel();
-    _gameweekRankingsSubscription?.cancel();
-    _transactionsSubscription?.cancel();
-    
-    _userPointsSubscription = null;
-    _seasonalRankingsSubscription = null;
-    _gameweekRankingsSubscription = null;
-    _transactionsSubscription = null;
-    
-    // Clear data
+  /// Clear all data
+  void _clearAllData() {
     currentUserPoints.value = null;
     seasonalRankings.clear();
     gameweekRankings.clear();
     userTransactions.clear();
   }
 
-  /// Load current gameweek
-  Future<void> _loadCurrentGameweek() async {
-    try {
-      // Try to get current gameweek from existing controller if available
-      try {
-        Get.find<dynamic>(); // This will be replaced with actual controller
-        // Implementation depends on existing WeeklyPerformanceController
-      } catch (e) {
-        debugPrint('[INFO] UnifiedPointsService: No existing weekly controller found, using default gameweek');
-      }
-      
-      // For now, use default values - this can be enhanced later
-      currentGameweek.value = 5; // Default to gameweek 5
-      currentSeason.value = '2025/26';
-      
-    } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to load current gameweek: $e');
-      currentGameweek.value = 1;
-      currentSeason.value = '2025/26';
-    }
-  }
+  // Removed _loadCurrentGameweek - gameweek is set when loading gameweek rankings
 
   /// Calculate percentile
   double _calculatePercentile(int rank, int totalUsers) {
@@ -366,17 +220,27 @@ class UnifiedPointsService extends GetxService {
     }
   }
 
-  /// Refresh data manually (useful for pull-to-refresh)
+  /// Refresh all data manually (for pull-to-refresh)
   Future<void> refreshData() async {
     try {
       isLoading.value = true;
       errorMessage.value = '';
+      debugPrint('[INFO] UnifiedPointsService: Refreshing all data...');
       
       final userId = currentUserId;
-      if (userId != null) {
-        // Re-setup listeners to get fresh data
-        await _setupRealTimeListeners();
+      if (userId == null) {
+        debugPrint('[WARNING] UnifiedPointsService: No user ID, cannot refresh');
+        return;
       }
+
+      // Load all data in parallel
+      await Future.wait([
+        loadUserPoints(),
+        loadSeasonalRankings(),
+        if (currentGameweek.value > 0) loadGameweekRankings(currentGameweek.value),
+      ]);
+      
+      debugPrint('[SUCCESS] UnifiedPointsService: All data refreshed successfully');
       
     } catch (e) {
       debugPrint('[ERROR] UnifiedPointsService: Failed to refresh data: $e');

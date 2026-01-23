@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/firebase_fantasy_rankings_controller.dart';
+import '../../utils/responsive.dart';
 import '../../widgets/search_modal_widget.dart';
 import '../../widgets/fantasy_rankings_table.dart';
 
@@ -115,6 +116,20 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
 
     // Load available weeks from Firebase data
     _loadAvailableWeeks();
+
+    // PROACTIVE REFRESH: If controller is already initialized but data is empty,
+    // it might be due to a previous network failure or timeout.
+    // We trigger a refresh to ensure the user sees data when they navigate here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_rankingsController.isInitialized &&
+          _rankingsController.weeklyRankings.isEmpty &&
+          _rankingsController.seasonalRankings.isEmpty) {
+        debugPrint(
+          '[INFO] FantasyLeagueRankingsTab: Data is empty on navigation, triggering proactive refresh',
+        );
+        _rankingsController.refreshData();
+      }
+    });
   }
 
   @override
@@ -175,7 +190,8 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       if (_rankingsController.isInitialized) {
         final controllerGameweek = _rankingsController.currentGameweek;
         // Only update if the controller gameweek is available in our available weeks
-        if (_selectedWeek != controllerGameweek && _availableWeeks.contains(controllerGameweek)) {
+        if (_selectedWeek != controllerGameweek &&
+            _availableWeeks.contains(controllerGameweek)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               setState(() {
@@ -240,14 +256,26 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             children: [
               Icon(
                 Icons.emoji_events,
-                size: 64,
+                size: Responsive.isMobile(context)
+                    ? 64
+                    : Responsive.isTablet(context)
+                    ? 72
+                    : 80,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 16),
-              Text(
-                'No weekly rankings available',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
+              Builder(
+                builder: (context) => Text(
+                  'No weekly rankings available',
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],
@@ -262,14 +290,26 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
             children: [
               Icon(
                 Icons.emoji_events,
-                size: 64,
+                size: Responsive.isMobile(context)
+                    ? 64
+                    : Responsive.isTablet(context)
+                    ? 72
+                    : 80,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 16),
-              Text(
-                'No seasonal rankings available',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
+              Builder(
+                builder: (context) => Text(
+                  'No seasonal rankings available',
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],
@@ -280,25 +320,44 @@ class _FantasyLeagueRankingsTabState extends State<FantasyLeagueRankingsTab> {
       return Stack(
         children: [
           // Main content with real-time table
-          RealTimeFantasyRankingsTable(
-            selectedViewType: _selectedViewType,
-            selectedWeek: _selectedWeek,
-            leaderboardData:
-                null, // Let the table use controller's reactive data directly
-            onViewTypeChanged: (viewType) async {
-              setState(() {
-                _selectedViewType = viewType;
-                _searchController.clear();
-              });
-            },
-            onWeekChanged: (week) async {
-              setState(() {
-                _selectedWeek = week;
-                _searchController.clear();
-              });
-              // Update controller's current gameweek
-              _rankingsController.updateCurrentGameweek(week);
-            },
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  debugPrint(
+                    '[REFRESH] FantasyLeagueRankingsTab: Pull-to-refresh triggered',
+                  );
+                  await _rankingsController.refreshData();
+                },
+                child: SingleChildScrollView(
+                  physics:
+                      const AlwaysScrollableScrollPhysics(), // Important for RefreshIndicator
+                  child: RealTimeFantasyRankingsTable(
+                    selectedViewType: _selectedViewType,
+                    selectedWeek: _selectedWeek,
+                    leaderboardData:
+                        null, // Let the table use controller's reactive data directly
+                    onViewTypeChanged: (viewType) async {
+                      setState(() {
+                        _selectedViewType = viewType;
+                        _searchController.clear();
+                      });
+                    },
+                    onWeekChanged: (week) async {
+                      setState(() {
+                        _selectedWeek = week;
+                        _searchController.clear();
+                      });
+                      // Update controller's current gameweek
+                      _rankingsController.updateCurrentGameweek(week);
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
 
           // Search Modal Overlay - Fixed for release builds

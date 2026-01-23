@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/point_analysis_model.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class DataSourcesTab extends StatelessWidget {
   final List<DataSource> dataSources;
@@ -67,15 +69,19 @@ class DataSourcesTab extends StatelessWidget {
   }
 
   Widget _buildDataSourcesList() {
-    return Column(
-      children: dataSources.map((source) => _buildDataSourceCard(source)).toList(),
+    return Builder(
+      builder: (context) => Column(
+        children: dataSources.map((source) => _buildDataSourceCard(context, source)).toList(),
+      ),
     );
   }
 
-  Widget _buildDataSourceCard(DataSource source) {
+  Widget _buildDataSourceCard(BuildContext context, DataSource source) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(
+        bottom: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0,
+      ),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
@@ -91,17 +97,17 @@ class DataSourcesTab extends StatelessWidget {
               Expanded(
                 child: Text(
                   source.name,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.black87,
-                    fontSize: 18,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              _buildStatusBadge(source.status),
+              _buildStatusBadge(context, source.status),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0),
           
           // Details grid
           LayoutBuilder(
@@ -110,9 +116,9 @@ class DataSourcesTab extends StatelessWidget {
                 // Wide layout - 3 columns
                 return Row(
                   children: [
-                    Expanded(child: _buildDetailItem('Reliability', '${source.reliability}%')),
-                    Expanded(child: _buildDetailItem('Last Updated', _formatDateTime(source.lastUpdated))),
-                    Expanded(child: _buildDetailItem('Coverage', source.coverage)),
+                    Expanded(child: _buildDetailItem(context, 'Reliability', '${source.reliability}%')),
+                    Expanded(child: _buildDetailItem(context, 'Last Updated', _formatDateTime(source.lastUpdated))),
+                    Expanded(child: _buildDetailItem(context, 'Coverage', source.coverage)),
                   ],
                 );
               } else {
@@ -121,12 +127,12 @@ class DataSourcesTab extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Expanded(child: _buildDetailItem('Reliability', '${source.reliability}%')),
-                        Expanded(child: _buildDetailItem('Coverage', source.coverage)),
+                        Expanded(child: _buildDetailItem(context, 'Reliability', '${source.reliability}%')),
+                        Expanded(child: _buildDetailItem(context, 'Coverage', source.coverage)),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _buildDetailItem('Last Updated', _formatDateTime(source.lastUpdated)),
+                    SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
+                    _buildDetailItem(context, 'Last Updated', _formatDateTime(source.lastUpdated)),
                   ],
                 );
               }
@@ -134,14 +140,14 @@ class DataSourcesTab extends StatelessWidget {
           ),
           
           // Reliability bar
-          const SizedBox(height: 12),
-          _buildReliabilityBar(source.reliability),
+          SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
+          _buildReliabilityBar(context, source.reliability),
         ],
       ),
     );
   }
 
-  Widget _buildStatusBadge(DataSourceStatus status) {
+  Widget _buildStatusBadge(BuildContext context, DataSourceStatus status) {
     Color backgroundColor;
     Color indicatorColor;
     String statusText;
@@ -165,7 +171,10 @@ class DataSourcesTab extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0,
+        vertical: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0,
+      ),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
@@ -175,20 +184,20 @@ class DataSourcesTab extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0,
+            height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0,
             decoration: BoxDecoration(
               color: indicatorColor,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0),
           Text(
             statusText,
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               color: indicatorColor,
               fontWeight: FontWeight.w600,
-              fontSize: 12,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
             ),
           ),
         ],
@@ -196,24 +205,24 @@ class DataSourcesTab extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailItem(String label, String value) {
+  Widget _buildDetailItem(BuildContext context, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             color: Colors.grey[600],
-            fontSize: 12,
+            fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: Responsive.isMobile(context) ? 4.0 : Responsive.isTablet(context) ? 6.0 : 8.0),
         Text(
           value,
-          style: const TextStyle(
+          style: GoogleFonts.poppins(
             color: Colors.black87,
-            fontSize: 14,
+            fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -221,7 +230,7 @@ class DataSourcesTab extends StatelessWidget {
     );
   }
 
-  Widget _buildReliabilityBar(double reliability) {
+  Widget _buildReliabilityBar(BuildContext context, double reliability) {
     Color barColor;
     if (reliability >= 95) {
       barColor = Colors.green;
@@ -239,24 +248,24 @@ class DataSourcesTab extends StatelessWidget {
           children: [
             Text(
               'Reliability Score',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 color: Colors.grey[600],
-                fontSize: 12,
+                fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
               ),
             ),
             Text(
               '${reliability.toStringAsFixed(1)}%',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 color: barColor,
-                fontSize: 12,
+                fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
                 fontWeight: FontWeight.bold,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0),
         Container(
-          height: 6,
+          height: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0,
           decoration: BoxDecoration(
             color: Colors.grey[300],
             borderRadius: BorderRadius.circular(3),
@@ -297,15 +306,17 @@ class DataSourcesTab extends StatelessWidget {
           children: [
             Expanded(
               child: _buildOverviewCard(
+                context,
                 'Average Reliability',
                 '${avgReliability.toStringAsFixed(1)}%',
                 Icons.analytics,
                 Colors.blue[400]!,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
             Expanded(
               child: _buildOverviewCard(
+                context,
                 'Active Sources',
                 '$activeCount/${dataSources.length}',
                 Icons.check_circle,
@@ -314,20 +325,22 @@ class DataSourcesTab extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
         Row(
           children: [
             Expanded(
               child: _buildOverviewCard(
+                context,
                 'Delayed Sources',
                 delayedCount.toString(),
                 Icons.access_time,
                 Colors.orange[400]!,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
             Expanded(
               child: _buildOverviewCard(
+                context,
                 'Offline Sources',
                 offlineCount.toString(),
                 Icons.error,
@@ -340,9 +353,9 @@ class DataSourcesTab extends StatelessWidget {
     );
   }
 
-  Widget _buildOverviewCard(String title, String value, IconData icon, Color color) {
+  Widget _buildOverviewCard(BuildContext context, String title, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Colors.grey[50],
         borderRadius: BorderRadius.circular(8),
@@ -353,26 +366,30 @@ class DataSourcesTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 18),
-              const SizedBox(width: 8),
+              Icon(
+                icon,
+                color: color,
+                size: Responsive.isMobile(context) ? 18.0 : Responsive.isTablet(context) ? 22.0 : 26.0,
+              ),
+              SizedBox(width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Colors.grey[600],
-                    fontSize: 13,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 13, tablet: 14, desktop: 15),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
           Text(
             value,
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
               color: Colors.black87,
-              fontSize: 20,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 20, tablet: 22, desktop: 24),
               fontWeight: FontWeight.bold,
             ),
           ),

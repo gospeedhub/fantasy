@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/scoring_controller.dart';
 import '../../models/scoring_model.dart';
-import '../../theme/theme.dart';
 import '../../widgets/player_card.dart';
-import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 
 class PlayersListScreen extends StatefulWidget {
   const PlayersListScreen({Key? key}) : super(key: key);
@@ -126,40 +126,30 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     });
   }
 
-  /// Format last refresh time for display
-  String _formatLastRefreshTime() {
-    if (_lastRefreshTime == null) return 'Never';
+  // /// Format last refresh time for display
+  // String _formatLastRefreshTime() {
+  //   if (_lastRefreshTime == null) return 'Never';
 
-    final now = DateTime.now();
-    final difference = now.difference(_lastRefreshTime!);
+  //   final now = DateTime.now();
+  //   final difference = now.difference(_lastRefreshTime!);
 
-    if (difference.inMinutes < 1) {
-      return 'Just now';
-    } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes}m ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
-    } else {
-      return '${difference.inDays}d ago';
-    }
-  }
+  //   if (difference.inMinutes < 1) {
+  //     return 'Just now';
+  //   } else if (difference.inMinutes < 60) {
+  //     return '${difference.inMinutes}m ago';
+  //   } else if (difference.inHours < 24) {
+  //     return '${difference.inHours}h ago';
+  //   } else {
+  //     return '${difference.inDays}d ago';
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Players & Scoring',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
+      appBar: MainAppBar(
+        title: 'Players Points',
+        showSearch: false,
         actions: [
           // Toggle breakdown button
           IconButton(
@@ -193,245 +183,413 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   }
 
   Widget _buildSearchAndFilters() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Search bar
-          TextField(
-            controller: _searchController,
-            decoration: InputDecoration(
-              hintText: 'Search players...',
-              prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-            ),
-            onChanged: (value) {
-              setState(() {});
-            },
-          ),
-
-          const SizedBox(height: 12),
-
-          // Filters
-          Row(
-            children: [
-              // Position filter
-              Expanded(
-                flex: 1,
-                child: DropdownButtonFormField<String>(
-                  value: _selectedPosition,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Position',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                  ),
-                  items: positions.map((position) {
-                    return DropdownMenuItem(
-                      value: position,
-                      child: Text(
-                        position,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedPosition = value!;
-                    });
-                  },
-                ),
-              ),
-
-              const SizedBox(width: 6),
-
-              // Team filter
-              Expanded(
-                flex: 2,
-                child: DropdownButtonFormField<String>(
-                  value: _selectedTeam,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Team',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                  ),
-                  items: teams.map((team) {
-                    return DropdownMenuItem(
-                      value: team,
-                      child: Text(
-                        team,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedTeam = value!;
-                    });
-                  },
-                ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          padding: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.black.withOpacity(0.3)
+                    : Colors.grey.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 3,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
-
-          // Clear filters button
-          if (_selectedPosition != 'All' ||
-              _selectedTeam != 'All' ||
-              _searchController.text.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _clearFiltersAndReload,
-                icon: const Icon(Icons.clear_all, size: 18),
-                label: const Text('Clear Filters & Reload'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+          child: Column(
+            children: [
+              // Search bar
+              TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search players...',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
                 ),
+                onChanged: (value) {
+                  setState(() {});
+                },
               ),
-            ),
-          ],
 
-          // Status indicator
-          if (_lastRefreshTime != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey.withOpacity(0.1)
-                    : Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outline,
-                ),
-              ),
-              child: Row(
+              const SizedBox(height: 12),
+
+              // Filters
+              Row(
                 children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
+                  // Position filter
                   Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${_players.length} players • ',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
+                    flex: 1,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedPosition,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Position',
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
                           ),
-                          TextSpan(
-                            text: 'Last updated: ${_formatLastRefreshTime()}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.green[600],
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                        ),
                       ),
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
+                      items: positions.map((position) {
+                        return DropdownMenuItem(
+                          value: position,
+                          child: Text(
+                            position,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedPosition = value!;
+                        });
+                      },
+                    ),
+                  ),
+
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 6.0
+                        : Responsive.isTablet(context)
+                        ? 8.0
+                        : 12.0,
+                  ),
+
+                  // Team filter
+                  Expanded(
+                    flex: 2,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedTeam,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Team',
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                        ),
+                      ),
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
+                      items: teams.map((team) {
+                        return DropdownMenuItem(
+                          value: team,
+                          child: Text(
+                            team,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedTeam = value!;
+                        });
+                      },
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ],
+
+              // Clear filters button
+              if (_selectedPosition != 'All' ||
+                  _selectedTeam != 'All' ||
+                  _searchController.text.isNotEmpty) ...[
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _clearFiltersAndReload,
+                    icon: Icon(
+                      Icons.clear_all,
+                      size: Responsive.isMobile(context)
+                          ? 18.0
+                          : Responsive.isTablet(context)
+                          ? 20.0
+                          : 22.0,
+                    ),
+                    label: Text(
+                      'Clear Filters & Reload',
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        vertical: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 20.0,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+
+              // // Status indicator
+              // if (_lastRefreshTime != null) ...[
+              //   SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
+              //   Container(
+              //     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              //     decoration: BoxDecoration(
+              //       color: Theme.of(context).brightness == Brightness.dark
+              //           ? Colors.grey.withOpacity(0.1)
+              //           : Colors.grey.shade100,
+              //       borderRadius: BorderRadius.circular(8),
+              //       border: Border.all(
+              //         color: Theme.of(context).colorScheme.outline,
+              //       ),
+              //     ),
+              //     child: Row(
+              //       children: [
+              //         Icon(
+              //           Icons.info_outline,
+              //           size: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 18.0 : 20.0,
+              //           color: Theme.of(context).colorScheme.onSurfaceVariant,
+              //         ),
+              //         SizedBox(width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0),
+              //         Expanded(
+              //           child: RichText(
+              //             text: TextSpan(
+              //               children: [
+              //                 TextSpan(
+              //                   text: '${_players.length} players • ',
+              //                   style: GoogleFonts.poppins(
+              //                     fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
+              //                     color: Theme.of(
+              //                       context,
+              //                     ).colorScheme.onSurfaceVariant,
+              //                   ),
+              //                 ),
+              //                 TextSpan(
+              //                   text: 'Last updated: ${_formatLastRefreshTime()}',
+              //                   style: GoogleFonts.poppins(
+              //                     fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
+              //                     color: Colors.green[600],
+              //                     fontWeight: FontWeight.w500,
+              //                   ),
+              //                 ),
+              //               ],
+              //             ),
+              //           ),
+              //         ),
+              //       ],
+              //     ),
+              //   ),
+              // ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildLoadingView() {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: 10,
-      itemBuilder: (context, index) {
-        return const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: PlayerCardSkeleton(),
-        );
-      },
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: ListView.builder(
+          padding: Responsive.responsivePadding(context),
+          itemCount: 10,
+          itemBuilder: (context, index) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
+              child: const PlayerCardSkeleton(),
+            );
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildErrorView() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Error loading players',
-            style: TextStyle(
-              fontSize: 18,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _scoringController.errorMessage.value,
-            style: TextStyle(
-              fontSize: 14,
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              _scoringController.clearError();
-              _scoringController.loadScoringConfig();
-            },
-            child: const Text('Retry'),
-          ),
-        ],
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            Text(
+              'Error loading players',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
+            Text(
+              _scoringController.errorMessage.value,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            ElevatedButton(
+              onPressed: () {
+                _scoringController.clearError();
+                _scoringController.loadScoringConfig();
+              },
+              style: ElevatedButton.styleFrom(
+                padding: Responsive.responsivePadding(context),
+              ),
+              child: Text(
+                'Retry',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -443,55 +601,98 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
 
     if (filteredPlayers.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.search_off,
-              size: 64,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No players found',
-              style: TextStyle(
-                fontSize: 18,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Try adjusting your search or filters',
-              style: TextStyle(
-                fontSize: 14,
+        child: Padding(
+          padding: Responsive.responsivePadding(context),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search_off,
+                size: Responsive.isMobile(context)
+                    ? 64.0
+                    : Responsive.isTablet(context)
+                    ? 72.0
+                    : 80.0,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            ),
-          ],
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+              Text(
+                'No players found',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
+              Text(
+                'Try adjusting your search or filters',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: filteredPlayers.length,
-      itemBuilder: (context, index) {
-        final player = filteredPlayers[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PlayerCard(
-            playerId: player['id'].toString(),
-            playerName: player['name'],
-            position: player['position'],
-            teamName: player['team'],
-            photoUrl: player['photoUrl'],
-            matchStats: player['matchStats'],
-            scoringResult: player['scoringResult'],
-            showBreakdown: _showBreakdown,
-            onTap: () => _onPlayerTap(player),
-          ),
-        );
-      },
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: ListView.builder(
+          padding: Responsive.responsivePadding(context),
+          itemCount: filteredPlayers.length,
+          itemBuilder: (context, index) {
+            final player = filteredPlayers[index];
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
+              child: PlayerCard(
+                playerId: player['id'].toString(),
+                playerName: player['name'],
+                position: player['position'],
+                teamName: player['team'],
+                photoUrl: player['photoUrl'],
+                matchStats: player['matchStats'],
+                scoringResult: player['scoringResult'],
+                showBreakdown: _showBreakdown,
+                onTap: () => _onPlayerTap(player),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -581,49 +782,130 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       builder: (context) => AlertDialog(
         title: Text(
           player['name'],
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 20,
+              tablet: 22,
+              desktop: 24,
+            ),
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Position: ${player['position']}',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            Text(
-              'Team: ${player['team']}',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            if (player['scoringResult'] != null) ...[
-              const SizedBox(height: 16),
+        contentPadding: Responsive.responsivePadding(context),
+        content: responsiveDialogContent(
+          context,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                'Total Points: ${player['scoringResult'].pointsTotal}',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                'Position: ${player['position']}',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               Text(
-                'Breakdown: ${player['scoringResult'].breakdownString}',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                'Team: ${player['team']}',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
+              if (player['scoringResult'] != null) ...[
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 20.0
+                      : 24.0,
+                ),
+                Text(
+                  'Total Points: ${player['scoringResult'].pointsTotal}',
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 18,
+                      tablet: 20,
+                      desktop: 22,
+                    ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                Text(
+                  'Breakdown: ${player['scoringResult'].breakdownString}',
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'Close',
-              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget responsiveDialogContent(BuildContext context, Widget child) {
+    return Material(
+      color: Colors.transparent,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.isDesktop(context)
+              ? Responsive.maxContentWidth(context) * 0.5
+              : double.infinity,
+        ),
+        child: child,
       ),
     );
   }
