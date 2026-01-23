@@ -7,13 +7,16 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "test": "jest",
-    "setup-db": "psql -U postgres -d fantasy_league -f database/schema.sql",
-    "sync-data": "node scripts/sync-data.js"
+    "sync-data": "node sync-data.js",
+    "test-api": "node test-api-football.js",
+    "create-admin": "node scripts/create-admin.js",
+    "verify-admin": "node scripts/verify-admin.js"
   },
   "dependencies": {
     "axios": "^1.6.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
+    "cron-parser": "^4.9.0",
     "crypto": "^1.0.1",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
@@ -26,7 +29,6 @@
     "multer": "^1.4.5-lts.1",
     "node-cron": "^4.2.1",
     "nodemailer": "^6.9.7",
-    "pg": "^8.11.3",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
@@ -38,7 +40,7 @@
     "fantasy-league",
     "football",
     "api-football",
-    "postgresql",
+    "firestore",
     "nodejs",
     "express"
   ],

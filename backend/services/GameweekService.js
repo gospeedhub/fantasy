@@ -6,10 +6,12 @@ class GameweekService {
     this.db = admin.firestore();
     this.gameweekFirestoreService = new GameweekFirestoreService();
     
-    // Season configuration (no longer used for calculations, kept for compatibility)
+    // Season configuration for 2025/26 Premier League season
     this.seasonConfig = {
       season: '2025/26',
+      seasonStart: new Date('2025-08-15'), // Premier League 2025/26 start date
       totalGameweeks: 38,
+      gameweekDuration: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     };
   }
 
@@ -108,6 +110,16 @@ class GameweekService {
   getGameweekDateRange(gameweek) {
     const { seasonStart, gameweekDuration } = this.seasonConfig;
     
+    // Validate required configuration
+    if (!seasonStart || !gameweekDuration) {
+      throw new Error('Season configuration is missing seasonStart or gameweekDuration. Please check GameweekService initialization.');
+    }
+    
+    // Validate seasonStart is a Date object
+    if (!(seasonStart instanceof Date) || isNaN(seasonStart.getTime())) {
+      throw new Error(`Invalid seasonStart date in season configuration: ${seasonStart}`);
+    }
+    
     const gameweekStart = new Date(seasonStart.getTime() + ((gameweek - 1) * gameweekDuration));
     const gameweekEnd = new Date(gameweekStart.getTime() + gameweekDuration);
     
@@ -190,33 +202,20 @@ class GameweekService {
    */
   async isGameweekComplete(gameweek, season = '2025/26') {
     try {
-      // First try to check fixtures
+      // Only check fixtures
       const fixtures = await this.getGameweekFixtures(gameweek, season);
-      
+
       if (fixtures.length > 0) {
         // Check if all fixtures are finished
         const completedFixtures = fixtures.filter(f => f.status === 'FT').length;
         const allFinished = completedFixtures === fixtures.length;
-        
+
         console.log(`[FINISH] Gameweek ${gameweek} status: ${completedFixtures}/${fixtures.length} fixtures completed`);
         return allFinished;
       }
-      
-      // If no fixtures found, check if we have player match stats for this gameweek
-      console.log(`[WARNING] No fixtures found for Gameweek ${gameweek}, checking player match stats...`);
-      
-      const playerStatsSnapshot = await this.db
-        .collection('player_match_stats')
-        .where('gameweek', '==', gameweek)
-        .limit(1)
-        .get();
-      
-      if (!playerStatsSnapshot.empty) {
-        console.log(`[SUCCESS] Gameweek ${gameweek} has player match stats, considering it complete`);
-        return true;
-      }
-      
-      console.log(`[ERROR] No fixtures or player stats found for Gameweek ${gameweek}`);
+
+      // No fixtures found, so gameweek is not complete
+      console.log(`[ERROR] No fixtures found for Gameweek ${gameweek}`);
       return false;
     } catch (error) {
       console.error('[ERROR] Error checking if gameweek is complete:', error);

@@ -18,7 +18,8 @@ class InternalSchedulerService {
 
   /**
    * Start the internal scheduler
-   * This will automatically schedule all tasks when the backend server starts
+   * NOTE: Cron scheduling is now handled by CronSchedulerManager
+   * This method is kept for backward compatibility but does not schedule cron jobs
    */
   start() {
     if (this.isRunning) {
@@ -27,17 +28,27 @@ class InternalSchedulerService {
     }
 
     this.logger.info('Starting internal scheduler service...');
+    this.logger.info('NOTE: Cron jobs are managed by CronSchedulerManager (not scheduled here)');
     this.isRunning = true;
 
-    // Schedule daily gameweek update at 6:00 AM UTC
-    this.scheduleDailyGameweekUpdate();
-
-    // Schedule other potential tasks here in the future
-    // this.scheduleWeeklyReports();
-    // this.scheduleMonthlyCleanup();
+    // NOTE: Cron scheduling is now handled by CronSchedulerManager
+    // The scheduleDailyGameweekUpdate() method is kept for backward compatibility
+    // but does not actually schedule anything
 
     this.logger.success('Internal scheduler service started successfully!');
-    this.logger.info('All tasks are now scheduled and will run automatically');
+    this.logger.info('Cron jobs are managed externally by CronSchedulerManager');
+  }
+
+  /**
+   * Get job executors for CronSchedulerManager
+   * Returns a map of jobId -> executor function
+   * 
+   * @returns {Object} Map of job executors
+   */
+  getJobExecutors() {
+    return {
+      'daily-gameweek-update': () => this.runDailyGameweekUpdate(),
+    };
   }
 
   /**
@@ -64,33 +75,14 @@ class InternalSchedulerService {
 
   /**
    * Schedule daily gameweek update
-   * Runs every day at 6:00 AM UTC automatically
+   * DEPRECATED: Cron scheduling is now handled by CronSchedulerManager
+   * This method is kept for backward compatibility but does nothing
+   * The actual scheduling happens via CronSchedulerManager reading from Firestore
    */
   scheduleDailyGameweekUpdate() {
-    try {
-      this.logger.info('Scheduling daily gameweek update...');
-      
-      // Cron expression: 6:00 AM UTC every day
-      // Format: second minute hour day month weekday
-      const cronExpression = '0 0 6 * * *'; // 6:00 AM UTC daily
-      
-      const task = cron.schedule(cronExpression, async () => {
-        await this.runDailyGameweekUpdate();
-      }, {
-        scheduled: true,
-        timezone: 'UTC'
-      });
-
-      this.scheduledTasks.set('daily-gameweek-update', task);
-      
-      this.logger.success('Daily gameweek update scheduled successfully!');
-      this.logger.info('Next run: Every day at 6:00 AM UTC');
-      this.logger.info('Cron expression: 0 0 6 * * *');
-      
-    } catch (error) {
-      this.logger.error(`Failed to schedule daily gameweek update: ${error.message}`);
-      throw error;
-    }
+    this.logger.info('scheduleDailyGameweekUpdate() called but scheduling is handled by CronSchedulerManager');
+    // No-op: scheduling is handled by CronSchedulerManager
+    return null;
   }
 
   /**
@@ -98,6 +90,10 @@ class InternalSchedulerService {
    * This is the actual function that runs the update
    */
   async runDailyGameweekUpdate() {
+    const startTime = Date.now();
+    let success = false;
+    let errorMessage = null;
+    
     try {
       this.logger.info('=== DAILY GAMEWEEK UPDATE STARTING ===');
       this.logger.info(`Timestamp: ${new Date().toISOString()}`);
@@ -113,9 +109,11 @@ class InternalSchedulerService {
         this.logger.success('=== DAILY UPDATE SUCCESSFUL ===');
         this.logger.success(`Updated to gameweek ${result.gameweek} (${result.season})`);
         this.logger.success(`Message: ${result.message}`);
+        success = true;
       } else {
         this.logger.error('=== DAILY UPDATE FAILED ===');
         this.logger.error(`Error: ${result.message}`);
+        errorMessage = result.message;
       }
       
       // Log the result
@@ -134,6 +132,18 @@ class InternalSchedulerService {
       this.logger.error('=== DAILY UPDATE CRASHED ===');
       this.logger.error(`Fatal error: ${error.message}`);
       this.logger.error(`Stack trace: ${error.stack}`);
+      errorMessage = error.message;
+    } finally {
+      // Log to Firestore if CronJobRegistrationService is available
+      try {
+        const CronJobRegistrationService = require('./CronJobRegistrationService');
+        const cronJobRegistration = new CronJobRegistrationService();
+        const duration = Math.round((Date.now() - startTime) / 1000); // Duration in seconds
+        await cronJobRegistration.logJobExecution('daily-gameweek-update', success, duration, errorMessage);
+      } catch (logError) {
+        // Silently fail if logging service is not available
+        this.logger.info('Could not log to Firestore (service may not be initialized)');
+      }
     }
   }
 

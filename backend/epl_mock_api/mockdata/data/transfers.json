@@ -10,7 +10,7 @@
     "playerId": 1000,
     "fromTeam": 1,
     "toTeam": 2,
-    "amount": 50000000,
+    "amount": 50010000,
     "date": "2025-09-03T14:20:21.933Z",
     "id": 2
   },
@@ -18,7 +18,7 @@
     "playerId": 1000,
     "fromTeam": 1,
     "toTeam": 2,
-    "amount": 50000000,
+    "amount": 50010000,
     "date": "2025-09-03T15:22:59.740Z",
     "id": 3
   },
@@ -26,7 +26,7 @@
     "playerId": 1000,
     "fromTeam": 1,
     "toTeam": 2,
-    "amount": 50000000,
+    "amount": 50010000,
     "date": "2025-09-04T14:27:07.257Z",
     "id": 4
   }

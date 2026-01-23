@@ -3,12 +3,14 @@ const PlayerMatchStats = require('../models/PlayerMatchStats');
 const PlayerMatchPoints = require('../models/PlayerMatchPoints');
 const ScoringRuleset = require('../models/ScoringRuleset');
 const MockDataService = require('./MockDataService');
+const PremierLeagueService = require('./PremierLeagueService');
 const appConfig = require('../config/app_config');
 
 class ScoringEngineService {
   constructor() {
     this.db = admin.firestore();
     this.mockDataService = new MockDataService();
+    this.premierLeagueService = new PremierLeagueService();
     this.rulesetCache = new Map();
     this.cacheTimeout = 60000; // 60 seconds
   }
@@ -27,7 +29,7 @@ class ScoringEngineService {
     // Goals & assists
     const goalPoints = P.goal[position] * (stats.goals || 0);
     breakdown.goals = goalPoints || 0;
-    
+
     const assistPoints = P.assist * (stats.assists || 0);
     breakdown.assists = assistPoints || 0;
 
@@ -42,8 +44,8 @@ class ScoringEngineService {
     // Minutes & clean sheet
     const minutes = stats.minutes || 0;
     if (rules.enableMinutes) {
-      breakdown.minutes = minutes >= 60 ? P.minutes.overEqual60 : 
-                         (minutes > 0 ? P.minutes.under60 : 0);
+      breakdown.minutes = minutes >= 60 ? P.minutes.overEqual60 :
+        (minutes > 0 ? P.minutes.under60 : 0);
     }
 
     if (minutes >= 60 && stats.cleanSheet) {
@@ -113,7 +115,7 @@ class ScoringEngineService {
   async getActiveRuleset(season = '2025/26') {
     const cacheKey = `ruleset_${season}`;
     const cached = this.rulesetCache.get(cacheKey);
-    
+
     if (cached && (Date.now() - cached.timestamp) < this.cacheTimeout) {
       return cached.ruleset;
     }
@@ -132,18 +134,18 @@ class ScoringEngineService {
           season,
           isActive: true
         });
-        
+
         // Cache the default ruleset
         this.rulesetCache.set(cacheKey, {
           ruleset: defaultRuleset.configJson,
           timestamp: Date.now()
         });
-        
+
         return defaultRuleset.configJson;
       }
 
       const ruleset = ScoringRuleset.fromFirestore(rulesetDoc.docs[0]);
-      
+
       // Cache the ruleset
       this.rulesetCache.set(cacheKey, {
         ruleset: ruleset.configJson,
@@ -168,12 +170,28 @@ class ScoringEngineService {
   async computePlayerMatchPoints(playerId, matchId, position, season = '2025/26') {
     try {
       // Get player stats - search by playerId and matchId fields instead of composite doc ID
-      const statsSnapshot = await this.db
-        .collection('player_match_stats')
-        .where('playerId', '==', parseInt(playerId))
-        .where('matchId', '==', parseInt(matchId))
-        .limit(1)
-        .get();
+      // Handle both string matchIds (like 'no_match_13') and numeric matchIds
+      const parsedPlayerId = parseInt(playerId);
+      const isNumericMatchId = !isNaN(parseInt(matchId)) && isFinite(matchId) && !matchId.toString().includes('no_match');
+
+      let statsSnapshot;
+      if (isNumericMatchId) {
+        // MatchId is numeric (actual match ID)
+        statsSnapshot = await this.db
+          .collection('player_match_stats')
+          .where('playerId', '==', parsedPlayerId)
+          .where('matchId', '==', parseInt(matchId))
+          .limit(1)
+          .get();
+      } else {
+        // MatchId is a string (like 'no_match_13')
+        statsSnapshot = await this.db
+          .collection('player_match_stats')
+          .where('playerId', '==', parsedPlayerId)
+          .where('matchId', '==', matchId.toString())
+          .limit(1)
+          .get();
+      }
 
       if (statsSnapshot.empty) {
         throw new Error(`Player match stats not found for playerId: ${playerId}, matchId: ${matchId}`);
@@ -182,7 +200,7 @@ class ScoringEngineService {
       const statsDoc = statsSnapshot.docs[0];
       const stats = PlayerMatchStats.fromFirestore(statsDoc);
       const ruleset = await this.getActiveRuleset(season);
-      
+
       // Compute points
       const { pointsTotal, breakdown } = this.scorePlayer(
         stats.getStatsForScoring(),
@@ -258,15 +276,15 @@ class ScoringEngineService {
       for (const doc of statsSnapshot.docs) {
         try {
           const stats = PlayerMatchStats.fromFirestore(doc);
-          
+
           // Get player position
           const playerDoc = await this.db
             .collection('players')
             .doc(stats.playerId)
             .get();
-          
+
           const position = playerDoc.exists ? playerDoc.data().position : 'MID';
-          
+
           // Compute base points and BPS score
           const { pointsTotal, breakdown, bpsScore } = this.scorePlayer(
             stats.getStatsForScoring(),
@@ -301,9 +319,9 @@ class ScoringEngineService {
       for (const player of rankedPlayers) {
         try {
           const finalPoints = player.pointsTotal + (player.bpsBonus || 0);
-          const finalBreakdown = { 
-            ...player.breakdown, 
-            bpsBonus: player.bpsBonus || 0 
+          const finalBreakdown = {
+            ...player.breakdown,
+            bpsBonus: player.bpsBonus || 0
           };
 
           const points = new PlayerMatchPoints({
@@ -318,7 +336,7 @@ class ScoringEngineService {
           const pointsRef = this.db
             .collection('player_match_points')
             .doc(points.getCompositeKey());
-          
+
           batch.set(pointsRef, {
             ...points.toFirestore(),
             bpsScore: player.bpsScore,
@@ -379,13 +397,32 @@ class ScoringEngineService {
    */
   async getPlayerStatistics(playerId, season = '2025/26') {
     try {
-      // Use enhanced mock data service
-      const playerWithStats = await this.mockDataService.getPlayerWithStats(playerId);
-      
+      // First priority: Use enhanced mock data service
+      let playerWithStats = await this.mockDataService.getPlayerWithStats(playerId);
+
+      // Second priority: If not in mock data, try real data from PremierLeagueService
+      if (!playerWithStats) {
+        console.log(`[SCORING] Player ${playerId} not found in mock data, trying PremierLeagueService...`);
+        const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);
+
+        if (realPlayer && realPlayer.name !== 'Player Not Found') {
+          // Transform real player data into the structure expected by the engine
+          playerWithStats = {
+            id: realPlayer.id,
+            name: realPlayer.name,
+            position: realPlayer.position,
+            teamShortName: realPlayer.teamShortName,
+            photoUrl: realPlayer.photoUrl,
+            stats: realPlayer.stats,
+            seasonStats: realPlayer.stats // Map to same stats for consistency
+          };
+        }
+      }
+
       if (!playerWithStats) {
         return {
           success: false,
-          error: 'Player statistics not found'
+          error: 'Player statistics not found in any source'
         };
       }
 
@@ -494,7 +531,7 @@ class ScoringEngineService {
         console.log(`[SCORING] Converting photoUrl for ${player.name}: ${player.photoUrl}`);
         const fullPhotoUrl = this.convertToFullPhotoUrl(player.photoUrl);
         console.log(`[SCORING] Converted to: ${fullPhotoUrl}`);
-        
+
         return {
           ...player,
           photoUrl: fullPhotoUrl, // Replace with full URL
@@ -542,11 +579,11 @@ class ScoringEngineService {
    */
   calculateBPS(stats, position) {
     let bpsScore = 0;
-    
+
     // Goals and assists (high impact)
     bpsScore += (stats.goals || 0) * 24;
     bpsScore += (stats.assists || 0) * 18;
-    
+
     // Clean sheets (position dependent)
     if (stats.cleanSheet && stats.minutes >= 60) {
       if (position === 'GK' || position === 'DEF') {
@@ -555,44 +592,44 @@ class ScoringEngineService {
         bpsScore += 6;
       }
     }
-    
+
     // Saves (goalkeepers only)
     if (position === 'GK') {
       bpsScore += (stats.saves || 0) * 2;
     }
-    
+
     // Penalty saves
     bpsScore += (stats.penaltySaves || 0) * 15;
-    
+
     // Key passes
     bpsScore += (stats.keyPasses || 0) * 3;
-    
+
     // Tackles
     bpsScore += (stats.tackles || 0) * 2;
-    
+
     // Interceptions
     bpsScore += (stats.interceptions || 0) * 1;
-    
+
     // Clearances
     bpsScore += (stats.clearances || 0) * 1;
-    
+
     // Blocks
     bpsScore += (stats.blocks || 0) * 1;
-    
+
     // Shots on target
     bpsScore += (stats.sot || 0) * 1;
-    
+
     // Negative actions
     bpsScore -= (stats.yellowCards || 0) * 3;
     bpsScore -= (stats.redCards || 0) * 9;
     bpsScore -= (stats.ownGoals || 0) * 6;
     bpsScore -= (stats.penaltyMisses || 0) * 6;
-    
+
     // Goals conceded (for defenders and goalkeepers)
     if (position === 'GK' || position === 'DEF') {
       bpsScore -= (stats.goalsAgainst || 0) * 2;
     }
-    
+
     return Math.max(0, bpsScore); // BPS cannot be negative
   }
 
@@ -604,7 +641,7 @@ class ScoringEngineService {
   rankPlayersForBPS(players) {
     // Sort players by BPS score (descending)
     const sortedPlayers = players.sort((a, b) => b.bpsScore - a.bpsScore);
-    
+
     // Award bonus points to top 3 players
     sortedPlayers.forEach((player, index) => {
       if (index === 0) {
@@ -617,7 +654,7 @@ class ScoringEngineService {
         player.bpsBonus = 0; // No bonus
       }
     });
-    
+
     return sortedPlayers;
   }
 

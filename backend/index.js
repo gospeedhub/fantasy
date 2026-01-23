@@ -20,15 +20,20 @@ let db = null;
 try {
   // Check if service account key exists
   const serviceAccountPath = path.join(__dirname, 'serviceAccountKey.json');
-  
+
   if (fs.existsSync(serviceAccountPath)) {
     const serviceAccount = require('./serviceAccountKey.json');
-      admin.initializeApp({
+    admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
-      projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id
+      projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id,
+      databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com' // Required for Realtime Database
     });
     console.log('Firebase Admin initialized successfully with service account');
     db = admin.firestore();
+
+    // Initialize Presence Sync Service
+    const presenceSyncService = require('./services/PresenceSyncService');
+    presenceSyncService.initialize();
   } else {
     console.warn('  serviceAccountKey.json not found. Firebase Admin initialization skipped.');
     console.warn('  Server will run in limited mode without Firebase features.');
@@ -51,7 +56,7 @@ app.use((req, res, next) => {
   const userAgent = req.get('User-Agent') || 'Unknown';
   const ip = req.ip || req.connection.remoteAddress || 'Unknown';
   const origin = req.get('Origin') || 'Unknown';
-  
+
   // Log API request
   console.log(`\n [${timestamp}] API Request:`);
   console.log(`   Method: ${method}`);
@@ -59,12 +64,12 @@ app.use((req, res, next) => {
   console.log(`   IP: ${ip}`);
   console.log(`   Origin: ${origin}`);
   console.log(`   User-Agent: ${userAgent}`);
-  
+
   // Log query parameters if present
   if (Object.keys(req.query).length > 0) {
     console.log(`   Query Params: ${JSON.stringify(req.query)}`);
   }
-  
+
   // Log request body for POST/PUT requests (excluding sensitive data)
   if ((method === 'POST' || method === 'PUT') && req.body) {
     const sanitizedBody = { ...req.body };
@@ -74,17 +79,17 @@ app.use((req, res, next) => {
     delete sanitizedBody.secret;
     console.log(`   Request Body: ${JSON.stringify(sanitizedBody)}`);
   }
-  
+
   // Log response
   const originalSend = res.send;
-  res.send = function(data) {
+  res.send = function (data) {
     const responseTime = new Date().toISOString();
     const statusCode = res.statusCode;
-    
+
     console.log(` [${responseTime}] API Response:`);
     console.log(`   Status: ${statusCode}`);
     console.log(`   URL: ${url}`);
-    
+
     // Log response data for debugging (truncated for large responses)
     if (data && typeof data === 'string') {
       try {
@@ -98,13 +103,13 @@ app.use((req, res, next) => {
         console.log(`   Response: ${data.substring(0, 200)}${data.length > 200 ? '...' : ''}`);
       }
     }
-    
+
     console.log(`   Duration: ${Date.now() - new Date(timestamp).getTime()}ms`);
     console.log(`   ${'='.repeat(50)}\n`);
-    
+
     originalSend.call(this, data);
   };
-  
+
   next();
 });
 
@@ -144,7 +149,7 @@ app.get('/test-static/:filename(*)', (req, res) => {
   const filename = req.params.filename;
   const filePath = path.join(imagesPath, filename);
   console.log(` [STATIC] Testing file: ${filePath}`);
-  
+
   if (fs.existsSync(filePath)) {
     console.log(`[STATIC] File exists: ${filePath}`);
     res.sendFile(filePath);
@@ -159,7 +164,7 @@ app.get('/api/mock/images/:type/:filename', (req, res) => {
   const { type, filename } = req.params;
   const filePath = path.join(imagesPath, type, filename);
   console.log(`[IMAGES] Serving image: ${filePath}`);
-  
+
   if (fs.existsSync(filePath)) {
     console.log(`[IMAGES] Image found: ${filePath}`);
     res.sendFile(filePath);
@@ -174,7 +179,7 @@ app.get('/static/*', (req, res) => {
   const requestedPath = req.params[0];
   const filePath = path.join(imagesPath, requestedPath);
   console.log(` [STATIC] Fallback request: ${filePath}`);
-  
+
   if (fs.existsSync(filePath)) {
     console.log(`[STATIC] File found via fallback: ${filePath}`);
     res.sendFile(filePath);
@@ -202,8 +207,8 @@ const validationLimiter = rateLimit({
 // Health check endpoint (no authentication required)
 app.get('/health', (req, res) => {
   console.log(' [HEALTH] Health check requested');
-  res.json({ 
-    status: 'OK', 
+  res.json({
+    status: 'OK',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
     firebase: db ? 'connected' : 'disconnected'
@@ -212,7 +217,7 @@ app.get('/health', (req, res) => {
 
 // Firebase status endpoint
 app.get('/firebase-status', (req, res) => {
-  res.json({ 
+  res.json({
     firebase: db ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString()
   });
@@ -241,7 +246,7 @@ const authenticateUserForTesting = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     const userIdHeader = req.headers['user-id'];
-    
+
     // If Bearer token is provided, use Firebase authentication
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split('Bearer ')[1];
@@ -250,14 +255,14 @@ const authenticateUserForTesting = async (req, res, next) => {
       next();
       return;
     }
-    
+
     // If user-id header is provided, use it for testing
     if (userIdHeader) {
       req.user = { uid: userIdHeader };
       next();
       return;
     }
-    
+
     // No authentication provided
     return res.status(401).json({ error: 'Unauthorized: No token or user-id provided' });
   } catch (error) {
@@ -275,28 +280,28 @@ const generateUniqueInviteCode = async () => {
   if (!db) {
     throw new Error('Firebase not initialized');
   }
-  
+
   let code;
   let isUnique = false;
   let attempts = 0;
-  
+
   console.log(`[INVITE CODE] generateUniqueInviteCode: Starting to generate unique code`);
-  
+
   while (!isUnique && attempts < 10) {
     code = generateInviteCode();
     console.log(`[INVITE CODE] generateUniqueInviteCode: Generated code: ${code} (attempt ${attempts + 1})`);
-    
+
     const existingCode = await db.collection('inviteCodes').doc(code).get();
     isUnique = !existingCode.exists;
-    
+
     console.log(`[INVITE CODE] generateUniqueInviteCode: Code ${code} is unique: ${isUnique}`);
     attempts++;
   }
-  
+
   if (!isUnique) {
     throw new Error('Failed to generate unique invite code');
   }
-  
+
   console.log(`generateUniqueInviteCode: Successfully generated unique code: ${code}`);
   return code;
 };
@@ -305,7 +310,7 @@ const generateUniqueInviteCode = async () => {
 
 // Basic route
 app.get('/', (req, res) => {
-  res.json({ message: 'Fantasy League backend with Referral System is running ' });
+  res.json({ message: 'GoSpeed Hub backend System is running ' });
 });
 
 // REFERRAL SYSTEM ENDPOINTS
@@ -315,8 +320,8 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
@@ -337,15 +342,15 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
     // Check if user already exists
     const userDoc = await db.collection('users').doc(userId).get();
     const userExists = userDoc.exists;
-    
+
     if (userExists) {
       // User exists, check if they have complete referral system data
       const userData = userDoc.data();
-      const hasCompleteData = userData.inviteCode && 
-                             userData.totalPoints !== undefined && 
-                             userData.totalReferrals !== undefined &&
-                             userData.referralLevel !== undefined;
-      
+      const hasCompleteData = userData.inviteCode &&
+        userData.totalPoints !== undefined &&
+        userData.totalReferrals !== undefined &&
+        userData.referralLevel !== undefined;
+
       if (hasCompleteData) {
         // User has complete data, no need to re-register
         return res.status(200).json({
@@ -377,13 +382,13 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
     // Validate referral code if provided
     if (referralCode) {
       const inviteCodeDoc = await db.collection('inviteCodes').doc(referralCode).get();
-      
+
       if (!inviteCodeDoc.exists || !inviteCodeDoc.data().isActive) {
         return res.status(400).json({ error: 'Invalid or inactive referral code' });
       }
 
       const referrerUserId = inviteCodeDoc.data().userId;
-      
+
       // Prevent self-referral
       if (referrerUserId === userId) {
         return res.status(400).json({ error: 'Cannot refer yourself' });
@@ -394,7 +399,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         .where('referredUserId', '==', userId)
         .limit(1)
         .get();
-      
+
       if (!existingReferralQuery.empty) {
         return res.status(400).json({ error: 'You have already been referred by someone else' });
       }
@@ -406,7 +411,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       }
 
       referredBy = referrerUserId;
-      
+
       // Get referrer's level to determine new user's level
       const referrerLevel = referrerDoc.data().referralLevel || 0;
       referralLevel = Math.min(referrerLevel + 1, 3); // Cap at level 3
@@ -416,12 +421,12 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
     let inviteCode, inviteLink;
     console.log(` DEBUG: referralCode from request: ${referralCode}`);
     console.log(` DEBUG: userExists: ${userExists}`);
-    
+
     if (userExists) {
       // Check if user already has an invite code
       const existingUserData = userDoc.data();
       console.log(` DEBUG: existingUserData.inviteCode: ${existingUserData.inviteCode}`);
-      
+
       if (existingUserData.inviteCode) {
         // User already has an invite code, use it
         inviteCode = existingUserData.inviteCode;
@@ -439,24 +444,24 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${inviteCode}`;
       console.log(`Generated new invite code: ${inviteCode} for new user ${userId}`);
     }
-    
+
     console.log(` DEBUG: Final inviteCode assigned: ${inviteCode}`);
     console.log(` DEBUG: referralCode used for signup: ${referralCode}`);
     console.log(` DEBUG: Are they the same? ${inviteCode === referralCode}`);
 
     // Check if user has already received signup bonus
     const hasReceivedSignupBonus = userExists ? (userDoc.data().hasReceivedSignupBonus || false) : false;
-    
+
     // Calculate points to award
     let pointsToAward = 0;
     let signupBonusAwarded = false;
-    
+
     // Award 30 points for signup bonus if user hasn't received them yet
     if (!hasReceivedSignupBonus) {
       pointsToAward += 30;
       signupBonusAwarded = true;
     }
-    
+
     // Create or update user document
     const userData = {
       uid: userId,
@@ -545,7 +550,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         console.log(`Processing referral for user ${userId} with code ${referralCode}`);
         await processReferral(batch, userId, referredBy, referralCode);
       }
-      
+
       // Create signup bonus transaction if awarded
       if (signupBonusAwarded) {
         console.log(`Creating signup bonus transaction for user ${userId}`);
@@ -555,7 +560,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
           userId: userId,
           type: 'signup_bonus',
           points: 30,
-          description: 'Welcome bonus - Thanks for joining Fantasy League!',
+          description: 'Welcome bonus - Thanks for joining GoSpeed Hub!',
           createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
       }
@@ -569,19 +574,29 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         try {
           const UserPointsService = require('./services/UserPointsService');
           const userPointsService = new UserPointsService();
-          
+
           // Initialize user in unified points system
           await userPointsService.initializeUserPoints(userId);
-          
-          // Award signup bonus through unified system
+
+          // Award signup bonus through unified system with gameweek tracking
           if (signupBonusAwarded) {
+            // Get current gameweek to track when signup bonus was awarded
+            const GameweekService = require('./services/GameweekService');
+            const gameweekService = new GameweekService();
+            const currentGameweek = await gameweekService.getCurrentGameweek();
+            const season = '2025/26';
+
             await userPointsService.updateUserPoints(userId, 'signup_bonus', 30, {
               source: 'registration',
               referralCode: referralCode || null,
-              timestamp: Date.now()
+              timestamp: Date.now(),
+              gameweek: currentGameweek,
+              season: season
             });
+
+            console.log(`[UNIFIED] Signup bonus awarded in gameweek ${currentGameweek} for user ${userId}`);
           }
-          
+
           console.log(`[UNIFIED] Initialized unified points system for new user: ${userId}`);
         } catch (unifiedError) {
           console.error(`[ERROR] Failed to initialize unified points for user ${userId}:`, unifiedError);
@@ -622,8 +637,8 @@ app.put('/api/auth/update-display-name', authenticateUser, async (req, res) => {
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
@@ -664,8 +679,8 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
@@ -694,7 +709,7 @@ app.delete('/api/auth/delete-account', authenticateUser, async (req, res) => {
       userId: req.user?.uid,
       userEmail: req.user?.email
     });
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to delete account. Please try again or contact support.',
       details: error.message
     });
@@ -711,7 +726,7 @@ app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) =
   try {
     const userId = req.user.uid;
     console.log(`[WELCOME NOTIFICATION] Welcome notification request for user: ${userId}`);
-    
+
     // Check if welcome notification is already in progress for this user
     if (welcomeNotificationInProgress.has(userId)) {
       console.log(`[WELCOME NOTIFICATION] Welcome notification already in progress for user: ${userId}`);
@@ -722,10 +737,10 @@ app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) =
         userId: userId
       });
     }
-    
+
     // Add user to in-progress set
     welcomeNotificationInProgress.add(userId);
-    
+
     try {
       // Check if user has received signup bonus
       const userDoc = await db.collection('users').doc(userId).get();
@@ -733,64 +748,64 @@ app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) =
         welcomeNotificationInProgress.delete(userId);
         return res.status(404).json({ error: 'User not found' });
       }
-    
-    const userData = userDoc.data();
-    const hasReceivedSignupBonus = userData.hasReceivedSignupBonus || false;
-    const welcomeNotificationSent = userData.welcomeNotificationSent || false;
-    
-    if (!hasReceivedSignupBonus) {
-      welcomeNotificationInProgress.delete(userId);
-      return res.status(400).json({ 
-        error: 'User has not received signup bonus',
-        message: 'Welcome notification can only be sent for users with signup bonus'
+
+      const userData = userDoc.data();
+      const hasReceivedSignupBonus = userData.hasReceivedSignupBonus || false;
+      const welcomeNotificationSent = userData.welcomeNotificationSent || false;
+
+      if (!hasReceivedSignupBonus) {
+        welcomeNotificationInProgress.delete(userId);
+        return res.status(400).json({
+          error: 'User has not received signup bonus',
+          message: 'Welcome notification can only be sent for users with signup bonus'
+        });
+      }
+
+      // Check if welcome notification was already sent
+      if (welcomeNotificationSent) {
+        console.log(`[WELCOME NOTIFICATION] Welcome notification already sent to user: ${userId}`);
+        welcomeNotificationInProgress.delete(userId);
+        return res.status(200).json({
+          success: true,
+          message: 'Welcome notification already sent',
+          userId: userId,
+          alreadySent: true
+        });
+      }
+
+      // Send welcome notification
+      const FCMService = require('./services/FCMService');
+      const fcmService = new FCMService();
+
+      await fcmService.sendNotificationToUserId(
+        userId,
+        '🎉 Welcome Bonus Earned!',
+        '🎁Congratulations! You\'ve earned 30 points for joining GoSpeed Hub!',
+        {
+          type: 'signup_bonus',
+          points: '30',
+          timestamp: Date.now().toString()
+        },
+        3, // maxRetries: 3 attempts
+        1000 // retryDelay: 1 second between retries
+      );
+
+      // Mark welcome notification as sent to prevent duplicates
+      await db.collection('users').doc(userId).update({
+        welcomeNotificationSent: true,
+        welcomeNotificationSentAt: admin.firestore.FieldValue.serverTimestamp()
       });
-    }
-    
-    // Check if welcome notification was already sent
-    if (welcomeNotificationSent) {
-      console.log(`[WELCOME NOTIFICATION] Welcome notification already sent to user: ${userId}`);
-      welcomeNotificationInProgress.delete(userId);
-      return res.status(200).json({
-        success: true,
-        message: 'Welcome notification already sent',
-        userId: userId,
-        alreadySent: true
-      });
-    }
-    
-    // Send welcome notification
-    const FCMService = require('./services/FCMService');
-    const fcmService = new FCMService();
-    
-    await fcmService.sendNotificationToUserId(
-      userId,
-      '🎉 Welcome Bonus Earned!',
-      '🎁Congratulations! You\'ve earned 30 points for joining Fantasy League!',
-      {
-        type: 'signup_bonus',
-        points: '30',
-        timestamp: Date.now().toString()
-      },
-      3, // maxRetries: 3 attempts
-      1000 // retryDelay: 1 second between retries
-    );
-    
-    // Mark welcome notification as sent to prevent duplicates
-    await db.collection('users').doc(userId).update({
-      welcomeNotificationSent: true,
-      welcomeNotificationSentAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    
-    console.log(`✅ Welcome notification sent to user ${userId} and marked as sent`);
-    
+
+      console.log(`Welcome notification sent to user ${userId} and marked as sent`);
+
       res.json({
         success: true,
         message: 'Welcome notification sent successfully',
         userId: userId
       });
-      
+
     } catch (error) {
-      console.error(`❌ Failed to send welcome notification:`, error);
+      console.error(`Failed to send welcome notification:`, error);
       res.status(500).json({
         error: 'Failed to send welcome notification',
         message: error.message
@@ -799,9 +814,9 @@ app.post('/api/notifications/send-welcome', authenticateUser, async (req, res) =
       // Always remove user from in-progress set
       welcomeNotificationInProgress.delete(userId);
     }
-    
+
   } catch (error) {
-    console.error(`❌ Failed to send welcome notification:`, error);
+    console.error(`Failed to send welcome notification:`, error);
     // Remove user from in-progress set on outer catch as well
     welcomeNotificationInProgress.delete(userId);
     res.status(500).json({
@@ -817,11 +832,11 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
     if (!db) {
       throw new Error('Firebase not initialized');
     }
-    
+
     console.log(`Starting referral processing for user ${newUserId} referred by ${referrerId}`);
-    
+
     const referralId = db.collection('referrals').doc().id;
-    
+
     // Create referral record
     batch.set(db.collection('referrals').doc(referralId), {
       id: referralId,
@@ -861,30 +876,40 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
 
     // Award points and update referral chain for referrer
     await awardReferralPoints(batch, newUserId, referrerId, referralId);
-    
+
     console.log(`Successfully processed referral for user ${newUserId}`);
-    
-    // Update unified points system for referral points
+
+    // Update unified points system for referral points with gameweek tracking
     try {
       const UserPointsService = require('./services/UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
+      // Get current gameweek to track when referral points were awarded
+      const GameweekService = require('./services/GameweekService');
+      const gameweekService = new GameweekService();
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      const season = '2025/26';
+
       // Award referral points to both users through unified system
       await userPointsService.updateUserPoints(newUserId, 'referral_points', 5, {
         source: 'referral_signup',
         referralId,
         referrerId,
-        description: 'Referral signup bonus'
+        description: 'Referral signup bonus',
+        gameweek: currentGameweek,
+        season: season
       });
-      
+
       await userPointsService.updateUserPoints(referrerId, 'referral_points', 5, {
         source: 'referral_bonus',
         referralId,
         referredUserId: newUserId,
-        description: 'Referral bonus'
+        description: 'Referral bonus',
+        gameweek: currentGameweek,
+        season: season
       });
-      
-      console.log(`[UNIFIED] Updated unified points for referral: ${newUserId} referred by ${referrerId}`);
+
+      console.log(`[UNIFIED] Updated unified points for referral: ${newUserId} referred by ${referrerId} in gameweek ${currentGameweek}`);
     } catch (unifiedError) {
       console.error(`[ERROR] Failed to update unified points for referral:`, unifiedError);
       // Don't fail referral processing if unified points update fails
@@ -900,7 +925,7 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
   if (!db) {
     throw new Error('Firebase not initialized');
   }
-  
+
   try {
     // Get referrer's current level
     const referrerDoc = await db.collection('users').doc(referrerId).get();
@@ -948,12 +973,12 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
       // Update referral hierarchy
       const hierarchyRef = db.collection('referralHierarchy').doc(referrerId);
       const hierarchyDoc = await hierarchyRef.get();
-      
+
       if (hierarchyDoc.exists) {
         const hierarchyData = hierarchyDoc.data();
         const levelKey = `level${referrerLevel + 1}`;
         const currentLevel = hierarchyData[levelKey] || [];
-        
+
         batch.update(hierarchyRef, {
           [levelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
           totalNetwork: admin.firestore.FieldValue.increment(1),
@@ -966,11 +991,11 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
     if (referrerData.referredBy && referrerLevel < 2) {
       const upstreamReferrerId = referrerData.referredBy;
       const upstreamReferrerDoc = await db.collection('users').doc(upstreamReferrerId).get();
-      
+
       if (upstreamReferrerDoc.exists) {
         const upstreamReferrerData = upstreamReferrerDoc.data();
         const upstreamLevel = upstreamReferrerData.referralLevel || 0;
-        
+
         if (upstreamLevel < 2) {
           let upstreamPoints = 0;
           switch (upstreamLevel) {
@@ -1004,12 +1029,12 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
             // Update upstream referrer's hierarchy
             const upstreamHierarchyRef = db.collection('referralHierarchy').doc(upstreamReferrerId);
             const upstreamHierarchyDoc = await upstreamHierarchyRef.get();
-            
+
             if (upstreamHierarchyDoc.exists) {
               const upstreamHierarchyData = upstreamHierarchyDoc.data();
               const upstreamLevelKey = `level${upstreamLevel + 2}`;
               const currentUpstreamLevel = upstreamHierarchyData[upstreamLevelKey] || [];
-              
+
               batch.update(upstreamHierarchyRef, {
                 [upstreamLevelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
                 totalNetwork: admin.firestore.FieldValue.increment(1),
@@ -1032,32 +1057,85 @@ app.get('/api/referral/stats/:userId', authenticateUser, async (req, res) => {
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
     const { userId } = req.params;
-    
+
     // Verify user can access this data (themselves only)
     if (req.user.uid !== userId) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    const [userDoc, hierarchyDoc, referralsSnapshot, transactionsSnapshot] = await Promise.all([
+    let [userDoc, hierarchyDoc, referralsSnapshot, transactionsSnapshot] = await Promise.all([
       db.collection('users').doc(userId).get(),
       db.collection('referralHierarchy').doc(userId).get(),
       db.collection('referrals').where('referrerId', '==', userId).get(),
       db.collection('pointsTransactions').where('userId', '==', userId).orderBy('createdAt', 'desc').limit(10).get()
     ]);
 
-    if (!userDoc.exists) {
-      return res.status(404).json({ error: 'User not found' });
+    // Auto-register if user not found or missing invite code
+    let userData = userDoc.exists ? userDoc.data() : null;
+    if (!userDoc.exists || !userData?.inviteCode) {
+      console.log(`[REFERRAL STATS] User ${userId} not in referral system, triggering registration...`);
+
+      // Make internal request to register endpoint
+      const http = require('http');
+      const registerResult = await new Promise((resolve, reject) => {
+        const postData = JSON.stringify({
+          displayName: req.user.name || req.user.email?.split('@')[0] || 'User'
+        });
+
+        const options = {
+          hostname: 'localhost',
+          port: process.env.PORT || 5001,
+          path: '/api/auth/register',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': req.headers.authorization,
+            'Content-Length': Buffer.byteLength(postData)
+          }
+        };
+
+        const registerReq = http.request(options, (registerRes) => {
+          let data = '';
+          registerRes.on('data', chunk => data += chunk);
+          registerRes.on('end', () => {
+            try {
+              resolve({ status: registerRes.statusCode, data: JSON.parse(data) });
+            } catch (e) {
+              resolve({ status: registerRes.statusCode, data: {} });
+            }
+          });
+        });
+
+        registerReq.on('error', reject);
+        registerReq.write(postData);
+        registerReq.end();
+      });
+
+      if (registerResult.status >= 400 && registerResult.status !== 200) {
+        console.error(`[REFERRAL STATS] Registration failed:`, registerResult.data);
+        return res.status(500).json({ error: 'Failed to auto-register user' });
+      }
+
+      console.log(`[REFERRAL STATS] User ${userId} registered successfully`);
+
+      // Refresh data after registration
+      const [newUserDoc, newHierarchyDoc] = await Promise.all([
+        db.collection('users').doc(userId).get(),
+        db.collection('referralHierarchy').doc(userId).get(),
+      ]);
+      userDoc = newUserDoc;
+      hierarchyDoc = newHierarchyDoc;
+      userData = userDoc.data();
     }
 
-    const userData = userDoc.data();
     const hierarchyData = hierarchyDoc.exists ? hierarchyDoc.data() : null;
-    
+
     const referrals = referralsSnapshot.docs.map(doc => doc.data());
     const transactions = transactionsSnapshot.docs.map(doc => doc.data());
 
@@ -1098,33 +1176,33 @@ app.get('/api/referral/hierarchy/:userId', authenticateUser, async (req, res) =>
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
     const { userId } = req.params;
-    
+
     // Verify user can access this data
     if (req.user.uid !== userId) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
     const hierarchyDoc = await db.collection('referralHierarchy').doc(userId).get();
-    
+
     if (!hierarchyDoc.exists) {
       return res.status(404).json({ error: 'Hierarchy not found' });
     }
 
     const hierarchy = hierarchyDoc.data();
-    
+
     // Get user details for each level
     const getUserDetails = async (userIds) => {
       if (!userIds || userIds.length === 0) return [];
-      
+
       const userPromises = userIds.map(id => db.collection('users').doc(id).get());
       const userDocs = await Promise.all(userPromises);
-      
+
       return userDocs
         .filter(doc => doc.exists)
         .map(doc => {
@@ -1166,8 +1244,8 @@ app.post('/api/referral/validate-code-public', validationLimiter, async (req, re
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
@@ -1184,18 +1262,18 @@ app.post('/api/referral/validate-code-public', validationLimiter, async (req, re
     const inviteCodeDoc = await db.collection('inviteCodes').doc(code).get();
 
     if (!inviteCodeDoc.exists) {
-      return res.status(404).json({ 
-        valid: false, 
-        error: 'Invite code not found' 
+      return res.status(404).json({
+        valid: false,
+        error: 'Invite code not found'
       });
     }
 
     const codeData = inviteCodeDoc.data();
-    
+
     if (!codeData.isActive) {
-      return res.status(400).json({ 
-        valid: false, 
-        error: 'Invite code is inactive' 
+      return res.status(400).json({
+        valid: false,
+        error: 'Invite code is inactive'
       });
     }
 
@@ -1224,8 +1302,8 @@ app.post('/api/referral/validate-code', validationLimiter, authenticateUser, asy
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
@@ -1242,26 +1320,26 @@ app.post('/api/referral/validate-code', validationLimiter, authenticateUser, asy
     const inviteCodeDoc = await db.collection('inviteCodes').doc(code).get();
 
     if (!inviteCodeDoc.exists) {
-      return res.status(404).json({ 
-        valid: false, 
-        error: 'Invite code not found' 
+      return res.status(404).json({
+        valid: false,
+        error: 'Invite code not found'
       });
     }
 
     const codeData = inviteCodeDoc.data();
-    
+
     if (!codeData.isActive) {
-      return res.status(400).json({ 
-        valid: false, 
-        error: 'Invite code is inactive' 
+      return res.status(400).json({
+        valid: false,
+        error: 'Invite code is inactive'
       });
     }
 
     // Prevent self-referral (only possible with authenticated endpoint)
     if (codeData.userId === req.user.uid) {
-      return res.status(400).json({ 
-        valid: false, 
-        error: 'Cannot use your own invite code' 
+      return res.status(400).json({
+        valid: false,
+        error: 'Cannot use your own invite code'
       });
     }
 
@@ -1290,14 +1368,14 @@ app.get('/api/points/transactions/:userId', authenticateUser, async (req, res) =
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
     const { userId } = req.params;
     const { limit = 20, offset = 0 } = req.query;
-    
+
     // Verify user can access this data
     if (req.user.uid !== userId) {
       return res.status(403).json({ error: 'Access denied' });
@@ -1331,7 +1409,40 @@ app.use('/api/scoring', scoringRoutes);
 
 // Prediction API endpoints
 const predictionRoutes = require('./routes/predictions');
-app.use('/api/predictions', authenticateUserForTesting, predictionRoutes);
+
+// Optional auth middleware - allows requests with or without auth
+const optionalAuth = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const userIdHeader = req.headers['user-id'];
+
+    // If Bearer token is provided, verify it
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.split('Bearer ')[1];
+        const decodedToken = await admin.auth().verifyIdToken(token);
+        req.user = decodedToken;
+      } catch (error) {
+        // Token invalid, but continue without auth
+        console.log('[INFO] Optional auth: Invalid token, continuing without auth');
+      }
+    }
+
+    // If user-id header is provided, use it
+    if (userIdHeader) {
+      req.user = { uid: userIdHeader };
+    }
+
+    // Always continue, even without auth
+    next();
+  } catch (error) {
+    // Continue without auth on any error
+    console.log('[INFO] Optional auth: Error, continuing without auth:', error.message);
+    next();
+  }
+};
+
+app.use('/api/predictions', optionalAuth, predictionRoutes);
 
 // Weekly Performance API endpoints
 const weeklyRoutes = require('./routes/weekly');
@@ -1360,6 +1471,33 @@ app.use('/api/api-football', apiFootballRoutes);
 // Admin UserPoints API endpoints (ADMIN AUTH REQUIRED)
 const adminUserPointsRoutes = require('./routes/admin-user-points');
 app.use('/api/admin/user-points', adminUserPointsRoutes);
+
+const adminAnalyticsRoutes = require('./routes/admin-analytics');
+app.use('/api/admin/analytics', adminAnalyticsRoutes);
+
+const adminAwardsRoutes = require('./routes/admin-awards');
+app.use('/api/admin/awards', adminAwardsRoutes);
+app.use('/api/awards', adminAwardsRoutes); // Public endpoint for user-facing screen
+
+// Admin Logs API endpoints (ADMIN AUTH REQUIRED)
+const adminLogsRoutes = require('./routes/admin-logs');
+app.use('/api/admin/logs', adminLogsRoutes);
+
+// Admin Server API endpoints (ADMIN AUTH REQUIRED)
+const adminServerRoutes = require('./routes/admin-server');
+app.use('/api/admin/server', adminServerRoutes);
+
+// Admin Cron Jobs API endpoints (ADMIN AUTH REQUIRED)
+const adminCronJobsRoutes = require('./routes/admin-cron-jobs');
+app.use('/api/admin/cron-jobs', adminCronJobsRoutes);
+
+// Admin API Football API endpoints (ADMIN AUTH REQUIRED)
+const adminApiFootballRoutes = require('./routes/admin-api-football');
+app.use('/api/admin/api-football', adminApiFootballRoutes);
+
+// Admin Users Routes
+const adminUsersRoutes = require('./routes/admin-users');
+app.use('/api/admin/users', adminUsersRoutes);
 
 // Intelligent automation features are now integrated into the existing automation routes
 
@@ -1485,12 +1623,12 @@ app.get('/api/premier-league/players/:playerId', async (req, res) => {
   try {
     console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}${teamName ? ` (Team: ${teamName})` : ''}`);
     const playerDetails = await premierLeagueService.getPlayerDetails(playerId, teamName);
-    
+
     // Check if the response contains an error
     if (playerDetails.error) {
       console.log(`[PREMIER LEAGUE] Player ${playerId} not found: ${playerDetails.error}`);
-      res.status(404).json({ 
-        success: false, 
+      res.status(404).json({
+        success: false,
         error: playerDetails.error,
         data: playerDetails // Still return the structured data for debugging
       });
@@ -1500,9 +1638,9 @@ app.get('/api/premier-league/players/:playerId', async (req, res) => {
     }
   } catch (error) {
     console.error(`[PREMIER LEAGUE] Error fetching player details for ${playerId}:`, error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: `Server error while fetching player ${playerId}: ${error.message}` 
+      error: `Server error while fetching player ${playerId}: ${error.message}`
     });
   }
 });
@@ -1514,8 +1652,8 @@ app.get('/api/premier-league/teams/:teamId/players-bulk', async (req, res) => {
     console.log(`[PREMIER LEAGUE] Fetching bulk players for team ID: ${teamId}`);
     const players = await premierLeagueService.fetchTeamPlayersFromApiFootball(teamId);
     console.log(`[PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       data: players,
       source: 'api-football',
       cached: true
@@ -1530,8 +1668,8 @@ app.get('/api/premier-league/teams/:teamId/players-bulk', async (req, res) => {
 app.get('/api/premier-league/api-usage', async (req, res) => {
   try {
     const usageStats = premierLeagueService.apiFootballService.getUsageStats();
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       data: usageStats
     });
   } catch (error) {
@@ -1545,13 +1683,13 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
   try {
     // Check if Firebase is available
     if (!db) {
-      return res.status(503).json({ 
-        error: 'Service temporarily unavailable. Firebase not initialized.' 
+      return res.status(503).json({
+        error: 'Service temporarily unavailable. Firebase not initialized.'
       });
     }
 
     const userId = req.user.uid;
-    
+
     // Check if user already has an active code
     const userDoc = await db.collection('users').doc(userId).get();
     if (!userDoc.exists) {
@@ -1632,12 +1770,12 @@ app.get('/api/mock/players', async (req, res) => {
   try {
     const { teamId, position, q } = req.query;
     console.log(`[MOCK DATA] Fetching players with filters:`, { teamId, position, q });
-    
+
     const filters = {};
     if (teamId) filters.teamId = teamId;
     if (position) filters.position = position;
     if (q) filters.q = q;
-    
+
     const players = await mockDataService.getPlayers(filters);
     console.log(`[MOCK DATA] Successfully fetched ${players.length} players`);
     res.json(players);
@@ -1800,48 +1938,48 @@ app.get('/api/mock/standings', async (req, res) => {
 app.get('/api/mock/league-table', async (req, res) => {
   try {
     console.log('[MOCK DATA] Fetching league table...');
-    
+
     // Get standings and teams data
     const [standings, teams] = await Promise.all([
       mockDataService.getStandings(),
       mockDataService.getTeams()
     ]);
-    
+
     // Create a map of team data for quick lookup
     const teamMap = new Map();
     teams.forEach(team => {
       teamMap.set(team.id, team);
     });
-    
+
     // Sort standings by points in descending order (highest points first)
     const sortedStandings = standings.sort((a, b) => {
       // Primary sort: Points (descending)
       if (b.points !== a.points) {
         return b.points - a.points;
       }
-      
+
       // Secondary sort: Goal difference (descending)
       if (b.gd !== a.gd) {
         return b.gd - a.gd;
       }
-      
+
       // Tertiary sort: Goals for (descending)
       if (b.gf !== a.gf) {
         return b.gf - a.gf;
       }
-      
+
       // Final sort: Team ID (ascending) for consistency
       return a.teamId - b.teamId;
     });
-    
+
     // Combine sorted standings with team information
     const leagueTable = sortedStandings.map((standing, index) => {
       const team = teamMap.get(standing.teamId);
       const position = index + 1;
-      
+
       // Generate form string (last 5 matches)
       const form = generateFormString(standing.points, standing.won, standing.drawn, standing.lost);
-      
+
       // Construct proper badge URL like Premier League teams screen
       let teamLogoUrl = '';
       if (team?.badge) {
@@ -1862,7 +2000,7 @@ app.get('/api/mock/league-table', async (req, res) => {
           teamLogoUrl = `/static/${team.badge}`;
         }
       }
-      
+
       return {
         position: position,
         teamId: standing.teamId,
@@ -1885,7 +2023,7 @@ app.get('/api/mock/league-table', async (req, res) => {
         founded: team?.founded || 0,
       };
     });
-    
+
     const response = {
       entries: leagueTable,
       lastUpdated: new Date().toISOString(),
@@ -1893,7 +2031,7 @@ app.get('/api/mock/league-table', async (req, res) => {
       gameweek: 4,
       totalTeams: leagueTable.length
     };
-    
+
     console.log(`[MOCK DATA] Successfully fetched league table with ${leagueTable.length} teams`);
     console.log(`[MOCK DATA] Top 3 teams by points:`, leagueTable.slice(0, 3).map(t => `${t.position}. ${t.teamName} (${t.points} pts)`));
     res.json(response);
@@ -1909,7 +2047,7 @@ app.post('/api/standings/initialize', async (req, res) => {
   try {
     console.log('[FIREBASE] Initializing standings in Firebase...');
     const result = await mockDataService.initializeFirebaseStandings();
-    
+
     res.json({
       success: true,
       message: result.message,
@@ -1928,7 +2066,7 @@ app.post('/api/standings/initialize', async (req, res) => {
 app.get('/api/standings/firebase', async (req, res) => {
   try {
     const standings = await mockDataService.getFirebaseStandings();
-    
+
     res.json({
       success: true,
       data: standings,
@@ -1947,17 +2085,17 @@ app.get('/api/standings/firebase', async (req, res) => {
 app.post('/api/standings/update', async (req, res) => {
   try {
     const { updates } = req.body;
-    
+
     if (!updates || !Array.isArray(updates)) {
       return res.status(400).json({
         success: false,
         error: 'Updates array is required'
       });
     }
-    
+
     console.log('[FIREBASE] Updating standings with', updates.length, 'changes...');
     const result = await mockDataService.updateFirebaseStandings(updates);
-    
+
     res.json({
       success: true,
       message: result.message,
@@ -1976,7 +2114,7 @@ app.post('/api/standings/update', async (req, res) => {
 app.post('/api/standings/simulate', async (req, res) => {
   try {
     const { numChanges = 3 } = req.body;
-    
+
     // Team strength ratings (based on current Premier League standings and squad quality)
     const teamStrengths = {
       13: 95,  // Manchester City - Champions
@@ -1999,11 +2137,11 @@ app.post('/api/standings/simulate', async (req, res) => {
       17: 52,  // Southampton - Relegation battlers
       20: 50   // Wolves - Relegation battlers
     };
-    
+
     // Generate realistic changes based on team strength and current form
     const updates = [];
-    const teamIds = Array.from({length: 20}, (_, i) => i + 1);
-    
+    const teamIds = Array.from({ length: 20 }, (_, i) => i + 1);
+
     for (let i = 0; i < numChanges; i++) {
       // Weight team selection based on strength (stronger teams more likely to be involved)
       const weightedTeamIds = [];
@@ -2014,23 +2152,23 @@ app.post('/api/standings/simulate', async (req, res) => {
           weightedTeamIds.push(id);
         }
       });
-      
+
       const teamId = weightedTeamIds[Math.floor(Math.random() * weightedTeamIds.length)];
       const teamStrength = teamStrengths[teamId] || 50;
-      
+
       // Determine change type based on realistic scenarios
       const changeTypes = ['goal_scored', 'goal_conceded', 'match_completed'];
       const changeType = changeTypes[Math.floor(Math.random() * changeTypes.length)];
-      
+
       let update = {
         teamId: teamId,
         type: changeType
       };
-      
+
       if (changeType === 'match_completed') {
         // More realistic match outcomes based on team strength
         let winChance, drawChance, lossChance;
-        
+
         if (teamStrength >= 85) {
           // Top teams: 60% win, 25% draw, 15% loss
           winChance = 0.6; drawChance = 0.25; lossChance = 0.15;
@@ -2044,7 +2182,7 @@ app.post('/api/standings/simulate', async (req, res) => {
           // Lower teams: 25% win, 30% draw, 45% loss
           winChance = 0.25; drawChance = 0.30; lossChance = 0.45;
         }
-        
+
         const random = Math.random();
         if (random < winChance) {
           update.result = 'win';
@@ -2059,12 +2197,12 @@ app.post('/api/standings/simulate', async (req, res) => {
           update.goals = 2; // Strong teams sometimes score multiple goals
         }
       }
-      
+
       updates.push(update);
     }
-    
+
     const result = await mockDataService.updateFirebaseStandings(updates);
-    
+
     res.json({
       success: true,
       message: `Simulated ${updates.length} realistic changes`,
@@ -2084,32 +2222,32 @@ app.post('/api/standings/simulate', async (req, res) => {
 function generateFormString(points, won, drawn, lost) {
   const totalMatches = won + drawn + lost;
   if (totalMatches === 0) return '';
-  
+
   const form = [];
   const recentWins = Math.min(won, 5);
   const recentDraws = Math.min(drawn, 5 - recentWins);
   const recentLosses = Math.min(lost, 5 - recentWins - recentDraws);
-  
+
   // Add wins
   for (let i = 0; i < recentWins; i++) {
     form.push('W');
   }
-  
+
   // Add draws
   for (let i = 0; i < recentDraws; i++) {
     form.push('D');
   }
-  
+
   // Add losses
   for (let i = 0; i < recentLosses; i++) {
     form.push('L');
   }
-  
+
   // Pad with empty strings if needed
   while (form.length < 5) {
     form.push('');
   }
-  
+
   return form.slice(0, 5).join('');
 }
 
@@ -2167,25 +2305,25 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
     console.log('[FANTASY TEAM] Fantasy team save request received');
     console.log('[FANTASY TEAM] Request body:', JSON.stringify(req.body, null, 2));
     console.log('[FANTASY TEAM] Headers:', JSON.stringify(req.headers, null, 2));
-    
+
     const teamData = req.body;
-    
+
     // Enhanced user ID validation - check multiple sources
     console.log(' Backend: teamData.userId:', teamData.userId);
     console.log(' Backend: req.headers["user-id"]:', req.headers['user-id']);
     console.log(' Backend: req.headers["userid"]:', req.headers['userid']);
     console.log(' Backend: All headers:', JSON.stringify(req.headers, null, 2));
-    
+
     let userId = teamData.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
-    
+
     // Sanitize user ID
     if (typeof userId !== 'string' || userId.trim() === '') {
       userId = 'current_user_id';
     }
     userId = userId.trim();
-    
+
     console.log('[FANTASY TEAM] Backend: Final user ID:', userId);
-    
+
     // Validate request body structure
     if (!teamData || typeof teamData !== 'object') {
       return res.status(400).json({
@@ -2193,7 +2331,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
         error: 'Invalid request body - must be a JSON object'
       });
     }
-    
+
     // Basic required field validation (detailed validation is done in UserTeamService)
     if (!teamData.teamName || typeof teamData.teamName !== 'string' || teamData.teamName.trim() === '') {
       return res.status(400).json({
@@ -2201,35 +2339,35 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
         error: 'Team name is required and must be a non-empty string'
       });
     }
-    
+
     if (!teamData.selectedPlayers || !Array.isArray(teamData.selectedPlayers)) {
       return res.status(400).json({
         success: false,
         error: 'Selected players array is required'
       });
     }
-    
+
     if (teamData.selectedPlayers.length !== 11) {
       return res.status(400).json({
         success: false,
         error: `Exactly 11 players must be selected (currently: ${teamData.selectedPlayers.length})`
       });
     }
-    
+
     // Ensure userId is in the teamData for UserTeamService
     teamData.userId = userId;
-    
+
     console.log('Basic validation passed, calling UserTeamService...');
-    
+
     // Save the fantasy team using UserTeamService (with comprehensive validation)
     const savedTeam = await userTeamService.saveGeneralFantasyTeam(userId, teamData);
-    
+
     console.log('Fantasy team saved successfully for user:', userId);
     console.log('[DATA] Saved team data:', JSON.stringify(savedTeam, null, 2));
-    
+
     // Serialize Firestore data for API response
     const serializedTeam = serializeFirestoreData(savedTeam);
-    
+
     res.json({
       success: true,
       data: serializedTeam,
@@ -2239,7 +2377,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
   } catch (error) {
     console.error(' Error saving fantasy team:', error);
     console.error(' Error stack:', error.stack);
-    
+
     // Return more specific error messages
     if (error.message.includes('validation failed')) {
       return res.status(400).json({
@@ -2248,7 +2386,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
         type: 'validation_error'
       });
     }
-    
+
     if (error.message.includes('already has a team')) {
       return res.status(409).json({
         success: false,
@@ -2256,7 +2394,7 @@ app.post('/api/leagues/fantasy-team', async (req, res) => {
         type: 'conflict_error'
       });
     }
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to save fantasy team: ' + error.message,
@@ -2270,25 +2408,25 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
     console.log('[REQUEST] Fantasy team fetch request received');
     console.log('🔐 Headers:', JSON.stringify(req.headers, null, 2));
     console.log('📋 Query params:', JSON.stringify(req.query, null, 2));
-    
+
     // Enhanced user ID validation - check multiple sources
     let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
-    
+
     // Sanitize user ID
     if (typeof userId !== 'string' || userId.trim() === '') {
       userId = 'current_user_id';
     }
     userId = userId.trim();
-    
+
     console.log('👤 Fetching team for user ID:', userId);
-    
+
     const fantasyTeam = await userTeamService.getGeneralFantasyTeam(userId);
-    
+
     console.log('[RESULT] Team fetch result:', fantasyTeam ? 'Team found' : 'No team found');
-    
+
     // Serialize Firestore data for API response
     const serializedTeam = fantasyTeam ? serializeFirestoreData(fantasyTeam) : null;
-    
+
     res.json({
       success: true,
       data: serializedTeam,
@@ -2299,7 +2437,7 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
   } catch (error) {
     console.error(' Error fetching fantasy team:', error);
     console.error(' Error stack:', error.stack);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to fetch fantasy team: ' + error.message,
@@ -2311,13 +2449,13 @@ app.get('/api/leagues/fantasy-team', async (req, res) => {
 app.delete('/api/leagues/fantasy-team', async (req, res) => {
   try {
     console.log('[REQUEST] Fantasy team delete request received');
-    
+
     // Get user ID from query params or headers
     const userId = req.query.userId || req.headers['user-id'] || 'current_user_id';
-    
+
     // Delete the fantasy team using UserTeamService
     await userTeamService.deleteGeneralFantasyTeam(userId);
-    
+
     res.json({
       success: true,
       message: 'Fantasy team deleted successfully'
@@ -2336,30 +2474,30 @@ app.post('/api/draft-team', async (req, res) => {
   try {
     console.log('[DRAFT TEAM] Draft team save request received');
     console.log('[DRAFT TEAM] Request body:', JSON.stringify(req.body, null, 2));
-    
+
     const draftData = req.body;
-    
+
     // Enhanced user ID validation
     let userId = draftData.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
-    
+
     // Sanitize user ID
     if (typeof userId !== 'string' || userId.trim() === '') {
       userId = 'current_user_id';
     }
-    
+
     console.log('[DRAFT TEAM] Using user ID:', userId);
-    
+
     // Ensure userId is in the draftData
     draftData.userId = userId;
-    
+
     // Save the draft team using UserTeamService
     const savedDraft = await userTeamService.saveDraftTeam(userId, draftData);
-    
+
     console.log('[DRAFT TEAM] Draft team saved successfully for user:', userId);
-    
+
     // Serialize Firestore data for API response
     const serializedDraft = serializeFirestoreData(savedDraft);
-    
+
     res.json({
       success: true,
       data: serializedDraft,
@@ -2368,7 +2506,7 @@ app.post('/api/draft-team', async (req, res) => {
     });
   } catch (error) {
     console.error('[DRAFT TEAM] Error saving draft team:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to save draft team: ' + error.message,
@@ -2380,25 +2518,25 @@ app.post('/api/draft-team', async (req, res) => {
 app.get('/api/draft-team', async (req, res) => {
   try {
     console.log('[DRAFT TEAM] Draft team fetch request received');
-    
+
     // Enhanced user ID validation
     let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
-    
+
     // Sanitize user ID
     if (typeof userId !== 'string' || userId.trim() === '') {
       userId = 'current_user_id';
     }
-    
+
     console.log('[DRAFT TEAM] Fetching draft team for user:', userId);
-    
+
     // Get the draft team using UserTeamService
     const draftTeam = await userTeamService.getDraftTeam(userId);
-    
+
     console.log('[DRAFT TEAM] Draft team fetch result:', draftTeam ? 'Found' : 'Not found');
-    
+
     // Serialize Firestore data for API response
     const serializedDraft = draftTeam ? serializeFirestoreData(draftTeam) : null;
-    
+
     res.json({
       success: true,
       data: serializedDraft,
@@ -2408,7 +2546,7 @@ app.get('/api/draft-team', async (req, res) => {
     });
   } catch (error) {
     console.error('[DRAFT TEAM] Error fetching draft team:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to fetch draft team: ' + error.message,
@@ -2420,27 +2558,27 @@ app.get('/api/draft-team', async (req, res) => {
 app.delete('/api/draft-team', async (req, res) => {
   try {
     console.log('[DRAFT TEAM] Draft team delete request received');
-    
+
     // Enhanced user ID validation
     let userId = req.query.userId || req.headers['user-id'] || req.headers['userid'] || 'current_user_id';
-    
+
     // Sanitize user ID
     if (typeof userId !== 'string' || userId.trim() === '') {
       userId = 'current_user_id';
     }
-    
+
     console.log('[DRAFT TEAM] Deleting draft team for user:', userId);
-    
+
     // Delete the draft team using UserTeamService
     await userTeamService.deleteDraftTeam(userId);
-    
+
     res.json({
       success: true,
       message: 'Draft team deleted successfully'
     });
   } catch (error) {
     console.error('[DRAFT TEAM] Error deleting draft team:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to delete draft team'
@@ -2561,10 +2699,10 @@ app.get('/api/drafting-points/status/:userId', authenticateUser, async (req, res
     }
 
     const draftingService = new DraftingPointsService();
-    
+
     // First validate and fix any issues with drafting points
     await draftingService.validateAndFixDraftingPoints(userId);
-    
+
     // Then get the status
     const result = await draftingService.getDraftingPointsStatus(userId);
 
@@ -2595,25 +2733,25 @@ app.post('/api/drafting-points/use', authenticateUser, async (req, res) => {
 
     const draftingService = new DraftingPointsService();
     const result = await draftingService.useDraftingPoints(
-      userId, 
-      points, 
-      playerId, 
+      userId,
+      points,
+      playerId,
       reason || 'Team Building'
     );
 
     res.json(result);
   } catch (error) {
     console.error('Error using drafting points:', error);
-    
+
     if (error.message.includes('Insufficient drafting points')) {
-      res.status(400).json({ 
+      res.status(400).json({
         error: 'Insufficient drafting points',
-        details: error.message 
+        details: error.message
       });
     } else {
-      res.status(500).json({ 
+      res.status(500).json({
         error: 'Failed to use drafting points',
-        details: error.message 
+        details: error.message
       });
     }
   }
@@ -2636,18 +2774,18 @@ app.post('/api/drafting-points/refund', authenticateUser, async (req, res) => {
 
     const draftingService = new DraftingPointsService();
     const result = await draftingService.refundDraftingPoints(
-      userId, 
-      points, 
-      playerId, 
+      userId,
+      points,
+      playerId,
       reason || 'Player Removal'
     );
 
     res.json(result);
   } catch (error) {
     console.error('Error refunding drafting points:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to refund drafting points',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -2669,9 +2807,9 @@ app.get('/api/drafting-points/transactions/:userId', authenticateUser, async (re
     res.json(result);
   } catch (error) {
     console.error('Error getting drafting points transactions:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to get drafting points transactions',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -2747,7 +2885,7 @@ app.post('/api/drafting-points/refund-all', authenticateUser, async (req, res) =
     res.json(result);
   } catch (error) {
     console.error('Error in bulk refund:', error);
-    
+
     if (error.message.includes('Cannot refund more points than used')) {
       res.status(400).json({
         error: 'Insufficient points to refund',
@@ -2822,18 +2960,18 @@ app.get('/api/fcm/health', async (req, res) => {
 app.post('/api/fcm/test/send', async (req, res) => {
   try {
     const { fcmToken, title, body, data } = req.body;
-    
+
     if (!fcmToken) {
       return res.status(400).json({ error: 'FCM token is required' });
     }
-    
+
     const result = await fcmService.sendNotificationToUser(
       fcmToken,
       title || 'Test Notification',
-      body || 'This is a test notification from Fantasy League',
+      body || 'This is a test notification from GoSpeed Hub',
       data || { type: 'test' }
     );
-    
+
     res.json(result);
   } catch (error) {
     console.error('FCM test send error:', error);
@@ -2846,14 +2984,14 @@ app.post('/api/fcm/test/send-to-user/:userId', async (req, res) => {
   try {
     const { userId } = req.params;
     const { title, body, data } = req.body;
-    
+
     const result = await fcmService.sendNotificationToUserId(
       userId,
       title || 'Test Notification',
-      body || 'This is a test notification from Fantasy League',
+      body || 'This is a test notification from GoSpeed Hub',
       data || { type: 'test' }
     );
-    
+
     res.json(result);
   } catch (error) {
     console.error('FCM test send to user error:', error);
@@ -2877,15 +3015,15 @@ app.get('/api/fcm/stats', async (req, res) => {
 app.get('/api/scheduler/status', (req, res) => {
   try {
     if (!scheduler) {
-      return res.status(503).json({ 
+      return res.status(503).json({
         error: 'Scheduler service not available',
-        scheduler: null 
+        scheduler: null
       });
     }
-    
+
     const status = scheduler.getStatus();
     const nextRuns = scheduler.getNextRunTimes();
-    
+
     res.json({
       scheduler: status,
       nextRunTimes: nextRuns,
@@ -2901,14 +3039,14 @@ app.get('/api/scheduler/status', (req, res) => {
 app.post('/api/scheduler/trigger/:taskName', async (req, res) => {
   try {
     if (!scheduler) {
-      return res.status(503).json({ 
-        error: 'Scheduler service not available' 
+      return res.status(503).json({
+        error: 'Scheduler service not available'
       });
     }
-    
+
     const { taskName } = req.params;
     await scheduler.triggerTask(taskName);
-    
+
     res.json({
       success: true,
       message: `Task '${taskName}' triggered successfully`,
@@ -2916,9 +3054,9 @@ app.post('/api/scheduler/trigger/:taskName', async (req, res) => {
     });
   } catch (error) {
     console.error('Scheduler trigger error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to trigger task',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -2934,36 +3072,196 @@ try {
   console.warn('[SCHEDULER] Server will run without automatic scheduling');
 }
 
+// Initialize Cron Job Registration Service
+let cronJobRegistration = null;
+try {
+  const CronJobRegistrationService = require('./services/CronJobRegistrationService');
+  cronJobRegistration = new CronJobRegistrationService();
+  console.log('[CRON REGISTRATION] Cron job registration service initialized');
+} catch (error) {
+  console.error('[CRON REGISTRATION ERROR] Failed to initialize:', error.message);
+}
+
+// Initialize Dynamic Cron Scheduler Manager
+let cronSchedulerManager = null;
+try {
+  const CronSchedulerManager = require('./services/CronSchedulerManager');
+  cronSchedulerManager = new CronSchedulerManager();
+  console.log('[CRON MANAGER] Dynamic cron scheduler manager initialized');
+} catch (error) {
+  console.error('[CRON MANAGER ERROR] Failed to initialize:', error.message);
+  console.warn('[CRON MANAGER] Cron jobs will not be dynamically managed');
+}
+
 // Start server
+// Initialize Server Metrics Collector for real-time monitoring (in-memory only)
+let metricsCollector = null;
+try {
+  const ServerMetricsCollector = require('./services/ServerMetricsCollector');
+  metricsCollector = new ServerMetricsCollector();
+  ServerMetricsCollector.setInstance(metricsCollector); // Set singleton instance
+  // Start collecting metrics every 10 seconds
+  metricsCollector.start(10000);
+  console.log('[METRICS] Server metrics collector started (in-memory storage)');
+} catch (error) {
+  console.error('[METRICS] Failed to start metrics collector:', error);
+}
+
 const PORT = appConfig.port;
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', async () => {
   console.log(`\n${'='.repeat(60)}`);
-  console.log(`[STARTUP] Fantasy League Backend Server Started Successfully!`);
+  console.log(`[STARTUP] GoSpeed Hub Backend Server Started Successfully!`);
   console.log(`${'='.repeat(60)}`);
-  
+
   // Log configuration
   appConfig.logConfiguration();
-  
+
   console.log(`📡 Port: ${PORT}`);
   console.log(`[FIREBASE] Status: ${db ? 'Connected' : 'Disconnected'}`);
   console.log(`[SERVICE] Mock Data Service: Available`);
   console.log(`[SERVICE] Premier League Service: Available`);
   console.log(`[SERVICE] FCM Service: Available`);
-  
-  // Start internal scheduler
+
+  // Register all cron jobs in Firestore
+  if (cronJobRegistration && db) {
+    try {
+      const jobCount = await cronJobRegistration.registerAllCronJobs();
+      console.log(`[CRON REGISTRATION] Registered ${jobCount} cron jobs in Firestore`);
+    } catch (error) {
+      console.error(`[CRON REGISTRATION ERROR] Failed to register cron jobs: ${error.message}`);
+    }
+  } else {
+    console.warn(`[CRON REGISTRATION] Skipping registration (service or Firestore unavailable)`);
+  }
+
+  // Initialize Dynamic Cron Scheduler Manager
+  if (cronSchedulerManager && db) {
+    try {
+      // Register job executors from all services
+      const executors = {};
+
+      // From AutomationService
+      if (automationService) {
+        const automationExecutors = automationService.getJobExecutors();
+        Object.assign(executors, automationExecutors);
+        console.log(`[CRON MANAGER] Registered ${Object.keys(automationExecutors).length} executors from AutomationService`);
+      }
+
+      // From InternalSchedulerService
+      if (scheduler) {
+        const schedulerExecutors = scheduler.getJobExecutors();
+        Object.assign(executors, schedulerExecutors);
+        console.log(`[CRON MANAGER] Registered ${Object.keys(schedulerExecutors).length} executors from InternalSchedulerService`);
+      }
+
+      // From DraftReminderService
+      const DraftReminderService = require('./services/DraftReminderService');
+      const draftReminderService = new DraftReminderService();
+      executors['draft-reminders'] = () => draftReminderService.checkIncompleteDrafts();
+      executors['draft-cleanup'] = () => draftReminderService.cleanupOldDrafts();
+      console.log(`[CRON MANAGER] Registered 2 executors from DraftReminderService`);
+
+      // From InactivityReminderService
+      const InactivityReminderService = require('./services/InactivityReminderService');
+      const inactivityReminderService = new InactivityReminderService();
+      executors['inactivity-reminders'] = () => inactivityReminderService.checkInactiveUsers();
+      executors['inactivity-cleanup'] = () => inactivityReminderService.cleanupInactivityData();
+      console.log(`[CRON MANAGER] Registered 2 executors from InactivityReminderService`);
+
+      // From PredictionNotificationService
+      const PredictionNotificationService = require('./services/PredictionNotificationService');
+      const predictionNotificationService = new PredictionNotificationService();
+      executors['prediction-open-notifications'] = () => predictionNotificationService.checkAndNotifyPredictionsOpen();
+      console.log(`[CRON MANAGER] Registered 1 executor from PredictionNotificationService`);
+
+      // From ApiUsageAggregationService
+      const ApiUsageAggregationService = require('./services/ApiUsageAggregationService');
+      const apiUsageAggregationService = new ApiUsageAggregationService();
+      executors['aggregate-api-usage'] = () => apiUsageAggregationService.aggregateDailyUsage();
+      console.log(`[CRON MANAGER] Registered 1 executor from ApiUsageAggregationService`);
+
+      // Weekly Gameweek Scoring & Rankings job
+      // Comprehensive gameweek processing: calculates points, scores users, stores rankings
+      // Now managed by CronSchedulerManager using Firestore schedule for 'gameweek-auto-processing'
+      executors['gameweek-auto-processing'] = async () => {
+        console.log('📅 [CRON] Running Weekly Gameweek Scoring & Rankings check...');
+
+        const GameweekService = require('./services/GameweekService');
+        const AutomationService = require('./services/AutomationService');
+        const RealTimeScoringService = require('./services/RealTimeScoringService');
+
+        const gameweekService = new GameweekService();
+        const automationService = new AutomationService();
+        const scoringService = new RealTimeScoringService();
+
+        // NOTE: season is currently hardcoded in the codebase defaults
+        const season = '2025/26';
+
+        const currentGw = await gameweekService.getCurrentGameweek();
+        const status = await gameweekService.getGameweekStatus(currentGw, season);
+
+        if (!status.isComplete) {
+          console.log(`[CRON] Gameweek ${currentGw} is not complete. Skipping processing.`);
+          return;
+        }
+
+        // Skip if rankings already stored for this gameweek
+        const safeSeason = season.replace(/\//g, '-');
+        const rankingsDocId = `${currentGw}_${safeSeason}`;
+        const rankingsDoc = await admin
+          .firestore()
+          .collection('gameweekRankings')
+          .doc(rankingsDocId)
+          .get();
+
+        if (rankingsDoc.exists) {
+          console.log(`[CRON] Rankings already exist for GW ${currentGw}. Skipping.`);
+          return;
+        }
+
+        console.log(`[CRON] Processing completed Gameweek ${currentGw} ...`);
+        // Step 1-3: assign weekly player points, calculate user team performances, store gameweek rankings
+        const result = await automationService.triggerCompleteWeeklyCalculation(currentGw, season);
+        if (result.success !== false) {
+          console.log(
+            `[CRON] Weekly calculation succeeded for GW ${currentGw}. Updating seasonal rankings...`
+          );
+          await scoringService.calculateSeasonalRankings(season);
+        } else {
+          console.error(
+            `[CRON] Weekly calculation failed for GW ${currentGw}: ${result.error || 'unknown error'}`
+          );
+        }
+      };
+
+      // Register all executors
+      cronSchedulerManager.registerJobExecutors(executors);
+      console.log(`[CRON MANAGER]  Registered ${Object.keys(executors).length} total job executors`);
+
+      // Initialize the scheduler manager (loads jobs from Firestore and schedules active ones)
+      await cronSchedulerManager.initialize();
+      console.log(`[CRON MANAGER]  Dynamic cron scheduler initialized and active`);
+      console.log(`[CRON MANAGER] Jobs are now controlled via Firestore - admins can enable/disable and change schedules in real-time`);
+    } catch (error) {
+      console.error(`[CRON MANAGER ERROR] Failed to initialize dynamic scheduler: ${error.message}`);
+      console.warn(`[CRON MANAGER] Cron jobs will not be dynamically managed`);
+    }
+  } else {
+    console.warn(`[CRON MANAGER] Skipping initialization (service or Firestore unavailable)`);
+  }
+
+  // Start internal scheduler (non-cron services only)
   if (scheduler) {
     try {
       scheduler.start();
-      console.log(`[SCHEDULER] Internal scheduler: ACTIVE`);
-      console.log(`[SCHEDULER] Daily gameweek updates: AUTOMATED (6:00 AM UTC)`);
+      console.log(`[SCHEDULER] Internal scheduler: ACTIVE (non-cron services)`);
     } catch (error) {
       console.error(`[SCHEDULER ERROR] Failed to start scheduler: ${error.message}`);
-      console.warn(`[SCHEDULER] Automatic updates will not work`);
     }
   } else {
     console.log(`[SCHEDULER] Internal scheduler: DISABLED`);
   }
-  
+
   console.log(`🔗 Health Check: http://0.0.0.0:${PORT}/health`);
   console.log(`[API] Base URL: http://0.0.0.0:${PORT}/api`);
   console.log(`[LOGGING] API Logging: Enabled (all requests will be logged)`);
@@ -2980,7 +3278,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  POST /api/referral/validate-code');
   console.log('  GET  /api/points/transactions/:userId');
   console.log('  POST /api/referral/generate-code');
-  
+
   console.log('\n Scoring Endpoints:');
   console.log('  GET  /api/scoring/config');
   console.log('  PUT  /api/scoring/config');
@@ -3046,77 +3344,16 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('  POST /api/drafting-points/use');
   console.log('  POST /api/drafting-points/refund');
   console.log('  GET  /api/drafting-points/transactions/:userId');
-  
+
   console.log('\n FCM Endpoints:');
   console.log('  GET  /api/fcm/health');
   console.log('  POST /api/fcm/test/send');
   console.log('  POST /api/fcm/test/send-to-user/:userId');
   console.log('  GET  /api/fcm/stats');
-  
+
   console.log('\n Scheduler Endpoints:');
   console.log('  GET  /api/scheduler/status');
   console.log('  POST /api/scheduler/trigger/:taskName');
-
-  // Initialize Draft Reminder Service
-  console.log('\n🕐 Initializing Draft Reminder Service...');
-  const DraftReminderService = require('./services/DraftReminderService');
-  const draftReminderService = new DraftReminderService();
-
-  // Initialize Inactivity Reminder Service
-  console.log('\n😴 Initializing Inactivity Reminder Service...');
-  const InactivityReminderService = require('./services/InactivityReminderService');
-  const inactivityReminderService = new InactivityReminderService();
-
-  // Set up cron job for draft reminders (every 15 minutes)
-  const cron = require('node-cron');
-  
-  // Schedule reminder check every 15 minutes (production frequency)
-  cron.schedule('*/15 * * * *', async () => {
-    console.log('🕐 [CRON] Running scheduled draft reminder check...');
-    try {
-      await draftReminderService.checkIncompleteDrafts();
-    } catch (error) {
-      console.error('❌ [CRON] Error in scheduled draft reminder check:', error);
-    }
-  });
-
-  // Schedule cleanup of old drafts (daily at 2 AM)
-  cron.schedule('0 2 * * *', async () => {
-    console.log('🧹 [CRON] Running daily cleanup of old drafts...');
-    try {
-      await draftReminderService.cleanupOldDrafts();
-    } catch (error) {
-      console.error('❌ [CRON] Error in daily cleanup:', error);
-    }
-  });
-
-  // Schedule inactivity reminder check (daily at 12 PM - noon)
-  cron.schedule('0 12 * * *', async () => {
-    console.log('😴 [CRON] Running daily inactivity reminder check...');
-    try {
-      await inactivityReminderService.checkInactiveUsers();
-    } catch (error) {
-      console.error('❌ [CRON] Error in inactivity reminder check:', error);
-    }
-  });
-
-  // Schedule inactivity data cleanup (daily at 3 PM)
-  cron.schedule('0 15 * * *', async () => {
-    console.log('🧹 [CRON] Running daily inactivity data cleanup...');
-    try {
-      await inactivityReminderService.cleanupInactivityData();
-    } catch (error) {
-      console.error('❌ [CRON] Error in inactivity data cleanup:', error);
-    }
-  });
-
-  console.log('✅ Draft Reminder Service initialized');
-  console.log('   📅 Reminder checks: Every 15 minutes (production)');
-  console.log('   🧹 Cleanup: Daily at 2:00 AM');
-  
-  console.log('✅ Inactivity Reminder Service initialized');
-  console.log('   😴 Inactivity checks: Daily at 12:00 PM (noon)');
-  console.log('   🧹 Data cleanup: Daily at 3:00 PM');
 
   // Draft Reminder API Endpoints
   console.log('\n Draft Reminder Endpoints:');
@@ -3141,12 +3378,12 @@ app.listen(PORT, '0.0.0.0', () => {
 app.get('/api/draft-reminders/stats', authenticateUser, async (req, res) => {
   try {
     console.log('[DRAFT REMINDERS] Stats request received');
-    
+
     const DraftReminderService = require('./services/DraftReminderService');
     const draftReminderService = new DraftReminderService();
-    
+
     const stats = await draftReminderService.getReminderStats();
-    
+
     res.json({
       success: true,
       data: stats,
@@ -3154,7 +3391,7 @@ app.get('/api/draft-reminders/stats', authenticateUser, async (req, res) => {
     });
   } catch (error) {
     console.error('[DRAFT REMINDERS] Error getting stats:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to get draft reminder stats: ' + error.message,
@@ -3167,12 +3404,12 @@ app.get('/api/draft-reminders/stats', authenticateUser, async (req, res) => {
 app.post('/api/draft-reminders/cleanup', authenticateUser, async (req, res) => {
   try {
     console.log('[DRAFT REMINDERS] Manual cleanup requested');
-    
+
     const DraftReminderService = require('./services/DraftReminderService');
     const draftReminderService = new DraftReminderService();
-    
+
     await draftReminderService.cleanupOldDrafts();
-    
+
     res.json({
       success: true,
       message: 'Draft cleanup completed successfully',
@@ -3180,7 +3417,7 @@ app.post('/api/draft-reminders/cleanup', authenticateUser, async (req, res) => {
     });
   } catch (error) {
     console.error('[DRAFT REMINDERS] Error in cleanup endpoint:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to run draft cleanup: ' + error.message,
@@ -3195,12 +3432,12 @@ app.post('/api/draft-reminders/cleanup', authenticateUser, async (req, res) => {
 app.get('/api/inactivity-reminders/stats', authenticateUser, async (req, res) => {
   try {
     console.log('[INACTIVITY REMINDERS] Stats request received');
-    
+
     const InactivityReminderService = require('./services/InactivityReminderService');
     const inactivityReminderService = new InactivityReminderService();
-    
+
     const stats = await inactivityReminderService.getInactivityStats();
-    
+
     res.json({
       success: true,
       data: stats,
@@ -3208,7 +3445,7 @@ app.get('/api/inactivity-reminders/stats', authenticateUser, async (req, res) =>
     });
   } catch (error) {
     console.error('[INACTIVITY REMINDERS] Error in stats endpoint:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to get inactivity stats: ' + error.message,
@@ -3221,12 +3458,12 @@ app.get('/api/inactivity-reminders/stats', authenticateUser, async (req, res) =>
 app.post('/api/inactivity-reminders/cleanup', authenticateUser, async (req, res) => {
   try {
     console.log('[INACTIVITY REMINDERS] Manual cleanup trigger requested');
-    
+
     const InactivityReminderService = require('./services/InactivityReminderService');
     const inactivityReminderService = new InactivityReminderService();
-    
+
     const result = await inactivityReminderService.cleanupInactivityData();
-    
+
     res.json({
       success: true,
       message: 'Inactivity data cleanup completed successfully',
@@ -3235,7 +3472,7 @@ app.post('/api/inactivity-reminders/cleanup', authenticateUser, async (req, res)
     });
   } catch (error) {
     console.error('[INACTIVITY REMINDERS] Error in cleanup endpoint:', error);
-    
+
     res.status(500).json({
       success: false,
       error: 'Failed to run inactivity cleanup: ' + error.message,
@@ -3249,19 +3486,19 @@ app.post('/api/user/update-activity', authenticateUser, async (req, res) => {
   try {
     const userId = req.user.uid;
     console.log(`[USER ACTIVITY] Activity update request for user: ${userId}`);
-    
+
     const InactivityReminderService = require('./services/InactivityReminderService');
     const inactivityReminderService = new InactivityReminderService();
-    
+
     await inactivityReminderService.updateUserActivity(userId);
-    
+
     res.json({
       success: true,
       message: 'User activity updated successfully',
       timestamp: new Date().toISOString()
     });
   } catch (error) {
-    console.error('[USER ACTIVITY] Error updating user activity:', error);      
+    console.error('[USER ACTIVITY] Error updating user activity:', error);
 
     res.status(500).json({
       success: false,
@@ -3277,12 +3514,12 @@ app.post('/api/user/update-activity', authenticateUser, async (req, res) => {
 app.get('/api/test/fetch-all-predictions', async (req, res) => {
   try {
     console.log('🔍 Fetching all predictions from Firestore...\n');
-    
+
     // Fetch weekly match predictions
     const weeklySnapshot = await db.collection('weeklyMatchPredictions').get();
     console.log('=== WEEKLY MATCH PREDICTIONS ===');
     console.log(`Total predictions found: ${weeklySnapshot.size}\n`);
-    
+
     const weeklyPredictions = [];
     if (!weeklySnapshot.empty) {
       weeklySnapshot.forEach(doc => {
@@ -3306,7 +3543,7 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
           confidence: data.confidence || 5
         };
         weeklyPredictions.push(prediction);
-        
+
         console.log(`Prediction ID: ${doc.id}`);
         console.log(`User ID: ${data.userId}`);
         console.log(`Match: ${data.homeTeamName} vs ${data.awayTeamName}`);
@@ -3318,12 +3555,12 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
         console.log('---');
       });
     }
-    
+
     // Fetch season winner predictions
     const seasonSnapshot = await db.collection('seasonWinnerPredictions').get();
     console.log('\n=== SEASON WINNER PREDICTIONS ===');
     console.log(`Total predictions found: ${seasonSnapshot.size}\n`);
-    
+
     const seasonPredictions = [];
     if (!seasonSnapshot.empty) {
       seasonSnapshot.forEach(doc => {
@@ -3339,7 +3576,7 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
           pointsAwarded: data.pointsAwarded || 0
         };
         seasonPredictions.push(prediction);
-        
+
         console.log(`Prediction ID: ${doc.id}`);
         console.log(`User ID: ${data.userId}`);
         console.log(`Predicted Winner: ${data.predictedTeamName}`);
@@ -3349,7 +3586,7 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
         console.log('---');
       });
     }
-    
+
     res.json({
       success: true,
       data: {
@@ -3360,7 +3597,7 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
       },
       message: 'Predictions fetched successfully'
     });
-    
+
   } catch (error) {
     console.error('Error fetching predictions:', error);
     res.status(500).json({
@@ -3374,29 +3611,29 @@ app.get('/api/test/fetch-all-predictions', async (req, res) => {
 app.post('/api/test/generate-mock-results', async (req, res) => {
   try {
     const { predictions } = req.body;
-    
+
     if (!predictions || !Array.isArray(predictions)) {
       return res.status(400).json({
         success: false,
         error: 'Predictions array is required'
       });
     }
-    
+
     console.log('🎯 Generating mock results for predictions...\n');
-    
+
     const mockResults = predictions.map((prediction, index) => {
       console.log(`\n--- Mock Result ${index + 1} ---`);
       console.log(`Match: ${prediction.homeTeamName} vs ${prediction.awayTeamName}`);
       console.log(`User predicted: ${prediction.predictedResult} ${prediction.predictedHomeScore}-${prediction.predictedAwayScore}`);
-      
+
       // Generate realistic mock results
       const mockResult = generateMockMatchResult(prediction);
       console.log(`Mock actual result: ${mockResult.actualResult} ${mockResult.actualHomeScore}-${mockResult.actualAwayScore}`);
-      
+
       // Calculate expected points
       const expectedPoints = calculateExpectedPoints(prediction, mockResult);
       console.log(`Expected points: ${expectedPoints.points} (${expectedPoints.reason})`);
-      
+
       return {
         predictionId: prediction.id,
         userId: prediction.userId,
@@ -3414,7 +3651,7 @@ app.post('/api/test/generate-mock-results', async (req, res) => {
         isCorrect: expectedPoints.points > 0
       };
     });
-    
+
     res.json({
       success: true,
       data: {
@@ -3424,7 +3661,7 @@ app.post('/api/test/generate-mock-results', async (req, res) => {
       },
       message: 'Mock results generated successfully'
     });
-    
+
   } catch (error) {
     console.error('Error generating mock results:', error);
     res.status(500).json({
@@ -3439,9 +3676,9 @@ function generateMockMatchResult(prediction) {
   // Generate realistic mock results
   const possibleResults = ['HOME_WIN', 'AWAY_WIN', 'DRAW'];
   const actualResult = possibleResults[Math.floor(Math.random() * possibleResults.length)];
-  
+
   let actualHomeScore, actualAwayScore;
-  
+
   switch (actualResult) {
     case 'HOME_WIN':
       actualHomeScore = Math.floor(Math.random() * 3) + 1; // 1-3
@@ -3456,7 +3693,7 @@ function generateMockMatchResult(prediction) {
       actualAwayScore = actualHomeScore;
       break;
   }
-  
+
   return {
     actualResult,
     actualHomeScore,
@@ -3466,22 +3703,22 @@ function generateMockMatchResult(prediction) {
 
 function calculateExpectedPoints(prediction, mockResult) {
   const resultCorrect = prediction.predictedResult === mockResult.actualResult;
-  const scoreCorrect = prediction.predictedHomeScore === mockResult.actualHomeScore && 
-                      prediction.predictedAwayScore === mockResult.actualAwayScore;
-  
+  const scoreCorrect = prediction.predictedHomeScore === mockResult.actualHomeScore &&
+    prediction.predictedAwayScore === mockResult.actualAwayScore;
+
   let points = 0;
   let reason = '';
-  
+
   if (scoreCorrect) {
     points = 5; // Exact score
     reason = 'Exact score prediction';
-    
+
     // Apply confidence multiplier if high confidence
     if (prediction.confidence >= 8) {
       points = Math.round(points * 1.5);
       reason += ' + High confidence bonus (1.5x)';
     }
-    
+
     // Apply early prediction bonus if made 24+ hours before
     if (prediction.createdAt && prediction.matchKickoff) {
       const hoursBefore = (new Date(prediction.matchKickoff) - new Date(prediction.createdAt)) / (1000 * 60 * 60);
@@ -3493,7 +3730,7 @@ function calculateExpectedPoints(prediction, mockResult) {
   } else if (resultCorrect) {
     points = 3; // Correct result
     reason = 'Correct result prediction';
-    
+
     // Apply early prediction bonus if made 24+ hours before
     if (prediction.createdAt && prediction.matchKickoff) {
       const hoursBefore = (new Date(prediction.matchKickoff) - new Date(prediction.createdAt)) / (1000 * 60 * 60);
@@ -3506,6 +3743,6 @@ function calculateExpectedPoints(prediction, mockResult) {
     points = 0;
     reason = 'Incorrect prediction';
   }
-  
+
   return { points, reason };
 }

@@ -294,6 +294,45 @@ class MockDataService {
     return await this.loadJsonData('matches_upcoming.json');
   }
 
+  /**
+   * Get player match stats from mock data
+   * @param {number|string} playerId - Player ID (optional, if not provided returns all)
+   * @param {number} gameweek - Gameweek number (optional, if not provided returns all)
+   * @param {number} matchId - Match ID (optional, if not provided returns all)
+   * @returns {Promise<Array|Object>} Player match stats array or single object
+   */
+  async getPlayerMatchStats(playerId = null, gameweek = null, matchId = null) {
+    try {
+      const data = await this.loadJsonData('player_match_stats.json');
+      
+      let filtered = data;
+      
+      if (playerId !== null) {
+        const numericPlayerId = parseInt(playerId);
+        filtered = filtered.filter(stat => stat.playerId === numericPlayerId);
+      }
+      
+      if (gameweek !== null) {
+        filtered = filtered.filter(stat => stat.gameweek === gameweek);
+      }
+      
+      if (matchId !== null) {
+        const numericMatchId = parseInt(matchId);
+        filtered = filtered.filter(stat => stat.matchId === numericMatchId);
+      }
+      
+      // If all filters are provided and we expect a single result, return first match or null
+      if (playerId !== null && gameweek !== null && matchId !== null) {
+        return filtered.length > 0 ? filtered[0] : null;
+      }
+      
+      return filtered;
+    } catch (error) {
+      console.error('Error getting player match stats from mock data:', error);
+      return [];
+    }
+  }
+
   // Standings methods
   async getStandings() {
     return await this.loadJsonData('standings.json');

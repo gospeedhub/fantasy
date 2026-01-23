@@ -55,13 +55,20 @@ router.get('/live-matches', async (req, res) => {
 });
 
 // Get upcoming matches for prediction
+// filterWithin24Hours query param: if true (default), only returns matches within 24 hours (for making predictions)
+//                                   if false, returns all upcoming matches (for banner countdown)
 router.get('/upcoming-matches', async (req, res) => {
   try {
-    const { limit } = req.query;
+    const { limit, filterWithin24Hours } = req.query;
     
     const predictionService = new PredictionService();
+    // Default to true (filter to 24 hours) for predictions screen
+    // Set to false for banner to get all upcoming matches
+    const shouldFilter = filterWithin24Hours === 'false' ? false : true;
+    
     const upcomingMatches = await predictionService.getUpcomingMatchesForPrediction(
-      limit ? parseInt(limit) : 10
+      limit ? parseInt(limit) : 10,
+      shouldFilter
     );
     
     res.json({
@@ -78,7 +85,7 @@ router.get('/upcoming-matches', async (req, res) => {
   }
 });
 
-// Get upcoming fixtures for home screen display
+// Get upcoming fixtures for home screen display (no auth required)
 router.get('/upcoming-fixtures', async (req, res) => {
   try {
     const { limit, gameweek } = req.query;

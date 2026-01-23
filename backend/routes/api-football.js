@@ -17,7 +17,7 @@ router.get('/teams', async (req, res) => {
       league: 39,
       season: 2023
     });
-    
+
     res.json({
       success: true,
       response: rawData.response, // Raw API-Football response format
@@ -42,7 +42,7 @@ router.get('/players', async (req, res) => {
   try {
     const { teamId } = req.query;
     let rawData;
-    
+
     if (teamId) {
       // Get raw players data for specific team
       rawData = await apiFootballService.makeRequest('/players', {
@@ -56,7 +56,7 @@ router.get('/players', async (req, res) => {
         season: 2023
       });
     }
-    
+
     res.json({
       success: true,
       response: rawData.response, // Raw API-Football response format
@@ -81,7 +81,7 @@ router.get('/players/:id', async (req, res) => {
   try {
     const playerId = req.params.id;
     const player = await apiFootballService.getPlayerStatistics(playerId);
-    
+
     if (!player) {
       return res.status(404).json({
         success: false,
@@ -117,7 +117,7 @@ router.get('/players/:id/statistics', async (req, res) => {
       id: playerId,
       season: 2023
     });
-    
+
     if (!rawData.response || rawData.response.length === 0) {
       return res.status(404).json({
         success: false,
@@ -152,7 +152,7 @@ router.get('/standings', async (req, res) => {
       league: 39,
       season: 2023
     });
-    
+
     res.json({
       success: true,
       response: rawData.response, // Raw API-Football response format
@@ -180,7 +180,7 @@ router.get('/fixtures', async (req, res) => {
       league: 39,
       season: 2023
     });
-    
+
     res.json({
       success: true,
       response: rawData.response, // Raw API-Football response format
@@ -204,7 +204,7 @@ router.get('/fixtures', async (req, res) => {
 router.post('/sync', async (req, res) => {
   try {
     const { dataType } = req.body;
-    
+
     if (dataType) {
       // Sync specific data type
       const result = await unifiedDataService.syncDataType(dataType);
@@ -233,11 +233,11 @@ router.post('/sync', async (req, res) => {
 
 /**
  * @route GET /api/api-football/usage
- * @desc Get API usage statistics
+ * @desc Get API usage statistics (public)
  */
 router.get('/usage', async (req, res) => {
   try {
-    const usage = unifiedDataService.getApiUsageStats();
+    const usage = await unifiedDataService.getApiUsageStats();
     res.json({
       success: true,
       data: usage
@@ -277,7 +277,7 @@ router.get('/sync-status', async (req, res) => {
  */
 router.get('/data-source', async (req, res) => {
   try {
-    const info = unifiedDataService.getDataSourceInfo();
+    const info = await unifiedDataService.getDataSourceInfo();
     res.json({
       success: true,
       data: info
@@ -297,7 +297,7 @@ router.get('/data-source', async (req, res) => {
  */
 router.post('/toggle-source', async (req, res) => {
   try {
-    const info = unifiedDataService.toggleDataSource();
+    const info = await unifiedDataService.toggleDataSource();
     res.json({
       success: true,
       message: 'Data source toggled successfully',

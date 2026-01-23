@@ -25,7 +25,7 @@ class UserPointsService {
 
       // Single document read - all points data in one place
       const doc = await this.db.collection('userPoints').doc(userId).get();
-      
+
       if (!doc.exists) {
         // Initialize user if doesn't exist
         await this.initializeUserPoints(userId);
@@ -33,7 +33,7 @@ class UserPointsService {
       }
 
       const data = doc.data();
-      
+
       // Get gameweek rank if requested
       let gameweekRank = null;
       if (gameweek && data.gameweekBreakdown && data.gameweekBreakdown[gameweek]) {
@@ -44,7 +44,7 @@ class UserPointsService {
           season: gameweekData.season || '2025/26'
         };
       }
-      
+
       const result = {
         userId: data.userId,
         totalPoints: data.totalPoints || 0,
@@ -61,15 +61,15 @@ class UserPointsService {
         season: data.season || '2025/26',
         gameweekBreakdown: data.gameweekBreakdown || {}
       };
-      
+
       // Add gameweek rank if requested
       if (gameweekRank) {
         result.currentGameweekRank = gameweekRank;
       }
-      
+
       // Cache the result
       this.setCache(cacheKey, result);
-      
+
       return result;
     } catch (error) {
       console.error('[ERROR] Error getting user points:', error);
@@ -90,22 +90,22 @@ class UserPointsService {
       }
 
       const userData = userDoc.data();
-      
+
       // Get team name if user has a team
       const teamSnapshot = await this.db.collection('userTeams')
         .where('userId', '==', userId)
         .limit(1)
         .get();
-      
+
       let teamName = 'No Team';
       if (!teamSnapshot.empty) {
         const teamData = teamSnapshot.docs[0].data();
         teamName = teamData.teamName || `Team ${userId.substring(0, 8)}`;
       }
-      
+
       // Calculate initial points from all sources
       const initialPoints = await this.calculateAllPointsSources(userId);
-      
+
       const userPointsData = {
         userId,
         totalPoints: initialPoints.totalPoints,
@@ -121,9 +121,9 @@ class UserPointsService {
       };
 
       await this.db.collection('userPoints').doc(userId).set(userPointsData);
-      
+
       console.log(`[INIT] Initialized unified points for user ${userId}: ${initialPoints.totalPoints} total points`);
-      
+
       // Invalidate cache
       this.invalidateUserCache(userId);
     } catch (error) {
@@ -141,7 +141,7 @@ class UserPointsService {
   async calculateAllPointsSources(userId, season = '2025/26') {
     try {
       console.log(`[PARALLEL] Calculating all points sources for user ${userId} in parallel`);
-      
+
       // Execute all points source calculations in parallel
       const [
         teamPerformanceResult,
@@ -199,22 +199,20 @@ class UserPointsService {
    */
   async getTeamPerformancePoints(userId, season = '2025/26') {
     try {
-      const safeSeason = season.replace(/\//g, '-');
-      
-      // Get team scores for the season
-      const teamScoresSnapshot = await this.db
-        .collection('teamScores')
-        .where('userId', '==', userId)
-        .where('season', '==', safeSeason)
-        .get();
+      // FIXED: Use userPoints.pointsBreakdown.teamPerformance directly
+      // This is the correct source because WeeklyPointsService updates it via updateUserPoints()
+      const userPointsDoc = await this.db.collection('userPoints').doc(userId).get();
 
-      let totalTeamPoints = 0;
-      teamScoresSnapshot.forEach(doc => {
-        const data = doc.data();
-        totalTeamPoints += data.totalScore || data.points || data.score || data.teamScore || 0;
-      });
+      if (!userPointsDoc.exists) {
+        console.log(`[INFO] UserPoints document not found for ${userId}, returning 0`);
+        return 0;
+      }
 
-      return totalTeamPoints;
+      const userData = userPointsDoc.data();
+      const teamPerformance = userData.pointsBreakdown?.teamPerformance || 0;
+
+      console.log(`[SUCCESS] Got team performance points for ${userId}: ${teamPerformance} (from userPoints.pointsBreakdown.teamPerformance)`);
+      return teamPerformance;
     } catch (error) {
       console.error(`[ERROR] Error getting team performance points for ${userId}:`, error);
       return 0;
@@ -284,11 +282,11 @@ class UserPointsService {
   async updateUserPoints(userId, source, points, metadata = {}) {
     try {
       const batch = this.db.batch();
-      
+
       // Ensure user points document exists
       const userPointsRef = this.db.collection('userPoints').doc(userId);
       const userPointsDoc = await userPointsRef.get();
-      
+
       if (!userPointsDoc.exists) {
         await this.initializeUserPoints(userId);
       }
@@ -298,49 +296,111 @@ class UserPointsService {
         this.db.collection('users').doc(userId).get(),
         this.db.collection('userTeams').where('userId', '==', userId).limit(1).get()
       ]);
-      
+
       const userData = userDoc.exists ? userDoc.data() : {};
       const displayName = userData.displayName || userData.name || `User ${userId.substring(0, 8)}`;
-      
+
       let teamName = 'No Team';
       if (!teamSnapshot.empty) {
         const teamData = teamSnapshot.docs[0].data();
         teamName = teamData.teamName || `Team ${userId.substring(0, 8)}`;
       }
-      
+
+      // LOGIC FIX: Calculate delta to allow idempotent updates
+      // Instead of blindly incrementing, we check the previous value for this gameweek/source
+      // and only add the difference. This solves the "double counting" issue on re-runs.
+
+      let delta = points; // Default to full points if no history exists
+      let previousPoints = 0;
+
+      if (metadata.gameweek && userPointsDoc.exists) {
+        const data = userPointsDoc.data();
+        const gameweek = metadata.gameweek;
+
+        // Map source names to gameweek breakdown field names
+        const sourceFieldMap = {
+          'teamPerformance': 'teamPerformance',
+          'team_performance': 'teamPerformance',
+          'predictionPoints': 'predictionPoints',
+          'prediction_points': 'predictionPoints',
+          'referralPoints': 'referralPoints',
+          'referral_points': 'referralPoints',
+          'signupBonus': 'signupBonus',
+          'signup_bonus': 'signupBonus',
+          'draftBonus': 'draftBonus',
+          'draft_bonus': 'draftBonus'
+        };
+
+        const gameweekFieldName = sourceFieldMap[source] || source;
+
+        // Check if we already have points for this source in this gameweek
+        if (data.gameweekBreakdown &&
+          data.gameweekBreakdown[gameweek] &&
+          data.gameweekBreakdown[gameweek][gameweekFieldName] !== undefined) {
+
+          previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
+          delta = points - previousPoints;
+
+          console.log(`[IDEMPOTENT] Found existing points for ${source} in GW${gameweek}: ${previousPoints}. New: ${points}. Delta: ${delta}`);
+        }
+      }
+
+      // If delta is 0, we still update the timestamp/metadata but don't change totals
+
       // Update unified userPoints collection
       const updateData = {
-        [`pointsBreakdown.${source}`]: admin.firestore.FieldValue.increment(points),
-        totalPoints: admin.firestore.FieldValue.increment(points),
+        [`pointsBreakdown.${source}`]: admin.firestore.FieldValue.increment(delta),
+        totalPoints: admin.firestore.FieldValue.increment(delta),
         displayName: displayName,
         teamName: teamName,
         lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
         _version: admin.firestore.FieldValue.increment(1)
       };
 
-      // If this is team performance points, also store gameweek breakdown
-      if (source === 'teamPerformance' && metadata.gameweek) {
-        updateData[`gameweekBreakdown.${metadata.gameweek}.${source}`] = admin.firestore.FieldValue.increment(points);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.points`] = admin.firestore.FieldValue.increment(points);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.total`] = admin.firestore.FieldValue.increment(points); // Support both field names
-        updateData[`gameweekBreakdown.${metadata.gameweek}.updatedAt`] = admin.firestore.FieldValue.serverTimestamp();
-        
-        // Ensure all required fields exist with defaults if missing
-        updateData[`gameweekBreakdown.${metadata.gameweek}.signupBonus`] = admin.firestore.FieldValue.increment(0);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.draftBonus`] = admin.firestore.FieldValue.increment(0);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.referralPoints`] = admin.firestore.FieldValue.increment(0);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.predictionPoints`] = admin.firestore.FieldValue.increment(0);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.rank`] = admin.firestore.FieldValue.increment(0);
-        updateData[`gameweekBreakdown.${metadata.gameweek}.season`] = metadata.season || '2025-26';
+      // Store ALL point sources per gameweek if gameweek is provided
+      if (metadata.gameweek) {
+        const gameweek = metadata.gameweek;
+        const season = metadata.season || '2025/26';
+
+        // Map source names to gameweek breakdown field names
+        const sourceFieldMap = {
+          'teamPerformance': 'teamPerformance',
+          'team_performance': 'teamPerformance',
+          'predictionPoints': 'predictionPoints',
+          'prediction_points': 'predictionPoints',
+          'referralPoints': 'referralPoints',
+          'referral_points': 'referralPoints',
+          'signupBonus': 'signupBonus',
+          'signup_bonus': 'signupBonus',
+          'draftBonus': 'draftBonus',
+          'draft_bonus': 'draftBonus'
+        };
+
+        const gameweekFieldName = sourceFieldMap[source] || source;
+
+        // Update the specific source field for this gameweek - SET to absolute value, not increment
+        updateData[`gameweekBreakdown.${gameweek}.${gameweekFieldName}`] = points;
+
+        // Update total points for this gameweek - Increment by delta
+        updateData[`gameweekBreakdown.${gameweek}.points`] = admin.firestore.FieldValue.increment(delta);
+        updateData[`gameweekBreakdown.${gameweek}.total`] = admin.firestore.FieldValue.increment(delta);
+        updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = admin.firestore.FieldValue.serverTimestamp();
+        updateData[`gameweekBreakdown.${gameweek}.season`] = season.replace(/\//g, '-');
+
+        // Initialize other fields if they don't exist
+        const otherFields = ['teamPerformance', 'signupBonus', 'draftBonus', 'referralPoints', 'predictionPoints'];
+        for (const field of otherFields) {
+          if (field !== gameweekFieldName) {
+            updateData[`gameweekBreakdown.${gameweek}.${field}`] = admin.firestore.FieldValue.increment(0);
+          }
+        }
+
+        console.log(`[GAMEWEEK] Storing ${points} points (delta: ${delta}) for source ${source} in gameweek ${gameweek}`);
       }
 
-      // Check if document exists, if not initialize it first
-      const userPointsDocCheck = await userPointsRef.get();
-      if (!userPointsDocCheck.exists) {
-        console.log(`[INIT] UserPoints document not found for user ${userId}, initializing...`);
-        await this.initializeUserPoints(userId);
-      }
-      
+      // Check if document exists (handled above, but safe to keep check logic for initialization if needed)
+      // Since we read it earlier, we know if it exists. But initializeUserPoints is called if !exists.
+
       batch.update(userPointsRef, updateData);
 
       // Create transaction record
@@ -349,20 +409,22 @@ class UserPointsService {
         id: transactionRef.id,
         userId,
         source,
-        points,
+        points, // The absolute value passed
+        delta, // The actual change applied
+        previousPoints,
         metadata,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
       await batch.commit();
-      
+
       // Invalidate cache
       this.invalidateUserCache(userId);
-      
-      console.log(`[SUCCESS] Updated ${points} points for user ${userId} from ${source}`);
-      
+
+      console.log(`[SUCCESS] Updated points for user ${userId}: ${source} = ${points} (Delta: ${delta})`);
+
       // Automatically update ranking after points change
-      if (points !== 0) {
+      if (delta !== 0) {
         console.log(`[RANKING] Triggering ranking update for user ${userId}`);
         try {
           await this.updateUserRanking(userId);
@@ -372,11 +434,12 @@ class UserPointsService {
           // Don't throw error - points update was successful
         }
       }
-      
+
       return {
         success: true,
         userId,
-        pointsAdded: points,
+        pointsAdded: delta,
+        newScore: points,
         source,
         newTotal: await this.getUserTotalPoints(userId)
       };
@@ -411,17 +474,17 @@ class UserPointsService {
   async removeUserTeamPoints(userId, pointsToRemove, reason = 'Team points removed') {
     try {
       console.log(`[REMOVE] Removing ${pointsToRemove} team points for user ${userId}: ${reason}`);
-      
+
       // This method is now handled by the comprehensive cleanup in RealTimeScoringService
       // But we'll keep it for backward compatibility
       const userPointsRef = this.db.collection('userPoints').doc(userId);
       const userPointsDoc = await userPointsRef.get();
-      
+
       if (!userPointsDoc.exists) {
         console.log(`[INFO] No UserPoints document found for user: ${userId}`);
         return { success: true, message: 'No UserPoints document found' };
       }
-      
+
       // Remove team performance points
       await userPointsRef.update({
         [`pointsBreakdown.teamPerformance`]: admin.firestore.FieldValue.increment(-pointsToRemove),
@@ -430,16 +493,16 @@ class UserPointsService {
         lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
         _version: admin.firestore.FieldValue.increment(1)
       });
-      
+
       console.log(`[SUCCESS] Removed ${pointsToRemove} team points for user ${userId}`);
-      
+
       return {
         success: true,
         userId,
         pointsRemoved: pointsToRemove,
         reason
       };
-      
+
     } catch (error) {
       console.error('[ERROR] Error removing user team points:', error);
       throw error;
@@ -455,18 +518,18 @@ class UserPointsService {
   async recalculateUserPoints(userId, season = '2025/26') {
     try {
       console.log(`[RECALCULATE] Recalculating all points for user ${userId}`);
-      
+
       const newPoints = await this.calculateAllPointsSources(userId, season);
-      
+
       // Check if document exists, if not initialize it first
       const userPointsRef = this.db.collection('userPoints').doc(userId);
       const userPointsDocRecalc = await userPointsRef.get();
-      
+
       if (!userPointsDocRecalc.exists) {
         console.log(`[INIT] UserPoints document not found for user ${userId} during recalculation, initializing...`);
         await this.initializeUserPoints(userId);
       }
-      
+
       // Update unified collection with recalculated points
       await userPointsRef.update({
         totalPoints: newPoints.totalPoints,
@@ -474,20 +537,21 @@ class UserPointsService {
         lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
         _version: admin.firestore.FieldValue.increment(1)
       });
-      
+
       // CRITICAL: Fix any inconsistent gameweek points totals
       console.log(`[FIX] Recalculating gameweek points totals for user ${userId}...`);
       await this.recalculateAllGameweekPointsTotals(userId, season);
-      
+
       // CRITICAL: Recalculate gameweek ranks for all gameweeks after points change
-      console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId} after points change...`);
-      await this.recalculateUserGameweekRanks(userId, season);
-      
+      // OPTIMIZATION: Disabled to prevent massive Firestore writes on every update
+      // console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId} after points change...`);
+      // await this.recalculateUserGameweekRanks(userId, season);
+
       // Invalidate cache
       this.invalidateUserCache(userId);
-      
+
       console.log(`[SUCCESS] Recalculated points and ranks for user ${userId}: ${newPoints.totalPoints} total points`);
-      
+
       return {
         success: true,
         userId,
@@ -509,7 +573,7 @@ class UserPointsService {
   async batchRecalculateUserPoints(userIds, season = '2025/26') {
     try {
       console.log(`[BATCH_RECALCULATE] Recalculating points for ${userIds.length} users`);
-      
+
       const results = {
         success: 0,
         errors: 0,
@@ -520,14 +584,14 @@ class UserPointsService {
       // Process users in batches for performance
       for (let i = 0; i < userIds.length; i += this.batchSize) {
         const batch = userIds.slice(i, i + this.batchSize);
-        const batchPromises = batch.map(userId => 
+        const batchPromises = batch.map(userId =>
           this.recalculateUserPoints(userId, season)
             .then(result => ({ userId, success: true, result }))
             .catch(error => ({ userId, success: false, error: error.message }))
         );
-        
+
         const batchResults = await Promise.allSettled(batchPromises);
-        
+
         batchResults.forEach(result => {
           if (result.status === 'fulfilled') {
             if (result.value.success) {
@@ -563,26 +627,26 @@ class UserPointsService {
   async updateUserRanking(userId) {
     try {
       const userPoints = await this.getUserTotalPoints(userId);
-      
+
       // Count users with higher points (for ranking)
       const higherPointsQuery = await this.db.collection('userPoints')
         .where('totalPoints', '>', userPoints)
         .count()
         .get();
-      
+
       const rank = higherPointsQuery.data().count + 1;
-      
+
       // Get total users for percentile
       const totalUsersQuery = await this.db.collection('userPoints').count().get();
       const totalUsers = totalUsersQuery.data().count;
       const percentile = totalUsers > 0 ? ((totalUsers - rank + 1) / totalUsers) * 100 : 0;
-      
+
       // Update user's rank
       await this.db.collection('userPoints').doc(userId).update({
         rank,
         percentile: Math.round(percentile * 100) / 100
       });
-      
+
       console.log(`[RANKING] Updated rank for user ${userId}: ${rank}/${totalUsers} (${percentile.toFixed(1)}%)`);
     } catch (error) {
       console.error('[ERROR] Error updating user ranking:', error);
@@ -599,28 +663,28 @@ class UserPointsService {
   async updateUserGameweekRank(userId, gameweek, season = '2025/26') {
     try {
       console.log(`[GAMEWEEK_RANK] Updating gameweek rank for user ${userId} in gameweek ${gameweek}`);
-      
+
       const safeSeason = season.replace(/\//g, '-');
       const gameweekDocId = `${gameweek}_${safeSeason}`;
-      
+
       // Get gameweek rankings document
       const gameweekDoc = await this.db.collection('gameweekRankings').doc(gameweekDocId).get();
-      
+
       if (!gameweekDoc.exists) {
         console.log(`[WARNING] No gameweek rankings found for gameweek ${gameweek}, season ${season}`);
         return;
       }
-      
+
       const gameweekData = gameweekDoc.data();
       const rankings = gameweekData.rankings || [];
-      
+
       // Find user's rank in this gameweek
       const userRanking = rankings.find(ranking => ranking.userId === userId);
-      
+
       if (userRanking) {
         const gameweekRank = userRanking.rank || 0;
         const gameweekPoints = userRanking.gameweekPoints || 0;
-        
+
         // Update userPoints document with gameweek rank in gameweekBreakdown
         await this.db.collection('userPoints').doc(userId).update({
           [`gameweekBreakdown.${gameweek}.rank`]: gameweekRank,
@@ -629,7 +693,7 @@ class UserPointsService {
           [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
           lastUpdated: admin.firestore.FieldValue.serverTimestamp()
         });
-        
+
         console.log(`[SUCCESS] Updated gameweek rank for user ${userId}: ${gameweekRank} in gameweek ${gameweek}`);
       } else {
         console.log(`[WARNING] User ${userId} not found in gameweek ${gameweek} rankings`);
@@ -648,32 +712,32 @@ class UserPointsService {
   async updateAllUsersGameweekRanks(gameweek, season = '2025/26') {
     try {
       console.log(`[BATCH_GAMEWEEK_RANK] Updating gameweek ranks for all users in gameweek ${gameweek}`);
-      
+
       const safeSeason = season.replace(/\//g, '-');
       const gameweekDocId = `${gameweek}_${safeSeason}`;
-      
+
       // Get gameweek rankings document
       const gameweekDoc = await this.db.collection('gameweekRankings').doc(gameweekDocId).get();
-      
+
       if (!gameweekDoc.exists) {
         console.log(`[WARNING] No gameweek rankings found for gameweek ${gameweek}, season ${season}`);
         return;
       }
-      
+
       const gameweekData = gameweekDoc.data();
       const rankings = gameweekData.rankings || [];
-      
+
       console.log(`[INFO] Found ${rankings.length} users in gameweek ${gameweek} rankings`);
-      
+
       // Process users in batches
       const batch = this.db.batch();
       let batchCount = 0;
-      
+
       for (const ranking of rankings) {
         const userId = ranking.userId;
         const gameweekRank = ranking.rank || 0;
         const gameweekPoints = ranking.gameweekPoints || 0;
-        
+
         const userPointsRef = this.db.collection('userPoints').doc(userId);
         batch.update(userPointsRef, {
           [`gameweekBreakdown.${gameweek}.rank`]: gameweekRank,
@@ -682,9 +746,9 @@ class UserPointsService {
           [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
           lastUpdated: admin.firestore.FieldValue.serverTimestamp()
         });
-        
+
         batchCount++;
-        
+
         // Commit batch when it reaches the limit
         if (batchCount >= this.batchSize) {
           await batch.commit();
@@ -692,13 +756,13 @@ class UserPointsService {
           batchCount = 0;
         }
       }
-      
+
       // Commit remaining updates
       if (batchCount > 0) {
         await batch.commit();
         console.log(`[BATCH] Committed final ${batchCount} gameweek rank updates`);
       }
-      
+
       console.log(`[SUCCESS] Updated gameweek ranks for ${rankings.length} users in gameweek ${gameweek}`);
     } catch (error) {
       console.error(`[ERROR] Error updating all users' gameweek ranks:`, error);
@@ -723,7 +787,7 @@ class UserPointsService {
       for (let i = 0; i < snapshot.docs.length; i++) {
         const doc = snapshot.docs[i];
         const data = doc.data();
-        
+
         rankings.push({
           rank: i + 1,
           userId: data.userId,
@@ -753,7 +817,7 @@ class UserPointsService {
   async getGameweekRankings(gameweek, season = '2025/26', limit = 1000) {
     try {
       console.log(`[GAMEWEEK] Getting comprehensive rankings for Gameweek ${gameweek} with parallel processing`);
-      
+
       // Get all users from userPoints collection (includes users with and without teams)
       const userPointsSnapshot = await this.db.collection('userPoints')
         .limit(limit)
@@ -764,29 +828,29 @@ class UserPointsService {
       // Process users in parallel batches for better performance
       const batchSize = 50; // Process 50 users at a time
       const gameweekRankings = [];
-      
+
       for (let i = 0; i < userPointsSnapshot.docs.length; i += batchSize) {
         const batch = userPointsSnapshot.docs.slice(i, i + batchSize);
-        
+
         // Process batch in parallel
         const batchPromises = batch.map(async (doc) => {
-        const userData = doc.data();
-        const userId = doc.id;
-        
+          const userData = doc.data();
+          const userId = doc.id;
+
           try {
             // Get comprehensive gameweek points including all sources
-        const gameweekPoints = await this.getUserGameweekPoints(userId, gameweek, season);
-        
+            const gameweekPoints = await this.getUserGameweekPoints(userId, gameweek, season);
+
             // Include ALL users, even those with 0 points (they might have signup/draft bonuses, referrals, predictions)
             return {
-            userId,
-            displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
-            teamName: userData.teamName || 'No Team',
-            gameweekPoints: gameweekPoints.totalPoints,
-            gameweekBreakdown: gameweekPoints.breakdown,
-            gameweek,
-            season,
-            rank: 0 // Will be assigned after sorting
+              userId,
+              displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
+              teamName: userData.teamName || 'No Team',
+              gameweekPoints: gameweekPoints.totalPoints,
+              gameweekBreakdown: gameweekPoints.breakdown,
+              gameweek,
+              season,
+              rank: 0 // Will be assigned after sorting
             };
           } catch (error) {
             console.error(`[ERROR] Error processing user ${userId} for gameweek ${gameweek}:`, error);
@@ -809,10 +873,10 @@ class UserPointsService {
             };
           }
         });
-        
+
         // Wait for batch to complete
         const batchResults = await Promise.allSettled(batchPromises);
-        
+
         // Add successful results to rankings
         batchResults.forEach(result => {
           if (result.status === 'fulfilled') {
@@ -821,23 +885,23 @@ class UserPointsService {
             console.error('[ERROR] Batch processing error:', result.reason);
           }
         });
-        
+
         console.log(`[PROGRESS] Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(userPointsSnapshot.docs.length / batchSize)} for gameweek ${gameweek}`);
       }
-      
+
       // Sort by gameweek points (descending) - users with 0 points will be at the bottom
       gameweekRankings.sort((a, b) => b.gameweekPoints - a.gameweekPoints);
-      
+
       // Assign ranks to ALL users
       gameweekRankings.forEach((ranking, index) => {
         ranking.rank = index + 1;
-        ranking.percentile = gameweekRankings.length > 0 ? 
+        ranking.percentile = gameweekRankings.length > 0 ?
           ((gameweekRankings.length - ranking.rank + 1) / gameweekRankings.length) * 100 : 0;
       });
-      
+
       console.log(`[SUCCESS] Generated comprehensive gameweek rankings for ${gameweekRankings.length} users (including users with 0 points)`);
       console.log(`[STATS] Users with points: ${gameweekRankings.filter(r => r.gameweekPoints > 0).length}, Users with 0 points: ${gameweekRankings.filter(r => r.gameweekPoints === 0).length}`);
-      
+
       return gameweekRankings;
     } catch (error) {
       console.error('[ERROR] Error getting gameweek rankings:', error);
@@ -856,32 +920,32 @@ class UserPointsService {
     try {
       // First, try to get stored gameweek data from userPoints collection
       const userPointsDoc = await this.db.collection('userPoints').doc(userId).get();
-      
+
       if (userPointsDoc.exists) {
         const userData = userPointsDoc.data();
         const gameweekData = userData.gameweekBreakdown?.[gameweek];
-        
+
         if (gameweekData) {
           // CRITICAL FIX: Recalculate total points from all sources to ensure consistency
           const breakdown = {
-              teamPerformance: gameweekData.teamPerformance || 0,
-              signupBonus: gameweekData.signupBonus || 0,
-              draftBonus: gameweekData.draftBonus || 0,
-              referralPoints: gameweekData.referralPoints || 0,
-              predictionPoints: gameweekData.predictionPoints || 0
+            teamPerformance: gameweekData.teamPerformance || 0,
+            signupBonus: gameweekData.signupBonus || 0,
+            draftBonus: gameweekData.draftBonus || 0,
+            referralPoints: gameweekData.referralPoints || 0,
+            predictionPoints: gameweekData.predictionPoints || 0
           };
-          
+
           const totalPoints = Object.values(breakdown).reduce((sum, points) => sum + points, 0);
-          
+
           // Check if stored total is different from calculated total
           const storedTotal = gameweekData.total || gameweekData.points || 0;
           if (storedTotal !== totalPoints) {
             console.log(`[FIX] Recalculating gameweek ${gameweek} points for user ${userId}: stored=${storedTotal}, calculated=${totalPoints}`);
-            
+
             // Update the stored total to match calculated total
             await this.updateGameweekPointsTotal(userId, gameweek, totalPoints, season);
           }
-          
+
           return {
             totalPoints: totalPoints,
             breakdown: breakdown
@@ -891,7 +955,7 @@ class UserPointsService {
 
       // If no stored data, calculate from scratch (fallback) - PARALLEL PROCESSING
       console.log(`[WARNING] No stored gameweek data for user ${userId}, gameweek ${gameweek}. Calculating from scratch in parallel.`);
-      
+
       // Execute all gameweek-specific calculations in parallel
       const [
         teamPerformanceResult,
@@ -904,7 +968,7 @@ class UserPointsService {
         this.getUserCreatedAt(userId),
         this.getReferralPointsForGameweek(userId, gameweek, season)
       ]);
-      
+
       const breakdown = {
         teamPerformance: teamPerformanceResult.status === 'fulfilled' ? teamPerformanceResult.value : 0,
         signupBonus: 0,
@@ -919,7 +983,7 @@ class UserPointsService {
           this.getSignupBonusForUser(userId),
           this.getDraftBonusForUser(userId)
         ]);
-        
+
         breakdown.signupBonus = signupBonusResult.status === 'fulfilled' ? signupBonusResult.value : 0;
         breakdown.draftBonus = draftBonusResult.status === 'fulfilled' ? draftBonusResult.value : 0;
       }
@@ -955,14 +1019,14 @@ class UserPointsService {
   async updateGameweekPointsTotal(userId, gameweek, totalPoints, season = '2025/26') {
     try {
       const safeSeason = season.replace(/\//g, '-');
-      
+
       await this.db.collection('userPoints').doc(userId).update({
         [`gameweekBreakdown.${gameweek}.points`]: totalPoints,
         [`gameweekBreakdown.${gameweek}.total`]: totalPoints, // Support both field names
         [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdated: admin.firestore.FieldValue.serverTimestamp()
       });
-      
+
       console.log(`[SUCCESS] Updated gameweek ${gameweek} points total for user ${userId}: ${totalPoints}`);
     } catch (error) {
       console.error(`[ERROR] Error updating gameweek points total for user ${userId}:`, error);
@@ -979,24 +1043,24 @@ class UserPointsService {
   async recalculateAllGameweekPointsTotals(userId, season = '2025/26') {
     try {
       console.log(`[RECALCULATE] Recalculating all gameweek points totals for user ${userId}`);
-      
+
       const userPointsDoc = await this.db.collection('userPoints').doc(userId).get();
       if (!userPointsDoc.exists) {
         console.log(`[WARNING] No userPoints document found for user ${userId}`);
         return { success: true, message: 'No userPoints document found' };
       }
-      
+
       const userData = userPointsDoc.data();
       const gameweekBreakdown = userData.gameweekBreakdown || {};
-      
+
       let fixedCount = 0;
       let totalFixed = 0;
-      
+
       // Process all gameweeks in parallel
-      const gameweekEntries = Object.entries(gameweekBreakdown).filter(([_, gameweekData]) => 
+      const gameweekEntries = Object.entries(gameweekBreakdown).filter(([_, gameweekData]) =>
         typeof gameweekData === 'object' && gameweekData !== null
       );
-      
+
       const gameweekPromises = gameweekEntries.map(async ([gameweek, gameweekData]) => {
         const breakdown = {
           teamPerformance: gameweekData.teamPerformance || 0,
@@ -1005,13 +1069,13 @@ class UserPointsService {
           referralPoints: gameweekData.referralPoints || 0,
           predictionPoints: gameweekData.predictionPoints || 0
         };
-        
+
         const calculatedTotal = Object.values(breakdown).reduce((sum, points) => sum + points, 0);
         const storedTotal = gameweekData.total || gameweekData.points || 0;
-        
+
         if (storedTotal !== calculatedTotal) {
           console.log(`[FIX] Gameweek ${gameweek}: stored=${storedTotal}, calculated=${calculatedTotal}`);
-          
+
           try {
             await this.updateGameweekPointsTotal(userId, parseInt(gameweek), calculatedTotal, season);
             return { gameweek, fixed: true, difference: Math.abs(calculatedTotal - storedTotal) };
@@ -1020,13 +1084,13 @@ class UserPointsService {
             return { gameweek, fixed: false, error: error.message };
           }
         }
-        
+
         return { gameweek, fixed: false, difference: 0 };
       });
-      
+
       // Wait for all gameweek fixes to complete
       const results = await Promise.allSettled(gameweekPromises);
-      
+
       // Process results
       results.forEach(result => {
         if (result.status === 'fulfilled' && result.value.fixed) {
@@ -1036,9 +1100,9 @@ class UserPointsService {
           console.error(`[ERROR] Gameweek processing failed:`, result.reason);
         }
       });
-      
+
       console.log(`[SUCCESS] Fixed ${fixedCount} gameweeks for user ${userId}, total points difference: ${totalFixed}`);
-      
+
       return {
         success: true,
         userId,
@@ -1061,23 +1125,23 @@ class UserPointsService {
   async getTeamPerformancePointsForGameweek(userId, gameweek, season = '2025/26') {
     try {
       const safeSeason = season.replace(/\//g, '-');
-      
+
       // Check weekly_player_points collection first
       const teamDoc = await this.db.collection('userTeams').doc(userId).get();
       if (!teamDoc.exists) return 0;
-      
+
       const teamData = teamDoc.data();
       const selectedPlayers = teamData.selectedPlayers || [];
       const substitutes = teamData.substitutes || [];
       const captain = teamData.captain;
       const viceCaptain = teamData.viceCaptain;
-      
+
       let totalPoints = 0;
-      
+
       // Calculate points for selected players
       for (const player of selectedPlayers) {
         const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
-        
+
         // Apply captain/vice-captain multipliers
         if (captain && captain.id === player.id) {
           totalPoints += playerPoints * 2; // Captain gets double points
@@ -1087,13 +1151,13 @@ class UserPointsService {
           totalPoints += playerPoints;
         }
       }
-      
+
       // Calculate points for substitutes (usually lower weight)
       for (const player of substitutes) {
         const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
         totalPoints += Math.floor(playerPoints * 0.5); // Substitutes get 50% points
       }
-      
+
       return totalPoints;
     } catch (error) {
       console.error(`[ERROR] Error getting team performance points for gameweek:`, error);
@@ -1142,7 +1206,7 @@ class UserPointsService {
       // Get referrals completed in this gameweek
       const gameweekStart = this.getGameweekStartDate(gameweek, season);
       const gameweekEnd = this.getGameweekEndDate(gameweek, season);
-      
+
       const referralsSnapshot = await this.db
         .collection('referrals')
         .where('referrerId', '==', userId)
@@ -1174,7 +1238,7 @@ class UserPointsService {
   async storeGameweekRankings(gameweek, season, rankings) {
     try {
       console.log(`[STORE] Storing gameweek rankings for Gameweek ${gameweek}`);
-      
+
       const safeSeason = season.replace(/\//g, '-');
       const rankingsData = {
         gameweek,
@@ -1182,20 +1246,20 @@ class UserPointsService {
         originalSeason: season,
         rankings,
         totalParticipants: rankings.length,
-        averagePoints: rankings.length > 0 ? 
+        averagePoints: rankings.length > 0 ?
           rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdated: admin.firestore.FieldValue.serverTimestamp()
       };
 
       await this.db.collection('gameweekRankings').doc(`${gameweek}_${safeSeason}`).set(rankingsData);
-      
+
       console.log(`[SUCCESS] Stored gameweek rankings for Gameweek ${gameweek}: ${rankings.length} users`);
-      
+
       // CRITICAL: Update all users' gameweek ranks in userPoints collection
       console.log(`[GAMEWEEK_RANK_UPDATE] Updating gameweek ranks for all users in userPoints collection`);
       await this.updateAllUsersGameweekRanks(gameweek, season);
-      
+
     } catch (error) {
       console.error(`[ERROR] Error storing gameweek rankings:`, error);
       throw error;
@@ -1213,45 +1277,45 @@ class UserPointsService {
     try {
       const safeSeason = season.replace(/\//g, '-');
       const gameweekDocId = `${gameweek}_${safeSeason}`;
-      
+
       // Get gameweek rankings document
       const gameweekDoc = await this.db.collection('gameweekRankings').doc(gameweekDocId).get();
-      
+
       if (!gameweekDoc.exists) {
         console.log(`[WARNING] No gameweek rankings found for gameweek ${gameweek}, skipping rank recalculation`);
         return;
       }
-      
+
       const gameweekData = gameweekDoc.data();
       const rankings = gameweekData.rankings || [];
-      
+
       // Find user's current rank in this gameweek
       const userRanking = rankings.find(r => r.userId === userId);
       if (!userRanking) {
         console.log(`[WARNING] User ${userId} not found in gameweek ${gameweek} rankings, skipping`);
         return;
       }
-      
+
       // Get user's current points for this gameweek (this will automatically fix points total if inconsistent)
       const userGameweekPoints = await this.getUserGameweekPoints(userId, gameweek, season);
       const currentPoints = userGameweekPoints.totalPoints;
-      
+
       // Update user's points in the rankings
       userRanking.gameweekPoints = currentPoints;
       userRanking.totalPoints = currentPoints; // For backward compatibility
-      
+
       // Sort rankings by points (descending) and reassign ranks
       rankings.sort((a, b) => (b.gameweekPoints || b.totalPoints || 0) - (a.gameweekPoints || a.totalPoints || 0));
       rankings.forEach((ranking, index) => {
         ranking.rank = index + 1;
       });
-      
+
       // Update gameweek rankings document
       await this.db.collection('gameweekRankings').doc(gameweekDocId).update({
         rankings: rankings,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
-      
+
       // Update user's rank in userPoints collection
       const newUserRank = rankings.find(r => r.userId === userId)?.rank || 0;
       await this.db.collection('userPoints').doc(userId).update({
@@ -1261,9 +1325,9 @@ class UserPointsService {
         [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdated: admin.firestore.FieldValue.serverTimestamp()
       });
-      
+
       console.log(`[SUCCESS] Updated gameweek ${gameweek} rank for user ${userId}: rank ${newUserRank}, points ${currentPoints}`);
-      
+
     } catch (error) {
       console.error(`[ERROR] Error recalculating gameweek ${gameweek} rank for user ${userId}:`, error);
       throw error;
@@ -1279,27 +1343,27 @@ class UserPointsService {
   async recalculateUserGameweekRanks(userId, season = '2025/26') {
     try {
       console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId}`);
-      
+
       const safeSeason = season.replace(/\//g, '-');
-      
+
       // Get current gameweek
       const GameweekService = require('./GameweekService');
       const gameweekService = new GameweekService();
       const currentGameweek = await gameweekService.getCurrentGameweek();
-      
+
       // Recalculate ranks for all gameweeks from 1 to current - PARALLEL PROCESSING
       const gameweekPromises = [];
       for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
         gameweekPromises.push(this.recalculateSingleGameweekRank(userId, gameweek, season));
       }
-      
+
       // Wait for all gameweek rank recalculations to complete
       const results = await Promise.allSettled(gameweekPromises);
-      
+
       // Process results
       let successCount = 0;
       let errorCount = 0;
-      
+
       results.forEach((result, index) => {
         const gameweek = index + 1;
         if (result.status === 'fulfilled') {
@@ -1310,11 +1374,11 @@ class UserPointsService {
           console.error(`[ERROR] Gameweek ${gameweek} rank recalculation failed for user ${userId}:`, result.reason);
         }
       });
-      
+
       console.log(`[SUMMARY] Rank recalculation completed: ${successCount} successful, ${errorCount} errors`);
-      
+
       console.log(`[SUCCESS] Completed gameweek rank recalculation for user ${userId}`);
-      
+
     } catch (error) {
       console.error(`[ERROR] Error recalculating gameweek ranks for user ${userId}:`, error);
       throw error;

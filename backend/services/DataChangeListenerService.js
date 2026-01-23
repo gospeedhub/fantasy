@@ -16,7 +16,7 @@ class DataChangeListenerService {
     };
     this.batchSize = 50; // Process changes in batches
     this.parallelLimit = 10; // Max concurrent operations
-    
+
     // Initialize event handlers
     this.initializeEventHandlers();
   }
@@ -65,7 +65,7 @@ class DataChangeListenerService {
       );
 
       console.log(`[RETRY] Retrying ${context} in ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
-      
+
       await new Promise(resolve => setTimeout(resolve, delay));
       return this.retryOperation(operation, context, retryCount + 1);
     }
@@ -106,7 +106,7 @@ class DataChangeListenerService {
 
     const results = [];
     for (const batch of batches) {
-      const batchOperations = batch.map(change => 
+      const batchOperations = batch.map(change =>
         () => this.retryOperation(
           () => handler(change),
           `${context}_batch_${batch.indexOf(change)}`
@@ -138,13 +138,13 @@ class DataChangeListenerService {
     this.startUserTeamChangeListener();
     this.startUserChangeListener();
     this.startScoringRulesetListener();
-    
+
     // CRITICAL FIX: Start UserPoints synchronization listeners
     this.startTeamScoresListener();
     this.startReferralsListener();
     this.startPredictionsListener();
     this.startUsersListener();
-    
+
     // Start standings change listeners (COMMENTED OUT - causing errors)
     // this.startStandingsChangeListener();
     // this.startSeasonalRankingsListener();
@@ -162,7 +162,7 @@ class DataChangeListenerService {
     }
 
     console.log('[STOP] DataChangeListenerService: Stopping data change listeners...');
-    
+
     // Stop all listeners
     this.listeners.forEach((listener, key) => {
       try {
@@ -183,11 +183,11 @@ class DataChangeListenerService {
    */
   startPlayerStatsListener() {
     console.log('[STARTING] Starting optimized player stats listener...');
-    
+
     let isInitialLoad = true;
     let pendingChanges = [];
     let batchTimeout = null;
-    
+
     const listener = this.db.collection('player_match_stats')
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
@@ -196,7 +196,7 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         // Collect changes for batch processing
         const newChanges = snapshot.docChanges()
           .filter(change => change.type === 'added' || change.type === 'modified')
@@ -206,17 +206,17 @@ class DataChangeListenerService {
             processingKey: `player_stats_${change.doc.data().playerId}_${change.doc.data().matchId}`
           }))
           .filter(change => !this.processingQueue.has(change.processingKey));
-        
+
         if (newChanges.length === 0) return;
-        
+
         // Add to pending changes
         pendingChanges.push(...newChanges);
-        
+
         // Clear existing timeout
         if (batchTimeout) {
           clearTimeout(batchTimeout);
         }
-        
+
         // Process batch after short delay or when batch is full
         if (pendingChanges.length >= this.batchSize) {
           this.processPlayerStatsBatch([...pendingChanges]);
@@ -242,7 +242,7 @@ class DataChangeListenerService {
    */
   async processPlayerStatsBatch(changes) {
     console.log(`[BATCH] Processing ${changes.length} player stats changes in parallel`);
-    
+
     // Add all changes to processing queue
     changes.forEach(change => {
       this.processingQueue.set(change.processingKey, {
@@ -250,26 +250,26 @@ class DataChangeListenerService {
         retryCount: 0
       });
     });
-    
+
     try {
       const results = await this.processBatchChanges(
         changes,
         (change) => this.handlePlayerStatsChange(change.data),
         'player_stats'
       );
-      
+
       // Log results
       const successCount = results.filter(r => r.status === 'fulfilled').length;
       const errorCount = results.filter(r => r.status === 'rejected').length;
-      
+
       console.log(`[SUCCESS] Player stats batch processed: ${successCount} successful, ${errorCount} errors`);
-      
+
       await this.logAutomationEvent('player_stats_batch_processed', {
         totalChanges: changes.length,
         successCount,
         errorCount
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error processing player stats batch:', error);
     } finally {
@@ -285,9 +285,9 @@ class DataChangeListenerService {
    */
   startMatchCompletionListener() {
     console.log('[STARTING] Starting match completion listener...');
-    
+
     let isInitialLoad = true;
-    
+
     const listener = this.db.collection('matches')
       .where('status', '==', 'FT')
       .onSnapshot((snapshot) => {
@@ -297,21 +297,21 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
             const data = change.doc.data();
             const processingKey = `match_completion_${data.matchId}`;
-            
+
             if (this.processingQueue.has(processingKey)) {
               return;
             }
-            
+
             this.processingQueue.set(processingKey, {
               timestamp: Date.now(),
               retryCount: 0
             });
-            
+
             this.handleMatchCompletion(data)
               .finally(() => {
                 this.processingQueue.delete(processingKey);
@@ -331,11 +331,11 @@ class DataChangeListenerService {
    */
   startUserTeamChangeListener() {
     console.log('[STARTING] Starting optimized user team change listener...');
-    
+
     let isInitialLoad = true;
     let pendingChanges = [];
     let batchTimeout = null;
-    
+
     const listener = this.db.collection('userTeams')
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
@@ -344,28 +344,28 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         // Collect changes for batch processing
         const newChanges = snapshot.docChanges()
           .map(change => ({
             type: change.type,
             data: change.doc.data(),
-            processingKey: change.type === 'removed' 
+            processingKey: change.type === 'removed'
               ? `user_team_deletion_${change.doc.data().userId}`
               : `user_team_${change.doc.data().userId}`
           }))
           .filter(change => !this.processingQueue.has(change.processingKey));
-        
+
         if (newChanges.length === 0) return;
-        
+
         // Add to pending changes
         pendingChanges.push(...newChanges);
-        
+
         // Clear existing timeout
         if (batchTimeout) {
           clearTimeout(batchTimeout);
         }
-        
+
         // Process batch after short delay or when batch is full
         if (pendingChanges.length >= this.batchSize) {
           this.processUserTeamBatch([...pendingChanges]);
@@ -391,11 +391,11 @@ class DataChangeListenerService {
    */
   async processUserTeamBatch(changes) {
     console.log(`[BATCH] Processing ${changes.length} user team changes in parallel`);
-    
+
     // Separate changes by type for different handling
     const teamChanges = changes.filter(c => c.type === 'added' || c.type === 'modified');
     const teamDeletions = changes.filter(c => c.type === 'removed');
-    
+
     // Add all changes to processing queue
     changes.forEach(change => {
       this.processingQueue.set(change.processingKey, {
@@ -403,10 +403,10 @@ class DataChangeListenerService {
         retryCount: 0
       });
     });
-    
+
     try {
       const results = [];
-      
+
       // Process team changes and deletions in parallel
       if (teamChanges.length > 0) {
         const teamChangeResults = await this.processBatchChanges(
@@ -416,7 +416,7 @@ class DataChangeListenerService {
         );
         results.push(...teamChangeResults);
       }
-      
+
       if (teamDeletions.length > 0) {
         const deletionResults = await this.processBatchChanges(
           teamDeletions,
@@ -425,13 +425,13 @@ class DataChangeListenerService {
         );
         results.push(...deletionResults);
       }
-      
+
       // Log results
       const successCount = results.filter(r => r.status === 'fulfilled').length;
       const errorCount = results.filter(r => r.status === 'rejected').length;
-      
+
       console.log(`[SUCCESS] User team batch processed: ${successCount} successful, ${errorCount} errors`);
-      
+
       await this.logAutomationEvent('user_team_batch_processed', {
         totalChanges: changes.length,
         teamChanges: teamChanges.length,
@@ -439,7 +439,7 @@ class DataChangeListenerService {
         successCount,
         errorCount
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error processing user team batch:', error);
     } finally {
@@ -455,9 +455,9 @@ class DataChangeListenerService {
    */
   startUserChangeListener() {
     console.log('[STARTING] Starting user change listener...');
-    
+
     let isInitialLoad = true;
-    
+
     const listener = this.db.collection('users')
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
@@ -472,23 +472,23 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'modified') {
             const data = change.doc.data();
             const processingKey = `user_change_${change.doc.id}`;
-            
+
             if (this.processingQueue.has(processingKey)) {
               return;
             }
-            
+
             // Only process if displayName specifically changed
             if (this.isDisplayNameChange(change)) {
               this.processingQueue.set(processingKey, {
                 timestamp: Date.now(),
                 retryCount: 0
               });
-              
+
               this.handleUserChange(data)
                 .finally(() => {
                   this.processingQueue.delete(processingKey);
@@ -511,9 +511,9 @@ class DataChangeListenerService {
    */
   startScoringRulesetListener() {
     console.log('[STARTING] Starting scoring ruleset listener...');
-    
+
     let isInitialLoad = true;
-    
+
     const listener = this.db.collection('scoring_rulesets')
       .where('isActive', '==', true)
       .onSnapshot((snapshot) => {
@@ -523,21 +523,21 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added' || change.type === 'modified') {
             const data = change.doc.data();
             const processingKey = `scoring_ruleset_${data.rulesetId}`;
-            
+
             if (this.processingQueue.has(processingKey)) {
               return;
             }
-            
+
             this.processingQueue.set(processingKey, {
               timestamp: Date.now(),
               retryCount: 0
             });
-            
+
             this.handleScoringRulesetChange(data)
               .finally(() => {
                 this.processingQueue.delete(processingKey);
@@ -558,12 +558,12 @@ class DataChangeListenerService {
    */
   startStandingsChangeListener() {
     console.log('[STARTING] Starting standings change listener...');
-    
+
     const standingsCollections = ['gameweekRankings', 'leaderboards', 'overallStandings'];
-    
+
     standingsCollections.forEach(collectionName => {
       let isInitialLoad = true;
-      
+
       const listener = this.db.collection(collectionName)
         .onSnapshot((snapshot) => {
           // Skip processing on initial load to avoid processing existing data
@@ -572,19 +572,19 @@ class DataChangeListenerService {
             isInitialLoad = false;
             return;
           }
-          
+
           snapshot.docChanges().forEach((change) => {
             const processingKey = `standings_change_${collectionName}_${change.doc.id}`;
-            
+
             if (this.processingQueue.has(processingKey)) {
               return;
             }
-            
+
             this.processingQueue.set(processingKey, {
               timestamp: Date.now(),
               retryCount: 0
             });
-            
+
             this.handleStandingsChange({
               collectionName,
               changeType: change.type,
@@ -602,7 +602,7 @@ class DataChangeListenerService {
 
       this.listeners.set(`standings_${collectionName}`, listener);
     });
-    
+
     console.log('[SUCCESS] Standings change listeners started');
   }
 
@@ -611,9 +611,9 @@ class DataChangeListenerService {
    */
   startSeasonalRankingsListener() {
     console.log('[STARTING] Starting seasonal rankings change listener...');
-    
+
     let isInitialLoad = true;
-    
+
     const listener = this.db.collection('seasonalRankings')
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
@@ -622,19 +622,19 @@ class DataChangeListenerService {
           isInitialLoad = false;
           return;
         }
-        
+
         snapshot.docChanges().forEach((change) => {
           const processingKey = `seasonal_rankings_change_${change.doc.id}`;
-          
+
           if (this.processingQueue.has(processingKey)) {
             return;
           }
-          
+
           this.processingQueue.set(processingKey, {
             timestamp: Date.now(),
             retryCount: 0
           });
-          
+
           this.handleSeasonalRankingsChange({
             changeType: change.type,
             docId: change.doc.id,
@@ -659,25 +659,25 @@ class DataChangeListenerService {
   async handlePlayerStatsChange(playerStats) {
     try {
       console.log(`[REFRESHING] Processing player stats change: ${playerStats.playerId} in match ${playerStats.matchId}`);
-      
+
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       // Process the player stats change
       await realTimeScoring.processPlayerStatsRealtime(playerStats);
-      
+
       // Log the event
       await this.logAutomationEvent('player_stats_change', {
         playerId: playerStats.playerId,
         matchId: playerStats.matchId,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Player stats change processed: ${playerStats.playerId}`);
     } catch (error) {
       console.error('[ERROR] Error handling player stats change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('player_stats_change_error', {
         playerId: playerStats.playerId,
@@ -693,25 +693,25 @@ class DataChangeListenerService {
   async handleMatchCompletion(matchData) {
     try {
       console.log(`[FINISH] Processing match completion: ${matchData.matchId}`);
-      
+
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       // Process match completion
       await realTimeScoring.processMatchCompletion(matchData);
-      
+
       // Log the event
       await this.logAutomationEvent('match_completion', {
         matchId: matchData.matchId,
         gameweek: matchData.gameweek,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Match completion processed: ${matchData.matchId}`);
     } catch (error) {
       console.error('[ERROR] Error handling match completion:', error);
-      
+
       await this.logAutomationEvent('match_completion_error', {
         matchId: matchData.matchId,
         error: error.message
@@ -724,33 +724,69 @@ class DataChangeListenerService {
    */
   async handleUserTeamChange(teamData) {
     try {
-      console.log(`👥 Processing user team change: ${teamData.userId}`);
-      
-      // Skip if team statistics are already computed (prevent duplicate processing)
-      if (teamData.lastStatisticsUpdate) {
-        console.log(`[SKIP] Team statistics already computed for ${teamData.userId}, skipping...`);
-        return;
-      }
-      
+      console.log(`[REFRESHING] Processing user team change: ${teamData.userId}`);
+
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       // Process user team change
       await realTimeScoring.processUserTeamChange(teamData);
-      
+
       // Log the event
       await this.logAutomationEvent('user_team_change', {
         userId: teamData.userId,
         teamName: teamData.teamName,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] User team change processed: ${teamData.userId}`);
     } catch (error) {
       console.error('[ERROR] Error handling user team change:', error);
-      
+
       await this.logAutomationEvent('user_team_change_error', {
+        userId: teamData.userId,
+        error: error.message
+      });
+    }
+  }
+
+  /**
+   * Handle user team deletion (Soft Delete)
+   */
+  async handleUserTeamDeletion(teamData) {
+    try {
+      console.log(`🗑️ Soft deleting user team: ${teamData.userId}`);
+
+      // SOFT DELETE IMPLEMENTATION:
+      // Instead of performing heavy cleanup immediately, we queue it for the nightly job.
+      // This prevents API usage spikes and keeps the app responsive.
+
+      const deletedTeamRecord = {
+        userId: teamData.userId,
+        teamName: teamData.teamName || 'Unknown Team',
+        teamData: teamData, // Store full data for potential rollback/reference
+        status: 'pending',
+        deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+        creationGameweek: teamData.creationGameweek || 1
+      };
+
+      // Add to deletedTeamsQueue collection
+      await this.db.collection('deletedTeamsQueue').doc(teamData.userId).set(deletedTeamRecord);
+
+      console.log(`[SUCCESS] Queued team deletion for nightly cleanup: ${teamData.userId}`);
+
+      // Log the event as "queued" instead of "processed"
+      await this.logAutomationEvent('user_team_deletion_queued', {
+        userId: teamData.userId,
+        teamName: teamData.teamName,
+        status: 'queued'
+      });
+
+    } catch (error) {
+      console.error('[ERROR] Error handling user team deletion:', error);
+
+      await this.logAutomationEvent('user_team_deletion_error', {
         userId: teamData.userId,
         error: error.message
       });
@@ -763,15 +799,15 @@ class DataChangeListenerService {
   async handleTeamScoresChange(changeData) {
     try {
       console.log(`[TEAM_SCORES] Processing team scores change for user: ${changeData.userId}`);
-      
+
       // Trigger UserPoints recalculation when team scores change
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
-      
+
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to team scores change`);
-      
+
       // Log the event
       await this.logAutomationEvent('team_scores_change', {
         userId: changeData.userId,
@@ -779,10 +815,10 @@ class DataChangeListenerService {
         season: changeData.season,
         status: 'processed'
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error handling team scores change:', error);
-      
+
       await this.logAutomationEvent('team_scores_change_error', {
         userId: changeData.userId,
         error: error.message
@@ -796,25 +832,25 @@ class DataChangeListenerService {
   async handleReferralsChange(changeData) {
     try {
       console.log(`[REFERRALS] Processing referrals change for user: ${changeData.referrerId}`);
-      
+
       // Trigger UserPoints recalculation when referrals change
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       await userPointsService.recalculateUserPoints(changeData.referrerId, '2025/26');
-      
+
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.referrerId} due to referrals change`);
-      
+
       // Log the event
       await this.logAutomationEvent('referrals_change', {
         referrerId: changeData.referrerId,
         referredUserId: changeData.referredUserId,
         status: 'processed'
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error handling referrals change:', error);
-      
+
       await this.logAutomationEvent('referrals_change_error', {
         referrerId: changeData.referrerId,
         error: error.message
@@ -828,15 +864,15 @@ class DataChangeListenerService {
   async handlePredictionsChange(changeData) {
     try {
       console.log(`[PREDICTIONS] Processing predictions change for user: ${changeData.userId}`);
-      
+
       // Trigger UserPoints recalculation when predictions change
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
-      
+
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to predictions change`);
-      
+
       // Log the event
       await this.logAutomationEvent('predictions_change', {
         userId: changeData.userId,
@@ -844,10 +880,10 @@ class DataChangeListenerService {
         gameweek: changeData.gameweek,
         status: 'processed'
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error handling predictions change:', error);
-      
+
       await this.logAutomationEvent('predictions_change_error', {
         userId: changeData.userId,
         error: error.message
@@ -861,25 +897,25 @@ class DataChangeListenerService {
   async handleUsersChange(changeData) {
     try {
       console.log(`[USERS] Processing users change for user: ${changeData.userId}`);
-      
+
       // Trigger UserPoints recalculation when user data changes (signup/draft bonuses)
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       await userPointsService.recalculateUserPoints(changeData.userId, '2025/26');
-      
+
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to users collection change`);
-      
+
       // Log the event
       await this.logAutomationEvent('users_change', {
         userId: changeData.userId,
         changeType: changeData.changeType,
         status: 'processed'
       });
-      
+
     } catch (error) {
       console.error('[ERROR] Error handling users change:', error);
-      
+
       await this.logAutomationEvent('users_change_error', {
         userId: changeData.userId,
         error: error.message
@@ -893,19 +929,28 @@ class DataChangeListenerService {
   startTeamScoresListener() {
     try {
       console.log('[INFO] Starting team scores collection listener...');
-      
+
+      let isInitialLoad = true;
+
       const unsubscribe = this.db.collection('teamScores')
         .onSnapshot(
           (snapshot) => {
+            // Skip processing on initial load to avoid processing existing data
+            if (isInitialLoad) {
+              console.log('[STATUS] Initial load detected for teamScores, skipping existing documents...');
+              isInitialLoad = false;
+              return;
+            }
+
             snapshot.docChanges().forEach(async (change) => {
               try {
                 if (change.type === 'added' || change.type === 'modified') {
                   const data = change.doc.data();
                   const userId = data.userId;
-                  
+
                   if (userId) {
                     console.log(`[TEAM_SCORES] Team score change detected for user ${userId}`);
-                    
+
                     // Trigger UserPoints recalculation
                     await this.triggerUserPointsRecalculation(userId, 'team_scores_change', {
                       gameweek: data.gameweek,
@@ -926,7 +971,7 @@ class DataChangeListenerService {
 
       this.listeners.set('teamScores', unsubscribe);
       console.log('[SUCCESS] Team scores listener started');
-      
+
     } catch (error) {
       console.error('[ERROR] Error starting team scores listener:', error);
     }
@@ -938,19 +983,28 @@ class DataChangeListenerService {
   startReferralsListener() {
     try {
       console.log('[INFO] Starting referrals collection listener...');
-      
+
+      let isInitialLoad = true;
+
       const unsubscribe = this.db.collection('referrals')
         .onSnapshot(
           (snapshot) => {
+            // Skip processing on initial load to avoid processing existing data
+            if (isInitialLoad) {
+              console.log('[STATUS] Initial load detected for referrals, skipping existing documents...');
+              isInitialLoad = false;
+              return;
+            }
+
             snapshot.docChanges().forEach(async (change) => {
               try {
                 if (change.type === 'added' || change.type === 'modified') {
                   const data = change.doc.data();
                   const referrerId = data.referrerId;
-                  
+
                   if (referrerId) {
                     console.log(`[REFERRALS] Referral change detected for user ${referrerId}`);
-                    
+
                     // Trigger UserPoints recalculation for referrer
                     await this.triggerUserPointsRecalculation(referrerId, 'referrals_change', {
                       referredUserId: data.referredUserId,
@@ -971,7 +1025,7 @@ class DataChangeListenerService {
 
       this.listeners.set('referrals', unsubscribe);
       console.log('[SUCCESS] Referrals listener started');
-      
+
     } catch (error) {
       console.error('[ERROR] Error starting referrals listener:', error);
     }
@@ -983,19 +1037,28 @@ class DataChangeListenerService {
   startPredictionsListener() {
     try {
       console.log('[INFO] Starting weeklyMatchPredictions collection listener...');
-      
+
+      let isInitialLoad = true;
+
       const unsubscribe = this.db.collection('weeklyMatchPredictions')
         .onSnapshot(
           (snapshot) => {
+            // Skip processing on initial load to avoid processing existing data
+            if (isInitialLoad) {
+              console.log('[STATUS] Initial load detected for weeklyMatchPredictions, skipping existing documents...');
+              isInitialLoad = false;
+              return;
+            }
+
             snapshot.docChanges().forEach(async (change) => {
               try {
                 if (change.type === 'added' || change.type === 'modified') {
                   const data = change.doc.data();
                   const userId = data.userId;
-                  
+
                   if (userId && data.isCorrect && data.pointsAwarded) {
                     console.log(`[PREDICTIONS] Prediction points change detected for user ${userId}`);
-                    
+
                     // Trigger UserPoints recalculation
                     await this.triggerUserPointsRecalculation(userId, 'predictions_change', {
                       matchId: data.matchId,
@@ -1017,7 +1080,7 @@ class DataChangeListenerService {
 
       this.listeners.set('weeklyMatchPredictions', unsubscribe);
       console.log('[SUCCESS] Predictions listener started');
-      
+
     } catch (error) {
       console.error('[ERROR] Error starting predictions listener:', error);
     }
@@ -1025,32 +1088,89 @@ class DataChangeListenerService {
 
   /**
    * CRITICAL FIX: Start users collection listener for UserPoints synchronization
+   * NOTE: This is separate from startUserChangeListener() which handles displayName changes
+   * FIXED: Only triggers recalculation when bonus fields actually change, not on login/logout session updates
    */
   startUsersListener() {
     try {
-      console.log('[INFO] Starting users collection listener...');
-      
+      console.log('[INFO] Starting users collection listener for bonus tracking...');
+
+      let isInitialLoad = true;
+      // Track previous bonus field values to detect actual changes
+      const previousBonusValues = new Map();
+
       const unsubscribe = this.db.collection('users')
         .onSnapshot(
           (snapshot) => {
+            // Skip processing on initial load to avoid processing existing data
+            if (isInitialLoad) {
+              console.log('[STATUS] Initial load detected for users (bonus tracking), initializing bonus tracking...');
+              // Initialize tracking for all existing users
+              snapshot.docs.forEach(doc => {
+                const data = doc.data();
+                previousBonusValues.set(doc.id, {
+                  signupBonus: data.signupBonus || 0,
+                  draftBonus: data.draftBonus || 0,
+                  hasReceivedSignupBonus: data.hasReceivedSignupBonus || false,
+                  hasReceivedDraftBonus: data.hasReceivedDraftBonus || false
+                });
+              });
+              console.log(`[STATUS] Initialized bonus tracking for ${snapshot.docs.length} users`);
+              isInitialLoad = false;
+              return;
+            }
+
             snapshot.docChanges().forEach(async (change) => {
               try {
                 if (change.type === 'added' || change.type === 'modified') {
                   const data = change.doc.data();
                   const userId = change.doc.id;
-                  
-                  // Check if signup or draft bonus fields changed
-                  if (userId && (data.signupBonus || data.draftBonus || data.hasReceivedSignupBonus || data.hasReceivedDraftBonus)) {
-                    console.log(`[USERS] User bonus change detected for user ${userId}`);
-                    
+
+                  if (!userId) return;
+
+                  // Get current bonus values
+                  const currentBonus = {
+                    signupBonus: data.signupBonus || 0,
+                    draftBonus: data.draftBonus || 0,
+                    hasReceivedSignupBonus: data.hasReceivedSignupBonus || false,
+                    hasReceivedDraftBonus: data.hasReceivedDraftBonus || false
+                  };
+
+                  // Get previous bonus values (default to zero/false if not tracked)
+                  const previousBonus = previousBonusValues.get(userId) || {
+                    signupBonus: 0,
+                    draftBonus: 0,
+                    hasReceivedSignupBonus: false,
+                    hasReceivedDraftBonus: false
+                  };
+
+                  // Check if bonus fields actually changed (ignore session field changes like lastLoginAt, isOnline, etc.)
+                  const bonusChanged =
+                    currentBonus.signupBonus !== previousBonus.signupBonus ||
+                    currentBonus.draftBonus !== previousBonus.draftBonus ||
+                    currentBonus.hasReceivedSignupBonus !== previousBonus.hasReceivedSignupBonus ||
+                    currentBonus.hasReceivedDraftBonus !== previousBonus.hasReceivedDraftBonus;
+
+                  // Update tracked values
+                  previousBonusValues.set(userId, currentBonus);
+
+                  // Only trigger recalculation if bonus fields actually changed
+                  if (bonusChanged) {
+                    console.log(`[USERS] Bonus fields changed for user ${userId}, triggering recalculation`);
+                    console.log(`[USERS] Previous: signup=${previousBonus.signupBonus}, draft=${previousBonus.draftBonus}, hasSignup=${previousBonus.hasReceivedSignupBonus}, hasDraft=${previousBonus.hasReceivedDraftBonus}`);
+                    console.log(`[USERS] Current: signup=${currentBonus.signupBonus}, draft=${currentBonus.draftBonus}, hasSignup=${currentBonus.hasReceivedSignupBonus}, hasDraft=${currentBonus.hasReceivedDraftBonus}`);
+
                     // Trigger UserPoints recalculation
                     await this.triggerUserPointsRecalculation(userId, 'users_change', {
                       changeType: 'bonus_update',
-                      signupBonus: data.signupBonus,
-                      draftBonus: data.draftBonus,
-                      hasReceivedSignupBonus: data.hasReceivedSignupBonus,
-                      hasReceivedDraftBonus: data.hasReceivedDraftBonus
+                      signupBonus: currentBonus.signupBonus,
+                      draftBonus: currentBonus.draftBonus,
+                      hasReceivedSignupBonus: currentBonus.hasReceivedSignupBonus,
+                      hasReceivedDraftBonus: currentBonus.hasReceivedDraftBonus
                     });
+                  } else {
+                    // Session-related field change (lastLoginAt, isOnline, etc.) - skip recalculation
+                    console.log(`[SKIP] User ${userId} document updated but bonus fields unchanged (likely session update) - skipping recalculation`);
                   }
                 }
               } catch (error) {
@@ -1065,7 +1185,7 @@ class DataChangeListenerService {
 
       this.listeners.set('users', unsubscribe);
       console.log('[SUCCESS] Users listener started');
-      
+
     } catch (error) {
       console.error('[ERROR] Error starting users listener:', error);
     }
@@ -1077,21 +1197,21 @@ class DataChangeListenerService {
   async triggerUserPointsRecalculation(userId, changeType, changeData) {
     try {
       console.log(`[UNIFIED] Triggering UserPoints recalculation for user ${userId} due to ${changeType}`);
-      
+
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       // Recalculate UserPoints
       const result = await userPointsService.recalculateUserPoints(userId, '2025/26');
-      
+
       console.log(`[UNIFIED] UserPoints recalculation completed for user ${userId}: ${result.totalPoints} total points`);
-      
+
       // Log the trigger event
       await this.logUserPointsTriggerEvent(userId, changeType, changeData, result);
-      
+
     } catch (error) {
       console.error(`[UNIFIED] Error triggering UserPoints recalculation for user ${userId}:`, error);
-      
+
       // Log the error
       await this.logUserPointsTriggerEvent(userId, changeType, changeData, null, error);
     }
@@ -1138,25 +1258,25 @@ class DataChangeListenerService {
   async handleUserTeamDeletion(teamData) {
     try {
       console.log(`[DELETE] Processing user team deletion: ${teamData.userId}`);
-      
+
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       // Process user team deletion cleanup
       await realTimeScoring.processUserTeamDeletion(teamData);
-      
+
       // Log the event
       await this.logAutomationEvent('user_team_deletion', {
         userId: teamData.userId,
         teamName: teamData.teamName,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] User team deletion processed: ${teamData.userId}`);
     } catch (error) {
       console.error('[ERROR] Error handling user team deletion:', error);
-      
+
       await this.logAutomationEvent('user_team_deletion_error', {
         userId: teamData.userId,
         error: error.message
@@ -1177,20 +1297,20 @@ class DataChangeListenerService {
     const userId = change.doc.id;
     const newData = change.doc.data();
     const newDisplayName = newData.displayName || '';
-    
+
     // Get the previous displayName from our tracking
     const previousDisplayName = this.userDisplayNames.get(userId) || '';
-    
+
     // Update our tracking with the new displayName
     this.userDisplayNames.set(userId, newDisplayName);
-    
+
     // Check if displayName actually changed
     const hasChanged = previousDisplayName !== newDisplayName;
-    
+
     if (hasChanged) {
       console.log(`[DETECTED] DisplayName change for user ${userId}: "${previousDisplayName}" → "${newDisplayName}"`);
     }
-    
+
     return hasChanged;
   }
 
@@ -1200,19 +1320,19 @@ class DataChangeListenerService {
   async handleUserChange(userData) {
     try {
       console.log(`[INFO] Processing user profile change: ${userData.uid}`);
-      
+
       // Import services dynamically
       const RealTimeScoringService = require('./RealTimeScoringService');
       const WeeklyPointsService = require('./WeeklyPointsService');
       const GameweekService = require('./GameweekService');
-      
+
       const realTimeScoring = new RealTimeScoringService();
       const weeklyPoints = new WeeklyPointsService();
       const gameweekService = new GameweekService();
-      
+
       // Get current gameweek to update standings for all completed gameweeks
       const currentGameweek = await gameweekService.getCurrentGameweek();
-      
+
       // Update gameweek standings display names for the specific user only
       console.log(`[STATUS] Updating display names in gameweek standings for user ${userData.uid} in gameweeks 1-${currentGameweek}...`);
       for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
@@ -1224,16 +1344,16 @@ class DataChangeListenerService {
           console.log(`[WARNING] Error updating display name for user ${userData.uid} in gameweek ${gameweek}: ${error.message}`);
         }
       }
-      
+
       // Update seasonal rankings display name for the specific user only
       console.log(`[STATUS] Updating seasonal rankings display name for user ${userData.uid}...`);
       try {
         await realTimeScoring.updateUserDisplayNameInSeasonalRankings(userData.uid, userData.displayName, '2025/26');
         console.log(`[SUCCESS] Updated seasonal rankings display name for user ${userData.uid}`);
-        } catch (error) {
+      } catch (error) {
         console.log(`[WARNING] Error updating seasonal rankings display name for user ${userData.uid}: ${error.message}`);
       }
-      
+
       // Log the event
       await this.logAutomationEvent('user_profile_change', {
         userId: userData.uid,
@@ -1241,11 +1361,11 @@ class DataChangeListenerService {
         gameweeksUpdated: currentGameweek,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] User profile change processed: ${userData.uid} - Updated ${currentGameweek} gameweeks`);
     } catch (error) {
       console.error('[ERROR] Error handling user profile change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('user_profile_change_error', {
         userId: userData.uid,
@@ -1260,25 +1380,25 @@ class DataChangeListenerService {
   async handleScoringRulesetChange(rulesetData) {
     try {
       console.log(`[STATUS] Processing scoring ruleset change: ${rulesetData.rulesetId}`);
-      
+
       // Import services dynamically
       const ScoringEngineService = require('./ScoringEngineService');
       const scoringEngine = new ScoringEngineService();
-      
+
       // Clear scoring engine cache to use new ruleset
       scoringEngine.clearCache();
-      
+
       // Log the event
       await this.logAutomationEvent('scoring_ruleset_change', {
         rulesetId: rulesetData.rulesetId,
         season: rulesetData.season,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Scoring ruleset change processed: ${rulesetData.rulesetId}`);
     } catch (error) {
       console.error('[ERROR] Error handling scoring ruleset change:', error);
-      
+
       await this.logAutomationEvent('scoring_ruleset_change_error', {
         rulesetId: rulesetData.rulesetId,
         error: error.message
@@ -1293,14 +1413,14 @@ class DataChangeListenerService {
     try {
       const { collectionName, changeType, docId, data, oldData } = changeData;
       console.log(`[STATUS] Processing standings change: ${collectionName} - ${changeType} - ${docId}`);
-      
+
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       if (changeType === 'removed') {
         console.log(`[DELETE] Standings document removed: ${collectionName}/${docId}`);
-        
+
         // If a standings document is removed, we need to recalculate standings
         if (collectionName === 'gameweekRankings') {
           // Extract gameweek from docId (format: "gameweek_season")
@@ -1308,7 +1428,7 @@ class DataChangeListenerService {
           if (gameweekMatch) {
             const gameweek = parseInt(gameweekMatch[1]);
             console.log(`[REFRESHING] Recalculating standings for gameweek ${gameweek} due to document removal`);
-            
+
             // Recalculate standings for this specific gameweek
             await realTimeScoring.recalculateGameweekStandings(gameweek, '2025/26');
           }
@@ -1318,17 +1438,23 @@ class DataChangeListenerService {
         }
       } else if (changeType === 'modified') {
         console.log(`[INFO] Standings document modified: ${collectionName}/${docId}`);
-        
+
+        // OPTIMIZATION: Disabled automatic recalculation on modification to prevent infinite loops
+        // The gameweekRankings are updated by 'processUserTeamChange' and 'processUserPointsChange'
+        // Triggering full recalculation on every modification creates a read amplification loop
+        // where Update -> Listener -> Recalculate -> Update -> Listener ...
+
+        /* 
         // Check if the modification affects rankings
         const standings = data.standings || data.leaderboard || [];
         const oldStandings = oldData ? (oldData.standings || oldData.leaderboard || []) : [];
-        
+
         // Check if rankings need to be recalculated
         const needsRecalculation = this.checkIfRankingsNeedUpdate(standings, oldStandings);
-        
+
         if (needsRecalculation) {
           console.log(`[REFRESHING] Rankings need recalculation for ${collectionName}/${docId}`);
-          
+
           if (collectionName === 'gameweekRankings') {
             // Extract gameweek from docId
             const gameweekMatch = docId.match(/^(\d+)_/);
@@ -1340,11 +1466,12 @@ class DataChangeListenerService {
             await realTimeScoring.calculateSeasonalRankings('2025/26');
           }
         }
+        */
       } else if (changeType === 'added') {
         console.log(`➕ New standings document added: ${collectionName}/${docId}`);
         // New documents are usually created by our own processes, so no action needed
       }
-      
+
       // Log the event
       await this.logAutomationEvent('standings_change', {
         collectionName,
@@ -1352,11 +1479,11 @@ class DataChangeListenerService {
         docId,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Standings change processed: ${collectionName}/${docId}`);
     } catch (error) {
       console.error('[ERROR] Error handling standings change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('standings_change_error', {
         collectionName: changeData.collectionName,
@@ -1374,42 +1501,42 @@ class DataChangeListenerService {
     try {
       const { changeType, docId, data, oldData } = changeData;
       console.log(`[SUCCESS] Processing seasonal rankings change: ${changeType} - ${docId}`);
-      
+
       // Import services dynamically to avoid circular dependencies
       const RealTimeScoringService = require('./RealTimeScoringService');
       const realTimeScoring = new RealTimeScoringService();
-      
+
       if (changeType === 'removed') {
         console.log(`[DELETE] Seasonal rankings document removed: ${docId}`);
-        
+
         // Recalculate seasonal rankings
         await realTimeScoring.calculateSeasonalRankings('2025/26');
       } else if (changeType === 'modified') {
         console.log(`[INFO] Seasonal rankings document modified: ${docId}`);
-        
+
         // Check if rankings need to be recalculated
         const rankings = data.rankings || [];
         const oldRankings = oldData ? (oldData.rankings || []) : [];
-        
+
         const needsRecalculation = this.checkIfRankingsNeedUpdate(rankings, oldRankings);
-        
+
         if (needsRecalculation) {
           console.log(`[REFRESHING] Seasonal rankings need recalculation`);
           await realTimeScoring.calculateSeasonalRankings('2025/26');
         }
       }
-      
+
       // Log the event
       await this.logAutomationEvent('seasonal_rankings_change', {
         changeType,
         docId,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Seasonal rankings change processed: ${docId}`);
     } catch (error) {
       console.error('[ERROR] Error handling seasonal rankings change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('seasonal_rankings_change_error', {
         docId: changeData.docId,
@@ -1425,26 +1552,26 @@ class DataChangeListenerService {
     if (!oldRankings || oldRankings.length === 0) {
       return true; // New rankings, needs update
     }
-    
+
     if (newRankings.length !== oldRankings.length) {
       return true; // Different number of participants
     }
-    
+
     // Check if any user's points or rank changed
     for (let i = 0; i < newRankings.length; i++) {
       const newRanking = newRankings[i];
       const oldRanking = oldRankings.find(r => r.userId === newRanking.userId);
-      
+
       if (!oldRanking) {
         return true; // New user added
       }
-      
-      if (newRanking.totalPoints !== oldRanking.totalPoints || 
-          newRanking.rank !== oldRanking.rank) {
+
+      if (newRanking.totalPoints !== oldRanking.totalPoints ||
+        newRanking.rank !== oldRanking.rank) {
         return true; // Points or rank changed
       }
     }
-    
+
     return false; // No significant changes
   }
 
@@ -1493,29 +1620,33 @@ class DataChangeListenerService {
     try {
       const { changeType, docId, data, oldData } = changeData;
       console.log(`[SUCCESS] Processing user points change: ${changeType} - ${docId}`);
-      
+
       if (changeType === 'modified') {
         // Check if total points changed - if so, update rankings
         const oldTotalPoints = oldData?.totalPoints || 0;
         const newTotalPoints = data?.totalPoints || 0;
-        
+
         if (oldTotalPoints !== newTotalPoints) {
           console.log(`[RANKING] User ${docId} points changed from ${oldTotalPoints} to ${newTotalPoints} - updating rankings`);
-          
+
           // Import services dynamically to avoid circular dependencies
           const RealTimeScoringService = require('./RealTimeScoringService');
           const realTimeScoring = new RealTimeScoringService();
-          
+
           // Update user's ranking
           await realTimeScoring.updateUserRankingAsync(docId);
-          
+
           // Recalculate seasonal rankings if significant change
+          // OPTIMIZATION: Disabled to prevent massive Firestore reads on point changes
+          // Use nightly cron job for global ranking updates instead
+          /*
           if (Math.abs(newTotalPoints - oldTotalPoints) >= 10) {
             await realTimeScoring.calculateSeasonalRankings('2025/26');
           }
+          */
         }
       }
-      
+
       // Log the event
       await this.logAutomationEvent('user_points_change', {
         changeType,
@@ -1524,11 +1655,11 @@ class DataChangeListenerService {
         newTotalPoints: data?.totalPoints || 0,
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] User points change processed: ${docId}`);
     } catch (error) {
       console.error('[ERROR] Error handling user points change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('user_points_change_error', {
         docId: changeData.docId,
@@ -1544,23 +1675,23 @@ class DataChangeListenerService {
     try {
       const { changeType, docId, data } = changeData;
       console.log(`[SUCCESS] Processing points transaction change: ${changeType} - ${docId}`);
-      
+
       if (changeType === 'added' && data?.userId) {
         // New transaction added - update user's unified points
         const userId = data.userId;
         const points = data.points || 0;
         const source = data.source || 'unknown';
-        
+
         console.log(`[TRANSACTION] New transaction for user ${userId}: +${points} points from ${source}`);
-        
+
         // Import services dynamically to avoid circular dependencies
         const UserPointsService = require('./UserPointsService');
         const userPointsService = new UserPointsService();
-        
+
         // Update unified points (this will also update rankings)
         await userPointsService.updateUserPoints(userId, source, points, data.metadata || {});
       }
-      
+
       // Log the event
       await this.logAutomationEvent('points_transaction_change', {
         changeType,
@@ -1570,11 +1701,11 @@ class DataChangeListenerService {
         source: data?.source || 'unknown',
         status: 'processed'
       });
-      
+
       console.log(`[SUCCESS] Points transaction change processed: ${docId}`);
     } catch (error) {
       console.error('[ERROR] Error handling points transaction change:', error);
-      
+
       // Log the error
       await this.logAutomationEvent('points_transaction_change_error', {
         docId: changeData.docId,

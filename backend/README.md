@@ -10,8 +10,7 @@ This backend provides a robust API for fantasy football applications, featuring 
 
 ### Core Technologies
 - **Node.js** with Express.js framework
-- **Firebase Firestore** for real-time database
-- **PostgreSQL** for structured data storage
+- **Firebase Firestore** for real-time database and data storage
 - **API-Football** integration for live match data
 - **Firebase Admin SDK** for authentication and cloud services
 
@@ -30,9 +29,6 @@ This backend provides a robust API for fantasy football applications, featuring 
 backend/
 ├── config/                 # Application configuration
 │   └── app_config.js      # Centralized config management
-├── database/              # Database services and schema
-│   ├── DatabaseService.js # PostgreSQL connection service
-│   └── schema.sql         # Database schema definitions
 ├── middleware/            # Express middleware
 │   └── auth.js           # Authentication middleware
 ├── models/               # Data models and schemas
@@ -79,7 +75,6 @@ backend/
 
 ### Prerequisites
 - Node.js (v16.0.0 or higher)
-- PostgreSQL database
 - Firebase project with Firestore enabled
 - API-Football account (optional, for live data)
 
@@ -93,20 +88,13 @@ backend/
 2. **Configure environment variables:**
    ```env
    # Server Configuration
-   PORT=5000
+   PORT=5001
    NODE_ENV=development
    APP_BASE_URL=https://your-ngrok-url.ngrok.io
 
    # Firebase Configuration
    FIREBASE_PROJECT_ID=your-firebase-project-id
    GOOGLE_APPLICATION_CREDENTIALS=./serviceAccountKey.json
-
-   # Database Configuration
-   DB_HOST=localhost
-   DB_PORT=5432
-   DB_NAME=fantasy_league
-   DB_USER=postgres
-   DB_PASSWORD=your-postgres-password
 
    # API Configuration
    API_FOOTBALL_KEY=your-api-football-key
@@ -279,7 +267,7 @@ node scripts/maintenance/load-mock-data-to-firestore.js
 docker build -t fantasy-league-backend .
 
 # Run container
-docker run -p 5000:5000 --env-file .env fantasy-league-backend
+docker run -p 5001:5001 --env-file .env fantasy-league-backend
 ```
 
 ## 📚 Documentation
