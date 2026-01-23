@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "fantasy-league-b583f"
-  }
+  },
+  "targets": {
+    "fantasy-league-b583f": {
+      "hosting": {
+        "admin": [
+          "gospeedhubadmin"
+        ],
+        "app": [
+          "gospeedhub"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
