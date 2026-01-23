@@ -1,38 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Join Fantasy League</title>
     <meta name="description" content="Join Fantasy League with your friend's invite and get bonus points!">
-    
+
     <!-- iOS meta tags -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Fantasy League">
-    
+
     <!-- Android meta tags -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#1976D2">
-    
+
     <!-- Open Graph meta tags -->
     <meta property="og:title" content="Join Fantasy League">
     <meta property="og:description" content="Join Fantasy League with your friend's invite and get bonus points!">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://fantasyleague.com/invite.html">
-    
+    <meta property="og:url" content="https://gospeedhub.com/invite.html">
+
     <!-- Twitter meta tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Join Fantasy League">
     <meta name="twitter:description" content="Join Fantasy League with your friend's invite and get bonus points!">
-    
+
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -42,7 +43,7 @@
             justify-content: center;
             padding: 20px;
         }
-        
+
         .container {
             background: white;
             border-radius: 24px;
@@ -54,7 +55,7 @@
             position: relative;
             overflow: hidden;
         }
-        
+
         .container::before {
             content: '';
             position: absolute;
@@ -64,7 +65,7 @@
             height: 4px;
             background: linear-gradient(90deg, #667eea, #764ba2);
         }
-        
+
         .logo {
             width: 80px;
             height: 80px;
@@ -78,7 +79,7 @@
             color: white;
             font-weight: bold;
         }
-        
+
         h1 {
             color: #1a1a1a;
             font-size: 28px;
@@ -86,14 +87,14 @@
             margin-bottom: 16px;
             line-height: 1.2;
         }
-        
+
         .subtitle {
             color: #666;
             font-size: 16px;
             line-height: 1.5;
             margin-bottom: 32px;
         }
-        
+
         .invite-code {
             background: #f8f9fa;
             border: 2px dashed #dee2e6;
@@ -101,7 +102,7 @@
             padding: 20px;
             margin: 24px 0;
         }
-        
+
         .invite-code-label {
             color: #666;
             font-size: 14px;
@@ -109,7 +110,7 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        
+
         .invite-code-value {
             color: #1a1a1a;
             font-size: 24px;
@@ -117,25 +118,25 @@
             font-family: 'Courier New', monospace;
             letter-spacing: 2px;
         }
-        
+
         .download-section {
             margin: 32px 0;
         }
-        
+
         .download-title {
             color: #1a1a1a;
             font-size: 18px;
             font-weight: 600;
             margin-bottom: 20px;
         }
-        
+
         .store-buttons {
             display: flex;
             gap: 16px;
             justify-content: center;
             flex-wrap: wrap;
         }
-        
+
         .store-button {
             display: flex;
             align-items: center;
@@ -150,35 +151,35 @@
             min-width: 180px;
             justify-content: center;
         }
-        
+
         .store-button:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
         }
-        
+
         .store-button.android {
             background: #00C851;
         }
-        
+
         .store-button.ios {
             background: #007AFF;
         }
-        
+
         .store-button.web {
             background: #667eea;
         }
-        
+
         .store-icon {
             width: 24px;
             height: 24px;
             fill: currentColor;
         }
-        
+
         .features {
             margin: 32px 0;
             text-align: left;
         }
-        
+
         .features-title {
             color: #1a1a1a;
             font-size: 18px;
@@ -186,7 +187,7 @@
             margin-bottom: 16px;
             text-align: center;
         }
-        
+
         .feature-item {
             display: flex;
             align-items: center;
@@ -195,14 +196,14 @@
             color: #666;
             font-size: 14px;
         }
-        
+
         .feature-icon {
             width: 16px;
             height: 16px;
             fill: #00C851;
             flex-shrink: 0;
         }
-        
+
         .footer {
             margin-top: 32px;
             padding-top: 24px;
@@ -210,13 +211,13 @@
             color: #999;
             font-size: 12px;
         }
-        
+
         .loading {
             display: none;
             color: #666;
             font-style: italic;
         }
-        
+
         .error {
             display: none;
             color: #dc3545;
@@ -226,22 +227,22 @@
             padding: 12px;
             margin: 16px 0;
         }
-        
+
         @media (max-width: 480px) {
             .container {
                 padding: 24px;
                 margin: 10px;
             }
-            
+
             h1 {
                 font-size: 24px;
             }
-            
+
             .store-buttons {
                 flex-direction: column;
                 align-items: center;
             }
-            
+
             .store-button {
                 width: 100%;
                 max-width: 280px;
@@ -249,55 +250,57 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <div class="logo">⚽</div>
-        
+
         <h1>Join Fantasy League!</h1>
-        <p class="subtitle">Your friend has invited you to join the ultimate fantasy football experience. Download the app and start building your dream team!</p>
-        
+        <p class="subtitle">Your friend has invited you to join the ultimate fantasy football experience. Download the
+            app and start building your dream team!</p>
+
         <div class="invite-code" id="inviteCodeSection">
             <div class="invite-code-label">Invite Code</div>
             <div class="invite-code-value" id="inviteCode">Loading...</div>
         </div>
-        
+
         <div class="download-section">
             <div class="download-title">Download the App</div>
             <div class="store-buttons" id="storeButtons">
                 <div class="loading">Detecting your device...</div>
             </div>
         </div>
-        
+
         <div class="features">
             <div class="features-title">What You'll Get</div>
             <div class="feature-item">
                 <svg class="feature-icon" viewBox="0 0 24 24">
-                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
                 <span>Build your dream fantasy team</span>
             </div>
             <div class="feature-item">
                 <svg class="feature-icon" viewBox="0 0 24 24">
-                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
                 <span>Compete with friends and family</span>
             </div>
             <div class="feature-item">
                 <svg class="feature-icon" viewBox="0 0 24 24">
-                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
                 <span>Earn points and climb leaderboards</span>
             </div>
             <div class="feature-item">
                 <svg class="feature-icon" viewBox="0 0 24 24">
-                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
                 <span>Get bonus points with your invite code</span>
             </div>
         </div>
-        
+
         <div class="error" id="errorMessage"></div>
-        
+
         <div class="footer">
             <p>Fantasy League - The Ultimate Fantasy Football Experience</p>
         </div>
@@ -307,42 +310,42 @@
         // Platform detection
         function detectPlatform() {
             const userAgent = navigator.userAgent || navigator.vendor || window.opera;
-            
+
             if (/android/i.test(userAgent)) {
                 return 'android';
             }
-            
+
             if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
                 return 'ios';
             }
-            
+
             return 'web';
         }
-        
+
         // App store URLs - Update these with your actual app store URLs
         const APP_STORE_URLS = {
             android: 'https://play.google.com/store/apps/details?id=com.fantasy.league',
             ios: 'https://apps.apple.com/app/fantasy-league/id1234567890',
-            web: 'https://fantasyleague.com'
+            web: 'https://gospeedhub.com'
         };
-        
+
         // Custom scheme for deep linking
         const CUSTOM_SCHEME = 'fantasyleague://';
-        
+
         // Parse URL parameters
         function getUrlParameter(name) {
             const urlParams = new URLSearchParams(window.location.search);
             return urlParams.get(name);
         }
-        
+
         // Extract referrer and invite code from URL
         function extractInviteData() {
             const referrer = getUrlParameter('ref');
             const inviteCode = getUrlParameter('code');
-            
+
             return { referrer, inviteCode };
         }
-        
+
         // Update invite code display
         function updateInviteCode(inviteCode) {
             const inviteCodeElement = document.getElementById('inviteCode');
@@ -350,18 +353,18 @@
                 inviteCodeElement.textContent = inviteCode || 'No code provided';
             }
         }
-        
+
         // Generate store buttons based on platform
         function generateStoreButtons(platform, inviteCode) {
             const storeButtons = document.getElementById('storeButtons');
             const loadingElement = storeButtons.querySelector('.loading');
-            
+
             if (loadingElement) {
                 loadingElement.remove();
             }
-            
+
             let buttonsHTML = '';
-            
+
             if (platform === 'android') {
                 buttonsHTML = `
                     <a href="${APP_STORE_URLS.android}" class="store-button android" target="_blank">
@@ -397,18 +400,18 @@
                     </a>
                 `;
             }
-            
+
             storeButtons.innerHTML = buttonsHTML;
         }
-        
+
         // Try to open the app using custom scheme
         function tryOpenApp(inviteCode) {
             if (inviteCode) {
                 const customSchemeUrl = `${CUSTOM_SCHEME}invite?code=${inviteCode}`;
-                
+
                 // Try to open the app
                 window.location.href = customSchemeUrl;
-                
+
                 // Fallback to app store after a short delay
                 setTimeout(() => {
                     const platform = detectPlatform();
@@ -418,19 +421,19 @@
                 }, 2000);
             }
         }
-        
+
         // Initialize the page
         function initializePage() {
             try {
                 const { referrer, inviteCode } = extractInviteData();
                 const platform = detectPlatform();
-                
+
                 // Update invite code display
                 updateInviteCode(inviteCode);
-                
+
                 // Generate appropriate store buttons
                 generateStoreButtons(platform, inviteCode);
-                
+
                 // If we have an invite code and it's a mobile platform, try to open the app
                 if (inviteCode && (platform === 'android' || platform === 'ios')) {
                     // Add a small delay to let the page load first
@@ -438,15 +441,15 @@
                         tryOpenApp(inviteCode);
                     }, 1000);
                 }
-                
+
                 console.log('Page initialized:', { platform, referrer, inviteCode });
-                
+
             } catch (error) {
                 console.error('Error initializing page:', error);
                 showError('Failed to load invite information');
             }
         }
-        
+
         // Show error message
         function showError(message) {
             const errorElement = document.getElementById('errorMessage');
@@ -455,10 +458,10 @@
                 errorElement.style.display = 'block';
             }
         }
-        
+
         // Initialize when page loads
         document.addEventListener('DOMContentLoaded', initializePage);
-        
+
         // Also try to initialize immediately if DOM is already loaded
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initializePage);
@@ -467,4 +470,5 @@
         }
     </script>
 </body>
+
 </html>
