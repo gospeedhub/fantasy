@@ -18,8 +18,8 @@ class EmailConfigManager {
     console.log(`Available Services: ${availableServices.join(', ')}`);
     
     console.log("\n🔧 CONFIGURATION:");
-    console.log(`Gmail Configured: ${status.gmail.configured ? '✅' : '❌'}`);
-    console.log(`SendGrid Configured: ${status.sendgrid.configured ? '✅' : '❌'}`);
+    console.log(`Gmail Configured: ${status.gmail.configured ? '✅' : ''}`);
+    console.log(`SendGrid Configured: ${status.sendgrid.configured ? '✅' : ''}`);
     
     console.log("\n📧 ENVIRONMENT VARIABLES:");
     console.log(`EMAIL_USER: ${process.env.EMAIL_USER ? 'SET' : 'NOT SET'}`);
@@ -41,7 +41,7 @@ class EmailConfigManager {
       console.log(`✅ Successfully switched to ${serviceName}`);
       console.log(`Current service: ${this.emailManager.getCurrentService()}`);
     } else {
-      console.log(`❌ Failed to switch to ${serviceName}`);
+      console.log(` Failed to switch to ${serviceName}`);
       console.log(`Available services: ${this.emailManager.getAvailableServices().join(', ')}`);
     }
     
@@ -55,7 +55,7 @@ class EmailConfigManager {
     console.log(`Testing ${currentService} service...`);
     
     if (currentService === 'none') {
-      console.log("❌ No service configured");
+      console.log(" No service configured");
       return false;
     }
     
@@ -70,7 +70,7 @@ class EmailConfigManager {
       return true;
       
     } catch (error) {
-      console.log(`❌ ${currentService} service test failed:`, error.message);
+      console.log(` ${currentService} service test failed:`, error.message);
       return false;
     }
   }
@@ -109,7 +109,7 @@ function main() {
       
     case 'switch':
       if (!service || !['gmail', 'sendgrid'].includes(service.toLowerCase())) {
-        console.log("❌ Invalid service. Use 'gmail' or 'sendgrid'");
+        console.log(" Invalid service. Use 'gmail' or 'sendgrid'");
         console.log("Usage: node email-config.js switch <gmail|sendgrid>");
       } else {
         configManager.switchToService(service);
