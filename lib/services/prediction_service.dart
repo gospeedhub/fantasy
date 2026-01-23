@@ -99,8 +99,10 @@ class PredictionService {
   }
 
   /// Get upcoming matches for predictions
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions() async {
-    return await _apiService.getUpcomingMatchesForPredictions();
+  /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
+  ///                      if false, returns all upcoming matches (for banner countdown)
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions({bool filterWithin24Hours = true}) async {
+    return await _apiService.getUpcomingMatchesForPredictions(filterWithin24Hours: filterWithin24Hours);
   }
 
   /// Get prediction statistics
@@ -121,8 +123,10 @@ class PredictionService {
   }
 
   /// Get upcoming matches for prediction (alias for getUpcomingMatchesForPredictions)
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction() async {
-    return await getUpcomingMatchesForPredictions();
+  /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
+  ///                      if false, returns all upcoming matches (for banner countdown)
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction({bool filterWithin24Hours = true}) async {
+    return await getUpcomingMatchesForPredictions(filterWithin24Hours: filterWithin24Hours);
   }
 
   /// Get fixtures with prediction status

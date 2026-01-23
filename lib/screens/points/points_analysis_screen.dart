@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../widgets/main_app_bar.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/points_analysis_controller.dart';
 import '../../models/points_analysis_model.dart' as analysis;
 import '../../services/points_analysis_service.dart';
@@ -62,7 +64,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: _buildAppBar(),
+      appBar: const MainAppBar(title: 'Points Analysis', showSearch: false),
       body: Obx(() {
         if (_controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
@@ -82,25 +84,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
     );
   }
 
-  /// Builds the standard AppBar for consistency with other screens
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      title: Text(
-        'Points Analysis',
-        style: GoogleFonts.poppins(
-          fontSize: 23,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      backgroundColor: AppTheme.primaryColor,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: true,
-      iconTheme: const IconThemeData(color: Colors.white),
-    );
-  }
-
   /// Builds error state with retry functionality
   Widget _buildErrorState() {
     return Center(
@@ -109,38 +92,81 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
         children: [
           Icon(
             Icons.error_outline,
-            size: 64,
+            size: Responsive.isMobile(context)
+                ? 64.0
+                : Responsive.isTablet(context)
+                ? 72.0
+                : 80.0,
             color: Theme.of(context).colorScheme.error,
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
           Text(
             'Error Loading Data',
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 20,
+                tablet: 22,
+                desktop: 24,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.error,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: Responsive.responsiveHorizontalPadding(context),
             child: Text(
               _controller.errorMessage.value,
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: 14,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
           ElevatedButton(
             onPressed: () => _controller.refreshData(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
+              padding: Responsive.responsivePadding(context),
             ),
-            child: const Text('Retry'),
+            child: Text(
+              'Retry',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -155,24 +181,54 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
         children: [
           Icon(
             Icons.analytics_outlined,
-            size: 64,
+            size: Responsive.isMobile(context)
+                ? 64.0
+                : Responsive.isTablet(context)
+                ? 72.0
+                : 80.0,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
           Text(
             'No Data Available',
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 20,
+                tablet: 22,
+                desktop: 24,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Points analysis data will appear here once available',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
+          Padding(
+            padding: Responsive.responsiveHorizontalPadding(context),
+            child: Text(
+              'Points analysis data will appear here once available',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -190,23 +246,48 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           _buildProfessionalHeader(analysisData),
 
           // Tab Bar
-          Container(
-            color: Theme.of(context).colorScheme.surface,
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              labelColor: AppTheme.primaryColor,
-              unselectedLabelColor: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant,
-              indicatorColor: AppTheme.primaryColor,
-              indicatorWeight: 3,
-              tabs: const [
-                Tab(text: 'Overview'),
-                Tab(text: 'Performance'),
-                Tab(text: 'Analytics'),
-                Tab(text: 'History'),
-              ],
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: Container(
+                color: Theme.of(context).colorScheme.surface,
+                child: TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  labelColor: AppTheme.primaryColor,
+                  unselectedLabelColor: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant,
+                  indicatorColor: AppTheme.primaryColor,
+                  indicatorWeight: 3,
+                  labelStyle: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    fontWeight: FontWeight.w400,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Overview'),
+                    Tab(text: 'Performance'),
+                    Tab(text: 'Analytics'),
+                    Tab(text: 'History'),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -229,73 +310,91 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
 
   /// Builds professional header with rank and total points in a row
   Widget _buildProfessionalHeader(analysis.PointsAnalysisModel analysisData) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            spreadRadius: 1,
-            offset: const Offset(0, 2),
+        child: Container(
+          margin: Responsive.responsivePadding(context).copyWith(
+            top: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+            bottom: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Total Points Section
-          Expanded(
-            child: _buildHeaderItem(
-              'Total Points',
-              '${analysisData.totalPoints}',
-              Icons.stars,
-              AppTheme.primaryColor,
+          padding: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outline,
+              width: 1,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.black.withOpacity(0.3)
+                    : Colors.black.withOpacity(0.05),
+                blurRadius: 8,
+                spreadRadius: 1,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
+          child: Row(
+            children: [
+              // Total Points Section
+              Expanded(
+                child: _buildHeaderItem(
+                  'Total Points',
+                  '${analysisData.totalPoints}',
+                  Icons.stars,
+                  AppTheme.primaryColor,
+                ),
+              ),
 
-          // Divider
-          Container(
-            height: 30,
-            width: 1,
-            color: Theme.of(context).colorScheme.outline,
-          ),
+              // Divider
+              Container(
+                height: 30,
+                width: 1,
+                color: Theme.of(context).colorScheme.outline,
+              ),
 
-          // Rank Section
-          Expanded(
-            child: _buildHeaderItem(
-              'Current Rank',
-              '#${analysisData.comparison.userRank}',
-              Icons.emoji_events,
-              Colors.orange[600]!,
-            ),
-          ),
+              // Rank Section
+              Expanded(
+                child: _buildHeaderItem(
+                  'Current Rank',
+                  '#${analysisData.comparison.userRank}',
+                  Icons.emoji_events,
+                  Colors.orange[600]!,
+                ),
+              ),
 
-          // Divider
-          Container(
-            height: 30,
-            width: 1,
-            color: Theme.of(context).colorScheme.outline,
-          ),
+              // Divider
+              Container(
+                height: 30,
+                width: 1,
+                color: Theme.of(context).colorScheme.outline,
+              ),
 
-          // Percentile Section
-          Expanded(
-            child: _buildHeaderItem(
-              'Percentile',
-              '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
-              Icons.trending_up,
-              Colors.green[600]!,
-            ),
+              // Percentile Section
+              Expanded(
+                child: _buildHeaderItem(
+                  'Percentile',
+                  '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
+                  Icons.trending_up,
+                  Colors.green[600]!,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -335,43 +434,84 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Overview tab with comprehensive data
   Widget _buildOverviewTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Overview Header
-          Text(
-            'Points Overview',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Comprehensive summary of your fantasy league performance including total points, ranking position, and detailed breakdown of all point sources.',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Overview Header
+              Text(
+                'Points Overview',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
+              Text(
+                'Comprehensive summary of your fantasy league performance including total points, ranking position, and detailed breakdown of all point sources.',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 32.0,
+              ),
+
+              // Points Summary Cards
+              _buildPointsSummary(analysisData),
+
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 32.0,
+              ),
+
+              // Ranking Information
+              _buildRankingInfo(analysisData),
+
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 32.0,
+              ),
+
+              // Points Breakdown
+              _buildPointsBreakdown(analysisData),
+            ],
           ),
-          const SizedBox(height: 20),
-
-          // Points Summary Cards
-          _buildPointsSummary(analysisData),
-
-          const SizedBox(height: 20),
-
-          // Ranking Information
-          _buildRankingInfo(analysisData),
-
-          const SizedBox(height: 20),
-
-          // Points Breakdown
-          _buildPointsBreakdown(analysisData),
-        ],
+        ),
       ),
     );
   }
@@ -391,12 +531,23 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
         Text(
           'Points Summary',
           style: GoogleFonts.poppins(
-            fontSize: 18,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 18,
+              tablet: 20,
+              desktop: 22,
+            ),
             fontWeight: FontWeight.w600,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+        ),
         Row(
           children: [
             Expanded(
@@ -407,7 +558,13 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 color: Colors.blue[600]!,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             Expanded(
               child: PointsAnalysisCard(
                 title: 'Best Week',
@@ -425,7 +582,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds ranking information section
   Widget _buildRankingInfo(analysis.PointsAnalysisModel analysisData) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -449,12 +606,23 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             'Ranking Information',
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 18,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
           // InfoRow(label: 'Total Users', value: '${analysisData.comparison.totalUsers}'),
           InfoRow(
             label: 'Points Above Average',
@@ -472,7 +640,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds points breakdown section
   Widget _buildPointsBreakdown(analysis.PointsAnalysisModel analysisData) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -496,12 +664,23 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             'Points Breakdown',
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 18,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
           BreakdownItem(
             label: 'Team Performance',
             points: analysisData.breakdown.teamPoints,
@@ -546,39 +725,74 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Performance tab with team scores data
   Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Weekly Performance',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Track your team\'s performance across gameweeks with detailed statistics and trends. View your points progression, best and worst weeks, and overall consistency.',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Weekly Performance',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
+              Text(
+                'Track your team\'s performance across gameweeks with detailed statistics and trends. View your points progression, best and worst weeks, and overall consistency.',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+
+              // Performance Chart
+              PerformanceChartWidget(
+                weeklyPerformance: analysisData.weeklyPerformance,
+              ),
+
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 32.0,
+              ),
+
+              // Performance Statistics
+              _buildPerformanceStats(analysisData),
+            ],
           ),
-          const SizedBox(height: 16),
-
-          // Performance Chart
-          PerformanceChartWidget(
-            weeklyPerformance: analysisData.weeklyPerformance,
-          ),
-
-          const SizedBox(height: 20),
-
-          // Performance Statistics
-          _buildPerformanceStats(analysisData),
-        ],
+        ),
       ),
     );
   }
@@ -594,7 +808,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
     );
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -639,43 +853,60 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds History tab with transaction history
   Widget _buildHistoryTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Transaction History',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Complete chronological record of all your points transactions. Track every point earned from team performance, bonuses, referrals, and predictions with timestamps.',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          if (analysisData.transactions.isEmpty)
-            _buildEmptyTransactionState()
-          else
-            ...analysisData.transactions
-                .take(20)
-                .map(
-                  (transaction) => TransactionItem(
-                    description: transaction.description,
-                    points: transaction.points,
-                    date: transaction.date,
-                    isPositive: transaction.points > 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Transaction History',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
                   ),
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
-        ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Complete chronological record of all your points transactions. Track every point earned from team performance, bonuses, referrals, and predictions with timestamps.',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              if (analysisData.transactions.isEmpty)
+                _buildEmptyTransactionState()
+              else
+                ...analysisData.transactions
+                    .take(20)
+                    .map(
+                      (transaction) => TransactionItem(
+                        description: transaction.description,
+                        points: transaction.points,
+                        date: transaction.date,
+                        isPositive: transaction.points > 0,
+                      ),
+                    ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -694,7 +925,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             'No Transaction History',
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 18,
+              ),
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -702,7 +938,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             'Transaction history will appear here as you earn points',
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 12,
+                tablet: 13,
+                desktop: 14,
+              ),
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -715,40 +956,75 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Analytics tab with charts
   Widget _buildAnalyticsTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Points Analytics',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Visual analytics and data insights for your fantasy league performance',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Points Analytics',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
+              Text(
+                'Visual analytics and data insights for your fantasy league performance',
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+
+              // Points Distribution Chart
+              PointsDistributionChart(
+                breakdown: analysisData.breakdown,
+                totalPoints: analysisData.totalPoints,
+              ),
+
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 32.0,
+              ),
+
+              // Additional Analytics
+              _buildAdditionalAnalytics(analysisData),
+            ],
           ),
-          const SizedBox(height: 16),
-
-          // Points Distribution Chart
-          PointsDistributionChart(
-            breakdown: analysisData.breakdown,
-            totalPoints: analysisData.totalPoints,
-          ),
-
-          const SizedBox(height: 20),
-
-          // Additional Analytics
-          _buildAdditionalAnalytics(analysisData),
-        ],
+        ),
       ),
     );
   }
@@ -756,7 +1032,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds additional analytics section
   Widget _buildAdditionalAnalytics(analysis.PointsAnalysisModel analysisData) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -780,7 +1056,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             'Key Insights',
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 18,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurface,
             ),
@@ -833,7 +1114,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 Text(
                   title,
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
@@ -841,7 +1127,13 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 Text(
                   description,
                   style: GoogleFonts.poppins(
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
+                    fontWeight: FontWeight.w400,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -851,7 +1143,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
           Text(
             value,
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               fontWeight: FontWeight.w600,
               color: color,
             ),

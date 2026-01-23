@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 
 /// Team card widget that shows different states based on team status
 class TeamCard extends StatelessWidget {
@@ -33,7 +34,7 @@ class TeamCard extends StatelessWidget {
     final action = teamConfig['action']?.toString() ?? 'start_draft';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: color.withOpacity(0.07),
         borderRadius: BorderRadius.circular(16),
@@ -42,14 +43,20 @@ class TeamCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(
+              Responsive.isMobile(context) ? 10.0 : Responsive.isTablet(context) ? 12.0 : 14.0,
+            ),
             decoration: BoxDecoration(
               color: color.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color),
+            child: Icon(
+              icon,
+              color: color,
+              size: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 28.0 : 32.0,
+            ),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: Responsive.isMobile(context) ? 14.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,36 +64,42 @@ class TeamCard extends StatelessWidget {
                 Text(
                   title,
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 16, tablet: 17, desktop: 18),
                     fontWeight: FontWeight.bold,
                     color: color,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: Responsive.isMobile(context) ? 4.0 : Responsive.isTablet(context) ? 6.0 : 8.0),
                 Text(
                   subtitle,
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: Responsive.isMobile(context) ? 10.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
           ElevatedButton(
             onPressed: () => _handleButtonPress(action),
             style: ElevatedButton.styleFrom(
               backgroundColor: color,
               foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0,
+                vertical: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 14.0 : 16.0,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
             child: Text(
               buttonText,
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

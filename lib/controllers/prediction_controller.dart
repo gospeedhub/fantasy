@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/prediction_model.dart';
 import '../services/prediction_service.dart';
+import '../services/usage_logging_service.dart';
+import '../services/toast_service.dart';
 
 class PredictionController extends GetxController {
   // Get PredictionService lazily to avoid initialization order issues
@@ -38,6 +40,7 @@ class PredictionController extends GetxController {
   Timer? _ticker;
   Worker? _upcomingWatcher;
   
+  
   // Prediction Stats
   final Rx<PredictionStats?> predictionStats = Rx<PredictionStats?>(null);
   final RxList<PredictionStats> predictionLeaderboard = <PredictionStats>[].obs;
@@ -49,13 +52,17 @@ class PredictionController extends GetxController {
   void onInit() {
     super.onInit();
     clearError();
-    _startLiveUpdates();
+    // REMOVED: _startLiveUpdates() - No periodic polling to reduce Firestore reads
+    // Live matches are now updated only via:
+    // 1. Manual refresh (pull-to-refresh)
+    // 2. When user navigates to live matches screen
+    // 3. When user explicitly calls updateLiveMatches()
     
     // --- Countdown setup ---
     // recompute once on start
     _recomputeCountdowns();
 
-    // 1-second ticker to update countdowns
+    // 1-second ticker to update countdowns (UI only, no API calls)
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _recomputeCountdowns());
 
     // Recompute whenever upcomingMatches changes (fetch completes, etc.)
@@ -72,14 +79,9 @@ class PredictionController extends GetxController {
     super.onClose();
   }
   
-  // Start live updates for ongoing matches
-  void _startLiveUpdates() {
-    _liveUpdateTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
-      if (isLiveMode.value) {
-        updateLiveMatches();
-      }
-    });
-  }
+  // REMOVED: Periodic live updates timer
+  // Live matches are now updated only via manual refresh to reduce Firestore reads
+  // This eliminates ~2.88B reads/month = $1,728/month in costs
 
   void clearError() {
     errorMessage.value = '';
@@ -105,6 +107,105 @@ class PredictionController extends GetxController {
   // Keep your existing method name if you already have one:
   bool isPredictionLocked(Map<String, dynamic> match) {
     return timeUntilLock(match) == Duration.zero;
+  }
+
+  /// Get the first upcoming match (earliest kickoff)
+  /// Returns null if no matches available
+  Map<String, dynamic>? getFirstUpcomingMatch() {
+    if (upcomingMatches.isEmpty) return null;
+    
+    try {
+      final sortedMatches = List<Map<String, dynamic>>.from(upcomingMatches);
+      sortedMatches.sort((a, b) {
+        try {
+          final aKickoff = DateTime.parse(a['kickoff']?.toString() ?? a['date']?.toString() ?? '');
+          final bKickoff = DateTime.parse(b['kickoff']?.toString() ?? b['date']?.toString() ?? '');
+          return aKickoff.compareTo(bKickoff);
+        } catch (_) {
+          return 0;
+        }
+      });
+
+      return sortedMatches.isNotEmpty ? sortedMatches.first : null;
+    } catch (e) {
+      print('[ERROR] PredictionController: Error getting first match: $e');
+      return null;
+    }
+  }
+
+  /// Get the kickoff DateTime of the first upcoming match
+  /// Returns null if no matches available
+  DateTime? getFirstMatchKickoff() {
+    final firstMatch = getFirstUpcomingMatch();
+    if (firstMatch == null) return null;
+    
+    try {
+      final kickoffStr = firstMatch['kickoff']?.toString() ?? firstMatch['date']?.toString();
+      if (kickoffStr == null) return null;
+      return DateTime.parse(kickoffStr);
+    } catch (e) {
+      print('[ERROR] PredictionController: Error parsing kickoff: $e');
+      return null;
+    }
+  }
+
+  /// Get the duration until the prediction window opens (24 hours before first match kickoff)
+  /// Returns null if no matches available or calculation fails
+  Duration? getTimeUntilPredictionWindowOpens() {
+    final kickoff = getFirstMatchKickoff();
+    if (kickoff == null) return null;
+    
+    try {
+      final now = DateTime.now();
+      // Prediction window opens 24 hours before kickoff
+      final predictionOpenTime = kickoff.subtract(const Duration(hours: 24));
+      final duration = predictionOpenTime.difference(now);
+      return duration.isNegative ? Duration.zero : duration;
+    } catch (e) {
+      print('[ERROR] PredictionController: Error calculating time until window opens: $e');
+      return null;
+    }
+  }
+
+  /// Format countdown duration as a human-readable string
+  /// Includes days, hours, minutes, and seconds
+  String formatCountdown(Duration duration) {
+    if (duration.isNegative) return '0s';
+    
+    final days = duration.inDays;
+    final hours = duration.inHours.remainder(24);
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
+    
+    if (days > 0) {
+      return days == 1 
+          ? '1 day${hours > 0 ? ' ${hours}h' : ''}${minutes > 0 ? ' ${minutes}m' : ''}${seconds > 0 ? ' ${seconds}s' : ''}'
+          : '$days days${hours > 0 ? ' ${hours}h' : ''}${minutes > 0 ? ' ${minutes}m' : ''}${seconds > 0 ? ' ${seconds}s' : ''}';
+    } else if (hours > 0) {
+      return '${hours}h ${minutes}m ${seconds}s';
+    } else if (minutes > 0) {
+      return '${minutes}m ${seconds}s';
+    } else {
+      return '${seconds}s';
+    }
+  }
+
+  /// Check if prediction window is open (within 24 hours of first match kickoff)
+  /// Returns true if predictions can be made, false otherwise
+  bool isPredictionWindowOpen() {
+    final duration = getTimeUntilPredictionWindowOpens();
+    if (duration == null) return false;
+    
+    // Window is open if we're within 24 hours of kickoff (time until window opens is <= 0)
+    // But also check that match hasn't started
+    final kickoff = getFirstMatchKickoff();
+    if (kickoff == null) return false;
+    
+    final now = DateTime.now();
+    final timeUntilKickoff = kickoff.difference(now);
+    
+    // Window opens 24 hours before kickoff, so if time until kickoff is <= 24 hours and > 0, window is open
+    return !timeUntilKickoff.isNegative && timeUntilKickoff.inHours <= 24;
   }
 
   // Recompute countdowns for all upcoming matches
@@ -225,6 +326,23 @@ class PredictionController extends GetxController {
         seasonPredictions.add(prediction);
       }
 
+      // Log to usage logs for admin panel
+      try {
+        final usageLogging = Get.find<UsageLoggingService>();
+        await usageLogging.logAction(
+          'season_prediction_create',
+          screen: 'season_winner_prediction',
+          metadata: {
+            'teamId': predictedTeamId,
+            'teamName': predictedTeamName,
+            'predictedGoals': predictedGoals,
+            'topScorer': topScorer,
+          },
+        );
+      } catch (e) {
+        print('[WARNING] Failed to log season prediction to usage logs: $e');
+      }
+
       return true;
     } catch (e) {
       errorMessage.value = e.toString();
@@ -307,6 +425,24 @@ class PredictionController extends GetxController {
         weeklyPredictions.add(prediction);
       }
 
+      // Log to usage logs for admin panel
+      try {
+        final usageLogging = Get.find<UsageLoggingService>();
+        await usageLogging.logAction(
+          'weekly_prediction_create',
+          screen: 'weekly_match_prediction',
+          metadata: {
+            'matchId': matchId,
+            'homeTeam': homeTeamName,
+            'awayTeam': awayTeamName,
+            'predictedResult': predictedResult,
+            'hasScore': predictedHomeScore != null && predictedAwayScore != null,
+          },
+        );
+      } catch (e) {
+        print('[WARNING] Failed to log weekly prediction to usage logs: $e');
+      }
+
       return true;
     } catch (e) {
       errorMessage.value = e.toString();
@@ -361,15 +497,24 @@ class PredictionController extends GetxController {
   }
 
   /// Get upcoming matches for prediction
-  Future<void> getUpcomingMatchesForPrediction({int limit = 10}) async {
+  /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
+  ///                      if false, returns all upcoming matches (for banner countdown)
+  Future<void> getUpcomingMatchesForPrediction({int limit = 10, bool filterWithin24Hours = true}) async {
     try {
       isLoading.value = true;
       clearError();
       
-      print('🔮 PredictionController: Getting upcoming matches');
+      print('🔮 PredictionController: Getting upcoming matches (filterWithin24Hours: $filterWithin24Hours)');
 
-      final matches = await _predictionService.getUpcomingMatchesForPrediction();
+      final matches = await _predictionService.getUpcomingMatchesForPrediction(filterWithin24Hours: filterWithin24Hours);
       print('🔮 PredictionController: Retrieved ${matches.length} upcoming matches');
+      
+      if (matches.isEmpty && filterWithin24Hours) {
+        print('[WARNING] PredictionController: No matches found within 24 hours. This might indicate:');
+        print('  - No matches scheduled in the next 24 hours');
+        print('  - All matches are more than 24 hours away');
+        print('  - Backend filter might be too strict');
+      }
       
       upcomingMatches.assignAll(matches);
     } catch (e) {
@@ -522,25 +667,32 @@ class PredictionController extends GetxController {
         weeklyPredictions.add(prediction);
       }
       
-      Get.snackbar(
-        'Success',
-        'Advanced prediction created successfully!',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      // Log to usage logs for admin panel
+      try {
+        final usageLogging = Get.find<UsageLoggingService>();
+        await usageLogging.logAction(
+          'advanced_prediction_create',
+          screen: 'weekly_match_prediction',
+          metadata: {
+            'matchId': matchId,
+            'homeTeam': homeTeamName,
+            'awayTeam': awayTeamName,
+            'predictedResult': predictedResult,
+            'hasScore': predictedHomeScore != null && predictedAwayScore != null,
+            'advancedOptions': advancedPredictions.keys.toList(),
+          },
+        );
+      } catch (e) {
+        print('[WARNING] Failed to log advanced prediction to usage logs: $e');
+      }
+      
+      ToastService.showSuccess('Advanced prediction created successfully!');
       
       return true;
     } catch (e) {
       print('[ERROR] PredictionController: Error creating advanced prediction: $e');
       errorMessage.value = e.toString();
-      Get.snackbar(
-        'Error',
-        'Failed to create advanced prediction: $e',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Failed to create advanced prediction. Please try again.');
       return false;
     } finally {
       isCreatingPrediction.value = false;

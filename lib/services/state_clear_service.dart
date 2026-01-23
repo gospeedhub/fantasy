@@ -16,6 +16,8 @@ import '../services/premier_league_service.dart';
 import '../services/fcm_service.dart';
 import '../services/app_launch_service.dart';
 import '../services/notification_service.dart';
+import '../controllers/firebase_fantasy_rankings_controller.dart';
+import '../controllers/firebase_standings_controller.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
 class StateClearService {
@@ -47,7 +49,9 @@ class StateClearService {
   /// Reinitialize controllers for new user (called when user logs in)
   static Future<void> reinitializeForNewUser() async {
     try {
-      print('🔄 StateClearService: Reinitializing ALL controllers for new user...');
+      print(
+        '🔄 StateClearService: Reinitializing ALL controllers for new user...',
+      );
 
       // Reinitialize TeamController
       if (Get.isRegistered<TeamController>()) {
@@ -92,7 +96,27 @@ class StateClearService {
         print('[SUCCESS] ReferralController ready for new user');
       }
 
-      print('[SUCCESS] StateClearService: ALL controllers reinitialized for new user');
+      // Reinitialize Leaderboard Controllers (CRITICAL FIX for initial load)
+      if (Get.isRegistered<FirebaseFantasyRankingsController>()) {
+        final rankingsController =
+            Get.find<FirebaseFantasyRankingsController>();
+        await rankingsController.reinitializeForNewUser();
+        print(
+          '[SUCCESS] FirebaseFantasyRankingsController reinitialized for new user',
+        );
+      }
+
+      if (Get.isRegistered<FirebaseStandingsController>()) {
+        final standingsController = Get.find<FirebaseStandingsController>();
+        await standingsController.reinitializeForNewUser();
+        print(
+          '[SUCCESS] FirebaseStandingsController reinitialized for new user',
+        );
+      }
+
+      print(
+        '[SUCCESS] StateClearService: ALL controllers reinitialized for new user',
+      );
     } catch (e) {
       print('[ERROR] StateClearService: Error reinitializing for new user: $e');
     }
@@ -177,6 +201,20 @@ class StateClearService {
         fixturesController.errorMessage.value = '';
         fixturesController.upcomingFixtures.clear();
         print('[SUCCESS] FixturesController cleared');
+      }
+
+      // Clear Leaderboard Controllers
+      if (Get.isRegistered<FirebaseFantasyRankingsController>()) {
+        final rankingsController =
+            Get.find<FirebaseFantasyRankingsController>();
+        rankingsController.clearAllData();
+        print('[SUCCESS] FirebaseFantasyRankingsController cleared');
+      }
+
+      if (Get.isRegistered<FirebaseStandingsController>()) {
+        final standingsController = Get.find<FirebaseStandingsController>();
+        standingsController.clearAllData();
+        print('[SUCCESS] FirebaseStandingsController cleared');
       }
 
       print('[SUCCESS] All controllers cleared');

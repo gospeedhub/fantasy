@@ -205,19 +205,49 @@ class FixtureProcessingService {
   }
 
   // Get upcoming matches for prediction
-  async getUpcomingMatchesForPrediction(limit = 10) {
+  // filterWithin24Hours: if true, only returns matches within 24 hours (for making predictions)
+  //                      if false, returns all upcoming matches (for banner countdown)
+  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true) {
     try {
-      console.log('[FIXTURE] Getting upcoming matches for prediction...', { limit });
+      const logMessage = filterWithin24Hours 
+        ? 'Getting upcoming matches for prediction (within 24 hours)...' 
+        : 'Getting all upcoming matches for banner...';
+      console.log('[FIXTURE]', logMessage, { limit, filterWithin24Hours });
       
       const fixtures = await this.getProcessedFixtures({ 
         upcoming: true
       });
       
+      const now = new Date();
+      let filteredFixtures = fixtures;
+      
+      // Filter to matches within 24 hours if requested (for predictions screen)
+      if (filterWithin24Hours) {
+        console.log(`[FIXTURE] Filtering ${fixtures.length} fixtures to those within 24 hours...`);
+        filteredFixtures = fixtures.filter(fixture => {
+          const kickoff = new Date(fixture.kickoff);
+          const timeUntilKickoff = kickoff.getTime() - now.getTime();
+          const hoursUntilKickoff = timeUntilKickoff / (1000 * 60 * 60);
+          
+          // Match must be in the future (>= 0) and within 24 hours (<= 24)
+          // Using >= 0 to include matches that are starting now or very soon
+          // Using <= 24 to include matches up to exactly 24 hours away
+          const isWithinWindow = hoursUntilKickoff >= 0 && hoursUntilKickoff <= 24;
+          
+          if (isWithinWindow) {
+            console.log(`[FIXTURE] Match ${fixture.homeTeamName} vs ${fixture.awayTeamName} is within 24 hours (${hoursUntilKickoff.toFixed(2)}h until kickoff)`);
+          }
+          
+          return isWithinWindow;
+        });
+        console.log(`[FIXTURE] After filtering: ${filteredFixtures.length} matches within 24 hours`);
+      }
+      
       // Sort by kickoff time (earliest first) BEFORE applying limit
-      fixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
+      filteredFixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
       
       // Apply limit after sorting
-      const limitedFixtures = fixtures.slice(0, limit);
+      const limitedFixtures = filteredFixtures.slice(0, limit);
       
       const upcomingMatches = limitedFixtures.map(fixture => ({
         matchId: fixture.matchId,
@@ -234,7 +264,10 @@ class FixtureProcessingService {
         awayTeam: fixture.awayTeam
       }));
       
-      console.log(`[SUCCESS] Retrieved ${upcomingMatches.length} upcoming matches (sorted by kickoff time)`);
+      const successMessage = filterWithin24Hours
+        ? `Retrieved ${upcomingMatches.length} upcoming matches within 24 hours (sorted by kickoff time)`
+        : `Retrieved ${upcomingMatches.length} upcoming matches (sorted by kickoff time)`;
+      console.log(`[SUCCESS] ${successMessage}`);
       return upcomingMatches;
     } catch (error) {
       console.error('[ERROR] Error getting upcoming matches:', error);

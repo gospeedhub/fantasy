@@ -36,7 +36,7 @@ class TeamScoreService {
    * @param {String} season - Season identifier
    * @returns {Object} Team score calculation result
    */
-  async calculateTeamScore(userId, gameweek, season = '2025-26') {
+  async calculateTeamScore(userId, gameweek, season = '2025/26') {
     try {
       console.log(`[CALCULATE] Calculating team score for user ${userId}, gameweek ${gameweek}, season ${season}`);
 

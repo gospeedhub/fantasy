@@ -6,7 +6,9 @@ import '../../models/premier_league_player_model.dart';
 import '../../models/point_analysis_model.dart';
 import '../../services/premier_league_service.dart';
 import '../../services/scoring_service.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import '../../widgets/point_analysis/overview_card.dart';
 import '../../widgets/point_analysis/weekly_trends_tab.dart';
 import '../../widgets/point_analysis/point_sources_tab.dart';
@@ -67,11 +69,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
         _loadTeamData();
         _initializePointAnalysisData();
       } else {
-        Get.snackbar('Error', 'No team data provided');
+        ToastService.showError('No team data provided.');
         Get.back();
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to load team data: $e');
+      ToastService.showError('Failed to load team data. Please try again.');
       Get.back();
     }
   }
@@ -160,7 +162,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       debugPrint('Error loading team data: $e');
       if (!mounted) return;
       setState(() => _isLoading = false);
-      Get.snackbar('Error', 'Could not load team data');
+      ToastService.showError('Could not load team data. Please try again.');
     }
   }
 
@@ -216,34 +218,59 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                         children: [
                           // Overview Cards
                           Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: _buildOverviewCards(),
+                            padding: Responsive.responsivePadding(context),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: Responsive.maxContentWidth(context),
+                                ),
+                                child: _buildOverviewCards(),
+                              ),
+                            ),
                           ),
-                          // Tab Bar
-                          Container(
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            child: TabBar(
-                              isScrollable: true,
-                              labelColor: Theme.of(context).colorScheme.primary,
-                              unselectedLabelColor: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              indicatorColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                              indicatorWeight: 3,
-                              tabs: const [
-                                Tab(text: 'Overview'),
-                                Tab(text: 'Weekly Trends'),
-                                Tab(text: 'Point Sources'),
-                                Tab(text: 'Distribution'),
-                                Tab(text: 'Data Sources'),
-                              ],
+                          // Tab Bar (constrained to responsive width)
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: Responsive.maxContentWidth(context),
+                              ),
+                              child: Padding(
+                                padding: Responsive.responsivePadding(context),
+                                child: Container(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
+                                  child: TabBar(
+                                    isScrollable: true,
+                                    labelColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    unselectedLabelColor: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    indicatorColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    indicatorWeight: 3,
+                                    tabs: const [
+                                      Tab(text: 'Overview'),
+                                      Tab(text: 'Weekly Trends'),
+                                      Tab(text: 'Point Sources'),
+                                      Tab(text: 'Distribution'),
+                                      Tab(text: 'Data Sources'),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           // Tab Views
                           SizedBox(
-                            height: 600,
+                            height: Responsive.isMobile(context)
+                                ? 600
+                                : Responsive.isTablet(context)
+                                ? 700
+                                : 800,
                             child: TabBarView(
                               children: [
                                 _buildOverviewTab(),
@@ -287,7 +314,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
             Expanded(
               child: OverviewCard(
                 title: 'Weekly Average',
@@ -299,7 +326,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
         Row(
           children: [
             Expanded(
@@ -311,7 +338,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 color: Colors.orange,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
             Expanded(
               child: OverviewCard(
                 title: 'Worst Week',
@@ -329,18 +356,25 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
 
   Widget _buildOverviewTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTeamOverview(),
-          const SizedBox(height: 24),
-          _buildTopPerformers(),
-          const SizedBox(height: 24),
-          _buildPlayerList('Starting XI', _selectedPlayers),
-          const SizedBox(height: 24),
-          _buildPlayerList('Substitutes', _substitutes),
-        ],
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTeamOverview(),
+              SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+              _buildTopPerformers(),
+              SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+              _buildPlayerList('Starting XI', _selectedPlayers),
+              SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+              _buildPlayerList('Substitutes', _substitutes),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -355,16 +389,17 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       expandedHeight: 200,
       pinned: true,
       backgroundColor: Theme.of(context).colorScheme.primary,
+      iconTheme: const IconThemeData(color: Colors.white),
       elevation: 8,
 
       shadowColor: Theme.of(context).colorScheme.shadow,
 
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
-        titlePadding: const EdgeInsetsDirectional.only(
-          start: 16,
-          end: 16,
-          bottom: 12,
+        titlePadding: EdgeInsetsDirectional.only(
+          start: Responsive.responsiveHorizontalPadding(context).left,
+          end: Responsive.responsiveHorizontalPadding(context).right,
+          bottom: Responsive.responsiveSpacing(context) * 1.5,
         ),
         title: Row(
           children: [
@@ -376,11 +411,16 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 style: GoogleFonts.poppins(
                   color: Theme.of(context).colorScheme.surface,
                   fontWeight: FontWeight.w700,
-                  fontSize: 16,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 18,
+                    desktop: 20,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: Responsive.responsiveSpacing(context)),
             _PointsChip(points: points), // compact pill for points
           ],
         ),
@@ -442,7 +482,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
           borderRadius: BorderRadius.circular(12),
         ),
         child: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Get.back(),
         ),
       ),
@@ -454,7 +494,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -463,20 +503,25 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                 Icon(
                   Icons.sports_soccer,
                   color: AppTheme.primaryColor,
-                  size: 24,
+                  size: Responsive.responsiveIconSize(context) + 4,
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
                 Text(
                   'Team Statistics',
                   style: GoogleFonts.poppins(
-                    fontSize: 20,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 20,
+                      tablet: 22,
+                      desktop: 24,
+                    ),
                     fontWeight: FontWeight.bold,
                     color: AppTheme.primaryColor,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: Responsive.responsiveSpacing(context) * 2),
             Row(
               children: [
                 Expanded(
@@ -536,21 +581,35 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   }) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: 12),
+        Icon(
+          icon,
+          color: color,
+          size: Responsive.responsiveIconSize(context) + 4,
+        ),
+        SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
         Text(
           value,
           style: GoogleFonts.poppins(
-            fontSize: 20,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 20,
+              tablet: 22,
+              desktop: 24,
+            ),
             fontWeight: FontWeight.bold,
             color: color,
           ),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: Responsive.responsiveSpacing(context) * 0.75),
         Text(
           title,
           style: GoogleFonts.poppins(
-            fontSize: 13,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 13,
+              tablet: 14,
+              desktop: 15,
+            ),
             color: Colors.grey[600],
             fontWeight: FontWeight.w400,
           ),
@@ -617,70 +676,96 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
     final colors = [Colors.amber, Colors.grey, Colors.brown];
     final color = position <= 3 ? colors[position - 1] : Colors.grey;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Center(
-              child: Text(
-                '$position',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.surface,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  player.name,
-                  style: GoogleFonts.poppins(
+    return Builder(
+      builder: (context) => Container(
+        margin: EdgeInsets.only(bottom: Responsive.responsiveSpacing(context)),
+        padding: EdgeInsets.all(Responsive.responsiveSpacing(context) * 1.5),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: Responsive.isMobile(context) ? 32 : 36,
+              height: Responsive.isMobile(context) ? 32 : 36,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: Center(
+                child: Text(
+                  '$position',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.surface,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.grey[800],
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                   ),
                 ),
-                Text(
-                  '${player.teamShortName} • ${player.position}',
-                  style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              '${player.totalPoints} pts',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
               ),
             ),
-          ),
-        ],
+            SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    player.name,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
+                      color: Colors.grey[800],
+                    ),
+                  ),
+                  Text(
+                    '${player.teamShortName} • ${player.position}',
+                    style: GoogleFonts.poppins(
+                      color: Colors.grey[600],
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.responsiveSpacing(context) * 1.5,
+                vertical: Responsive.responsiveSpacing(context) * 0.75,
+              ),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                '${player.totalPoints} pts',
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -696,28 +781,44 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
           children: [
             Row(
               children: [
-                Icon(Icons.people, color: AppTheme.primaryColor, size: 24),
-                const SizedBox(width: 12),
+                Icon(
+                  Icons.people,
+                  color: AppTheme.primaryColor,
+                  size: Responsive.responsiveIconSize(context) + 4,
+                ),
+                SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
                 Text(
                   title,
                   style: GoogleFonts.poppins(
-                    fontSize: 20,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 20,
+                      tablet: 22,
+                      desktop: 24,
+                    ),
                     fontWeight: FontWeight.bold,
                     color: AppTheme.primaryColor,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: Responsive.responsiveSpacing(context) * 2),
             if (players.isNotEmpty) ...[
               ...players.map((p) => _buildPlayerTile(p)),
             ] else ...[
-              Text(
-                'No players in $title',
-                style: GoogleFonts.poppins(
-                  color: Colors.grey[600],
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+              Builder(
+                builder: (context) => Text(
+                  'No players in $title',
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 16,
+                      tablet: 17,
+                      desktop: 18,
+                    ),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -737,75 +838,99 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
 
     final color = colors[player.position] ?? Colors.grey;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                player.position,
-                style: GoogleFonts.poppins(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
+    return Builder(
+      builder: (context) => Container(
+        margin: EdgeInsets.only(bottom: Responsive.responsiveSpacing(context)),
+        padding: EdgeInsets.all(Responsive.responsiveSpacing(context) * 1.5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: Responsive.isMobile(context) ? 40 : 44,
+              height: Responsive.isMobile(context) ? 40 : 44,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  player.name,
+              child: Center(
+                child: Text(
+                  player.position,
                   style: GoogleFonts.poppins(
+                    color: color,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.grey[800],
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                   ),
                 ),
-                Text(
-                  player.teamShortName,
-                  style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              '${player.totalPoints} pts',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
               ),
             ),
-          ),
-        ],
+            SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    player.name,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
+                      color: Colors.grey[800],
+                    ),
+                  ),
+                  Text(
+                    player.teamShortName,
+                    style: GoogleFonts.poppins(
+                      color: Colors.grey[600],
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.responsiveSpacing(context) * 1.5,
+                vertical: Responsive.responsiveSpacing(context) * 0.75,
+              ),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                '${player.totalPoints} pts',
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -820,7 +945,10 @@ class _PointsChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.responsiveSpacing(context) * 1.25,
+        vertical: Responsive.responsiveSpacing(context) * 0.75,
+      ),
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.55),
         borderRadius: BorderRadius.circular(12),
@@ -829,18 +957,23 @@ class _PointsChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.emoji_events_outlined,
-            size: 16,
+            size: Responsive.responsiveIconSize(context) * 0.8,
             color: Colors.white,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: Responsive.responsiveSpacing(context) * 0.75),
           Text(
             '$points',
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
             ),
           ),
         ],
@@ -857,7 +990,10 @@ class _InfoPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.responsiveSpacing(context) * 1.25,
+        vertical: Responsive.responsiveSpacing(context) * 0.75,
+      ),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.12),
         borderRadius: BorderRadius.circular(10),
@@ -866,14 +1002,23 @@ class _InfoPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.white.withOpacity(0.95)),
-          const SizedBox(width: 6),
+          Icon(
+            icon,
+            size: Responsive.responsiveIconSize(context) * 0.8,
+            color: Colors.white.withOpacity(0.95),
+          ),
+          SizedBox(width: Responsive.responsiveSpacing(context) * 0.75),
           Text(
             label,
             style: GoogleFonts.poppins(
               color: Colors.white.withOpacity(0.95),
               fontWeight: FontWeight.w600,
-              fontSize: 12,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 12,
+                tablet: 13,
+                desktop: 14,
+              ),
             ),
           ),
         ],

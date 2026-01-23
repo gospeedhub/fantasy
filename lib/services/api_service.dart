@@ -37,6 +37,7 @@ class ApiService {
   static const String _leagueBaseUrl = '/api/leagues';
   static const String _scoringBaseUrl = '/api/scoring';
   static const String _predictionBaseUrl = '/api/predictions';
+  static const String _apiFootballBaseUrl = '/api/api-football';
   static const String _referralBaseUrl = '/api/referral';
   static const String _pointsBaseUrl = '/api/points';
 
@@ -94,6 +95,7 @@ class ApiService {
 
       print('[NETWORK] ApiService: GET $url');
       print('[SECURITY] ApiService: Headers: ${headers.keys.join(', ')}');
+      print('[DEBUG] ApiService: Backend URL: ${NetworkConfig.backendUrl}');
 
       final response = await http
           .get(url, headers: headers)
@@ -214,7 +216,11 @@ class ApiService {
             errorMessage.contains('timeout') ||
             errorMessage.contains('SocketException') ||
             errorMessage.contains('HandshakeException') ||
-            errorMessage.contains('Connection terminated');
+            errorMessage.contains('Connection terminated') ||
+            errorMessage.contains(
+              'Failed to fetch',
+            ) || // Web browser network error
+            errorMessage.contains('ClientException'); // HTTP client errors
 
         if (isConnectionError && attempt < maxRetries) {
           print(
@@ -639,7 +645,7 @@ class ApiService {
     final data = await _get(
       '$_predictionBaseUrl/upcoming-fixtures',
       queryParams: queryParams,
-      requiresAuth: true,
+      requiresAuth: false, // This endpoint doesn't require authentication
     );
 
     debugPrint(
@@ -734,6 +740,26 @@ class ApiService {
       return data['data'];
     }
     throw Exception('Invalid response format');
+  }
+
+  /// Get player details from API-Football via our backend
+  Future<Map<String, dynamic>> getApiFootballPlayerData(
+    String playerId, {
+    String season = '2023',
+  }) async {
+    final data = await _get(
+      '$_apiFootballBaseUrl/players/$playerId/statistics',
+      queryParams: {'season': season},
+      requiresAuth: false,
+    );
+    if (data['success'] == true && data['data'] != null) {
+      return data['data'];
+    }
+    // API-Football response structure on our backend might be different
+    if (data['response'] != null && (data['response'] as List).isNotEmpty) {
+      return data['response'][0];
+    }
+    throw Exception('Invalid API-Football response format');
   }
 
   /// Get player details
@@ -1352,8 +1378,11 @@ class ApiService {
   }
 
   /// Get upcoming matches for predictions
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions() async {
-    final data = await _get('$_predictionBaseUrl/upcoming-matches');
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions({
+    bool filterWithin24Hours = true,
+  }) async {
+    final queryParam = filterWithin24Hours ? '' : '?filterWithin24Hours=false';
+    final data = await _get('$_predictionBaseUrl/upcoming-matches$queryParam');
     if (data['success'] == true && data['data'] != null) {
       return List<Map<String, dynamic>>.from(data['data']);
     }

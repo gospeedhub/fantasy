@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/prediction_controller.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 
@@ -17,7 +20,8 @@ class SeasonWinnerPredictionScreen extends StatefulWidget {
 }
 
 class _SeasonWinnerPredictionScreenState
-    extends State<SeasonWinnerPredictionScreen> {
+    extends State<SeasonWinnerPredictionScreen>
+    with AutomaticKeepAliveClientMixin {
   final PredictionController _predictionController =
       Get.find<PredictionController>();
 
@@ -31,20 +35,38 @@ class _SeasonWinnerPredictionScreenState
   String? _selectedTeamId;
   String? _selectedTeamName;
 
+  // Track if data has been loaded to prevent reloads on tab switches
+  bool _hasLoadedData = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   void initState() {
     super.initState();
     // Defer loading to the end of first frame to avoid build-time Obx updates.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await Future.wait([
-          _predictionController.getSeasonWinnerPrediction(),
-          _predictionController.getPremierLeagueTeams(),
-        ]);
-      } catch (e) {
-        debugPrint('[ERROR] SeasonWinner: load error: $e');
+      if (!_hasLoadedData) {
+        await _loadData();
+        _hasLoadedData = true;
       }
     });
+  }
+
+  Future<void> _loadData() async {
+    try {
+      await Future.wait([
+        _predictionController.getSeasonWinnerPrediction(),
+        _predictionController.getPremierLeagueTeams(),
+      ]);
+    } catch (e) {
+      debugPrint('[ERROR] SeasonWinner: load error: $e');
+      if (mounted) {
+        ToastService.showError(
+          'Failed to load season prediction data. Please try again.',
+        );
+      }
+    }
   }
 
   @override
@@ -88,13 +110,7 @@ class _SeasonWinnerPredictionScreenState
   Future<void> _submitPrediction() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedTeamId == null) {
-      Get.snackbar(
-        'Error',
-        'Please select a team',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Please select a team.');
       return;
     }
 
@@ -110,31 +126,24 @@ class _SeasonWinnerPredictionScreenState
     );
 
     if (success) {
-      Get.snackbar(
-        'Success',
-        'Season prediction submitted successfully!',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      ToastService.showSuccess('Season prediction submitted successfully!');
       setState(() {
         _isEditing = false;
       });
       // Refresh the data
       await _predictionController.getSeasonWinnerPrediction();
     } else {
-      Get.snackbar(
-        'Error',
-        _predictionController.errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
+      ToastService.showError(
+        _predictionController.errorMessage.value.isNotEmpty
+            ? _predictionController.errorMessage.value
+            : 'Failed to submit prediction. Please try again.',
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
     return Obx(() {
       if (_predictionController.isLoading.value) {
         return const TeamListSkeleton();
@@ -145,179 +154,294 @@ class _SeasonWinnerPredictionScreenState
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: widget.showAppBar
-            ? AppBar(
-                title: Text(
-                  'Season Winner',
-                  style: GoogleFonts.poppins(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: Colors.white,
-                iconTheme: const IconThemeData(color: Colors.white),
-                elevation: 0,
-                centerTitle: true,
-              )
+            ? const MainAppBar(title: 'Season Winner', showSearch: false)
             : null,
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.black.withOpacity(0.3)
-                          : Colors.black.withOpacity(0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+        body: RefreshIndicator(
+          onRefresh: _loadData,
+          color: AppTheme.primaryColor,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: Responsive.responsivePadding(context),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.maxContentWidth(context),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Header card
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      width: double.infinity,
+                      padding: Responsive.responsivePadding(context),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.blue.withOpacity(0.2)
-                            : Colors.blue.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.emoji_events, color: Colors.blue),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Your Season Winner Prediction',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: _isEditing
-                          ? null
-                          : () {
-                              _startEditing();
-                            },
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: Text(
-                        _isEditing
-                            ? 'Editing...'
-                            : (prediction == null
-                                  ? 'Make Prediction'
-                                  : 'Edit Prediction'),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      style: TextButton.styleFrom(
-                        backgroundColor: _isEditing
-                            ? Theme.of(context).colorScheme.onSurfaceVariant
-                            : Colors.blue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Body
-              Expanded(
-                child: _isEditing
-                    ? _buildEditingForm()
-                    : prediction == null
-                    ? Center(
-                        child: Text(
-                          'No season prediction yet.\nTap "Make Prediction" to add one.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      )
-                    : Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.blue.withOpacity(0.1)
-                              : Colors.blue.withOpacity(0.04),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
                             color:
                                 Theme.of(context).brightness == Brightness.dark
-                                ? Colors.blue.withOpacity(0.3)
-                                : Colors.blue.withOpacity(0.2),
+                                ? Colors.black.withOpacity(0.3)
+                                : Colors.black.withOpacity(0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.sports_soccer,
-                                  color: Colors.blue,
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(
+                              Responsive.isMobile(context)
+                                  ? 10.0
+                                  : Responsive.isTablet(context)
+                                  ? 12.0
+                                  : 14.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.blue.withOpacity(0.2)
+                                  : Colors.blue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.emoji_events,
+                              color: Colors.blue,
+                              size: Responsive.isMobile(context)
+                                  ? 24.0
+                                  : Responsive.isTablet(context)
+                                  ? 26.0
+                                  : 28.0,
+                            ),
+                          ),
+                          SizedBox(
+                            width: Responsive.isMobile(context)
+                                ? 12.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 20.0,
+                          ),
+                          Expanded(
+                            child: Text(
+                              'Your Season Winner Prediction',
+                              style: GoogleFonts.poppins(
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 18,
+                                  tablet: 20,
+                                  desktop: 22,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    prediction.predictedTeamName,
-                                    maxLines: 2,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: Responsive.isMobile(context)
+                                ? 8.0
+                                : Responsive.isTablet(context)
+                                ? 10.0
+                                : 12.0,
+                          ),
+                          TextButton.icon(
+                            onPressed: _isEditing
+                                ? null
+                                : () {
+                                    _startEditing();
+                                  },
+                            icon: Icon(
+                              Icons.edit,
+                              size: Responsive.isMobile(context)
+                                  ? 16.0
+                                  : Responsive.isTablet(context)
+                                  ? 18.0
+                                  : 20.0,
+                            ),
+                            label: Text(
+                              _isEditing
+                                  ? 'Editing...'
+                                  : (prediction == null
+                                        ? 'Make Prediction'
+                                        : 'Edit Prediction'),
+                              style: GoogleFonts.poppins(
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 12,
+                                  tablet: 13,
+                                  desktop: 14,
+                                ),
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              backgroundColor: _isEditing
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant
+                                  : Colors.blue,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Responsive.isMobile(context)
+                                    ? 8.0
+                                    : Responsive.isTablet(context)
+                                    ? 12.0
+                                    : 16.0,
+                                vertical: Responsive.isMobile(context)
+                                    ? 4.0
+                                    : Responsive.isTablet(context)
+                                    ? 6.0
+                                    : 8.0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 16.0
+                          : Responsive.isTablet(context)
+                          ? 20.0
+                          : 24.0,
+                    ),
+
+                    // Body
+                    _isEditing
+                        ? _buildEditingForm()
+                        : prediction == null
+                        ? Center(
+                            child: Padding(
+                              padding: Responsive.responsivePadding(context),
+                              child: Text(
+                                'No season prediction yet.\nTap "Make Prediction" to add one.',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Container(
+                            width: double.infinity,
+                            padding: Responsive.responsivePadding(context),
+                            decoration: BoxDecoration(
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.blue.withOpacity(0.1)
+                                  : Colors.blue.withOpacity(0.04),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.blue.withOpacity(0.3)
+                                    : Colors.blue.withOpacity(0.2),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.sports_soccer,
                                       color: Colors.blue,
+                                      size: Responsive.isMobile(context)
+                                          ? 20.0
+                                          : Responsive.isTablet(context)
+                                          ? 22.0
+                                          : 24.0,
+                                    ),
+                                    SizedBox(
+                                      width: Responsive.isMobile(context)
+                                          ? 8.0
+                                          : Responsive.isTablet(context)
+                                          ? 10.0
+                                          : 12.0,
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        prediction.predictedTeamName,
+                                        maxLines: 2,
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize:
+                                              Responsive.responsiveFontSize(
+                                                context,
+                                                mobile: 16,
+                                                tablet: 17,
+                                                desktop: 18,
+                                              ),
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(
+                                  height: Responsive.isMobile(context)
+                                      ? 8.0
+                                      : Responsive.isTablet(context)
+                                      ? 10.0
+                                      : 12.0,
+                                ),
+                                if (prediction.predictedGoals != null)
+                                  Text(
+                                    'Predicted Goals: ${prediction.predictedGoals}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 14,
+                                        tablet: 15,
+                                        desktop: 16,
+                                      ),
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
-                                ),
+                                if (prediction.topScorer != null) ...[
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 4.0
+                                        : Responsive.isTablet(context)
+                                        ? 6.0
+                                        : 8.0,
+                                  ),
+                                  Text(
+                                    'Top Scorer: ${prediction.topScorer}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 14,
+                                        tablet: 15,
+                                        desktop: 16,
+                                      ),
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            const SizedBox(height: 8),
-                            if (prediction.predictedGoals != null)
-                              Text(
-                                'Predicted Goals: ${prediction.predictedGoals}',
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            if (prediction.topScorer != null)
-                              Text(
-                                'Top Scorer: ${prediction.topScorer}',
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                          ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
         ),
       );
@@ -338,7 +462,13 @@ class _SeasonWinnerPredictionScreenState
             // Card
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(
+                Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 28.0,
+              ),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
@@ -357,24 +487,46 @@ class _SeasonWinnerPredictionScreenState
                 children: [
                   Text(
                     'Season Winner Prediction',
-                    style: TextStyle(
-                      fontSize: 20,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 20,
+                        tablet: 22,
+                        desktop: 24,
+                      ),
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 32.0,
+                  ),
 
                   // Team Selection
                   Text(
                     'Select Champion Team',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
 
                   Obx(() {
                     final teams = _predictionController.teams;
@@ -382,7 +534,11 @@ class _SeasonWinnerPredictionScreenState
 
                     if (isLoading) {
                       return Container(
-                        height: 60,
+                        height: Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: Theme.of(context).colorScheme.outline,
@@ -393,17 +549,37 @@ class _SeasonWinnerPredictionScreenState
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
+                              SizedBox(
+                                width: Responsive.isMobile(context)
+                                    ? 20.0
+                                    : Responsive.isTablet(context)
+                                    ? 22.0
+                                    : 24.0,
+                                height: Responsive.isMobile(context)
+                                    ? 20.0
+                                    : Responsive.isTablet(context)
+                                    ? 22.0
+                                    : 24.0,
+                                child: const CircularProgressIndicator(
                                   strokeWidth: 2,
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              SizedBox(
+                                width: Responsive.isMobile(context)
+                                    ? 12.0
+                                    : Responsive.isTablet(context)
+                                    ? 16.0
+                                    : 20.0,
+                              ),
                               Text(
                                 'Loading teams...',
-                                style: TextStyle(
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onSurface,
@@ -417,7 +593,11 @@ class _SeasonWinnerPredictionScreenState
 
                     if (teams.isEmpty) {
                       return Container(
-                        height: 100,
+                        height: Responsive.isMobile(context)
+                            ? 100.0
+                            : Responsive.isTablet(context)
+                            ? 120.0
+                            : 140.0,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: Theme.of(context).colorScheme.error,
@@ -430,11 +610,23 @@ class _SeasonWinnerPredictionScreenState
                             children: [
                               Text(
                                 'No teams available',
-                                style: TextStyle(
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
                                   color: Theme.of(context).colorScheme.error,
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 8.0
+                                    : Responsive.isTablet(context)
+                                    ? 12.0
+                                    : 16.0,
+                              ),
                               ElevatedButton(
                                 onPressed: _retryLoadingTeams,
                                 style: ElevatedButton.styleFrom(
@@ -444,14 +636,29 @@ class _SeasonWinnerPredictionScreenState
                                   foregroundColor: Theme.of(
                                     context,
                                   ).colorScheme.onError,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: Responsive.isMobile(context)
+                                        ? 16.0
+                                        : Responsive.isTablet(context)
+                                        ? 20.0
+                                        : 24.0,
+                                    vertical: Responsive.isMobile(context)
+                                        ? 8.0
+                                        : Responsive.isTablet(context)
+                                        ? 10.0
+                                        : 12.0,
                                   ),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Retry',
-                                  style: TextStyle(fontSize: 12),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 12,
+                                      tablet: 13,
+                                      desktop: 14,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -473,9 +680,17 @@ class _SeasonWinnerPredictionScreenState
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 16.0
+                              : Responsive.isTablet(context)
+                              ? 20.0
+                              : 24.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 14.0
+                              : 16.0,
                         ),
                       ),
 
@@ -494,15 +709,49 @@ class _SeasonWinnerPredictionScreenState
                               if (logo != null && logo.isNotEmpty)
                                 Image.network(
                                   logo,
-                                  width: 24,
-                                  height: 24,
+                                  width: Responsive.isMobile(context)
+                                      ? 24.0
+                                      : Responsive.isTablet(context)
+                                      ? 28.0
+                                      : 32.0,
+                                  height: Responsive.isMobile(context)
+                                      ? 24.0
+                                      : Responsive.isTablet(context)
+                                      ? 28.0
+                                      : 32.0,
                                   errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.sports_soccer, size: 20),
+                                      Icon(
+                                        Icons.sports_soccer,
+                                        size: Responsive.isMobile(context)
+                                            ? 20.0
+                                            : Responsive.isTablet(context)
+                                            ? 24.0
+                                            : 28.0,
+                                      ),
                                 ),
                               if (logo != null && logo.isNotEmpty)
-                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: Responsive.isMobile(context)
+                                      ? 8.0
+                                      : Responsive.isTablet(context)
+                                      ? 10.0
+                                      : 12.0,
+                                ),
                               // plain Text is fine here; no Expanded/Flexible
-                              Text(name),
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 14,
+                                      tablet: 15,
+                                      desktop: 16,
+                                    ),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ],
                           ),
                         );
@@ -519,16 +768,48 @@ class _SeasonWinnerPredictionScreenState
                               if (logo != null && logo.isNotEmpty)
                                 Image.network(
                                   logo,
-                                  width: 22,
-                                  height: 22,
+                                  width: Responsive.isMobile(context)
+                                      ? 22.0
+                                      : Responsive.isTablet(context)
+                                      ? 26.0
+                                      : 30.0,
+                                  height: Responsive.isMobile(context)
+                                      ? 22.0
+                                      : Responsive.isTablet(context)
+                                      ? 26.0
+                                      : 30.0,
                                   errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.sports_soccer, size: 20),
+                                      Icon(
+                                        Icons.sports_soccer,
+                                        size: Responsive.isMobile(context)
+                                            ? 20.0
+                                            : Responsive.isTablet(context)
+                                            ? 24.0
+                                            : 28.0,
+                                      ),
                                 ),
                               if (logo != null && logo.isNotEmpty)
-                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: Responsive.isMobile(context)
+                                      ? 8.0
+                                      : Responsive.isTablet(context)
+                                      ? 10.0
+                                      : 12.0,
+                                ),
                               Expanded(
                                 // safe here (bounded by field width)
-                                child: Text(name, maxLines: 2),
+                                child: Text(
+                                  name,
+                                  maxLines: 2,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 14,
+                                      tablet: 15,
+                                      desktop: 16,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ],
                           );
@@ -552,26 +833,71 @@ class _SeasonWinnerPredictionScreenState
                     );
                   }),
 
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 32.0,
+                  ),
 
                   // Predicted Goals
                   Text(
                     'Predicted Goals (Optional)',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
                   TextFormField(
                     controller: _goalsController,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'How many goals will they score?',
                       hintText: 'e.g., 85',
+                      labelStyle: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 20.0
+                            : 24.0,
+                        vertical: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 20.0,
+                      ),
+                    ),
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
                       ),
                     ),
                     validator: (value) {
@@ -585,32 +911,89 @@ class _SeasonWinnerPredictionScreenState
                     },
                   ),
 
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 32.0,
+                  ),
 
                   // Top Scorer
                   Text(
                     'Top Scorer (Optional)',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
                   TextFormField(
                     controller: _topScorerController,
                     decoration: InputDecoration(
                       labelText: 'Who will be their top scorer?',
                       hintText: 'e.g., Harry Kane',
+                      labelStyle: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 20.0
+                            : 24.0,
+                        vertical: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 20.0,
+                      ),
+                    ),
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 24.0
+                        : 32.0,
+                  ),
 
-                  const SizedBox(height: 30),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 30.0
+                        : Responsive.isTablet(context)
+                        ? 40.0
+                        : 50.0,
+                  ),
 
                   // Action Buttons
                   Row(
@@ -619,7 +1002,13 @@ class _SeasonWinnerPredictionScreenState
                         child: OutlinedButton(
                           onPressed: _cancelEditing,
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            padding: EdgeInsets.symmetric(
+                              vertical: Responsive.isMobile(context)
+                                  ? 16.0
+                                  : Responsive.isTablet(context)
+                                  ? 18.0
+                                  : 20.0,
+                            ),
                             side: BorderSide(
                               color: Theme.of(context).colorScheme.outline,
                             ),
@@ -629,14 +1018,25 @@ class _SeasonWinnerPredictionScreenState
                           ),
                           child: Text(
                             'Cancel',
-                            style: TextStyle(
-                              fontSize: 16,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 17,
+                                desktop: 18,
+                              ),
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 20.0
+                            : 24.0,
+                      ),
                       Expanded(
                         child: Obx(() {
                           final creating =

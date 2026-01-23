@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/skeletons/player_details_skeleton.dart';
 
 class PlayerDetailsScreen extends StatefulWidget {
   const PlayerDetailsScreen({super.key});
@@ -18,6 +22,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   final EnhancedPremierLeagueService _service = EnhancedPremierLeagueService();
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
+  final ScrollController _scrollController = ScrollController();
+  double _appBarOpacity = 0.0;
 
   PremierLeaguePlayer? _player;
   bool _isLoading = true;
@@ -33,6 +39,26 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     _slideAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
+
+    _scrollController.addListener(() {
+      final double offset = _scrollController.offset;
+      final double expandedHeight = Responsive.isMobile(context)
+          ? 250.0
+          : (Responsive.isTablet(context) ? 280.0 : 300.0);
+      final double collapseThreshold = expandedHeight - kToolbarHeight - 20;
+
+      double newOpacity = 0.0;
+      if (offset > collapseThreshold) {
+        newOpacity = ((offset - collapseThreshold) / 20).clamp(0.0, 1.0);
+      }
+
+      if (newOpacity != _appBarOpacity) {
+        setState(() {
+          _appBarOpacity = newOpacity;
+        });
+      }
+    });
+
     _initializePlayer();
   }
 
@@ -55,7 +81,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
       if (args == null) {
         print('PlayerDetailsScreen: Arguments are null');
-        Get.snackbar('Error', 'No player data provided');
+        ToastService.showError('No player data provided.');
         Get.back();
         return;
       }
@@ -68,13 +94,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       } else {
         print('Invalid arguments type: ${args.runtimeType}');
         print('Arguments content: $args');
-        Get.snackbar('Error', 'No player data provided');
+        ToastService.showError('No player data provided.');
         Get.back();
       }
     } catch (e) {
       print('Error in _initializePlayer: $e');
       print('Stack trace: ${StackTrace.current}');
-      Get.snackbar('Error', 'Failed to load player data: $e');
+      ToastService.showError('Failed to load player data. Please try again.');
       Get.back();
     }
   }
@@ -82,6 +108,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   @override
   void dispose() {
     _animationController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -101,25 +128,18 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         _animationController.forward();
 
         // Show data source info
-        final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-        Get.snackbar(
-          'Player Data Loaded',
-          'Loaded ${detailedPlayer.name} from $dataSource',
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          colorText: Theme.of(context).colorScheme.onPrimary,
-          duration: const Duration(seconds: 2),
-        );
+        // final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+        // ToastService.showSuccess(
+        //   'Loaded ${detailedPlayer.name} from $dataSource.',
+        // );
       }
     } catch (e) {
       print('Error loading player details: $e');
       setState(() {
         _isLoading = false;
       });
-      Get.snackbar(
-        'Error',
-        'Failed to load player details: $e',
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
+      ToastService.showError(
+        'Failed to load player details. Please try again.',
       );
     }
   }
@@ -132,31 +152,49 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       print('PlayerDetailsScreen: _isLoading: $_isLoading');
 
       if (_player == null) {
-        print(
-          'PlayerDetailsScreen: _player is null, showing loading indicator',
-        );
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        print('PlayerDetailsScreen: _player is null, showing skeleton');
+        return const PlayerDetailsSkeleton();
       }
 
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
         body: CustomScrollView(
+          controller: _scrollController,
           slivers: [
             _buildSliverAppBar(),
             SliverToBoxAdapter(
               child: FadeTransition(
                 opacity: _slideAnimation,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildPlayerInfo(),
-                      const SizedBox(height: 24),
-                      _buildPlayerStats(),
-                      const SizedBox(height: 24),
-                      _buildDetailedStats(),
-                    ],
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: Responsive.maxContentWidth(context),
+                    ),
+                    child: Padding(
+                      padding: Responsive.responsivePadding(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildPlayerInfo(),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 24.0
+                                : Responsive.isTablet(context)
+                                ? 32.0
+                                : 40.0,
+                          ),
+                          _buildPlayerStats(),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 24.0
+                                : Responsive.isTablet(context)
+                                ? 32.0
+                                : 40.0,
+                          ),
+                          _buildDetailedStats(),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -173,7 +211,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           title: Text(
             'Player Details',
             style: GoogleFonts.poppins(
-              fontSize: 23,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 23,
+                tablet: 25,
+                desktop: 27,
+              ),
               fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
@@ -187,29 +230,61 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             children: [
               Icon(
                 Icons.error_outline,
-                size: 64,
+                size: Responsive.isMobile(context)
+                    ? 64.0
+                    : Responsive.isTablet(context)
+                    ? 72.0
+                    : 80.0,
                 color: Theme.of(context).colorScheme.error,
               ),
-              const SizedBox(height: 16),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               Text(
                 'Error loading player details',
-                style: TextStyle(
-                  fontSize: 18,
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               Text(
                 'Please try again later',
-                style: TextStyle(
-                  fontSize: 14,
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey[400]
                       : Colors.grey[600],
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 24.0
+                    : Responsive.isTablet(context)
+                    ? 28.0
+                    : 32.0,
+              ),
               ElevatedButton(
                 onPressed: () => Get.back(),
                 child: Text(
@@ -228,27 +303,53 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildSliverAppBar() {
     try {
-      print('PlayerDetailsScreen: _buildSliverAppBar called');
-      print('PlayerDetailsScreen: _player?.name: ${_player?.name}');
+      final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
       return SliverAppBar(
-        expandedHeight: 250,
+        expandedHeight: Responsive.isMobile(context)
+            ? 250.0
+            : Responsive.isTablet(context)
+            ? 280.0
+            : 300.0,
         pinned: true,
-        backgroundColor: AppTheme.primaryColor,
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: isDark
+            ? const Color(0xFF1A1A1A)
+            : const Color(0xFFF8F9FA),
+        elevation: _appBarOpacity > 0.5 ? 3 : 0,
+        shadowColor: Colors.black.withOpacity(0.4),
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        centerTitle: true,
+        title: Opacity(
+          opacity: _appBarOpacity,
+          child: IgnorePointer(
+            ignoring: _appBarOpacity < 0.5,
+            child: MainAppBar(title: _player?.name, showProfile: true),
+          ),
+        ),
         flexibleSpace: FlexibleSpaceBar(
-          title: Text(
-            _player?.name ?? 'Player Details',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              shadows: [
-                Shadow(
-                  offset: Offset(0, 1),
-                  blurRadius: 3,
-                  color: Colors.black54,
+          centerTitle: true,
+          title: Opacity(
+            opacity: (1.0 - _appBarOpacity * 1.5).clamp(0.0, 1.0),
+            child: Text(
+              _player?.name ?? 'Player Details',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
                 ),
-              ],
+                shadows: const [
+                  Shadow(
+                    offset: Offset(0, 1),
+                    blurRadius: 3,
+                    color: Colors.black54,
+                  ),
+                ],
+              ),
             ),
           ),
           background: Container(
@@ -271,11 +372,25 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                 // Player Photo
                 Center(
                   child: Container(
-                    width: 120,
-                    height: 120,
+                    width: Responsive.isMobile(context)
+                        ? 120.0
+                        : Responsive.isTablet(context)
+                        ? 140.0
+                        : 160.0,
+                    height: Responsive.isMobile(context)
+                        ? 120.0
+                        : Responsive.isTablet(context)
+                        ? 140.0
+                        : 160.0,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(60),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.3),
@@ -285,7 +400,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(60),
+                      borderRadius: BorderRadius.circular(
+                        Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
+                      ),
                       child: _player?.fullPhotoUrl.isNotEmpty == true
                           ? Image.network(
                               _player!.fullPhotoUrl,
@@ -293,14 +414,22 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                               errorBuilder: (context, error, stackTrace) {
                                 return Icon(
                                   Icons.person,
-                                  size: 60,
+                                  size: Responsive.isMobile(context)
+                                      ? 60.0
+                                      : Responsive.isTablet(context)
+                                      ? 70.0
+                                      : 80.0,
                                   color: AppTheme.primaryColor,
                                 );
                               },
                             )
                           : Icon(
                               Icons.person,
-                              size: 60,
+                              size: Responsive.isMobile(context)
+                                  ? 60.0
+                                  : Responsive.isTablet(context)
+                                  ? 70.0
+                                  : 80.0,
                               color: AppTheme.primaryColor,
                             ),
                     ),
@@ -335,19 +464,30 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: Responsive.responsivePadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Player Information',
                 style: GoogleFonts.poppins(
-                  fontSize: 20,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 20,
+                    tablet: 22,
+                    desktop: 24,
+                  ),
                   fontWeight: FontWeight.bold,
                   color: AppTheme.primaryColor,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               _buildInfoRow('Name', _player?.name ?? ''),
               _buildInfoRow('Position', _player?.positionDisplay ?? ''),
               _buildInfoRow('Team', _player?.teamName ?? ''),
@@ -383,16 +523,32 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: Responsive.isMobile(context)
+                ? 100.0
+                : Responsive.isTablet(context)
+                ? 120.0
+                : 140.0,
             child: Text(
               label,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w600,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -402,6 +558,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               value,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w500,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -433,19 +595,30 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Season Statistics',
               style: GoogleFonts.poppins(
-                fontSize: 20,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -455,7 +628,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     Icons.sports_soccer,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Goals',
@@ -464,7 +643,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     color: Colors.blue,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Assists',
@@ -475,7 +660,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -485,7 +676,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     Icons.timer,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Clean Sheets',
@@ -494,7 +691,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     color: Colors.orange,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 Expanded(
                   child: _buildStatCard(
                     'Saves',
@@ -533,19 +736,30 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Detailed Statistics',
               style: GoogleFonts.poppins(
-                fontSize: 20,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             _buildDetailedStatRow(
               'Shots on Target',
               '${stats['shotsOnTarget'] ?? 0}',
@@ -579,7 +793,13 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildDetailedStatRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -588,6 +808,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               label,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w500,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -598,7 +824,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               value,
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
-                fontSize: 16,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 16,
+                  tablet: 18,
+                  desktop: 20,
+                ),
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               textAlign: TextAlign.end,
@@ -616,8 +847,12 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     Color? color,
   }) {
     return Container(
-      height: 120, // Fixed height for consistency
-      padding: const EdgeInsets.all(16),
+      height: Responsive.isMobile(context)
+          ? 130.0
+          : Responsive.isTablet(context)
+          ? 150.0
+          : 170.0,
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -629,31 +864,62 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color ?? AppTheme.primaryColor, size: 24),
-          const SizedBox(height: 8),
+          Icon(
+            icon,
+            color: color ?? AppTheme.primaryColor,
+            size: Responsive.isMobile(context)
+                ? 24.0
+                : Responsive.isTablet(context)
+                ? 28.0
+                : 32.0,
+          ),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 10.0
+                : 12.0,
+          ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              fontSize: 20,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 20,
+                tablet: 22,
+                desktop: 24,
+              ),
               fontWeight: FontWeight.bold,
               color: color ?? AppTheme.primaryColor,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 6.0
+                : 8.0,
+          ),
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 12,
+                  tablet: 13,
+                  desktop: 14,
                 ),
-                textAlign: TextAlign.center,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey[400]
+                    : Colors.grey[600],
               ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

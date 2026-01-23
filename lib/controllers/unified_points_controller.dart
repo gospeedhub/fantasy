@@ -28,6 +28,20 @@ class UnifiedPointsController extends GetxController {
       // Set up reactive listeners
       _setupReactiveListeners();
       
+      // Check if user is already authenticated and load data immediately
+      // This is critical because the listener only triggers on auth state changes,
+      // not when user is already authenticated at initialization
+      final currentUser = _authService.user.value;
+      if (currentUser != null) {
+        debugPrint('[INFO] UnifiedPointsController: User already authenticated, loading points immediately');
+        // Load data asynchronously to avoid blocking initialization
+        Future.microtask(() {
+          refreshData();
+        });
+      } else {
+        debugPrint('[INFO] UnifiedPointsController: No user authenticated yet, will load when user signs in');
+      }
+      
       isInitialized.value = true;
       statusMessage.value = 'Unified points system initialized successfully';
       debugPrint('[SUCCESS] UnifiedPointsController: Initialized successfully');

@@ -2,14 +2,23 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Helper function to check if user is an admin
+    function isAdmin() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.isActive == true;
+    }
     // ============================================================================
     // COLLECTION: users (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // Users collection - allow authenticated users to read for ranking and referral purposes
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      allow read: if request.auth != null; // Allow reading other users for referral display and ranking
+    // Admins can read/write any user document
+   match /users/{userId} {
+      allow read: if request.auth != null; // everyone can read
+      allow write: if request.auth != null && request.auth.uid == userId; // user can update their own doc
+      allow delete: if isAdmin(); // admins can delete any user
     }
+
     
     // Referrals - users can read their own referrals
     match /referrals/{referralId} {
@@ -41,10 +50,19 @@ service cloud.firestore {
     // COLLECTION: userTeams (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // User teams - users can read, write, and delete their own teams
+    // Allow both document reads and collection-level queries (snapshots)
     match /userTeams/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId; // Allow collection queries for own team
       allow write: if request.auth != null && request.auth.uid == userId;
       allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Allow collection-level queries for userTeams (for subcollections if any)
+    match /userTeams/{document=**} {
+      allow read: if request.auth != null;
+      allow list: if request.auth != null;
+      allow write: if false; // Subcollections managed by backend
     }
     
     // Player match stats - allow read for all authenticated users (needed for team performance calculation)
@@ -69,14 +87,17 @@ service cloud.firestore {
     // COLLECTION: gameweekStandings (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // Gameweek standings - allow read for all authenticated users (needed for fantasy rankings)
+    // Allow both document reads and collection-level queries (snapshots)
     match /gameweekStandings/{gameweekId} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null; // Allow collection queries
       allow write: if false; // Only backend can update gameweek standings
     }
     
-    // Allow collection-level queries for gameweek standings
+    // Allow collection-level queries for gameweek standings (for subcollections if any)
     match /gameweekStandings/{document=**} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null;
       allow write: if false;
     }
     
@@ -84,14 +105,17 @@ service cloud.firestore {
     // COLLECTION: seasonalRankings (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // Seasonal rankings - allow read for all authenticated users (needed for fantasy rankings)
+    // Allow both document reads and collection-level queries (snapshots)
     match /seasonalRankings/{seasonId} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null; // Allow collection queries
       allow write: if false; // Only backend can update seasonal rankings
     }
     
-    // Allow collection-level queries for seasonal rankings
+    // Allow collection-level queries for seasonal rankings (for subcollections if any)
     match /seasonalRankings/{document=**} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null;
       allow write: if false;
     }
     
@@ -147,6 +171,22 @@ service cloud.firestore {
     }
     
     // ============================================================================
+    // COLLECTION: usageLogs (Application Usage Logs)
+    // ============================================================================
+    // Usage logs - users can write their own logs, authenticated users can read
+    // Admins can read all logs via the admin panel
+    match /usageLogs/{logId} {
+      allow read: if request.auth != null; // Authenticated users can read logs
+      allow write: if request.auth != null; // Users can write their own logs
+    }
+    
+    // Allow collection-level queries for usage logs (needed for admin panel)
+    match /usageLogs/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+    
+    // ============================================================================
     // COLLECTION: seasonWinnerPredictions (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // Season winner predictions - users can read and write their own predictions
@@ -197,20 +237,151 @@ service cloud.firestore {
     // COLLECTION: systemConfig (Backend Configuration)
     // ============================================================================
     // System configuration - allow read for all authenticated users (needed for gameweek info)
+    // Allow both document reads and collection-level queries (snapshots)
     match /systemConfig/{configId} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null; // Allow collection queries
       allow write: if false; // Only backend can update system config
     }
     
-    // Allow collection-level queries for system config
+    // Allow collection-level queries for system config (for subcollections if any)
     match /systemConfig/{document=**} {
       allow read: if request.auth != null;
+      allow list: if request.auth != null;
       allow write: if false;
     }
     
-    // Default deny all other documents
-    match /{document=**} {
-      allow read, write: if false;
+    // ============================================================================
+    // COLLECTION: adminUsers (Admin Authentication)
+    // ============================================================================
+    // Admin users - allow authenticated users to read their own admin document
+    // This is needed for admin login verification
+    // Supports both: document ID matching UID, and userId field matching UID
+    // Allow users to create/update their own admin document when accepting invite
+    match /adminUsers/{documentId} {
+      // Users can read their own admin document if:
+      // 1. Document ID matches their UID, OR
+      // 2. The userId field in the document matches their UID
+      // Admins can read any admin document
+      allow read: if request.auth != null && 
+        (request.auth.uid == documentId || 
+         (resource != null && resource.data.get('userId', '') == request.auth.uid) ||
+         isAdmin());
+      // Allow users to create/update their own admin document when accepting invite
+      // User must be authenticated and document ID must match their UID
+      allow create: if request.auth != null && request.auth.uid == documentId &&
+        request.resource.data.get('userId', '') == request.auth.uid &&
+        request.resource.data.get('email', '') != '' &&
+        request.resource.data.get('role', '') != '';
+      allow update: if request.auth != null && request.auth.uid == documentId &&
+        request.resource.data.get('userId', '') == request.auth.uid;
+      // Allow admins to delete other admin users, but prevent self-deletion
+      allow delete: if isAdmin() && request.auth.uid != documentId;
     }
+    
+    match /adminInvites/{token} {
+      // Allow reading specific invite documents (by token) for validation
+      // This prevents enumeration while allowing invite validation
+      allow get: if true; // Anyone can read a specific invite if they know the token
+      allow list: if false; // Prevent listing/querying all invites (security)
+      // Allow authenticated users to update invites (mark as used) if:
+      // 1. User is authenticated
+      // 2. The adminUserId field in the update matches their UID (they're accepting their own invite)
+      // 3. They're setting used to true
+      allow update: if request.auth != null && 
+        request.resource.data.get('adminUserId', '') == request.auth.uid &&
+        request.resource.data.get('used', false) == true;
+      allow create, delete: if false; // Only backend can create/delete invites
+    }
+    
+    // ============================================================================
+    // COLLECTION: tutorialVideos (Tutorial Video Management)
+    // ============================================================================
+    // Tutorial videos - allow anyone to read (shown before authentication in tutorial gate)
+    // Admins can read and write (to manage tutorials)
+    match /tutorialVideos/{videoId} {
+      allow read: if true; // Anyone can read tutorials (needed for tutorial gate before auth)
+      allow list: if true; // Allow collection queries for anyone
+      allow write: if isAdmin(); // Only admins can create/update/delete tutorials
+    }
+    
+    // Allow collection-level queries for tutorial videos
+    match /tutorialVideos/{document=**} {
+      allow read: if true;
+      allow list: if true;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================================
+    // COLLECTION: adVideos (Ad Video Management)
+    // ============================================================================
+    // Ad videos - authenticated users can read (to view ads)
+    // Admins can read and write (to manage ads)
+    match /adVideos/{videoId} {
+      allow read: if request.auth != null; // Authenticated users can read ads
+      allow list: if request.auth != null; // Allow collection queries for authenticated users
+      allow write: if isAdmin(); // Only admins can create/update/delete ads
+    }
+    
+    // Allow collection-level queries for ad videos
+    match /adVideos/{document=**} {
+      allow read: if request.auth != null;
+      allow list: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================================
+    // COLLECTION: awards (Awards Management)
+    // ============================================================================
+    // Awards - authenticated users can read (to view awards on awards screen)
+    // Admins can read and write (to manage awards)
+    match /awards/{awardId} {
+      allow read: if request.auth != null; // Authenticated users can read awards
+      allow write: if isAdmin(); // Only admins can create/update/delete awards
+    }
+    
+    // Allow collection-level queries for awards
+    match /awards/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================================
+    // COLLECTION: userSessions (Session Tracking)
+    // ============================================================================
+    // User sessions - users can create and update their own sessions
+    // Users can read their own sessions, admins can read all sessions
+    match /userSessions/{sessionId} {
+      // Users can create their own sessions (userId in document must match their UID)
+      allow create: if request.auth != null && 
+        request.resource.data.get('userId', '') == request.auth.uid;
+      // Users can update their own sessions (userId in document must match their UID)
+      allow update: if request.auth != null && 
+        resource.data.get('userId', '') == request.auth.uid;
+      // Users can read their own sessions, admins can read all
+      allow read: if request.auth != null && 
+        (resource.data.get('userId', '') == request.auth.uid || isAdmin());
+      // Users can delete their own sessions, admins can delete any
+      allow delete: if request.auth != null && 
+        (resource.data.get('userId', '') == request.auth.uid || isAdmin());
+    }
+    
+    // Allow collection-level queries for userSessions (needed for admin analytics)
+    match /userSessions/{document=**} {
+      allow read: if request.auth != null; // Authenticated users can query
+      allow write: if false; // No subcollections
+    }
+    
+    // Default deny all other documents, but allow admins to read
+    match /{document=**} {
+      allow read: if isAdmin(); // Admins can read any document
+      allow write: if false;
+    }
+
+    // Catch-all for all documents not explicitly matched above
+    match /{document=**} {
+      allow read, write, delete: if isAdmin();
+}
+
   }
 }

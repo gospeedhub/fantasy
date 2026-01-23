@@ -2,9 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/prediction_controller.dart';
+import '../../services/toast_service.dart';
+import '../../widgets/main_app_bar.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
+import '../../widgets/predictions/prediction_countdown_banner.dart';
+import 'ad_video_screen.dart';
 
 class WeeklyMatchPredictionScreen extends StatefulWidget {
   final String? leagueId;
@@ -24,7 +29,8 @@ class WeeklyMatchPredictionScreen extends StatefulWidget {
 }
 
 class _WeeklyMatchPredictionScreenState
-    extends State<WeeklyMatchPredictionScreen> {
+    extends State<WeeklyMatchPredictionScreen>
+    with AutomaticKeepAliveClientMixin {
   final PredictionController _predictionController =
       Get.find<PredictionController>();
 
@@ -43,11 +49,20 @@ class _WeeklyMatchPredictionScreenState
   final Map<String, Map<String, int>> _predictionConfidence = {};
   final Map<String, bool> _showMoreOptions = {};
 
+  // Track if data has been loaded to prevent reloads on tab switches
+  bool _hasLoadedData = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await _loadData();
+      if (!_hasLoadedData) {
+        await _loadData();
+        _hasLoadedData = true;
+      }
       _startCountdownTimers();
     });
   }
@@ -71,12 +86,8 @@ class _WeeklyMatchPredictionScreenState
     } catch (e) {
       debugPrint('[ERROR] Error loading data: $e');
       if (mounted) {
-        Get.snackbar(
-          'Error',
-          'Failed to load prediction data: $e',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Theme.of(context).colorScheme.error,
-          colorText: Theme.of(context).colorScheme.onError,
+        ToastService.showError(
+          'Failed to load prediction data. Please try again.',
         );
       }
     }
@@ -200,29 +211,19 @@ class _WeeklyMatchPredictionScreenState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: widget.showAppBar
-          ? AppBar(
-              title: Text(
-                'Match Predictions',
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-              centerTitle: true,
-              backgroundColor: AppTheme.primaryColor,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              iconTheme: const IconThemeData(color: Colors.white),
-            )
+          ? const MainAppBar(title: 'Match Predictions', showSearch: false)
           : null,
       body: Obx(() {
         if (_predictionController.isLoading.value) {
           return const TeamListSkeleton();
         }
+
+        // Check if prediction window is open
+        final isWindowOpen = _predictionController.isPredictionWindowOpen();
 
         return RefreshIndicator(
           onRefresh: _loadData,
@@ -230,10 +231,123 @@ class _WeeklyMatchPredictionScreenState
           backgroundColor: Theme.of(context).colorScheme.surface,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(children: [_buildMatchesList()]),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.maxContentWidth(context),
+                ),
+                child: Column(
+                  children: [
+                    // Prediction countdown banner (shows countdown or "window opens in X" message)
+                    const PredictionCountdownBanner(
+                      showOnPredictionsScreen: true,
+                    ),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 16.0
+                          : Responsive.isTablet(context)
+                          ? 20.0
+                          : 24.0,
+                    ),
+                    // Only show matches when window is open
+                    if (isWindowOpen)
+                      _buildMatchesList()
+                    else
+                      _buildWindowClosedMessage(),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildWindowClosedMessage() {
+    return Container(
+      margin: Responsive.responsivePadding(context),
+      padding: EdgeInsets.all(
+        Responsive.isMobile(context)
+            ? 32.0
+            : Responsive.isTablet(context)
+            ? 40.0
+            : 48.0,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.3)
+                : Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.schedule_outlined,
+            size: Responsive.isMobile(context)
+                ? 64.0
+                : Responsive.isTablet(context)
+                ? 72.0
+                : 80.0,
+            color: Colors.orange.shade600,
+          ),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
+          Text(
+            'Prediction Window Not Open Yet',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 18,
+                tablet: 20,
+                desktop: 22,
+              ),
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
+          Padding(
+            padding: Responsive.responsiveHorizontalPadding(context),
+            child: Text(
+              'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -254,8 +368,14 @@ class _WeeklyMatchPredictionScreenState
 
     if (groupedMatches.isEmpty) {
       return Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(32),
+        margin: Responsive.responsivePadding(context),
+        padding: EdgeInsets.all(
+          Responsive.isMobile(context)
+              ? 32.0
+              : Responsive.isTablet(context)
+              ? 40.0
+              : 48.0,
+        ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
@@ -277,24 +397,54 @@ class _WeeklyMatchPredictionScreenState
           children: [
             Icon(
               Icons.sports_soccer_outlined,
-              size: 64,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Text(
               'No upcoming matches',
               style: GoogleFonts.poppins(
-                fontSize: 18,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Check back later for new matches',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 12.0
+                  : 16.0,
+            ),
+            Padding(
+              padding: Responsive.responsiveHorizontalPadding(context),
+              child: Text(
+                'Check back later for new matches',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -308,18 +458,40 @@ class _WeeklyMatchPredictionScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: Responsive.responsiveHorizontalPadding(context).copyWith(
+                top: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+                bottom: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               child: Text(
                 entry.key,
                 style: GoogleFonts.poppins(
-                  fontSize: 16,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 18,
+                    desktop: 20,
+                  ),
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
             ...entry.value.map((match) => _buildMatchCard(match)),
-            const SizedBox(height: 8),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 12.0
+                  : 16.0,
+            ),
           ],
         );
       }).toList(),
@@ -332,7 +504,18 @@ class _WeeklyMatchPredictionScreenState
     final countdown = _countdownTimers[matchId] ?? Duration.zero;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 4.0
+            : Responsive.isTablet(context)
+            ? 6.0
+            : 8.0,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -356,7 +539,7 @@ class _WeeklyMatchPredictionScreenState
         children: [
           // Match Header
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: Responsive.responsivePadding(context),
             decoration: BoxDecoration(
               color: isLocked
                   ? Colors.red.withOpacity(0.05)
@@ -377,37 +560,77 @@ class _WeeklyMatchPredictionScreenState
                       Text(
                         '${match['homeTeamName']} vs ${match['awayTeamName']}',
                         style: GoogleFonts.poppins(
-                          fontSize: 16,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 16,
+                            tablet: 17,
+                            desktop: 18,
+                          ),
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                      ),
                       Row(
                         children: [
                           Icon(
                             Icons.access_time,
-                            size: 14,
+                            size: Responsive.isMobile(context)
+                                ? 14.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 18.0,
                             color: Theme.of(
                               context,
                             ).colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 4),
+                          SizedBox(
+                            width: Responsive.isMobile(context)
+                                ? 4.0
+                                : Responsive.isTablet(context)
+                                ? 6.0
+                                : 8.0,
+                          ),
                           Text(
                             _formatKickoffTime(match['kickoff']),
                             style: GoogleFonts.poppins(
-                              fontSize: 12,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 12,
+                                tablet: 13,
+                                desktop: 14,
+                              ),
                               color: Theme.of(
                                 context,
                               ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           if (!isLocked) ...[
-                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: Responsive.isMobile(context)
+                                  ? 8.0
+                                  : Responsive.isTablet(context)
+                                  ? 10.0
+                                  : 12.0,
+                            ),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Responsive.isMobile(context)
+                                    ? 6.0
+                                    : Responsive.isTablet(context)
+                                    ? 8.0
+                                    : 10.0,
+                                vertical: Responsive.isMobile(context)
+                                    ? 2.0
+                                    : Responsive.isTablet(context)
+                                    ? 4.0
+                                    : 6.0,
                               ),
                               decoration: BoxDecoration(
                                 color: AppTheme.primaryColor.withOpacity(0.1),
@@ -416,7 +639,12 @@ class _WeeklyMatchPredictionScreenState
                               child: Text(
                                 _formatCountdown(countdown),
                                 style: GoogleFonts.poppins(
-                                  fontSize: 10,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 10,
+                                    tablet: 11,
+                                    desktop: 12,
+                                  ),
                                   fontWeight: FontWeight.w500,
                                   color: AppTheme.primaryColor,
                                 ),
@@ -430,9 +658,17 @@ class _WeeklyMatchPredictionScreenState
                 ),
                 if (isLocked)
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
+                      vertical: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.red.withOpacity(0.1),
@@ -441,7 +677,12 @@ class _WeeklyMatchPredictionScreenState
                     child: Text(
                       'LOCKED',
                       style: GoogleFonts.poppins(
-                        fontSize: 10,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 10,
+                          tablet: 11,
+                          desktop: 12,
+                        ),
                         fontWeight: FontWeight.w600,
                         color: Colors.red,
                       ),
@@ -463,23 +704,41 @@ class _WeeklyMatchPredictionScreenState
     final showMoreOptions = _showMoreOptions[matchId] ?? false;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: Responsive.responsivePadding(context),
       child: Column(
         children: [
           // Match Result Prediction
           _buildMatchResultPrediction(match),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
 
           // More Options Toggle Button
           _buildMoreOptionsToggle(match),
 
           // More Options (conditionally shown)
           if (showMoreOptions) ...[
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             _buildMorePredictionOptions(match),
           ],
 
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
 
           // Submit Button
           _buildSubmitButton(match),
@@ -499,12 +758,23 @@ class _WeeklyMatchPredictionScreenState
         Text(
           'Match Result',
           style: GoogleFonts.poppins(
-            fontSize: 14,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 15,
+              desktop: 16,
+            ),
             fontWeight: FontWeight.w600,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+        ),
         Row(
           children: [
             Expanded(
@@ -519,7 +789,13 @@ class _WeeklyMatchPredictionScreenState
                 Colors.green,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             Expanded(
               child: _buildPredictionButton(
                 'Draw',
@@ -532,7 +808,13 @@ class _WeeklyMatchPredictionScreenState
                 Colors.green,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             Expanded(
               child: _buildPredictionButton(
                 'Away',
@@ -547,7 +829,13 @@ class _WeeklyMatchPredictionScreenState
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+        ),
 
         // Correct Score Prediction Toggle
         GestureDetector(
@@ -563,7 +851,14 @@ class _WeeklyMatchPredictionScreenState
           },
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
+            padding: EdgeInsets.symmetric(
+              vertical: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+              horizontal: 0,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
@@ -572,18 +867,33 @@ class _WeeklyMatchPredictionScreenState
                       ? 'Hide Score Prediction'
                       : 'Predict Correct Score',
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(width: 4),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 4.0
+                      : Responsive.isTablet(context)
+                      ? 6.0
+                      : 8.0,
+                ),
                 Icon(
                   predictScore
                       ? Icons.keyboard_arrow_up
                       : Icons.keyboard_arrow_down,
                   color: Theme.of(context).colorScheme.onSurface,
-                  size: 16,
+                  size: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 18.0
+                      : 20.0,
                 ),
               ],
             ),
@@ -591,7 +901,13 @@ class _WeeklyMatchPredictionScreenState
         ),
 
         if (predictScore) ...[
-          const SizedBox(height: 8),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
           Row(
             children: [
               Expanded(
@@ -601,12 +917,23 @@ class _WeeklyMatchPredictionScreenState
                     Text(
                       'Home Score',
                       style: GoogleFonts.poppins(
-                        fontSize: 12,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
                         fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
+                    ),
                     TextFormField(
                       controller: _homeScoreControllers[matchId],
                       keyboardType: TextInputType.number,
@@ -628,25 +955,50 @@ class _WeeklyMatchPredictionScreenState
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: AppTheme.primaryColor),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 8.0
+                              : 12.0,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               Text(
                 'vs',
                 style: GoogleFonts.poppins(
-                  fontSize: 16,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 18,
+                    desktop: 20,
+                  ),
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -654,12 +1006,23 @@ class _WeeklyMatchPredictionScreenState
                     Text(
                       'Away Score',
                       style: GoogleFonts.poppins(
-                        fontSize: 12,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
                         fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 4.0
+                          : Responsive.isTablet(context)
+                          ? 6.0
+                          : 8.0,
+                    ),
                     TextFormField(
                       controller: _awayScoreControllers[matchId],
                       keyboardType: TextInputType.number,
@@ -681,9 +1044,17 @@ class _WeeklyMatchPredictionScreenState
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: AppTheme.primaryColor),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 8.0
+                              : 12.0,
                         ),
                       ),
                     ),
@@ -709,25 +1080,47 @@ class _WeeklyMatchPredictionScreenState
       },
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
+        padding: EdgeInsets.symmetric(
+          vertical: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+          horizontal: 0,
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Text(
               showMoreOptions ? 'Less Options' : 'More Options',
               style: GoogleFonts.poppins(
-                fontSize: 14,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(width: 4),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 4.0
+                  : Responsive.isTablet(context)
+                  ? 6.0
+                  : 8.0,
+            ),
             Icon(
               showMoreOptions
                   ? Icons.keyboard_arrow_up
                   : Icons.keyboard_arrow_down,
               color: Theme.of(context).colorScheme.onSurface,
-              size: 16,
+              size: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 18.0
+                  : 20.0,
             ),
           ],
         ),
@@ -756,7 +1149,13 @@ class _WeeklyMatchPredictionScreenState
           matchId,
         ),
 
-        const SizedBox(height: 12),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+        ),
 
         // Both Teams to Score
         _buildAdvancedPredictionSection(
@@ -769,7 +1168,13 @@ class _WeeklyMatchPredictionScreenState
           matchId,
         ),
 
-        const SizedBox(height: 12),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+        ),
 
         // Corners
         _buildAdvancedPredictionSection(
@@ -808,8 +1213,16 @@ class _WeeklyMatchPredictionScreenState
         ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: Responsive.isMobile(context)
+              ? 6.0
+              : Responsive.isTablet(context)
+              ? 8.0
+              : 10.0,
+          runSpacing: Responsive.isMobile(context)
+              ? 6.0
+              : Responsive.isTablet(context)
+              ? 8.0
+              : 10.0,
           children: options.map((option) {
             final isSelected =
                 _predictionOptions[matchId]?[type] == option['option'];
@@ -848,7 +1261,13 @@ class _WeeklyMatchPredictionScreenState
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(
+          vertical: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 14.0
+              : 16.0,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? color : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
@@ -861,7 +1280,12 @@ class _WeeklyMatchPredictionScreenState
           text,
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
-            fontSize: 12,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
             fontWeight: FontWeight.w500,
             color: isSelected
                 ? Colors.white
@@ -880,7 +1304,18 @@ class _WeeklyMatchPredictionScreenState
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+          vertical: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.green
@@ -896,7 +1331,12 @@ class _WeeklyMatchPredictionScreenState
         child: Text(
           option,
           style: GoogleFonts.poppins(
-            fontSize: 12,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
             fontWeight: FontWeight.w500,
             color: isSelected
                 ? Colors.white
@@ -925,16 +1365,30 @@ class _WeeklyMatchPredictionScreenState
               ? Colors.green
               : Theme.of(context).colorScheme.onSurfaceVariant,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: EdgeInsets.symmetric(
+            vertical: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 18.0
+                : 20.0,
+          ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           elevation: 0,
         ),
         child: Obx(() {
           if (_predictionController.isCreatingPrediction.value) {
-            return const SizedBox(
-              height: 20,
-              width: 20,
-              child: CircularProgressIndicator(
+            return SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 20.0
+                  : Responsive.isTablet(context)
+                  ? 22.0
+                  : 24.0,
+              width: Responsive.isMobile(context)
+                  ? 20.0
+                  : Responsive.isTablet(context)
+                  ? 22.0
+                  : 24.0,
+              child: const CircularProgressIndicator(
                 strokeWidth: 2,
                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
               ),
@@ -943,7 +1397,12 @@ class _WeeklyMatchPredictionScreenState
           return Text(
             'Submit Prediction',
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               fontWeight: FontWeight.w600,
             ),
           );
@@ -963,13 +1422,7 @@ class _WeeklyMatchPredictionScreenState
 
     // Validate predictions
     if (selectedResult == null && !predictScore && predictionOptions.isEmpty) {
-      Get.snackbar(
-        'Error',
-        'Please make at least one prediction',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Please make at least one prediction.');
       return;
     }
 
@@ -977,25 +1430,23 @@ class _WeeklyMatchPredictionScreenState
     if (selectedResult == null &&
         !predictScore &&
         predictionOptions.isNotEmpty) {
-      Get.snackbar(
-        'Error',
-        'Please select a match result (Home Win, Draw, or Away Win) when making additional predictions',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
+      ToastService.showError(
+        'Please select a match result (Home Win, Draw, or Away Win) when making additional predictions.',
       );
       return;
     }
 
     // Validate score prediction
     if (predictScore && (homeScoreText.isEmpty || awayScoreText.isEmpty)) {
-      Get.snackbar(
-        'Error',
-        'Please enter both home and away scores',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Please enter both home and away scores.');
+      return;
+    }
+
+    // Show ad video before submission
+    final adVideoWatched = await Get.to<bool>(() => const AdVideoScreen());
+
+    // User cancelled or closed the ad video - don't submit prediction
+    if (adVideoWatched != true) {
       return;
     }
 
@@ -1012,13 +1463,7 @@ class _WeeklyMatchPredictionScreenState
           predictedAwayScore = int.tryParse(awayScoreText);
 
           if (predictedHomeScore == null || predictedAwayScore == null) {
-            Get.snackbar(
-              'Error',
-              'Please enter valid scores',
-              snackPosition: SnackPosition.BOTTOM,
-              backgroundColor: Theme.of(context).colorScheme.error,
-              colorText: Theme.of(context).colorScheme.onError,
-            );
+            ToastService.showError('Please enter valid scores.');
             return;
           }
         }
@@ -1066,14 +1511,7 @@ class _WeeklyMatchPredictionScreenState
       });
 
       // Show success message
-      Get.snackbar(
-        'Success',
-        'Prediction submitted successfully!',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 2),
-      );
+      ToastService.showSuccess('Prediction submitted successfully!');
 
       // Remove the predicted match from the local list instead of full refresh
       setState(() {
@@ -1082,13 +1520,7 @@ class _WeeklyMatchPredictionScreenState
         );
       });
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to submit prediction: $e',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Failed to submit prediction. Please try again.');
     }
   }
 }

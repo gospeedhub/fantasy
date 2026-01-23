@@ -1,17 +1,19 @@
 require("dotenv").config(); // Load .env first
 
 const { setGlobalOptions } = require("firebase-functions");
-const { onCall } = require("firebase-functions/v2/https");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onValueUpdated } = require("firebase-functions/v2/database");
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
-const { randomInt } = require("crypto");
+const { randomInt, randomBytes } = require("crypto");
 const EmailServiceManager = require("./email-service-manager");
 const WeeklyEmailDataService = require("./services/WeeklyEmailDataService");
 const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateService");
 
 admin.initializeApp();
-setGlobalOptions({ maxInstances: 10 });
+setGlobalOptions({ maxInstances: 2 }); // Reduced from 10 to minimize costs - 1-2 instances sufficient for OTP/admin/email functions
 
 const OTP_COLLECTION = "emailOtps";
 const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
@@ -32,11 +34,24 @@ function isValidAge(birthDate) {
   const birth = new Date(birthDate);
   const age = today.getFullYear() - birth.getFullYear();
   const monthDiff = today.getMonth() - birth.getMonth();
-  
+
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
     return age - 1 >= 18;
   }
   return age >= 18;
+}
+
+const ALLOWED_ADMIN_ROLES = ['support', 'moderator', 'admin', 'super_admin'];
+
+async function ensureSuperAdmin(uid) {
+  if (!uid) throw new HttpsError("unauthenticated", "Unauthorized");
+  const adminDoc = await admin.firestore().collection('adminUsers').doc(uid).get();
+  if (!adminDoc.exists) throw new HttpsError("permission-denied", "Admin privileges required");
+  const data = adminDoc.data() || {};
+  if (data.isActive !== true || data.role !== 'super_admin') {
+    throw new HttpsError("permission-denied", "Super admin privileges required");
+  }
+  return data;
 }
 
 exports.requestEmailOtp = onCall(async (request) => {
@@ -51,7 +66,7 @@ exports.requestEmailOtp = onCall(async (request) => {
     const data = existingOtp.data();
     const timeSinceLastRequest = Date.now() - data.createdAt;
     const minInterval = 30 * 1000; // 30 seconds minimum between requests
-    
+
     if (timeSinceLastRequest < minInterval) {
       const remainingTime = Math.ceil((minInterval - timeSinceLastRequest) / 1000);
       throw new Error(`Please wait ${remainingTime} seconds before requesting another code`);
@@ -79,7 +94,7 @@ exports.requestEmailOtp = onCall(async (request) => {
     } else {
       logger.warn(`Email service not configured. OTP for ${email}: ${code}`);
     }
-    
+
     return { ok: true, message: 'OTP sent successfully' };
   } catch (error) {
     logger.error(`Failed to send OTP to ${email}:`, error);
@@ -95,7 +110,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
   const birthDate = request.data?.birthDate;
   const inviteCode = String(request.data?.inviteCode || "").trim();
   const isSignUp = request.data?.isSignUp || false; // New parameter to distinguish sign-up vs sign-in
-  
+
   if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
     throw new Error("Invalid request");
   }
@@ -108,29 +123,29 @@ exports.verifyEmailOtp = onCall(async (request) => {
   }
   const data = snap.data();
   const now = Date.now();
-  
+
   // Check if OTP has expired
   if (now > data.expiresAt) {
     await ref.delete();
     throw new Error("Code expired. Request a new OTP.");
   }
-  
+
   // Check if too many attempts
   if (data.attempts >= 5) {
     await ref.delete();
     throw new Error("Too many incorrect attempts. Please request a new OTP.");
   }
-  
+
   // Verify the code
   if (data.code !== code) {
     const attempts = (data.attempts || 0) + 1;
     await ref.update({ attempts });
-    
+
     if (attempts >= 5) {
       await ref.delete();
       throw new Error("Too many incorrect attempts. Please request a new OTP.");
     }
-    
+
     const remainingAttempts = 5 - attempts;
     throw new Error(`Incorrect code. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} remaining.`);
   }
@@ -166,8 +181,8 @@ exports.verifyEmailOtp = onCall(async (request) => {
       throw new Error("No account found with this email. Please sign up instead.");
     }
     isNewUser = true;
-    userRecord = await admin.auth().createUser({ 
-      email, 
+    userRecord = await admin.auth().createUser({
+      email,
       emailVerified: true,
       displayName: displayName || undefined
     });
@@ -193,7 +208,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
   await ref.delete();
 
   const customToken = await admin.auth().createCustomToken(userRecord.uid);
-  return { 
+  return {
     customToken,
     user: userData,
     message: isNewUser ? 'Account created successfully' : 'Signed in successfully',
@@ -228,7 +243,7 @@ exports.generateInviteLink = onCall(async (request) => {
 
 exports.validateInviteCode = onCall(async (request) => {
   const inviteCode = String(request.data?.inviteCode || "").trim().toUpperCase();
-  
+
   if (!inviteCode || inviteCode.length !== 8) {
     throw new Error("Invalid invite code format");
   }
@@ -236,14 +251,14 @@ exports.validateInviteCode = onCall(async (request) => {
   try {
     const inviteRef = admin.firestore().collection('users').where('inviteCode', '==', inviteCode);
     const inviteSnap = await inviteRef.get();
-    
+
     if (inviteSnap.empty) {
       return { valid: false, message: "Invalid invite code" };
     }
 
     const userData = inviteSnap.docs[0].data();
-    return { 
-      valid: true, 
+    return {
+      valid: true,
       message: "Valid invite code",
       referrerId: inviteSnap.docs[0].id,
       referrerName: userData.displayName || "Unknown User"
@@ -287,7 +302,7 @@ exports.requestPasswordResetOtp = onCall(async (request) => {
     } else {
       logger.warn(`Email service not configured. Password reset OTP for ${email}: ${code}`);
     }
-    
+
     return { ok: true, message: 'Password reset code sent successfully' };
   } catch (error) {
     logger.error(`Failed to send password reset OTP to ${email}:`, error);
@@ -297,12 +312,99 @@ exports.requestPasswordResetOtp = onCall(async (request) => {
   }
 });
 
+exports.requestPasswordResetLink = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const baseUrl = String(request.data?.baseUrl || "").trim();
+
+  if (!isValidEmail(email)) {
+    throw new HttpsError("invalid-argument", "Invalid email address");
+  }
+
+  // Check if user exists
+  let userRecord;
+  try {
+    userRecord = await admin.auth().getUserByEmail(email);
+  } catch (e) {
+    logger.warn(`Password reset requested for non-existent email: ${email}`);
+    // For security, still return success or a generic message if desired, 
+    // but here we follow the existing pattern of being explicit.
+    throw new HttpsError("not-found", "No user found with this email address");
+  }
+
+  const token = randomBytes(32).toString('hex');
+  const now = Date.now();
+  const expiresAt = now + (60 * 60 * 1000); // 1 hour
+
+  await admin.firestore().collection('passwordResetTokens').doc(token).set({
+    email,
+    createdAt: now,
+    expiresAt,
+  });
+
+  // Construct the reset link
+  // Ensure baseUrl ends with the correct path for the admin panel to handle it
+  const urlSeparator = baseUrl.includes('?') ? '&' : '?';
+  const resetLink = `${baseUrl}${urlSeparator}resetToken=${token}&resetEmail=${email}`;
+
+  try {
+    const emailManager = new EmailServiceManager();
+    if (emailManager.isAnyServiceConfigured()) {
+      await emailManager.sendPasswordResetLink(email, resetLink, userRecord.displayName || email.split('@')[0]);
+      logger.info(`Password reset link sent successfully to ${email}`);
+    } else {
+      logger.warn(`Email service not configured. Reset link for ${email}: ${resetLink}`);
+    }
+
+    return { ok: true, message: 'Password reset link sent successfully' };
+  } catch (error) {
+    logger.error(`Failed to send password reset link to ${email}:`, error);
+    throw new HttpsError("internal", "Failed to send reset email. Please try again later.");
+  }
+});
+
+exports.verifyPasswordResetToken = onCall(async (request) => {
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const token = String(request.data?.token || "").trim();
+
+  if (!email || !token) {
+    throw new HttpsError("invalid-argument", "Missing email or token");
+  }
+
+  const ref = admin.firestore().collection('passwordResetTokens').doc(token);
+  const snap = await ref.get();
+
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "Invalid or expired reset link");
+  }
+
+  const data = snap.data();
+  if (data.email !== email || Date.now() > data.expiresAt) {
+    if (Date.now() > data.expiresAt) {
+      await ref.delete();
+    }
+    throw new HttpsError("deadline-exceeded", "Reset link has expired or is invalid");
+  }
+
+  // Successful verification - set the verification doc
+  // This allows the resetPassword function to proceed
+  await admin.firestore().collection('passwordResetVerifications').doc(email).set({
+    verified: true,
+    verifiedAt: Date.now(),
+    expiresAt: Date.now() + (15 * 60 * 1000), // 15 minutes to actually reset the password
+  });
+
+  // Delete the token so it can't be reused for verification
+  await ref.delete();
+
+  return { ok: true, message: 'Token verified successfully' };
+});
+
 // Email Service Management Functions
 exports.getEmailServiceStatus = onCall(async (request) => {
   try {
     const status = emailServiceManager.getServiceStatus();
     logger.info("Email service status:", status);
-    
+
     return {
       ok: true,
       status: status,
@@ -319,16 +421,16 @@ exports.getEmailServiceStatus = onCall(async (request) => {
 
 exports.switchEmailService = onCall(async (request) => {
   const serviceName = String(request.data?.service || "").toLowerCase();
-  
+
   if (!serviceName || !['gmail', 'sendgrid'].includes(serviceName)) {
     throw new Error("Invalid service name. Use 'gmail' or 'sendgrid'");
   }
 
   try {
-    const success = serviceName === 'sendgrid' 
+    const success = serviceName === 'sendgrid'
       ? emailServiceManager.switchToSendGrid()
       : emailServiceManager.switchToGmail();
-    
+
     if (success) {
       logger.info(`Email service switched to: ${serviceName}`);
       return {
@@ -349,7 +451,7 @@ exports.getAvailableEmailServices = onCall(async (request) => {
   try {
     const availableServices = emailServiceManager.getAvailableServices();
     const currentService = emailServiceManager.getCurrentService();
-    
+
     return {
       ok: true,
       availableServices: availableServices,
@@ -368,7 +470,7 @@ exports.getAvailableEmailServices = onCall(async (request) => {
 exports.verifyPasswordResetOtp = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   const code = String(request.data?.code || "").trim();
-  
+
   if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
     throw new Error("Invalid request");
   }
@@ -404,40 +506,398 @@ exports.verifyPasswordResetOtp = onCall(async (request) => {
   // Now that verification is stored, clean up the OTP
   await ref.delete();
 
-  return { 
+  return {
     ok: true,
     message: 'Code verified successfully. You can now reset your password.',
     verificationId: email // Use email as verification ID
   };
 });
 
+exports.createAdminInvite = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth) {
+    throw new HttpsError("unauthenticated", "Unauthorized");
+  }
+
+  await ensureSuperAdmin(auth.uid);
+
+  const email = String(request.data?.email || "").trim().toLowerCase();
+  const role = String(request.data?.role || "admin").trim();
+  const expiresInDays = Number(request.data?.expiresInDays || 7);
+
+  if (!isValidEmail(email)) {
+    throw new HttpsError("invalid-argument", "Invalid email");
+  }
+  if (!ALLOWED_ADMIN_ROLES.includes(role)) {
+    throw new HttpsError("invalid-argument", "Invalid role");
+  }
+
+  // Check if an invite already exists for this email
+  const existingInvite = await admin.firestore().collection('adminInvites')
+    .where('email', '==', email)
+    .where('used', '==', false)
+    .limit(1)
+    .get();
+
+  if (!existingInvite.empty) {
+    throw new HttpsError("already-exists", `An active invitation already exists for ${email}`);
+  }
+
+  // Check if user is already an admin
+  const existingAdmin = await admin.firestore().collection('adminUsers')
+    .where('email', '==', email)
+    .limit(1)
+    .get();
+
+  if (!existingAdmin.empty) {
+    throw new HttpsError("already-exists", `${email} is already an admin`);
+  }
+
+  const token = randomBytes(24).toString('hex');
+  const overrideUrl = String(request.data?.baseUrl || '').trim();
+  const expiresAt = admin.firestore.Timestamp.fromDate(
+    new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000)
+  );
+
+  await admin.firestore().collection('adminInvites').doc(token).set({
+    email,
+    role,
+    used: false,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    expiresAt,
+    createdBy: auth.uid,
+  });
+
+  const baseUrl = overrideUrl ||
+    process.env.ADMIN_INVITE_URL ||
+    'https://fantasy-league-b583f.web.app/#/admin/register';
+  const inviteLink = `${baseUrl}?token=${token}`;
+
+  if (emailServiceManager.isAnyServiceConfigured()) {
+    try {
+      await emailServiceManager.sendAdminInvite(email, inviteLink, role);
+      logger.info(`Admin invite email sent to ${email}`);
+    } catch (error) {
+      logger.error("Failed to send admin invite email:", error);
+    }
+  } else {
+    logger.warn(`Email service not configured. Admin invite link: ${inviteLink}`);
+  }
+
+  return {
+    ok: true,
+    token,
+    inviteLink,
+  };
+});
+
+exports.createAdminUser = onCall(async (request) => {
+  try {
+    const auth = request.auth;
+    if (!auth) {
+      logger.error("createAdminUser: No authentication provided");
+      throw new HttpsError("unauthenticated", "Unauthorized");
+    }
+
+    logger.info(`createAdminUser: Request from user ${auth.uid}`);
+
+    // Verify super admin permissions
+    await ensureSuperAdmin(auth.uid);
+    logger.info(`createAdminUser: Super admin verification passed for ${auth.uid}`);
+
+    const email = String(request.data?.email || "").trim().toLowerCase();
+    const password = String(request.data?.password || "").trim();
+    const displayName = String(request.data?.displayName || "").trim();
+    const role = String(request.data?.role || "admin").trim();
+    const baseUrl = String(request.data?.baseUrl || "").trim();
+
+    logger.info(`createAdminUser: Creating admin user with email: ${email}, role: ${role}`);
+
+    if (!isValidEmail(email)) {
+      throw new HttpsError("invalid-argument", "Invalid email");
+    }
+
+    if (password.length < 6) {
+      throw new HttpsError("invalid-argument", "Password must be at least 6 characters long");
+    }
+
+    if (!ALLOWED_ADMIN_ROLES.includes(role)) {
+      throw new HttpsError("invalid-argument", "Invalid role");
+    }
+
+    const rolePermissions = {
+      'support': ['view_users', 'view_logs'],
+      'moderator': ['view_users', 'view_logs', 'manage_users', 'view_awards'],
+      'admin': ['view_users', 'view_logs', 'manage_users', 'view_awards', 'manage_awards', 'view_analytics', 'manage_data'],
+      'super_admin': ['*'] // All permissions
+    };
+
+    // Check if email already exists in adminUsers collection
+    const db = admin.firestore();
+    const existingAdminQuery = await db.collection('adminUsers')
+      .where('email', '==', email)
+      .limit(1)
+      .get();
+
+    if (!existingAdminQuery.empty) {
+      const existingAdmin = existingAdminQuery.docs[0];
+      const existingData = existingAdmin.data();
+      logger.warn(`createAdminUser: Email ${email} already exists in adminUsers collection (doc ID: ${existingAdmin.id}, userId: ${existingData.userId || 'N/A'})`);
+      throw new HttpsError("already-exists", `An admin user with email ${email} already exists`);
+    }
+
+    let userRecord;
+    let isNewUser = false;
+
+    // Check if Firebase Auth user already exists
+    try {
+      userRecord = await admin.auth().getUserByEmail(email);
+      // User exists in Firebase Auth - check if userId already has an adminUsers document
+      const existingAdminDoc = await db.collection('adminUsers').doc(userRecord.uid).get();
+      if (existingAdminDoc.exists) {
+        const existingData = existingAdminDoc.data();
+        const existingEmail = existingData?.email?.toLowerCase().trim();
+        if (existingEmail === email) {
+          // Same email, same user - this is a duplicate attempt
+          logger.warn(`createAdminUser: Admin user with email ${email} and userId ${userRecord.uid} already exists`);
+          throw new HttpsError("already-exists", `An admin user with email ${email} already exists`);
+        } else {
+          // Different email for same userId - this shouldn't happen, but handle it
+          logger.warn(`createAdminUser: UserId ${userRecord.uid} already has adminUsers doc with different email: ${existingEmail}`);
+          throw new HttpsError("already-exists", `This user account is already an admin with email ${existingEmail}. Cannot assign different email.`);
+        }
+      }
+      // User exists in Firebase Auth but not in adminUsers - this is okay, we'll create the adminUsers doc
+      // Update password and display name if needed
+      const updateData = { password: password };
+      if (displayName && displayName.length > 0) {
+        updateData.displayName = displayName;
+      }
+      await admin.auth().updateUser(userRecord.uid, updateData);
+      logger.info(`Updated existing Firebase Auth user ${userRecord.uid} with admin privileges`);
+    } catch (e) {
+      if (e.code === 'auth/user-not-found') {
+        // User doesn't exist in Firebase Auth, create new one
+        const createData = {
+          email: email,
+          password: password,
+          emailVerified: false
+        };
+        if (displayName && displayName.length > 0) {
+          createData.displayName = displayName;
+        }
+        userRecord = await admin.auth().createUser(createData);
+        isNewUser = true;
+        logger.info(`Created new Firebase Auth user: ${email} (${userRecord.uid})`);
+      } else if (e instanceof HttpsError) {
+        // Rethrow HttpsErrors
+        throw e;
+      } else if (e.message && (e.message.includes('already exists') || e.message.includes('already an admin'))) {
+        throw new HttpsError("already-exists", e.message);
+      } else {
+        logger.error(`Error checking/creating Firebase Auth user: ${e.code} - ${e.message}`);
+        throw new HttpsError("internal", e.message || "Failed to create user");
+      }
+    }
+
+    // Create adminUsers document in Firestore (we've verified it doesn't exist above)
+    const adminUserData = {
+      userId: userRecord.uid,
+      email: email,
+      displayName: displayName || email.split('@')[0],
+      role: role,
+      permissions: rolePermissions[role] || [],
+      isActive: true,
+      mustChangePassword: true, // Force password change on first login
+      createdBy: auth.uid,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+
+    await db.collection('adminUsers').doc(userRecord.uid).set(adminUserData);
+    logger.info(`Admin user document created in Firestore: ${email} (${userRecord.uid})`);
+
+    // Set custom claims for Firebase Auth (optional but helpful)
+    try {
+      await admin.auth().setCustomUserClaims(userRecord.uid, {
+        role: role,
+        admin: true
+      });
+      logger.info(`Custom claims set for user ${userRecord.uid}`);
+    } catch (claimsError) {
+      logger.warn(`Failed to set custom claims for ${userRecord.uid}:`, claimsError);
+      // Don't fail - custom claims are optional
+    }
+
+    logger.info(`createAdminUser: Successfully created admin user ${email} (${userRecord.uid})`);
+
+    // Send account details email
+    try {
+      const emailManager = new EmailServiceManager();
+      if (emailManager.isAnyServiceConfigured()) {
+        await emailManager.sendAdminAccountDetails(
+          email,
+          password,
+          role,
+          displayName || email.split('@')[0],
+          baseUrl
+        );
+        logger.info(`Sent account details email to ${email}`);
+      } else {
+        logger.warn(`Email service not configured. Could not send account details to ${email}`);
+      }
+    } catch (emailError) {
+      logger.error(`Error sending account details email to ${email}:`, emailError);
+      // We don't fail the whole operation if email fails
+    }
+
+    return {
+      ok: true,
+      message: `Admin user created successfully`,
+      userId: userRecord.uid,
+      email: email,
+      role: role,
+      isNewUser: isNewUser
+    };
+  } catch (error) {
+    // Log full error details for debugging
+    logger.error("createAdminUser: Full error details:", {
+      message: error.message,
+      code: error.code,
+      stack: error.stack,
+      name: error.name
+    });
+    logger.error("Error creating admin user:", error);
+
+    // Extract meaningful error message
+    let errorMessage = "Failed to create admin user";
+
+    if (error instanceof Error) {
+      errorMessage = error.message || errorMessage;
+    } else if (typeof error === 'string') {
+      errorMessage = error;
+    } else if (error && typeof error === 'object') {
+      errorMessage = error.message || error.code || errorMessage;
+    }
+
+    // Handle specific Firebase Auth errors
+    if (error && error.code) {
+      switch (error.code) {
+        case 'auth/email-already-exists':
+          errorMessage = 'An account with this email already exists';
+          break;
+        case 'auth/invalid-email':
+          errorMessage = 'Invalid email address';
+          break;
+        case 'auth/invalid-password':
+          errorMessage = 'Invalid password. Password must be at least 6 characters';
+          break;
+        case 'auth/weak-password':
+          errorMessage = 'Password is too weak. Please use a stronger password';
+          break;
+        case 'auth/operation-not-allowed':
+          errorMessage = 'Operation not allowed';
+          break;
+        default:
+          if (error.code.startsWith('auth/')) {
+            errorMessage = `Authentication error: ${error.message || error.code}`;
+          }
+      }
+    }
+
+    // Handle error message about existing admin user (from our check above)
+    if (errorMessage && errorMessage.includes('already exists')) {
+      // Error message is already user-friendly from our check
+    }
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+    throw new HttpsError("internal", errorMessage);
+  }
+});
+
+/**
+ * Cloud Function to update admin profile (display name and password)
+ */
+exports.updateAdminProfile = onCall(async (request) => {
+  try {
+    const auth = request.auth;
+    if (!auth) {
+      throw new Error("Unauthorized");
+    }
+
+    const { displayName, newPassword } = request.data;
+    const uid = auth.uid;
+
+    const db = admin.firestore();
+    const adminDoc = await db.collection('adminUsers').doc(uid).get();
+
+    if (!adminDoc.exists) {
+      throw new Error("Admin user not found");
+    }
+
+    const updates = {};
+    const authUpdates = {};
+
+    if (displayName && displayName.trim().length > 0) {
+      updates.displayName = displayName.trim();
+      authUpdates.displayName = displayName.trim();
+    }
+
+    if (newPassword && newPassword.trim().length >= 6) {
+      authUpdates.password = newPassword.trim();
+      updates.mustChangePassword = false; // Clear the flag if password is changed
+    }
+
+    // Update Firebase Auth if needed
+    if (Object.keys(authUpdates).length > 0) {
+      await admin.auth().updateUser(uid, authUpdates);
+    }
+
+    // Update Firestore if needed
+    if (Object.keys(updates).length > 0) {
+      updates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+      await db.collection('adminUsers').doc(uid).update(updates);
+    }
+
+    return {
+      ok: true,
+      message: "Profile updated successfully"
+    };
+  } catch (error) {
+    logger.error("Error updating admin profile:", error);
+    throw new Error(error.message || "Failed to update profile");
+  }
+});
+
 exports.resetPassword = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   const newPassword = String(request.data?.newPassword || "").trim();
-  
+
   if (!isValidEmail(email)) {
-    throw new Error("Invalid email address");
+    throw new HttpsError("invalid-argument", "Invalid email address");
   }
-  
+
   if (newPassword.length < 6) {
-    throw new Error("Password must be at least 6 characters long");
+    throw new HttpsError("invalid-argument", "Password must be at least 6 characters long");
   }
 
   try {
     // Verify the password reset verification exists and is valid
     const verificationRef = admin.firestore().collection('passwordResetVerifications').doc(email);
     const verificationSnap = await verificationRef.get();
-    
+
     if (!verificationSnap.exists) {
-      throw new Error("Password reset verification not found. Please request a new code.");
+      throw new HttpsError("not-found", "Password reset verification not found. Please request a new link.");
     }
-    
+
     const verificationData = verificationSnap.data();
     const now = Date.now();
-    
+
     if (!verificationData.verified || now > verificationData.expiresAt) {
       await verificationRef.delete();
-      throw new Error("Password reset verification expired. Please request a new code.");
+      throw new HttpsError("deadline-exceeded", "Password reset verification expired. Please request a new link.");
     }
 
     // Get user by email and update password
@@ -452,7 +912,9 @@ exports.resetPassword = onCall(async (request) => {
     logger.info(`Password reset successfully for user ${userRecord.uid}`);
     return { ok: true, message: 'Password reset successfully' };
   } catch (error) {
-    throw new Error("Failed to reset password. Please try again.");
+    if (error instanceof HttpsError) throw error;
+    logger.error("Error resetting password:", error);
+    throw new HttpsError("internal", error.message || "Failed to reset password. Please try again.");
   }
 });
 
@@ -464,7 +926,7 @@ exports.updateEmailPreferences = onCall(async (request) => {
   }
 
   const { preferences } = request.data || {};
-  
+
   if (!preferences || typeof preferences !== 'object') {
     throw new Error("Invalid preferences object");
   }
@@ -485,7 +947,7 @@ exports.updateEmailPreferences = onCall(async (request) => {
     });
 
     logger.info(`Email preferences updated for user ${auth.uid}:`, validPreferences);
-    
+
     return {
       success: true,
       message: 'Email preferences updated successfully',
@@ -506,7 +968,7 @@ exports.getEmailPreferences = onCall(async (request) => {
 
   try {
     const userDoc = await admin.firestore().collection('users').doc(auth.uid).get();
-    
+
     if (!userDoc.exists) {
       throw new Error("User not found");
     }
@@ -523,94 +985,147 @@ exports.getEmailPreferences = onCall(async (request) => {
       success: true,
       preferences: preferences
     };
-
   } catch (error) {
-    logger.error("Error getting email preferences:", error);
-    throw new Error("Failed to get email preferences. Please try again.");
+    logger.error("Failed to get email preferences:", error);
+    throw new Error("Failed to get email preferences");
   }
 });
+
+// Analytics Functions
+exports.trackUserDevice = onDocumentCreated("userSessions/{sessionId}", async (event) => {
+  const snapshot = event.data;
+  if (!snapshot) {
+    return;
+  }
+
+  const sessionData = snapshot.data();
+  const userId = sessionData.userId;
+  const platform = sessionData.platform;
+
+  if (!userId || !platform) {
+    return;
+  }
+
+  try {
+    const userDeviceRef = admin.firestore().collection('userDevices').doc(userId);
+    const normalizedPlatform = platform.toLowerCase();
+
+    // Prepare device info update
+    // We store device info under a specific platform key to avoid overwriting info from other platforms
+    const deviceUpdate = {};
+
+    // Extract useful device details from session
+    const deviceInfo = {
+      lastSeen: admin.firestore.FieldValue.serverTimestamp(),
+      deviceName: sessionData.deviceName || null,
+      deviceModel: sessionData.deviceModel || null,
+      osVersion: sessionData.osVersion || null,
+      appVersion: sessionData.appVersion || null,
+      deviceId: sessionData.deviceId || null // If available
+    };
+
+    // Add to the specific platform in the devices map
+    deviceUpdate[`devices.${normalizedPlatform}`] = deviceInfo;
+
+    // Add platform to the array of platforms
+    deviceUpdate.platforms = admin.firestore.FieldValue.arrayUnion(normalizedPlatform);
+
+    // Update main timestamps
+    deviceUpdate.lastUpdated = admin.firestore.FieldValue.serverTimestamp();
+    deviceUpdate.userId = userId; // Ensure userId is set on new docs
+
+    // Perform the update (merge: true is implied by dot notation for nested fields in update, 
+    // but we use set with merge for safety on new documents)
+    await userDeviceRef.set(deviceUpdate, { merge: true });
+
+    logger.info(`Tracked device for user ${userId}: ${normalizedPlatform}`);
+  } catch (error) {
+    logger.error(`Error tracking device for user ${userId}:`, error);
+  }
+});
+
 
 // Weekly Summary Email Functions
 exports.sendWeeklySummaryEmails = onSchedule({
   schedule: "0 9 * * 1", // Every Monday at 9 AM
   timeZone: "Europe/London",
-  memory: "1GiB",
-  timeoutSeconds: 540
+  memory: "256MiB", // Reduced from 1GiB - IO-bound job doesn't need high memory
+  timeoutSeconds: 300 // Reduced from 540 - 5 minutes sufficient with batching
 }, async (event) => {
   const emailDataService = new WeeklyEmailDataService();
   const templateService = new WeeklyEmailTemplateService();
-  
+
   try {
     logger.info("Starting weekly summary email process...");
-    
+
     // Get current gameweek
     const currentGameweek = await emailDataService.getCurrentGameweek();
     logger.info(`Processing emails for Gameweek ${currentGameweek}`);
-    
+
     // Get all users with weekly summary enabled
     const usersSnapshot = await admin.firestore()
       .collection('users')
       .where('emailNotifications.weeklySummary', '==', true)
       .get();
-    
+
     logger.info(`Found ${usersSnapshot.size} users to send emails to`);
-    
+
     let successCount = 0;
     let errorCount = 0;
-    
+
     // Process users in batches to avoid timeout
     const batchSize = 10;
     const users = usersSnapshot.docs;
-    
+
     for (let i = 0; i < users.length; i += batchSize) {
       const batch = users.slice(i, i + batchSize);
-      
+
       const promises = batch.map(async (userDoc) => {
         try {
           const userId = userDoc.id;
           const userData = userDoc.data();
-          
+
           // Generate email data for this user
           const emailData = await emailDataService.generateEmailDataForUser(userId, currentGameweek);
-          
+
           if (!emailData) {
             logger.warn(`No email data generated for user ${userId}`);
             return;
           }
-          
+
           // Generate HTML and text versions
           const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
           const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-          
+
           // Send email using existing email service
           await emailServiceManager.sendWeeklySummary(
             userData.email,
             emailData.displayName,
             htmlContent,
             textContent,
-            `Fantasy League - Gameweek ${currentGameweek} Summary`
+            `GoSpeed Hub - Gameweek ${currentGameweek} Summary`
           );
-          
+
           logger.info(`Weekly summary sent to ${userData.email}`);
           successCount++;
-          
+
         } catch (error) {
           logger.error(`Failed to send email to user ${userDoc.id}:`, error);
           errorCount++;
         }
       });
-      
+
       // Wait for batch to complete
       await Promise.allSettled(promises);
-      
+
       // Small delay between batches to avoid rate limits
       if (i + batchSize < users.length) {
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
     }
-    
+
     logger.info(`Weekly summary emails completed. Success: ${successCount}, Errors: ${errorCount}`);
-    
+
   } catch (error) {
     logger.error("Error in weekly summary email process:", error);
     throw error;
@@ -620,99 +1135,103 @@ exports.sendWeeklySummaryEmails = onSchedule({
 // Manual trigger for testing weekly summary emails
 exports.sendWeeklySummaryEmailsManual = onCall({
   timeoutSeconds: 300, // 5 minutes timeout
-  memory: "1GiB"
+  memory: "256MiB" // Reduced from 1GiB - IO-bound job doesn't need high memory
 }, async (request) => {
-  // Temporarily removed auth check for testing
-  // const auth = request.auth;
-  // if (!auth?.uid) {
-  //   throw new Error("Unauthenticated");
-  // }
-  
+  // SECURITY: Require super admin authentication to prevent billing attacks
+  const auth = request.auth;
+  if (!auth?.uid) {
+    throw new Error("Unauthenticated");
+  }
+
+  // Require super admin privileges for this sensitive operation
+  await ensureSuperAdmin(auth.uid);
+
   const { gameweek, userId } = request.data || {};
-  
+
   try {
     const emailDataService = new WeeklyEmailDataService();
     const templateService = new WeeklyEmailTemplateService();
-    
+
     const targetGameweek = gameweek || await emailDataService.getCurrentGameweek();
-    
+
     // If userId is provided, send to specific user only
     if (userId) {
       const userDoc = await admin.firestore().collection('users').doc(userId).get();
       if (!userDoc.exists) {
         throw new Error("User not found");
       }
-      
+
       const userData = userDoc.data();
       const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
-      
+
       if (!emailData) {
         throw new Error("No email data generated for user");
       }
-      
+
       const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
       const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-      
+
       await emailServiceManager.sendWeeklySummary(
         userData.email,
         emailData.displayName,
         htmlContent,
         textContent,
-        `Fantasy League - Gameweek ${targetGameweek} Summary`
+        `GoSpeed Hub - Gameweek ${targetGameweek} Summary`
       );
-      
+
       return {
         success: true,
         message: `Weekly summary sent to ${userData.email}`,
         gameweek: targetGameweek
       };
     }
-    
+
     // Get all users with weekly summary enabled
     const usersSnapshot = await admin.firestore()
       .collection('users')
       .where('emailNotifications.weeklySummary', '==', true)
       .get();
-    
+
     let successCount = 0;
     let errorCount = 0;
-    
+
     for (const userDoc of usersSnapshot.docs) {
       try {
         const userId = userDoc.id;
         const userData = userDoc.data();
-        
+
         const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
-        
+
         if (!emailData) continue;
-        
+
         const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
         const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-        
+
         await emailServiceManager.sendWeeklySummary(
           userData.email,
           emailData.displayName,
           htmlContent,
           textContent,
-          `Fantasy League - Gameweek ${targetGameweek} Summary`
+          `GoSpeed Hub - Gameweek ${targetGameweek} Summary`
         );
-        
+
         successCount++;
-        
+
       } catch (error) {
         logger.error(`Failed to send email to user ${userDoc.id}:`, error);
         errorCount++;
       }
     }
-    
+
     return {
       success: true,
       message: `Weekly summary emails sent. Success: ${successCount}, Errors: ${errorCount}`,
       gameweek: targetGameweek
     };
-    
+
   } catch (error) {
     logger.error("Error in manual weekly summary email:", error);
     throw error;
   }
 });
+

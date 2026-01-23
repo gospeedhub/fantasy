@@ -1,10 +1,11 @@
 const sgMail = require('@sendgrid/mail');
+const { getAdminAccountHTML, getAdminAccountText, getPasswordResetHTML, getPasswordResetText } = require('./email-templates');
 
 class SendGridService {
   constructor() {
     this.apiKey = process.env.SENDGRID_API_KEY;
-    this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@fantasyleague.com';
-    this.fromName = process.env.SENDGRID_FROM_NAME || 'Fantasy League';
+    this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@gospeedhub.com';
+    this.fromName = process.env.SENDGRID_FROM_NAME || 'GoSpeed Hub';
     this.initializeService();
   }
 
@@ -17,11 +18,11 @@ class SendGridService {
         console.log("- From Email:", this.fromEmail);
         console.log("- From Name:", this.fromName);
       } else {
-        console.warn("❌ SendGrid API key not found. SendGrid functionality will be disabled.");
+        console.warn(" SendGrid API key not found. SendGrid functionality will be disabled.");
         console.warn("Expected environment variable: SENDGRID_API_KEY");
       }
     } catch (error) {
-      console.error("❌ Failed to initialize SendGrid service:", error);
+      console.error(" Failed to initialize SendGrid service:", error);
     }
   }
 
@@ -29,8 +30,6 @@ class SendGridService {
     if (!this.apiKey) throw new Error("SendGrid service not configured");
 
     console.log(`📧 SendGrid: Preparing to send OTP to ${email}`);
-    console.log(`📧 SendGrid: From email: ${this.fromEmail}`);
-    console.log(`📧 SendGrid: From name: ${this.fromName}`);
 
     const msg = {
       to: email,
@@ -38,37 +37,22 @@ class SendGridService {
         email: this.fromEmail,
         name: this.fromName
       },
-      subject: "Fantasy League - Your Verification Code",
+      subject: "GoSpeed Hub - Your Verification Code",
       text: this.getOTPTextVersion(otp, displayName),
       html: this.getOTPHTMLTemplate(otp, displayName),
-      // SendGrid specific settings
       trackingSettings: {
-        clickTracking: {
-          enable: false,
-          enableText: false
-        },
-        openTracking: {
-          enable: false
-        }
+        clickTracking: { enable: false, enableText: false },
+        openTracking: { enable: false }
       },
       categories: ['otp', 'verification']
     };
 
-    console.log(`📧 SendGrid: Message prepared for ${email}`);
-
     try {
       const response = await sgMail.send(msg);
       console.log(`✅ SendGrid OTP email sent successfully to ${email}`);
-      console.log(`📧 SendGrid Response Status: ${response[0].statusCode}`);
-      console.log(`📧 SendGrid Message ID: ${response[0].headers['x-message-id']}`);
-      console.log(`📧 SendGrid Response Headers:`, response[0].headers);
       return response;
     } catch (error) {
-      console.error(`❌ SendGrid failed to send OTP email to ${email}:`);
-      console.error(`📧 SendGrid Error Code: ${error.code}`);
-      console.error(`📧 SendGrid Error Message: ${error.message}`);
-      console.error(`📧 SendGrid Error Response:`, error.response?.body);
-      console.error(`📧 SendGrid Full Error:`, error);
+      console.error(` SendGrid failed to send OTP email to ${email}:`, error);
       throw error;
     }
   }
@@ -76,9 +60,34 @@ class SendGridService {
   async sendPasswordResetOTP(email, otp) {
     if (!this.apiKey) throw new Error("SendGrid service not configured");
 
-    console.log(`📧 SendGrid: Preparing to send password reset OTP to ${email}`);
-    console.log(`📧 SendGrid: From email: ${this.fromEmail}`);
-    console.log(`📧 SendGrid: From name: ${this.fromName}`);
+    const msg = {
+      to: email,
+      from: {
+        email: this.fromEmail,
+        name: this.fromName
+      },
+      subject: "GoSpeed Hub - Password Reset Code",
+      text: this.getPasswordResetTextVersion(otp),
+      html: this.getPasswordResetHTMLTemplate(otp),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+        openTracking: { enable: false }
+      },
+      categories: ['password-reset', 'security']
+    };
+
+    try {
+      const response = await sgMail.send(msg);
+      console.log(`✅ SendGrid password reset email sent successfully to ${email}`);
+      return response;
+    } catch (error) {
+      console.error(` SendGrid failed to send password reset email to ${email}:`, error);
+      throw error;
+    }
+  }
+
+  async sendAdminInvite(email, inviteLink, role = "admin") {
+    if (!this.apiKey) throw new Error("SendGrid service not configured");
 
     const msg = {
       to: email,
@@ -86,41 +95,85 @@ class SendGridService {
         email: this.fromEmail,
         name: this.fromName
       },
-      subject: "Fantasy League - Password Reset Code",
-      text: this.getPasswordResetTextVersion(otp),
-      html: this.getPasswordResetHTMLTemplate(otp),
+      subject: "GoSpeed Hub Admin Invitation",
+      text: this.getAdminInviteText(inviteLink, role),
+      html: this.getAdminInviteHTML(inviteLink, role),
       trackingSettings: {
-        clickTracking: {
-          enable: false,
-          enableText: false
-        },
-        openTracking: {
-          enable: false
-        }
+        clickTracking: { enable: false, enableText: false },
+        openTracking: { enable: false }
       },
-      categories: ['password-reset', 'security']
+      categories: ['admin-invite']
     };
-
-    console.log(`📧 SendGrid: Password reset message prepared for ${email}`);
 
     try {
       const response = await sgMail.send(msg);
-      console.log(`✅ SendGrid password reset email sent successfully to ${email}`);
-      console.log(`📧 SendGrid Response Status: ${response[0].statusCode}`);
-      console.log(`📧 SendGrid Message ID: ${response[0].headers['x-message-id']}`);
-      console.log(`📧 SendGrid Response Headers:`, response[0].headers);
+      console.log(`✅ SendGrid admin invite sent successfully to ${email}`);
       return response;
     } catch (error) {
-      console.error(`❌ SendGrid failed to send password reset email to ${email}:`);
-      console.error(`📧 SendGrid Error Code: ${error.code}`);
-      console.error(`📧 SendGrid Error Message: ${error.message}`);
-      console.error(`📧 SendGrid Error Response:`, error.response?.body);
-      console.error(`📧 SendGrid Full Error:`, error);
+      console.error(` SendGrid failed to send admin invite to ${email}:`, error);
       throw error;
     }
   }
 
-  // --- Professional Email Templates (EXACT COPY from email-service.js) ---
+  async sendAdminAccountDetails(email, password, role = "admin", displayName = "Admin", baseUrl = null) {
+    if (!this.apiKey) throw new Error("SendGrid service not configured");
+
+    const msg = {
+      to: email,
+      from: {
+        email: this.fromEmail,
+        name: this.fromName,
+      },
+      subject: "Your GoSpeed Hub Admin Account",
+      text: getAdminAccountText(email, password, role, displayName, baseUrl),
+      html: getAdminAccountHTML(email, password, role, displayName, baseUrl),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+        openTracking: { enable: false }
+      },
+      categories: ['admin-account-creation']
+    };
+
+    try {
+      const response = await sgMail.send(msg);
+      console.log(`✅ SendGrid admin account details sent successfully to ${email}`);
+      return response;
+    } catch (error) {
+      console.error(` SendGrid failed to send admin account details to ${email}:`, error);
+      throw error;
+    }
+  }
+
+  async sendPasswordResetLink(email, resetLink, displayName = "Admin") {
+    if (!this.apiKey) throw new Error("SendGrid service not configured");
+
+    const msg = {
+      to: email,
+      from: {
+        email: this.fromEmail,
+        name: this.fromName,
+      },
+      subject: "Reset Your GoSpeed Hub Password",
+      text: getPasswordResetText(displayName, resetLink),
+      html: getPasswordResetHTML(displayName, resetLink),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+        openTracking: { enable: false }
+      },
+      categories: ['password-reset']
+    };
+
+    try {
+      const response = await sgMail.send(msg);
+      console.log(`✅ SendGrid password reset link sent successfully to ${email}`);
+      return response;
+    } catch (error) {
+      console.error(` SendGrid failed to send password reset link to ${email}:`, error);
+      throw error;
+    }
+  }
+
+  // --- Professional Email Templates ---
   getOTPHTMLTemplate(otp, displayName) {
     return `
 <!DOCTYPE html>
@@ -131,64 +184,48 @@ class SendGridService {
   <title>Verify Your Email</title>
 </head>
 <body style="margin:0; padding:0; font-family:Roboto, Arial, sans-serif; background-color:#f2f4f7;">
-
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f4f7; padding:20px 0;">
     <tr>
       <td align="center">
-
-        <!-- Container -->
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:500px; background:#ffffff; border-radius:8px; border:1px solid #e0e0e0;">
-          
-          <!-- Header -->
           <tr>
             <td style="padding:24px; text-align:center; border-bottom:1px solid #f0f0f0;">
-              <h1 style="margin:0; font-size:20px; font-weight:600; color:#202124;">Fantasy League</h1>
+              <h1 style="margin:0; font-size:20px; font-weight:600; color:#202124;">GoSpeed Hub</h1>
             </td>
           </tr>
-
-          <!-- Body -->
           <tr>
             <td style="padding:24px;">
               <p style="margin:0 0 16px; font-size:16px; color:#202124;">Hi ${displayName},</p>
               <p style="margin:0 0 24px; font-size:14px; color:#5f6368;">
                 Please verify your email address using the code below:
               </p>
-
-              <!-- OTP Box -->
               <div style="text-align:center; margin:24px 0;">
                 <div style="display:inline-block; padding:14px 24px; border:1px solid #dadce0; border-radius:6px; font-size:22px; font-weight:600; font-family:monospace; color:#202124; letter-spacing:3px; background:#f8f9fa;">
                   ${otp}
                 </div>
                 <p style="margin-top:12px; font-size:12px; color:#d93025;">⏰ Expires in 10 minutes</p>
               </div>
-
-              <!-- Security Note -->
               <div style="background:#fef7e0; border:1px solid #f9e3a1; border-radius:6px; padding:12px; margin:20px 0;">
                 <p style="margin:0; font-size:13px; color:#5f6368;">
                   <strong>Security:</strong> Never share this code with anyone.
                 </p>
               </div>
-
               <p style="margin:0; font-size:13px; color:#5f6368;">
                 If you didn't request this code, please ignore this email.
               </p>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
             <td style="padding:16px; text-align:center; background:#f8f9fa; border-top:1px solid #e0e0e0; border-radius:0 0 8px 8px;">
               <p style="margin:0; font-size:12px; color:#9aa0a6;">
-                © ${new Date().getFullYear()} Fantasy League. All rights reserved.
+                © ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
               </p>
             </td>
           </tr>
-
         </table>
       </td>
     </tr>
   </table>
-
 </body>
 </html>
     `;
@@ -204,66 +241,116 @@ class SendGridService {
   <title>Password Reset</title>
 </head>
 <body style="margin:0; padding:0; font-family:Roboto, Arial, sans-serif; background-color:#f2f4f7;">
-
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f4f7; padding:20px 0;">
     <tr>
       <td align="center">
-
-        <!-- Container -->
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:500px; background:#ffffff; border-radius:8px; border:1px solid #e0e0e0;">
-          
-          <!-- Header -->
           <tr>
             <td style="padding:24px; text-align:center; border-bottom:1px solid #f0f0f0;">
-              <h1 style="margin:0; font-size:20px; font-weight:600; color:#202124;">Fantasy League</h1>
+              <h1 style="margin:0; font-size:20px; font-weight:600; color:#202124;">GoSpeed Hub</h1>
             </td>
           </tr>
-
-          <!-- Body -->
           <tr>
             <td style="padding:24px;">
               <h2 style="margin:0 0 16px; font-size:16px; font-weight:500; color:#202124;">Password Reset</h2>
               <p style="margin:0 0 24px; font-size:14px; color:#5f6368;">
                 Use the code below to reset your password:
               </p>
-
-              <!-- OTP Box -->
               <div style="text-align:center; margin:24px 0;">
                 <div style="display:inline-block; padding:14px 24px; border:1px solid #dadce0; border-radius:6px; font-size:22px; font-weight:600; font-family:monospace; color:#202124; letter-spacing:3px; background:#f8f9fa;">
                   ${otp}
                 </div>
                 <p style="margin-top:12px; font-size:12px; color:#d93025;">⏰ Expires in 15 minutes</p>
               </div>
-
-              <!-- Security Note -->
               <div style="background:#fce8e6; border:1px solid #f8b4b4; border-radius:6px; padding:12px; margin:20px 0;">
                 <p style="margin:0; font-size:13px; color:#5f6368;">
                   <strong>Security:</strong> If you didn't request this, please contact support immediately.
                 </p>
               </div>
-
               <p style="margin:0; font-size:13px; color:#5f6368;">
                 This code can only be used once and will expire soon.
               </p>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
             <td style="padding:16px; text-align:center; background:#f8f9fa; border-top:1px solid #e0e0e0; border-radius:0 0 8px 8px;">
               <p style="margin:0; font-size:12px; color:#9aa0a6;">
-                © ${new Date().getFullYear()} Fantasy League. All rights reserved.
+                © ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
               </p>
             </td>
           </tr>
-
         </table>
       </td>
     </tr>
   </table>
-
 </body>
 </html>
+    `;
+  }
+
+  getAdminInviteHTML(inviteLink, role) {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Invitation</title>
+</head>
+<body style="margin:0; padding:0; font-family:Roboto, Arial, sans-serif; background-color:#f2f4f7;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f4f7; padding:20px 0;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px; background:#ffffff; border-radius:10px; border:1px solid #e0e0e0;">
+          <tr>
+            <td style="padding:24px; text-align:center; border-bottom:1px solid #f0f0f0;">
+              <h1 style="margin:0; font-size:20px; font-weight:600; color:#202124;">GoSpeed Hub</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;">
+              <p style="margin:0 0 16px; font-size:16px; color:#202124;">Hello,</p>
+              <p style="margin:0 0 24px; font-size:14px; color:#5f6368;">
+                You have been invited to join the GoSpeed Hub admin console with the role of <strong>${role}</strong>.
+              </p>
+              <p style="margin:0 0 16px; font-size:14px; color:#5f6368;">
+                Click the button below to create your admin account. This invitation link can only be used once.
+              </p>
+              <div style="text-align:center; margin:32px 0;">
+                <a href="${inviteLink}" style="display:inline-block; padding:14px 28px; background-color:#1a73e8; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:600;">
+                  Accept Invitation
+                </a>
+              </div>
+              <p style="margin:24px 0 0; font-size:13px; color:#5f6368;">
+                If you did not expect this invitation, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px; text-align:center; background:#f8f9fa; border-top:1px solid #e0e0e0; border-radius:0 0 10px 10px;">
+              <p style="margin:0; font-size:12px; color:#9aa0a6;">
+                © ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+    `;
+  }
+
+  getAdminInviteText(inviteLink, role) {
+    return `
+You have been invited to join the GoSpeed Hub admin console as a ${role}.
+
+Accept your invitation: ${inviteLink}
+
+If you were not expecting this invitation, please ignore this email.
+
+— GoSpeed Hub Team
     `;
   }
 
@@ -271,22 +358,20 @@ class SendGridService {
     return `
 Hi ${displayName},
 
-Welcome to Fantasy League! To complete your registration and secure your account, please verify your email address using the code below.
+Welcome to GoSpeed Hub! To complete your registration and secure your account, please verify your email address using the code below.
 
 Your verification code is: ${otp}
 
 This code will expire in 10 minutes.
 
-Security Notice: Never share this code with anyone. Fantasy League will never ask for your verification code via phone or email.
+Security Notice: Never share this code with anyone. GoSpeed Hub will never ask for your verification code via phone or email.
 
 If you didn't request this code, please ignore this email or contact our support team.
 
 ---
-Fantasy League
+GoSpeed Hub
 Your Ultimate Sports Experience
-
-This email was sent to you because a verification was requested for your Fantasy League account.
-© ${new Date().getFullYear()} Fantasy League. All rights reserved.
+© ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
     `;
   }
 
@@ -294,7 +379,7 @@ This email was sent to you because a verification was requested for your Fantasy
     return `
 Password Reset Request
 
-We received a request to reset your Fantasy League account password. Use the verification code below to proceed with resetting your password.
+We received a request to reset your GoSpeed Hub account password. Use the verification code below to proceed with resetting your password.
 
 Your reset code is: ${otp}
 
@@ -305,81 +390,31 @@ Security Alert: If you didn't request a password reset, someone may be trying to
 For your security, this code can only be used once and will expire soon.
 
 ---
-Fantasy League
+GoSpeed Hub
 Your Ultimate Sports Experience
-
-This email was sent because a password reset was requested for your Fantasy League account.
-© ${new Date().getFullYear()} Fantasy League. All rights reserved.
+© ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
     `;
   }
 
-  /**
-   * Send weekly summary email
-   * @param {string} email - User email
-   * @param {string} displayName - User display name
-   * @param {string} htmlContent - HTML email content
-   * @param {string} textContent - Plain text email content
-   * @param {string} subject - Email subject
-   */
   async sendWeeklySummary(email, displayName, htmlContent, textContent, subject) {
     if (!this.apiKey) throw new Error("SendGrid service not configured");
-
-    console.log(`📧 SendGrid: Preparing to send weekly summary to ${email}`);
-
     const msg = {
       to: email,
-      from: {
-        email: this.fromEmail,
-        name: this.fromName
-      },
+      from: { email: this.fromEmail, name: this.fromName },
       subject: subject,
       text: textContent,
       html: htmlContent,
-      // SendGrid specific settings
-      trackingSettings: {
-        clickTracking: {
-          enable: false,
-          enableText: false
-        },
-        openTracking: {
-          enable: false
-        }
-      }
+      trackingSettings: { clickTracking: { enable: false, enableText: false }, openTracking: { enable: false } }
     };
-
     try {
-      const result = await sgMail.send(msg);
-      console.log(`✅ SendGrid: Weekly summary sent successfully to ${email}`);
-      return result;
+      return await sgMail.send(msg);
     } catch (error) {
-      console.error(`❌ SendGrid: Failed to send weekly summary to ${email}:`, error);
+      console.error(` SendGrid: Failed to send weekly summary to ${email}:`, error);
       throw error;
     }
   }
 
-  isConfigured() {
-    return !!this.apiKey;
-  }
-
-  // SendGrid specific methods
-  async getEmailStats() {
-    if (!this.apiKey) return null;
-    
-    try {
-      const response = await sgMail.request({
-        method: 'GET',
-        url: '/v3/stats',
-        qs: {
-          start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          end_date: new Date().toISOString().split('T')[0]
-        }
-      });
-      return response.body;
-    } catch (error) {
-      console.error('Failed to get email stats:', error);
-      return null;
-    }
-  }
+  isConfigured() { return !!this.apiKey; }
 }
 
 module.exports = SendGridService;

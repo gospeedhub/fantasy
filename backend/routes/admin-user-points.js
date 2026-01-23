@@ -6,25 +6,12 @@ const admin = require('firebase-admin');
 const UserPointsService = require('../services/UserPointsService');
 
 // Middleware for admin authentication
-const { authenticateUser } = require('../middleware/auth');
+const { authenticateUser, requireAdmin, requirePermission } = require('../middleware/auth');
 
 /**
- * Admin middleware - check if user is admin
+ * POST /api/admin/user-points/recalculate-all - Recalculate UserPoints for all users (Requires manage_data permission - admin+)
  */
-const requireAdmin = (req, res, next) => {
-  if (req.user.role !== 'admin') {
-    return res.status(403).json({
-      success: false,
-      error: 'Access denied. Admin role required.'
-    });
-  }
-  next();
-};
-
-/**
- * POST /api/admin/user-points/recalculate-all - Recalculate UserPoints for all users
- */
-router.post('/recalculate-all', authenticateUser, requireAdmin, async (req, res) => {
+router.post('/recalculate-all', authenticateUser, requireAdmin, requirePermission('manage_data'), async (req, res) => {
   try {
     const { season = '2025/26', batchSize = 100 } = req.body;
     
@@ -80,9 +67,9 @@ router.post('/recalculate-all', authenticateUser, requireAdmin, async (req, res)
 });
 
 /**
- * POST /api/admin/user-points/recalculate-user/:userId - Recalculate UserPoints for specific user
+ * POST /api/admin/user-points/recalculate-user/:userId - Recalculate UserPoints for specific user (Requires manage_data permission - admin+)
  */
-router.post('/recalculate-user/:userId', authenticateUser, requireAdmin, async (req, res) => {
+router.post('/recalculate-user/:userId', authenticateUser, requireAdmin, requirePermission('manage_data'), async (req, res) => {
   try {
     const { userId } = req.params;
     const { season = '2025/26' } = req.body;

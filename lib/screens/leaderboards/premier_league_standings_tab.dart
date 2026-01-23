@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../controllers/firebase_standings_controller.dart';
 import '../../widgets/premeir_league_standings_table.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 
 class PremierLeagueStandingsTab extends StatefulWidget {
   const PremierLeagueStandingsTab({Key? key}) : super(key: key);
@@ -41,6 +42,17 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
         );
 
     _animationController.forward();
+
+    // PROACTIVE REFRESH: If controller is already initialized but standings are empty,
+    // trigger a refresh to ensure the user sees data when they navigate here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_controller.isInitialized && _controller.standings.isEmpty) {
+        debugPrint(
+          '[INFO] PremierLeagueStandingsTab: Standings empty on navigation, triggering proactive refresh',
+        );
+        _controller.refreshStandings();
+      }
+    });
   }
 
   @override
@@ -110,154 +122,143 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   }
 
   Widget _buildLeagueTableContent() {
-    return Column(
-      children: [
-        _buildHeaderInfo(),
-        _buildStandingsTitle(),
-        Expanded(child: _buildTable()),
-        _buildLeaguePositions(),
-      ],
-    );
-  }
-
-  Widget _buildHeaderInfo() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.8),
+    return RefreshIndicator(
+      onRefresh: () async {
+        debugPrint(
+          '[REFRESH] PremierLeagueStandingsTab: Pull-to-refresh triggered',
+        );
+        await _controller.refreshStandings();
+      },
+      child: SingleChildScrollView(
+        physics:
+            const AlwaysScrollableScrollPhysics(), // Important for RefreshIndicator
+        child: Column(
+          children: [
+            _buildStandingsTitle(),
+            _buildTable(),
+            _buildLeaguePositions(),
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'English Premier League 2025/26',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Standings',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Obx(
-                  () => Text(
-                    'Updated ${_controller.getFormattedLastUpdate()}',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.emoji_events, color: Colors.white, size: 32),
-          ),
-        ],
       ),
     );
   }
 
   Widget _buildStandingsTitle() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: Text(
-        'Standings',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.onSurface,
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          margin: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
+            vertical: 8.0,
+          ),
+          child: Text(
+            'Standings',
+            style: TextStyle(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 20,
+              ),
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildLeaguePositions() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _buildPositionChip('Champions League', Colors.blue, '1-4'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Europa League', Colors.purple, '5-6'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Conference League', Colors.teal, '7'),
-            const SizedBox(width: 8),
-            _buildPositionChip('Relegation', Colors.red, '18-20'),
-          ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          margin: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context) ? 8.0 : 16.0,
+            vertical: 8.0,
+          ),
+          padding: EdgeInsets.only(
+            bottom: Responsive.responsiveSpacing(context) * 2,
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildPositionChip('Champions League', Colors.blue, '1-4'),
+                SizedBox(width: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Europa League', Colors.purple, '5-6'),
+                SizedBox(width: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Conference League', Colors.teal, '7'),
+                SizedBox(width: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Relegation', Colors.red, '18-20'),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildPositionChip(String label, Color color, String positions) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '$label ($positions)',
-            style: TextStyle(
-              color: color,
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
+    return Builder(
+      builder: (context) => Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.responsiveSpacing(context),
+          vertical: Responsive.responsiveSpacing(context) * 0.5,
+        ),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: Responsive.isMobile(context) ? 8 : 10,
+              height: Responsive.isMobile(context) ? 8 : 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-          ),
-        ],
+            SizedBox(width: Responsive.responsiveSpacing(context) * 0.5),
+            Text(
+              '$label ($positions)',
+              style: TextStyle(
+                color: color,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 10,
+                  tablet: 10,
+                  desktop: 12,
+                ),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTable() {
     return Container(
-      margin: const EdgeInsets.all(16),
-      child: const RealTimeStandingsTable(),
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context) ? 0.0 : 16.0,
+        vertical: 0.0,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
+          ),
+          child: const RealTimeStandingsTable(),
+        ),
+      ),
     );
   }
 }

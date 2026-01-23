@@ -96,10 +96,9 @@ class HomeService extends GetxService {
     try {
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
-        await Future.wait([
-          weeklyController.loadAvailableGameweeks(),
-          weeklyController.loadCurrentGameweek(),
-        ]);
+        // availableGameweeks is automatically loaded by WeeklyPerformanceController on init
+        // We only need to ensure currentGameweek is loaded
+        await weeklyController.loadCurrentGameweek();
       }
     } catch (e) {
       print('[ERROR] HomeService: Failed to load weekly data: $e');
@@ -186,9 +185,7 @@ class HomeService extends GetxService {
   Map<String, dynamic> getTeamStatus() {
     final teamController = _safeFind<TeamController>();
     if (teamController == null) {
-      print(
-        '[WARNING] TeamController not available, using default state',
-      );
+      print('[WARNING] TeamController not available, using default state');
       return {
         'hasTeam': false,
         'hasDraft': false,
@@ -305,7 +302,7 @@ class HomeService extends GetxService {
         'dateRange': "Season 2025/26",
         'accentColor': 0xFFFFD700, // Gold
         'buttonText': 'See How',
-        'route': 'coming_soon', // Special route for snackbar
+        'route': '/tutorial', //Navigate to tutorial
       },
       {
         'index': 1,

@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/formation_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/coach_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/team_management_controller.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/activity_tracking_service.dart';
 import 'team_preview_screen.dart';
+import '../../widgets/main_app_bar.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
   final String? leagueId;
@@ -85,7 +86,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   Future<void> _autoSaveDraftOnExit() async {
     try {
       // Check if user has made any changes (players, formation, coach, team selection)
-      final hasChanges = _teamController.selected.isNotEmpty ||
+      final hasChanges =
+          _teamController.selected.isNotEmpty ||
           _teamController.substitutes.isNotEmpty ||
           _teamController.selectedFormation.value != null ||
           _teamController.selectedCoach.value != null ||
@@ -93,13 +95,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
       if (hasChanges) {
         print('[INFO] Team builder: Auto-saving draft on exit...');
-        
+
         // Auto-save the draft team
         await _teamController.autoSaveDraftTeam();
-        
+
         // Force refresh team state to ensure home screen shows draft state immediately
         await _teamController.forceRefresh();
-        
+
         // Also refresh home controller to update team card immediately
         try {
           final homeController = Get.find<HomeController>();
@@ -107,8 +109,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         } catch (e) {
           print('[WARNING] Could not refresh home controller: $e');
         }
-        
-        print('[SUCCESS] Team builder: Draft auto-saved and state refreshed on exit');
+
+        print(
+          '[SUCCESS] Team builder: Draft auto-saved and state refreshed on exit',
+        );
       } else {
         print('[INFO] Team builder: No changes detected, skipping auto-save');
       }
@@ -180,13 +184,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
       // Show data source info
       final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-      Get.snackbar(
-        'Team Builder Loaded',
-        'Loaded ${players.length} players from $dataSource',
-        backgroundColor: Colors.green,
-        colorText: Theme.of(context).colorScheme.onPrimary,
-        duration: const Duration(seconds: 2),
-      );
+      // Get.snackbar(
+      //   'Team Builder Loaded',
+      //   'Loaded ${players.length} players from $dataSource',
+      //   backgroundColor: Colors.green,
+      //   colorText: Theme.of(context).colorScheme.onPrimary,
+      //   duration: const Duration(seconds: 2),
+      // );
 
       if (hasDraftToRestore) {
         // Find matching formation object from formations list to ensure consistency
@@ -223,12 +227,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       setState(() {
         _isLoading = false;
       });
-      Get.snackbar(
-        'Error',
-        'Failed to load data: $e',
-        backgroundColor: Colors.red,
-        colorText: Theme.of(context).colorScheme.onPrimary,
-      );
+      // Get.snackbar(
+      //   'Error',
+      //   'Failed to load data: $e',
+      //   backgroundColor: Colors.red,
+      //   colorText: Theme.of(context).colorScheme.onPrimary,
+      // );
     }
   }
 
@@ -269,13 +273,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               if (newName.isNotEmpty) {
                 Navigator.of(context).pop(newName);
               } else {
-                Get.snackbar(
-                  'Invalid Name',
-                  'Team name cannot be empty.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  colorText: Theme.of(context).colorScheme.onPrimary,
-                );
+                // Get.snackbar(
+                //   'Invalid Name',
+                //   'Team name cannot be empty.',
+                //   snackPosition: SnackPosition.BOTTOM,
+                //   backgroundColor: Theme.of(context).colorScheme.error,
+                //   colorText: Theme.of(context).colorScheme.onPrimary,
+                // );
               }
             },
             child: const Text('Save'),
@@ -295,112 +299,148 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: Responsive.responsivePadding(context),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             boxShadow: [
               BoxShadow(
                 color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
                 blurRadius: 10,
-                offset: const Offset(0, -5),
+                offset: Offset(
+                  0,
+                  -Responsive.responsiveSpacing(context) * 0.625,
+                ),
               ),
             ],
           ),
-          child: ElevatedButton.icon(
-            onPressed: () async {
-              // Check if team formation is complete before proceeding
-              if (!_teamController.isFormationComplete) {
-                Get.snackbar(
-                  'Incomplete Team',
-                  'Please complete your team formation (11 players required) before saving.',
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  colorText: Theme.of(context).colorScheme.onPrimary,
-                  duration: const Duration(milliseconds: 1500),
-                );
-                return;
-              }
-
-              // Show team naming dialog if team name is default
-              if (_teamController.teamName.value == 'My Team') {
-                final newTeamName = await _showTeamNamingDialog();
-                if (newTeamName == null) {
-                  return; // User cancelled
-                }
-                _teamController.setTeamName(newTeamName);
-              }
-
-              try {
-                // Show loading indicator
-                Get.dialog(
-                  const Center(child: CircularProgressIndicator()),
-                  barrierDismissible: false,
-                );
-
-                // Save the general fantasy team
-
-                final success = await _teamController.saveGeneralFantasyTeam();
-
-                // Close loading dialog
-                Get.back();
-
-                if (success) {
-                  // Mark that team was just saved for processing state
-                  try {
-                    final teamManagementController =
-                        Get.find<TeamManagementController>();
-                    teamManagementController.markTeamJustSaved();
-                  } catch (e) {
-                    print('[DEBUG] Could not mark team as just saved: $e');
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  // Check if team formation is complete before proceeding
+                  if (!_teamController.isFormationComplete) {
+                    // Get.snackbar(
+                    //   'Incomplete Team',
+                    //   'Please complete your team formation (11 players required) before saving.',
+                    //   backgroundColor: Theme.of(context).colorScheme.error,
+                    //   colorText: Theme.of(context).colorScheme.onPrimary,
+                    //   duration: const Duration(milliseconds: 1500),
+                    // );
+                    return;
                   }
 
-                  // Show success message
-                  Get.snackbar(
-                    'Success',
-                    'Team "${_teamController.teamName.value}" saved successfully!',
-                    backgroundColor: Colors.green,
-                    colorText: Colors.white,
-                    duration: const Duration(milliseconds: 1500),
-                  );
+                  // Show team naming dialog if team name is default
+                  if (_teamController.teamName.value == 'My Team') {
+                    final newTeamName = await _showTeamNamingDialog();
+                    if (newTeamName == null) {
+                      return; // User cancelled
+                    }
+                    _teamController.setTeamName(newTeamName);
+                  }
 
-                  // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
-                  await Future.delayed(const Duration(milliseconds: 300));
-                  Get.offAllNamed(
-                    '/main',
-                    arguments: {'initialIndex': 1},
-                  ); // Navigate to MainScreen with My Team tab
-                } else {
-                  // Show error message
-                  Get.snackbar(
-                    'Error',
-                    'Failed to save team. Please try again.',
-                    backgroundColor: Theme.of(context).colorScheme.error,
-                    colorText: Colors.white,
-                    duration: const Duration(milliseconds: 1500),
-                  );
-                }
-              } catch (e) {
-                // Close loading dialog
-                Get.back();
+                  try {
+                    // Show loading indicator
+                    Get.dialog(
+                      const Center(child: CircularProgressIndicator()),
+                      barrierDismissible: false,
+                    );
 
-                Get.snackbar(
-                  'Error',
-                  'Failed to save team: $e',
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  colorText: Theme.of(context).colorScheme.onPrimary,
-                  duration: const Duration(milliseconds: 1500),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
+                    // Save the general fantasy team
+
+                    final success = await _teamController
+                        .saveGeneralFantasyTeam();
+
+                    // Close loading dialog
+                    Get.back();
+
+                    if (success) {
+                      // Mark that team was just saved for processing state
+                      try {
+                        final teamManagementController =
+                            Get.find<TeamManagementController>();
+                        teamManagementController.markTeamJustSaved();
+                      } catch (e) {
+                        print('[DEBUG] Could not mark team as just saved: $e');
+                      }
+
+                      // Show success message
+                      // Get.snackbar(
+                      //   'Success',
+                      //   'Team "${_teamController.teamName.value}" saved successfully!',
+                      //   backgroundColor: Colors.green,
+                      //   colorText: Colors.white,
+                      //   duration: const Duration(milliseconds: 1500),
+                      // );
+
+                      // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
+                      await Future.delayed(const Duration(milliseconds: 300));
+                      Get.offAllNamed(
+                        '/main',
+                        arguments: {'initialIndex': 1},
+                      ); // Navigate to MainScreen with My Team tab
+                    } else {
+                      // Show error message
+                      // Get.snackbar(
+                      //   'Error',
+                      //   'Failed to save team. Please try again.',
+                      //   backgroundColor: Theme.of(context).colorScheme.error,
+                      //   colorText: Colors.white,
+                      //   duration: const Duration(milliseconds: 1500),
+                      // );
+                    }
+                  } catch (e) {
+                    // Close loading dialog
+                    Get.back();
+
+                    // Get.snackbar(
+                    //   'Error',
+                    //   'Failed to save team: $e',
+                    //   backgroundColor: Theme.of(context).colorScheme.error,
+                    //   colorText: Theme.of(context).colorScheme.onPrimary,
+                    //   duration: const Duration(milliseconds: 1500),
+                    // );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentColor,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 24.0
+                        : Responsive.isTablet(context)
+                        ? 28.0
+                        : 32.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 14.0
+                        : 16.0,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                ),
+                icon: Icon(
+                  Icons.save,
+                  size: Responsive.responsiveIconSize(context),
+                ),
+                label: Text(
+                  'Save Team',
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 16,
+                      tablet: 17,
+                      desktop: 18,
+                    ),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
-            icon: const Icon(Icons.save),
-            label: const Text('Save Team'),
           ),
         );
       }),
@@ -424,8 +464,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
   Widget _buildInstructionHeader() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: EdgeInsets.fromLTRB(
+        Responsive.isMobile(context)
+            ? 16
+            : Responsive.isTablet(context)
+            ? 24
+            : 32,
+        12,
+        Responsive.isMobile(context)
+            ? 16
+            : Responsive.isTablet(context)
+            ? 24
+            : 32,
+        8,
+      ),
+      padding: Responsive.responsiveHorizontalPadding(context).copyWith(
+        top: Responsive.isMobile(context)
+            ? 12
+            : Responsive.isTablet(context)
+            ? 14
+            : 16,
+        bottom: Responsive.isMobile(context)
+            ? 12
+            : Responsive.isTablet(context)
+            ? 14
+            : 16,
+      ),
       decoration: BoxDecoration(
         color: AppTheme.primaryColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
@@ -436,13 +500,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       ),
       child: Row(
         children: [
-          Icon(Icons.lightbulb_outline, color: AppTheme.primaryColor, size: 18),
-          const SizedBox(width: 12),
+          Icon(
+            Icons.lightbulb_outline,
+            color: AppTheme.primaryColor,
+            size: Responsive.isMobile(context)
+                ? 18
+                : Responsive.isTablet(context)
+                ? 20
+                : 22,
+          ),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 12
+                : Responsive.isTablet(context)
+                ? 14
+                : 16,
+          ),
           Expanded(
             child: Text(
               'Build your fantasy team: Choose formation, draft players, and preview your squad',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 13,
+                  tablet: 14,
+                  desktop: 15,
+                ),
                 color: Colors.grey[700],
                 height: 1.3,
               ),
@@ -457,8 +540,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     if (widget.selectedTeamId == null) return const SizedBox.shrink();
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: EdgeInsets.fromLTRB(
+        Responsive.isMobile(context)
+            ? 16
+            : Responsive.isTablet(context)
+            ? 24
+            : 32,
+        0,
+        Responsive.isMobile(context)
+            ? 16
+            : Responsive.isTablet(context)
+            ? 24
+            : 32,
+        8,
+      ),
+      padding: Responsive.responsiveHorizontalPadding(context).copyWith(
+        top: Responsive.isMobile(context)
+            ? 12
+            : Responsive.isTablet(context)
+            ? 14
+            : 16,
+        bottom: Responsive.isMobile(context)
+            ? 12
+            : Responsive.isTablet(context)
+            ? 14
+            : 16,
+      ),
       decoration: BoxDecoration(
         color: Colors.orange.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
@@ -469,14 +576,29 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           Icon(
             Icons.warning_amber_outlined,
             color: Colors.orange[700],
-            size: 18,
+            size: Responsive.isMobile(context)
+                ? 18
+                : Responsive.isTablet(context)
+                ? 20
+                : 22,
           ),
-          const SizedBox(width: 12),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 12
+                : Responsive.isTablet(context)
+                ? 14
+                : 16,
+          ),
           Expanded(
             child: Text(
               'You can only select players from ${widget.selectedTeamName}. Players from other teams will be blocked.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 13,
+                  tablet: 14,
+                  desktop: 15,
+                ),
                 color: Colors.orange[700],
                 height: 1.3,
                 fontWeight: FontWeight.w500,
@@ -489,9 +611,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   }
 
   Widget _buildCompactStatusBar() {
+    final bottomOffset = Responsive.isMobile(context)
+        ? 16.0
+        : Responsive.isTablet(context)
+        ? 24.0
+        : 32.0;
+    final rightOffset = Responsive.isMobile(context)
+        ? 16.0
+        : Responsive.isTablet(context)
+        ? 24.0
+        : 32.0;
     return Positioned(
-      bottom: 16,
-      right: 16,
+      bottom: bottomOffset,
+      right: rightOffset,
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -514,12 +646,28 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             borderRadius: BorderRadius.circular(16),
             onTap: () => _showTeamSummaryDialog(),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.isMobile(context)
+                    ? 20
+                    : Responsive.isTablet(context)
+                    ? 24
+                    : 28,
+                vertical: Responsive.isMobile(context)
+                    ? 12
+                    : Responsive.isTablet(context)
+                    ? 14
+                    : 16,
+              ),
               child: Text(
                 'Team Summary',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 16,
+                    tablet: 17,
+                    desktop: 18,
+                  ),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -534,23 +682,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          widget.selectedTeamId != null
-              ? 'Draft ${widget.selectedTeamName} Team'
-              : widget.leagueId != null
-              ? 'Draft Your Team'
-              : 'Team Builder',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+      appBar: MainAppBar(
+        title: 'Build Your Team',
         actions: [
           IconButton(
             icon: const Icon(Icons.preview),
@@ -561,18 +694,25 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Stack(
-              children: [
-                Column(
+          : Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.maxContentWidth(context),
+                ),
+                child: Stack(
                   children: [
-                    _buildInstructionHeader(),
-                    _buildTeamIntegrityWarning(),
-                    _buildSearchAndFilters(),
-                    Expanded(child: _buildPlayersList()),
+                    Column(
+                      children: [
+                        _buildInstructionHeader(),
+                        _buildTeamIntegrityWarning(),
+                        _buildSearchAndFilters(),
+                        Expanded(child: _buildPlayersList()),
+                      ],
+                    ),
+                    _buildCompactStatusBar(),
                   ],
                 ),
-                _buildCompactStatusBar(),
-              ],
+              ),
             ),
       persistentFooterButtons: _buildSaveTeamButton(),
     );
@@ -581,7 +721,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   Widget _buildSearchAndFilters() {
     return Container(
       key: const ValueKey('search_and_filters'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16
+            : Responsive.isTablet(context)
+            ? 24
+            : 32,
+        vertical: 8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -615,9 +762,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 12
+                          : Responsive.isTablet(context)
+                          ? 14
+                          : 16,
+                      vertical: Responsive.isMobile(context)
+                          ? 8
+                          : Responsive.isTablet(context)
+                          ? 10
+                          : 12,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -629,9 +784,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               : Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
                               : Colors.grey[600],
-                          size: 18,
+                          size: Responsive.isMobile(context)
+                              ? 18
+                              : Responsive.isTablet(context)
+                              ? 20
+                              : 22,
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: Responsive.isMobile(context)
+                              ? 6
+                              : Responsive.isTablet(context)
+                              ? 8
+                              : 10,
+                        ),
                         Text(
                           'Search',
                           style: TextStyle(
@@ -641,7 +806,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                       Brightness.dark
                                 ? Colors.grey[400]
                                 : Colors.grey[600],
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -650,7 +820,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8
+                    : Responsive.isTablet(context)
+                    ? 10
+                    : 12,
+              ),
               Container(
                 decoration: BoxDecoration(
                   color: _showFilters
@@ -676,9 +852,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 12
+                          : Responsive.isTablet(context)
+                          ? 14
+                          : 16,
+                      vertical: Responsive.isMobile(context)
+                          ? 8
+                          : Responsive.isTablet(context)
+                          ? 10
+                          : 12,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -690,9 +874,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               : Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
                               : Colors.grey[600],
-                          size: 18,
+                          size: Responsive.isMobile(context)
+                              ? 18
+                              : Responsive.isTablet(context)
+                              ? 20
+                              : 22,
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: Responsive.isMobile(context)
+                              ? 6
+                              : Responsive.isTablet(context)
+                              ? 8
+                              : 10,
+                        ),
                         Text(
                           'Filter',
                           style: TextStyle(
@@ -702,7 +896,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                       Brightness.dark
                                 ? Colors.grey[400]
                                 : Colors.grey[600],
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -836,7 +1035,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             ],
           ),
           if (_showSearch) ...[
-            const SizedBox(height: 12),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 12
+                  : Responsive.isTablet(context)
+                  ? 14
+                  : 16,
+            ),
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
@@ -859,12 +1064,21 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.grey[400]
                         : Colors.grey[500],
-                    fontSize: 13,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 13,
+                      tablet: 14,
+                      desktop: 15,
+                    ),
                   ),
                   prefixIcon: Icon(
                     Icons.search,
                     color: AppTheme.primaryColor,
-                    size: 18,
+                    size: Responsive.isMobile(context)
+                        ? 18
+                        : Responsive.isTablet(context)
+                        ? 20
+                        : 22,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -874,7 +1088,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Theme.of(context).brightness == Brightness.dark
                                 ? Colors.grey[400]
                                 : Colors.grey[500],
-                            size: 16,
+                            size: Responsive.isMobile(context)
+                                ? 16
+                                : Responsive.isTablet(context)
+                                ? 18
+                                : 20,
                           ),
                           onPressed: () {
                             _searchController.clear();
@@ -889,9 +1107,25 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                   filled: true,
                   fillColor: Theme.of(context).colorScheme.surface,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 12
+                        : Responsive.isTablet(context)
+                        ? 16
+                        : 20,
+                    vertical: Responsive.isMobile(context)
+                        ? 10
+                        : Responsive.isTablet(context)
+                        ? 12
+                        : 14,
+                  ),
+                ),
+                style: TextStyle(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 13,
+                    tablet: 14,
+                    desktop: 15,
                   ),
                 ),
               ),
@@ -1148,26 +1382,53 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           children: [
             Icon(
               Icons.search_off,
-              size: 64,
+              size: Responsive.isMobile(context)
+                  ? 64
+                  : Responsive.isTablet(context)
+                  ? 72
+                  : 80,
               color: Theme.of(context).brightness == Brightness.dark
                   ? Colors.grey[500]
                   : Colors.grey[400],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16
+                  : Responsive.isTablet(context)
+                  ? 20
+                  : 24,
+            ),
             Text(
               'No players found',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[600],
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8
+                  : Responsive.isTablet(context)
+                  ? 10
+                  : 12,
+            ),
             Text(
               'Try adjusting your search or filters',
               style: TextStyle(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[500],
@@ -1178,10 +1439,31 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       );
     }
 
+    // if (Responsive.isDesktop(context)) {
+    //   // Use grid layout for desktop
+    //   return FadeTransition(
+    //     opacity: _fadeAnimation,
+    //     child: GridView.builder(
+    //       padding: Responsive.responsivePadding(context),
+    //       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+    //         crossAxisCount: 2,
+    //         crossAxisSpacing: Responsive.isMobile(context) ? 16 : Responsive.isTablet(context) ? 20 : 24,
+    //         mainAxisSpacing: Responsive.isMobile(context) ? 16 : Responsive.isTablet(context) ? 20 : 24,
+    //         childAspectRatio: 2.4,
+    //       ),
+    //       itemCount: _filteredPlayers.length,
+    //       itemBuilder: (context, index) {
+    //         final player = _filteredPlayers[index];
+    //         return _PlayerCard(player: player);
+    //       },
+    //     ),
+    //   );
+    // }
+
     return FadeTransition(
       opacity: _fadeAnimation,
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.responsivePadding(context),
         itemCount: _filteredPlayers.length,
         itemBuilder: (context, index) {
           final player = _filteredPlayers[index];
@@ -1213,21 +1495,46 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.dashboard, color: AppTheme.primaryColor),
-            const SizedBox(width: 8),
-            const Text('Team Summary'),
+            Icon(
+              Icons.dashboard,
+              color: AppTheme.primaryColor,
+              size: Responsive.responsiveIconSize(context),
+            ),
+            SizedBox(width: Responsive.responsiveSpacing(context)),
+            Text(
+              'Team Summary',
+              style: TextStyle(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 20,
+                  tablet: 22,
+                  desktop: 24,
+                ),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: MediaQuery.of(context).size.height * 0.7,
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.isMobile(context)
+                ? double.infinity
+                : Responsive.isTablet(context)
+                ? 700.0
+                : 900.0, // Larger width for desktop
+            maxHeight: Responsive.isMobile(context)
+                ? MediaQuery.of(context).size.height * 0.7
+                : Responsive.isTablet(context)
+                ? MediaQuery.of(context).size.height * 0.65
+                : 650.0, // Fixed smaller height for desktop to appear centered
+          ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Formation Section
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: Responsive.responsivePadding(context),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -1244,45 +1551,69 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           Icon(
                             Icons.sports_soccer,
                             color: AppTheme.primaryColor,
-                            size: 20,
+                            size: Responsive.responsiveIconSize(context),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: Responsive.responsiveSpacing(context),
+                          ),
                           Text(
                             'Formation',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 18,
+                                desktop: 20,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: AppTheme.primaryColor,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       Text(
                         _selectedFormation?.name ?? 'Not Selected',
-                        style: const TextStyle(
-                          fontSize: 18,
+                        style: TextStyle(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 18,
+                            tablet: 20,
+                            desktop: 22,
+                          ),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       if (_selectedFormation != null) ...[
-                        const SizedBox(height: 8),
+                        SizedBox(height: Responsive.responsiveSpacing(context)),
                         Text(
                           'Position Requirements:',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: Responsive.responsiveSpacing(context) * 0.75,
+                        ),
                         ..._selectedFormation!.positions.entries.map((entry) {
                           final currentCount = _teamController.selected
                               .where((p) => p.position == entry.key)
                               .length;
                           final isComplete = currentCount >= entry.value;
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
+                            padding: EdgeInsets.only(
+                              bottom:
+                                  Responsive.responsiveSpacing(context) * 0.25,
+                            ),
                             child: Row(
                               children: [
                                 Icon(
@@ -1290,9 +1621,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                   color: isComplete
                                       ? Colors.green
                                       : Colors.grey,
-                                  size: 16,
+                                  size:
+                                      Responsive.responsiveIconSize(context) *
+                                      0.8,
                                 ),
-                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: Responsive.responsiveSpacing(context),
+                                ),
                                 Text(
                                   '${entry.key}: $currentCount/${entry.value}',
                                   style: TextStyle(
@@ -1302,14 +1637,21 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                               Brightness.dark
                                         ? Colors.grey[400]
                                         : Colors.grey[600],
-                                    fontSize: 14,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 14,
+                                      tablet: 15,
+                                      desktop: 16,
+                                    ),
                                   ),
                                 ),
                                 if (isComplete)
                                   Icon(
                                     Icons.check_circle,
                                     color: Colors.green,
-                                    size: 16,
+                                    size:
+                                        Responsive.responsiveIconSize(context) *
+                                        0.8,
                                   ),
                               ],
                             ),
@@ -1320,11 +1662,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
 
                 // Coach Section
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: Responsive.responsivePadding(context),
                   decoration: BoxDecoration(
                     color: Colors.orange.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -1338,45 +1680,74 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.person, color: Colors.orange, size: 20),
-                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.person,
+                            color: Colors.orange,
+                            size: Responsive.responsiveIconSize(context),
+                          ),
+                          SizedBox(
+                            width: Responsive.responsiveSpacing(context),
+                          ),
                           Text(
                             'Coach',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 18,
+                                desktop: 20,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.orange,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       Text(
                         _selectedCoach?.name ?? 'Not Selected',
-                        style: const TextStyle(
-                          fontSize: 18,
+                        style: TextStyle(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 18,
+                            tablet: 20,
+                            desktop: 22,
+                          ),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       if (_selectedCoach != null) ...[
-                        const SizedBox(height: 8),
+                        SizedBox(height: Responsive.responsiveSpacing(context)),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '${_selectedCoach!.teamName} • ${_selectedCoach!.style} Style',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 2,
                             ),
-                            const SizedBox(height: 4),
+                            SizedBox(
+                              height:
+                                  Responsive.responsiveSpacing(context) * 0.75,
+                            ),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                              padding: EdgeInsets.symmetric(
+                                horizontal:
+                                    Responsive.responsiveSpacing(context) *
+                                    0.75,
+                                vertical:
+                                    Responsive.responsiveSpacing(context) * 0.5,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.orange.withValues(alpha: 0.2),
@@ -1385,7 +1756,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               child: Text(
                                 '${_selectedCoach!.ratingDisplay}★',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 12,
+                                    tablet: 13,
+                                    desktop: 14,
+                                  ),
                                   fontWeight: FontWeight.bold,
                                   color: Colors.orange[700],
                                 ),
@@ -1393,11 +1769,18 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: Responsive.responsiveSpacing(context) * 0.75,
+                        ),
                         Text(
                           'Cost: ${_selectedCoach!.pointsDisplay}',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? Colors.grey[400]
@@ -1409,11 +1792,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
 
                 // Team Section
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: Responsive.responsivePadding(context),
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -1427,19 +1810,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.people, color: Colors.green, size: 20),
-                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.people,
+                            color: Colors.green,
+                            size: Responsive.responsiveIconSize(context),
+                          ),
+                          SizedBox(
+                            width: Responsive.responsiveSpacing(context),
+                          ),
                           Text(
                             'Team Progress',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 18,
+                                desktop: 20,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.green,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       Row(
                         children: [
                           Expanded(
@@ -1453,14 +1849,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                             Brightness.dark
                                         ? Colors.grey[400]
                                         : Colors.grey[600],
-                                    fontSize: 12,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 12,
+                                      tablet: 13,
+                                      desktop: 14,
+                                    ),
                                   ),
                                 ),
                                 Text(
                                   '${_teamController.selected.length}/11',
                                   style: TextStyle(
                                     color: Colors.green,
-                                    fontSize: 24,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 24,
+                                      tablet: 26,
+                                      desktop: 28,
+                                    ),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -1478,14 +1884,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                             Brightness.dark
                                         ? Colors.grey[400]
                                         : Colors.grey[600],
-                                    fontSize: 12,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 12,
+                                      tablet: 13,
+                                      desktop: 14,
+                                    ),
                                   ),
                                 ),
                                 Text(
                                   '${_teamController.totalTeamSize}/14',
                                   style: TextStyle(
                                     color: Colors.green,
-                                    fontSize: 24,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 24,
+                                      tablet: 26,
+                                      desktop: 28,
+                                    ),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -1494,7 +1910,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: LinearProgressIndicator(
@@ -1510,11 +1928,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
 
                 // Substitutes Section
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: Responsive.responsivePadding(context),
                   decoration: BoxDecoration(
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.purple.withValues(alpha: 0.2)
@@ -1533,20 +1951,29 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           Icon(
                             Icons.swap_horiz,
                             color: Colors.purple,
-                            size: 20,
+                            size: Responsive.responsiveIconSize(context),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: Responsive.responsiveSpacing(context),
+                          ),
                           Text(
                             'Substitutes',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 18,
+                                desktop: 20,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.purple,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       Row(
                         children: [
                           Expanded(
@@ -1560,14 +1987,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                             Brightness.dark
                                         ? Colors.grey[400]
                                         : Colors.grey[600],
-                                    fontSize: 12,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 12,
+                                      tablet: 13,
+                                      desktop: 14,
+                                    ),
                                   ),
                                 ),
                                 Text(
                                   '${_teamController.substitutes.length}/3',
                                   style: TextStyle(
                                     color: Colors.purple,
-                                    fontSize: 24,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 24,
+                                      tablet: 26,
+                                      desktop: 28,
+                                    ),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -1585,14 +2022,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                             Brightness.dark
                                         ? Colors.grey[400]
                                         : Colors.grey[600],
-                                    fontSize: 12,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 12,
+                                      tablet: 13,
+                                      desktop: 14,
+                                    ),
                                   ),
                                 ),
                                 Text(
                                   '${_teamController.totalTeamSize}/14',
                                   style: TextStyle(
                                     color: Colors.purple,
-                                    fontSize: 24,
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 24,
+                                      tablet: 26,
+                                      desktop: 28,
+                                    ),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -1601,21 +2048,32 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: Responsive.responsiveSpacing(context) * 1.5,
+                      ),
                       if (_teamController.substitutes.isNotEmpty) ...[
                         Text(
                           'Substitute Players:',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: Responsive.responsiveSpacing(context)),
                         ..._teamController.substitutes
                             .map(
                               (player) => Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
+                                padding: EdgeInsets.only(
+                                  bottom:
+                                      Responsive.responsiveSpacing(context) *
+                                      0.75,
+                                ),
                                 child: Row(
                                   children: [
                                     Icon(
@@ -1623,14 +2081,28 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                         player.position,
                                       ),
                                       color: Colors.purple,
-                                      size: 16,
+                                      size:
+                                          Responsive.responsiveIconSize(
+                                            context,
+                                          ) *
+                                          0.8,
                                     ),
-                                    const SizedBox(width: 8),
+                                    SizedBox(
+                                      width: Responsive.responsiveSpacing(
+                                        context,
+                                      ),
+                                    ),
                                     Expanded(
                                       child: Text(
                                         '${player.name} (${player.position})',
                                         style: TextStyle(
-                                          fontSize: 14,
+                                          fontSize:
+                                              Responsive.responsiveFontSize(
+                                                context,
+                                                mobile: 14,
+                                                tablet: 15,
+                                                desktop: 16,
+                                              ),
                                           color: Theme.of(
                                             context,
                                           ).colorScheme.onSurface,
@@ -1640,7 +2112,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     Text(
                                       player.pointsDisplay,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: Responsive.responsiveFontSize(
+                                          context,
+                                          mobile: 12,
+                                          tablet: 13,
+                                          desktop: 14,
+                                        ),
                                         fontWeight: FontWeight.w600,
                                         color: Colors.purple[700],
                                       ),
@@ -1661,7 +2138,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(
+              'Close',
+              style: TextStyle(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1691,9 +2178,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 ),
               ],
             ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Column(
+            content: responsiveDialogContent(
+              context,
+              Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<Coach>(
@@ -1829,6 +2316,19 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     );
   }
 
+  Widget responsiveDialogContent(BuildContext context, Widget child) {
+    return IntrinsicWidth(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.isDesktop(context)
+              ? Responsive.maxContentWidth(context)
+              : double.infinity,
+        ),
+        child: child,
+      ),
+    );
+  }
+
   // Show formation selection dialog with proper object matching
   void _showFormationDialog() {
     // Find the matching formation object from _formations list to avoid dropdown crash
@@ -1848,14 +2348,14 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           return AlertDialog(
             title: Row(
               children: [
-                Icon(Icons.sports_soccer, color: AppTheme.primaryColor),
+                Icon(Icons.sports_soccer, color: AppTheme.accentColor),
                 const SizedBox(width: 8),
                 const Text('Select Formation'),
               ],
             ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Column(
+            content: responsiveDialogContent(
+              context,
+              Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<Formation>(
@@ -2080,18 +2580,35 @@ class _PlayerCard extends StatelessWidget {
         selectedFormation,
       );
 
+      final avatarSize = Responsive.isMobile(context)
+          ? 50.0
+          : Responsive.isTablet(context)
+          ? 56.0
+          : 60.0;
       return Card(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: EdgeInsets.only(
+          bottom: Responsive.isMobile(context)
+              ? 12
+              : Responsive.isTablet(context)
+              ? 16
+              : 20,
+        ),
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(
+            Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
           child: Row(
             children: [
               // Player photo
               Container(
-                width: 50,
-                height: 50,
+                width: avatarSize,
+                height: avatarSize,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(25),
                   border: Border.all(
@@ -2114,7 +2631,7 @@ class _PlayerCard extends StatelessWidget {
                                   : Colors.grey[200],
                               child: Icon(
                                 Icons.person,
-                                size: 28,
+                                size: avatarSize * 0.56,
                                 color:
                                     Theme.of(context).brightness ==
                                         Brightness.dark
@@ -2130,7 +2647,7 @@ class _PlayerCard extends StatelessWidget {
                               : Colors.grey[200],
                           child: Icon(
                             Icons.person,
-                            size: 28,
+                            size: avatarSize * 0.56,
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? Colors.grey[400]
@@ -2139,7 +2656,13 @@ class _PlayerCard extends StatelessWidget {
                         ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 12
+                    : Responsive.isTablet(context)
+                    ? 14
+                    : 16,
+              ),
 
               // Player info
               Expanded(
@@ -2148,14 +2671,25 @@ class _PlayerCard extends StatelessWidget {
                   children: [
                     Text(
                       player.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
                       ),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 3
+                          : Responsive.isTablet(context)
+                          ? 4
+                          : 5,
+                    ),
 
                     // Position and team row
                     Row(
@@ -2174,7 +2708,12 @@ class _PlayerCard extends StatelessWidget {
                           child: Text(
                             player.position,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 11,
+                                tablet: 12,
+                                desktop: 13,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: _getPositionColorFromPlayerCard(
                                 player.position,
@@ -2182,12 +2721,23 @@ class _PlayerCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: Responsive.isMobile(context)
+                              ? 6
+                              : Responsive.isTablet(context)
+                              ? 8
+                              : 10,
+                        ),
                         Flexible(
                           child: Text(
                             player.teamShortName,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 11,
+                                tablet: 12,
+                                desktop: 13,
+                              ),
                               color:
                                   Theme.of(context).brightness ==
                                       Brightness.dark
@@ -2198,14 +2748,15 @@ class _PlayerCard extends StatelessWidget {
                             maxLines: 1,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          player.formDisplay,
-                          style: const TextStyle(fontSize: 14),
-                        ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 6
+                          : Responsive.isTablet(context)
+                          ? 8
+                          : 10,
+                    ),
 
                     // Age and cost row
                     Row(
@@ -2213,37 +2764,40 @@ class _PlayerCard extends StatelessWidget {
                         Text(
                           'Age: ${player.age}',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 11,
+                              tablet: 12,
+                              desktop: 13,
+                            ),
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? Colors.grey[400]
                                 : Colors.grey[600],
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Text(
-                            'Cost: ${player.pointsDisplay} points',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.grey[400]
-                                  : Colors.grey[600],
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
-                        ),
                       ],
                     ),
                     if (selectedFormation != null) ...[
-                      const SizedBox(height: 3),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 3
+                            : Responsive.isTablet(context)
+                            ? 4
+                            : 5,
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 5
+                              : Responsive.isTablet(context)
+                              ? 6
+                              : 8,
+                          vertical: Responsive.isMobile(context)
+                              ? 2
+                              : Responsive.isTablet(context)
+                              ? 3
+                              : 4,
                         ),
                         decoration: BoxDecoration(
                           color: isPositionFull
@@ -2260,7 +2814,12 @@ class _PlayerCard extends StatelessWidget {
                         child: Text(
                           positionStatus,
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 9,
+                              tablet: 10,
+                              desktop: 11,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: isPositionFull ? Colors.red : Colors.green,
                           ),
@@ -2270,40 +2829,29 @@ class _PlayerCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8
+                    : Responsive.isTablet(context)
+                    ? 10
+                    : 12,
+              ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Points display
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: player.pointsColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: player.pointsColor.withValues(alpha: 0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      player.pointsDisplay,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: player.pointsColor,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-
                   // Button
                   SizedBox(
-                    width: 70,
-                    height: 32,
+                    width: Responsive.isMobile(context)
+                        ? 70
+                        : Responsive.isTablet(context)
+                        ? 80
+                        : 90,
+                    height: Responsive.isMobile(context)
+                        ? 32
+                        : Responsive.isTablet(context)
+                        ? 36
+                        : 40,
                     child: Tooltip(
                       message:
                           !_canAddPlayer(
@@ -2353,15 +2901,28 @@ class _PlayerCard extends StatelessWidget {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: Responsive.isMobile(context)
+                                  ? 8
+                                  : Responsive.isTablet(context)
+                                  ? 10
+                                  : 12,
+                              vertical: Responsive.isMobile(context)
+                                  ? 6
+                                  : Responsive.isTablet(context)
+                                  ? 8
+                                  : 10,
                             ),
                           ),
                           child: Text(
                             isInTeam ? 'Remove' : 'Add',
-                            style: const TextStyle(
-                              fontSize: 11,
+                            style: TextStyle(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 11,
+                                tablet: 12,
+                                desktop: 13,
+                              ),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -2371,16 +2932,32 @@ class _PlayerCard extends StatelessWidget {
                   ),
                   if (!isInTeam &&
                       !teamController.isInSubstitutes(player.id)) ...[
-                    const SizedBox(height: 4),
                     SizedBox(
-                      width: 70,
-                      height: 24,
+                      height: Responsive.isMobile(context)
+                          ? 4
+                          : Responsive.isTablet(context)
+                          ? 6
+                          : 8,
+                    ),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 70
+                          : Responsive.isTablet(context)
+                          ? 80
+                          : 90,
+                      height: Responsive.isMobile(context)
+                          ? 24
+                          : Responsive.isTablet(context)
+                          ? 28
+                          : 32,
                       child: ElevatedButton(
                         onPressed: teamController.isSubstitutesFull
                             ? null
                             : () => teamController.addSubstitute(player),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.orange,
+                          backgroundColor: teamController.isSubstitutesFull
+                              ? Colors.grey
+                              : const Color.fromARGB(255, 103, 167, 40),
                           foregroundColor: Colors.white,
                           disabledBackgroundColor: Colors.grey.withValues(
                             alpha: 0.5,
@@ -2388,15 +2965,28 @@ class _PlayerCard extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Responsive.isMobile(context)
+                                ? 6
+                                : Responsive.isTablet(context)
+                                ? 8
+                                : 10,
+                            vertical: Responsive.isMobile(context)
+                                ? 4
+                                : Responsive.isTablet(context)
+                                ? 5
+                                : 6,
                           ),
                         ),
                         child: Text(
                           'Sub',
-                          style: const TextStyle(
-                            fontSize: 10,
+                          style: TextStyle(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 10,
+                              tablet: 11,
+                              desktop: 12,
+                            ),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -2404,10 +2994,24 @@ class _PlayerCard extends StatelessWidget {
                     ),
                   ],
                   if (teamController.isInSubstitutes(player.id)) ...[
-                    const SizedBox(height: 4),
                     SizedBox(
-                      width: 70,
-                      height: 24,
+                      height: Responsive.isMobile(context)
+                          ? 4
+                          : Responsive.isTablet(context)
+                          ? 6
+                          : 8,
+                    ),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 70
+                          : Responsive.isTablet(context)
+                          ? 80
+                          : 90,
+                      height: Responsive.isMobile(context)
+                          ? 24
+                          : Responsive.isTablet(context)
+                          ? 28
+                          : 32,
                       child: ElevatedButton(
                         onPressed: () =>
                             teamController.removeSubstitute(player.id),
@@ -2417,15 +3021,28 @@ class _PlayerCard extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Responsive.isMobile(context)
+                                ? 6
+                                : Responsive.isTablet(context)
+                                ? 8
+                                : 10,
+                            vertical: Responsive.isMobile(context)
+                                ? 4
+                                : Responsive.isTablet(context)
+                                ? 5
+                                : 6,
                           ),
                         ),
                         child: Text(
                           'Remove',
-                          style: const TextStyle(
-                            fontSize: 9,
+                          style: TextStyle(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 9,
+                              tablet: 10,
+                              desktop: 11,
+                            ),
                             fontWeight: FontWeight.w600,
                           ),
                         ),

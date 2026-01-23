@@ -5,6 +5,8 @@ import '../controllers/referral_controller.dart';
 import '../theme/theme.dart';
 import '../services/smart_invite_service.dart';
 import '../services/auth_service.dart';
+import '../services/toast_service.dart';
+import '../utils/responsive.dart';
 
 class ReferralWidget extends StatelessWidget {
   const ReferralWidget({super.key});
@@ -17,20 +19,40 @@ class ReferralWidget extends StatelessWidget {
     } catch (e) {
       print('ReferralController not available: $e');
       // Return a placeholder widget if controller is not available
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(16.0),
-          child: Text('Referral system not available'),
+          padding: Responsive.responsivePadding(context),
+          child: Text(
+            'Referral system not available',
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
+            ),
+          ),
         ),
       );
     }
 
     return Obx(() {
       if (referralController == null) {
-        return const Card(
+        return Card(
           child: Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Text('Referral system not available'),
+            padding: Responsive.responsivePadding(context),
+            child: Text(
+              'Referral system not available',
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+              ),
+            ),
           ),
         );
       }
@@ -42,7 +64,18 @@ class ReferralWidget extends StatelessWidget {
       }
 
       return Card(
-        margin: const EdgeInsets.all(12),
+        margin: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 16.0
+              : Responsive.isTablet(context)
+              ? 20.0
+              : 24.0,
+          vertical: Responsive.isMobile(context)
+              ? 4.0
+              : Responsive.isTablet(context)
+              ? 8.0
+              : 12.0,
+        ),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Container(
@@ -58,14 +91,31 @@ class ReferralWidget extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.symmetric(
+              horizontal: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+              vertical: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 12.0
+                  : 16.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: EdgeInsets.all(
+                        Responsive.isMobile(context)
+                            ? 4.0
+                            : Responsive.isTablet(context)
+                            ? 6.0
+                            : 8.0,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.accentColor.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(8),
@@ -73,14 +123,29 @@ class ReferralWidget extends StatelessWidget {
                       child: Icon(
                         Icons.card_giftcard,
                         color: AppTheme.accentColor,
-                        size: 20,
+                        size: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 18.0
+                            : 20.0,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 12.0
+                          : 16.0,
+                    ),
                     Text(
                       'Referral Rewards',
                       style: GoogleFonts.poppins(
-                        fontSize: 18,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 15,
+                          tablet: 17,
+                          desktop: 19,
+                        ),
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.white
@@ -90,12 +155,25 @@ class ReferralWidget extends StatelessWidget {
                     const Spacer(),
                     IconButton(
                       onPressed: () => Get.toNamed('/referral/stats'),
-                      icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                      icon: Icon(
+                        Icons.arrow_forward_ios,
+                        size: Responsive.isMobile(context)
+                            ? 14.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 18.0,
+                      ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 4.0
+                      : Responsive.isTablet(context)
+                      ? 8.0
+                      : 12.0,
+                ),
 
                 // Quick Stats
                 Row(
@@ -109,7 +187,13 @@ class ReferralWidget extends StatelessWidget {
                         color: Colors.amber,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 12.0
+                          : Responsive.isTablet(context)
+                          ? 16.0
+                          : 20.0,
+                    ),
                     Expanded(
                       child: _buildQuickStat(
                         context,
@@ -119,7 +203,13 @@ class ReferralWidget extends StatelessWidget {
                         color: Colors.green,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 12.0
+                          : Responsive.isTablet(context)
+                          ? 16.0
+                          : 20.0,
+                    ),
                     Expanded(
                       child: _buildQuickStat(
                         context,
@@ -132,13 +222,36 @@ class ReferralWidget extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 4.0
+                      : Responsive.isTablet(context)
+                      ? 8.0
+                      : 12.0,
+                ),
                 // Invite Code Display
                 if (stats.inviteCode != null) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 2.0
+                        : Responsive.isTablet(context)
+                        ? 4.0
+                        : 6.0,
+                  ),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 12.0
+                          : Responsive.isTablet(context)
+                          ? 16.0
+                          : 20.0,
+                      vertical: Responsive.isMobile(context)
+                          ? 6.0
+                          : Responsive.isTablet(context)
+                          ? 8.0
+                          : 10.0,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.7),
                       borderRadius: BorderRadius.circular(8),
@@ -150,14 +263,24 @@ class ReferralWidget extends StatelessWidget {
                         Text(
                           'Your Code: ',
                           style: GoogleFonts.poppins(
-                            fontSize: 12,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 11,
+                              tablet: 12,
+                              desktop: 13,
+                            ),
                             color: AppTheme.textSecondary,
                           ),
                         ),
                         Text(
                           stats.inviteCode!,
                           style: GoogleFonts.poppins(
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 13,
+                              tablet: 14,
+                              desktop: 15,
+                            ),
                             fontWeight: FontWeight.bold,
                             letterSpacing: 2,
                             color: AppTheme.accentColor,
@@ -167,7 +290,13 @@ class ReferralWidget extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 4.0
+                      : Responsive.isTablet(context)
+                      ? 8.0
+                      : 12.0,
+                ),
 
                 // Action Buttons
                 Row(
@@ -178,18 +307,43 @@ class ReferralWidget extends StatelessWidget {
 
                         label: Text(
                           'Invite Friends',
-                          style: GoogleFonts.poppins(),
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryColor,
                           foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Responsive.isMobile(context)
+                                ? 12.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 20.0,
+                            vertical: Responsive.isMobile(context)
+                                ? 8.0
+                                : Responsive.isTablet(context)
+                                ? 12.0
+                                : 16.0,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 12.0
+                          : 16.0,
+                    ),
                     ElevatedButton(
                       onPressed: () async {
                         try {
@@ -207,9 +361,8 @@ class ReferralWidget extends StatelessWidget {
                             );
                           } else {
                             // User or invite code not available, show error
-                            Get.snackbar(
-                              'Error',
-                              'User or invite code not available',
+                            ToastService.showError(
+                              'User or invite code not available.',
                             );
                             print(
                               'Error: User or invite code not available for sharing',
@@ -217,9 +370,8 @@ class ReferralWidget extends StatelessWidget {
                           }
                         } catch (e) {
                           print('Error using smart invite service: $e');
-                          Get.snackbar(
-                            'Error',
-                            'Failed to share invite link: $e',
+                          ToastService.showError(
+                            'Failed to share invite link. Please try again.',
                           );
                         }
                       },
@@ -229,9 +381,27 @@ class ReferralWidget extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                        ),
                       ),
-                      child: const Icon(Icons.share, size: 16),
+                      child: Icon(
+                        Icons.share,
+                        size: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 18.0
+                            : 20.0,
+                      ),
                     ),
                   ],
                 ),
@@ -252,12 +422,31 @@ class ReferralWidget extends StatelessWidget {
   }) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(height: 4),
+        Icon(
+          icon,
+          color: color,
+          size: Responsive.isMobile(context)
+              ? 16.0
+              : Responsive.isTablet(context)
+              ? 20.0
+              : 24.0,
+        ),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 2.0
+              : Responsive.isTablet(context)
+              ? 4.0
+              : 6.0,
+        ),
         Text(
           value,
           style: GoogleFonts.poppins(
-            fontSize: 16,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 13,
+              tablet: 15,
+              desktop: 17,
+            ),
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -265,7 +454,12 @@ class ReferralWidget extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.poppins(
-            fontSize: 11,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 9,
+              tablet: 10,
+              desktop: 11,
+            ),
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.grey
                 : AppTheme.textSecondary,

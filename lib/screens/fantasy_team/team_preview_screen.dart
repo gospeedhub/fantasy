@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/team_controller.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/user_team_model.dart';
 import '../../services/premier_league_service.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import '../../widgets/football_pitch_widget.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
@@ -152,13 +155,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
               if (newName.isNotEmpty) {
                 Navigator.of(context).pop(newName);
               } else {
-                Get.snackbar(
-                  'Invalid Name',
-                  'Team name cannot be empty.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  colorText: Theme.of(context).colorScheme.onError,
-                );
+                ToastService.showError('Team name cannot be empty.');
               }
             },
             child: const Text('Save'),
@@ -174,19 +171,9 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Team Preview',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+      appBar: MainAppBar(
+        title: 'Team Preview',
+        showSearch: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
@@ -260,23 +247,36 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                         children: [
                           Icon(
                             Icons.sports_soccer,
-                            size: 64,
+                            size: Responsive.isMobile(context)
+                                ? 64
+                                : Responsive.isTablet(context)
+                                ? 72
+                                : 64,
                             color: Theme.of(
                               context,
                             ).colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: Responsive.responsiveSpacing(context) * 2,
+                          ),
                           Text(
                             'No players in your team yet',
                             style: GoogleFonts.poppins(
-                              fontSize: 18,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 18,
+                                tablet: 20,
+                                desktop: 22,
+                              ),
                               color: Theme.of(
                                 context,
                               ).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(
+                            height: Responsive.responsiveSpacing(context),
+                          ),
                           Text(
                             'Go to Team Builder to add players',
                             style: GoogleFonts.poppins(
@@ -285,21 +285,43 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                                       Brightness.dark
                                   ? Colors.grey
                                   : Colors.grey[500],
-                              fontSize: 14,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
                               fontWeight: FontWeight.w400,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          SizedBox(
+                            height: Responsive.responsiveSpacing(context) * 3,
+                          ),
                           ElevatedButton.icon(
                             onPressed: () => Get.back(),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add Players'),
+                            icon: Icon(
+                              Icons.add,
+                              size: Responsive.responsiveIconSize(context),
+                            ),
+                            label: Text(
+                              'Add Players',
+                              style: TextStyle(
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
+                              ),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.accentColor,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
+                              padding: EdgeInsets.symmetric(
+                                horizontal:
+                                    Responsive.responsiveSpacing(context) * 3,
+                                vertical:
+                                    Responsive.responsiveSpacing(context) * 1.5,
                               ),
                             ),
                           ),
@@ -308,165 +330,207 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                     );
                   }
 
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _CoachSection(team: teamController),
-                        const SizedBox(height: 24),
-                        Container(
-                          width: double.infinity,
-                          height: 450,
-                          child: FootballPitchWidget(
-                            players: teamController.selected,
-                            formation: teamController.selectedFormation.value,
-                            interactive: !widget.isViewMode,
-                            onPlayerTap: (player) {
-                              // Handle player tap - this will show the player details dialog
-                            },
-                            onPlayerSubstitute: (player) {
-                              // Handle player substitution - this will show substitution dialog
-                            },
-                          ),
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: Responsive.responsivePadding(context),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: Responsive.maxContentWidth(context),
                         ),
-                        const SizedBox(height: 24),
-                        _PlayerList(team: teamController),
-                        const SizedBox(height: 24),
-                        _SubstitutesSection(team: teamController),
-                        const SizedBox(height: 24),
-                        Row(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Only show Save Team button if not in view mode AND team formation is complete
-                            if (!widget.isViewMode &&
-                                teamController.isFormationComplete) ...[
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () async {
-                                    // Show team naming dialog if team name is default
-                                    if (teamController.teamName.value ==
-                                        'My Team') {
-                                      final newTeamName =
-                                          await _showTeamNamingDialog();
-                                      if (newTeamName == null) {
-                                        return; // User cancelled
-                                      }
-                                      teamController.setTeamName(newTeamName);
-                                    }
-
-                                    try {
-                                      // Show loading indicator
-                                      Get.dialog(
-                                        const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                        barrierDismissible: false,
-                                      );
-
-                                      // Save the general fantasy team
-                                      final success = await teamController
-                                          .saveGeneralFantasyTeam();
-
-                                      // Close loading dialog
-                                      Get.back();
-
-                                      if (success) {
-                                        // Show success message
-                                        Get.snackbar(
-                                          'Success',
-                                          'Team "${teamController.teamName.value}" saved successfully!',
-                                          backgroundColor: Colors.green,
-                                          colorText: Colors.white,
-                                          duration: const Duration(
-                                            milliseconds: 1500,
-                                          ),
-                                        );
-
-                                        // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
-                                        await Future.delayed(
-                                          const Duration(milliseconds: 300),
-                                        );
-                                        Get.offAllNamed(
-                                          '/main',
-                                          arguments: {'initialIndex': 1},
-                                        ); // Navigate to MainScreen with My Team tab
-                                      } else {
-                                        // Show error message
-                                        Get.snackbar(
-                                          'Error',
-                                          'Failed to save team. Please try again.',
-                                          backgroundColor: Colors.red,
-                                          colorText: Colors.white,
-                                          duration: const Duration(
-                                            milliseconds: 1500,
-                                          ),
-                                        );
-                                      }
-                                    } catch (e) {
-                                      // Close loading dialog
-                                      Get.back();
-
-                                      Get.snackbar(
-                                        'Error',
-                                        'Failed to save team: $e',
-                                        backgroundColor: Colors.red,
-                                        colorText: Colors.white,
-                                        duration: const Duration(
-                                          milliseconds: 1500,
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.accentColor,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 32,
-                                      vertical: 16,
+                            _CoachSection(team: teamController),
+                            SizedBox(
+                              height:
+                                  Responsive.responsiveSpacing(context) * 1.5,
+                            ),
+                            // Pitch container - preserve mobile design exactly, scale for tablet/desktop
+                            Responsive.isMobile(context)
+                                ? Container(
+                                    // Mobile: preserve exact design from root file
+                                    width: double.infinity,
+                                    height: 450,
+                                    child: FootballPitchWidget(
+                                      players: teamController.selected,
+                                      formation: teamController
+                                          .selectedFormation
+                                          .value,
+                                      interactive: !widget.isViewMode,
+                                      onPlayerTap: (player) {
+                                        // Handle player tap - this will show the player details dialog
+                                      },
+                                      onPlayerSubstitute: (player) {
+                                        // Handle player substitution - this will show substitution dialog
+                                      },
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(25),
+                                  )
+                                : Center(
+                                    child: Container(
+                                      // Constrain external dimensions to prevent excessive size
+                                      constraints: BoxConstraints(
+                                        maxWidth: 800, // Max visual width
+                                        maxHeight:
+                                            700, // Reduced max visual height
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.contain,
+                                        child: SizedBox(
+                                          // Define the "ideal" structure reference dimensions
+                                          // width 400 matches the mobile base width used for calculations
+                                          // height 580 provides a slightly shorter/squatter aspect ratio for better fit
+                                          width: 400,
+                                          height: 580,
+                                          child: FootballPitchWidget(
+                                            players: teamController.selected,
+                                            formation: teamController
+                                                .selectedFormation
+                                                .value,
+                                            interactive: !widget.isViewMode,
+                                            onPlayerTap: (player) {
+                                              // Handle player tap - this will show the player details dialog
+                                            },
+                                            onPlayerSubstitute: (player) {
+                                              // Handle player substitution - this will show substitution dialog
+                                            },
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.save),
-                                  label: const Text('Save Team'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                            ],
-                            // View Statistics button (always shown)
-                            // Expanded(
-                            //   child: ElevatedButton.icon(
-                            //     onPressed: () {
-                            //       // Create a UserTeam object from current team state
-                            //       final userTeam =
-                            //           _createUserTeamFromCurrentState(team);
-                            //       Get.toNamed(
-                            //         '/team-statistics',
-                            //         arguments: {
-                            //           'team': userTeam,
-                            //           'leagueId': null, // General fantasy team
-                            //         },
-                            //       );
-                            //     },
-                            //     style: ElevatedButton.styleFrom(
-                            //       backgroundColor: AppTheme.primaryColor,
-                            //       foregroundColor: Colors.white,
-                            //       padding: const EdgeInsets.symmetric(
-                            //         horizontal: 32,
-                            //         vertical: 16,
-                            //       ),
-                            //       shape: RoundedRectangleBorder(
-                            //         borderRadius: BorderRadius.circular(25),
-                            //       ),
-                            //     ),
-                            //     icon: const Icon(Icons.analytics),
-                            //     label: const Text('View Statistics'),
-                            //   ),
-                            // ),
+                            SizedBox(
+                              height:
+                                  Responsive.responsiveSpacing(context) * 1.5,
+                            ),
+                            _PlayerList(team: teamController),
+                            SizedBox(
+                              height: Responsive.responsiveSpacing(context) * 3,
+                            ),
+                            _SubstitutesSection(team: teamController),
+                            SizedBox(
+                              height: Responsive.responsiveSpacing(context) * 3,
+                            ),
+                            Row(
+                              children: [
+                                // Only show Save Team button if not in view mode AND team formation is complete
+                                if (!widget.isViewMode &&
+                                    teamController.isFormationComplete) ...[
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      onPressed: () async {
+                                        // Show team naming dialog if team name is default
+                                        if (teamController.teamName.value ==
+                                            'My Team') {
+                                          final newTeamName =
+                                              await _showTeamNamingDialog();
+                                          if (newTeamName == null) {
+                                            return; // User cancelled
+                                          }
+                                          teamController.setTeamName(
+                                            newTeamName,
+                                          );
+                                        }
+
+                                        try {
+                                          // Show loading indicator
+                                          Get.dialog(
+                                            const Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                            barrierDismissible: false,
+                                          );
+
+                                          // Save the general fantasy team
+                                          final success = await teamController
+                                              .saveGeneralFantasyTeam();
+
+                                          // Close loading dialog
+                                          Get.back();
+
+                                          if (success) {
+                                            // Show success message
+                                            ToastService.showSuccess(
+                                              'Team "${teamController.teamName.value}" saved successfully!',
+                                            );
+
+                                            // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
+                                            await Future.delayed(
+                                              const Duration(milliseconds: 300),
+                                            );
+                                            Get.offAllNamed(
+                                              '/main',
+                                              arguments: {'initialIndex': 1},
+                                            ); // Navigate to MainScreen with My Team tab
+                                          } else {
+                                            // Show error message
+                                            ToastService.showError(
+                                              'Failed to save team. Please try again.',
+                                            );
+                                          }
+                                        } catch (e) {
+                                          // Close loading dialog
+                                          Get.back();
+
+                                          ToastService.showError(
+                                            'Failed to save team. Please try again.',
+                                          );
+                                        }
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.accentColor,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 32,
+                                          vertical: 16,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            25,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.save),
+                                      label: const Text('Save Team'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                ],
+                                // View Statistics button (always shown)
+                                // Expanded(
+                                //   child: ElevatedButton.icon(
+                                //     onPressed: () {
+                                //       // Create a UserTeam object from current team state
+                                //       final userTeam =
+                                //           _createUserTeamFromCurrentState(team);
+                                //       Get.toNamed(
+                                //         '/team-statistics',
+                                //         arguments: {
+                                //           'team': userTeam,
+                                //           'leagueId': null, // General fantasy team
+                                //         },
+                                //       );
+                                //     },
+                                //     style: ElevatedButton.styleFrom(
+                                //       backgroundColor: AppTheme.primaryColor,
+                                //       foregroundColor: Colors.white,
+                                //       padding: const EdgeInsets.symmetric(
+                                //         horizontal: 32,
+                                //         vertical: 16,
+                                //       ),
+                                //       shape: RoundedRectangleBorder(
+                                //         borderRadius: BorderRadius.circular(25),
+                                //       ),
+                                //     ),
+                                //     icon: const Icon(Icons.analytics),
+                                //     label: const Text('View Statistics'),
+                                //   ),
+                                // ),
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   );
                 },
@@ -488,7 +552,7 @@ class _CoachSection extends StatelessWidget {
       if (coach == null) {
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: Responsive.responsivePadding(context),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.orange.withValues(alpha: 0.2)
@@ -501,12 +565,21 @@ class _CoachSection extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.person, color: Colors.orange, size: 24),
-              const SizedBox(width: 12),
+              Icon(
+                Icons.person,
+                color: Colors.orange,
+                size: Responsive.responsiveIconSize(context) + 4,
+              ),
+              SizedBox(width: Responsive.responsiveSpacing(context) * 1.5),
               Text(
                 'No Coach Selected',
                 style: GoogleFonts.poppins(
-                  fontSize: 18,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 18,
+                    tablet: 20,
+                    desktop: 22,
+                  ),
                   fontWeight: FontWeight.bold,
                   color: Colors.orange,
                 ),
@@ -518,7 +591,7 @@ class _CoachSection extends StatelessWidget {
 
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
               ? Colors.orange.withValues(alpha: 0.2)
@@ -546,7 +619,7 @@ class _CoachSection extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -1093,21 +1166,45 @@ class _PlayerTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
+          // Player avatar with fixed size
+          SizedBox(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                player.position,
-                style: GoogleFonts.poppins(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: color.withValues(alpha: 0.3),
+                  width: 2,
                 ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: player.fullPhotoUrl.isNotEmpty
+                    ? Image.network(
+                        player.fullPhotoUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: Colors.grey[200],
+                            child: Icon(
+                              Icons.person,
+                              size: 20,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          );
+                        },
+                      )
+                    : Container(
+                        color: Colors.grey[200],
+                        child: Icon(
+                          Icons.person,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -1123,14 +1220,41 @@ class _PlayerTile extends StatelessWidget {
                     fontSize: 16,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  player.teamShortName,
-                  style: GoogleFonts.poppins(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        player.position,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      player.teamShortName,
+                      style: GoogleFonts.poppins(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12, // Reduced to match sub
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1198,12 +1322,8 @@ class _PlayerTile extends StatelessWidget {
         .toList();
 
     if (availableSubstitutes.isEmpty) {
-      Get.snackbar(
-        'No Substitutes Available',
+      ToastService.showWarning(
         'No substitute players available for position ${startingXIPlayer.position}.',
-        duration: const Duration(seconds: 3),
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }

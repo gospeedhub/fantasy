@@ -13,6 +13,7 @@ import 'weekly_performance_controller.dart';
 import 'team_controller.dart';
 import 'unified_points_controller.dart';
 import 'firebase_fantasy_rankings_controller.dart';
+import 'prediction_controller.dart';
 
 /// Controller responsible for managing home screen business logic
 /// Separates business logic from UI concerns
@@ -55,6 +56,7 @@ class HomeController extends GetxController {
   late CarouselSliderController carouselController;
   Timer? _timer;
   Timer? _backgroundRefreshTimer;
+  bool _isRefreshingTeamConfig = false;
 
   // Computed properties - always return cached values for instant display
   String get userPoints => cachedUserPoints.value;
@@ -77,8 +79,8 @@ class HomeController extends GetxController {
     // Start listening to team state changes immediately
     _startListeningToTeamChanges();
 
-    // Start background refresh without blocking UI
-    _startBackgroundRefresh();
+    // Wait for authentication before starting data refresh
+    _waitForAuthenticationAndLoad();
 
     // Start carousel auto-slide
     startAutoSlide();
@@ -86,6 +88,56 @@ class HomeController extends GetxController {
     print(
       '[INFO] HomeController: Initialized with safe cached data restoration',
     );
+  }
+  
+  /// Wait for authentication before loading data
+  Future<void> _waitForAuthenticationAndLoad() async {
+    try {
+      final authService = _authService;
+      if (authService == null) {
+        print('[WARNING] HomeController: AuthService not available');
+        // Retry after delay
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _waitForAuthenticationAndLoad();
+        });
+        return;
+      }
+
+      // Check if user is already authenticated
+      final currentUser = authService.currentUser;
+      if (currentUser != null) {
+        print('[INFO] HomeController: User already authenticated, starting data refresh...');
+        // Start background refresh after authentication is confirmed
+        _startBackgroundRefresh();
+        // Load initial data immediately
+        Future.microtask(() => _refreshDataImmediately());
+        return;
+      }
+
+      // Wait for authentication
+      print('[INFO] HomeController: Waiting for authentication before loading data...');
+      authService.user.listen((user) {
+        if (user != null) {
+          print('[INFO] HomeController: User authenticated, starting data refresh...');
+          // Start background refresh after authentication
+          _startBackgroundRefresh();
+          // Load initial data
+          Future.microtask(() => _refreshDataImmediately());
+        } else {
+          print('[INFO] HomeController: User logged out, stopping background refresh');
+          _stopBackgroundRefresh();
+        }
+      });
+
+      // Start background refresh without blocking UI (will wait for auth in refresh methods)
+      _startBackgroundRefresh();
+    } catch (e) {
+      print('[ERROR] HomeController: Error waiting for authentication: $e');
+      // Retry after delay
+      Future.delayed(const Duration(milliseconds: 500), () {
+        _waitForAuthenticationAndLoad();
+      });
+    }
   }
 
   @override
@@ -342,6 +394,13 @@ class HomeController extends GetxController {
   /// Load essential data with optimized parallel processing
   Future<void> _loadEssentialDataOptimized() async {
     try {
+      // Check authentication before loading
+      final authService = _authService;
+      if (authService == null || authService.currentUser == null) {
+        print('[WARNING] HomeController: User not authenticated, skipping data load');
+        return;
+      }
+
       print(
         '[INFO] HomeController: Loading essential data with optimized parallel processing...',
       );
@@ -384,40 +443,25 @@ class HomeController extends GetxController {
   }
 
   /// Start background refresh timer
+  /// NOTE: Background refresh is disabled to reduce Firestore reads
+  /// Data is only refreshed on login/init and manual refresh
   void _startBackgroundRefresh() {
-    _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (
-      timer,
-    ) {
-      _refreshDataInBackground();
-    });
+    // Background refresh disabled - only refresh on login/init and manual refresh
+    // This reduces Firestore read operations
+    // _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (
+    //   timer,
+    // ) {
+    //   _refreshDataInBackground();
+    // });
 
-    // Also refresh immediately in background (redundant with immediate refresh, but safe)
-    _refreshDataInBackground();
+    // Only refresh immediately on login/init, not periodically
+    // _refreshDataInBackground();
   }
 
   /// Stop background refresh timer
   void _stopBackgroundRefresh() {
     _backgroundRefreshTimer?.cancel();
     _backgroundRefreshTimer = null;
-  }
-
-  /// Refresh data in background without affecting UI
-  Future<void> _refreshDataInBackground() async {
-    try {
-      // Refresh points silently
-      _refreshPointsInBackground();
-
-      // Refresh rank silently
-      _refreshRankInBackground();
-
-      // Refresh week silently
-      _refreshWeekInBackground();
-
-      // Refresh team config silently
-      _refreshTeamConfigInBackground();
-    } catch (e) {
-      print('[ERROR] HomeController: Background refresh failed: $e');
-    }
   }
 
   /// Initialize required controllers
@@ -525,15 +569,17 @@ class HomeController extends GetxController {
   }
 
   /// Refresh points in background without UI changes
+  /// NOTE: This method is now only called on login/init and manual refresh
+  /// Periodic refresh is disabled to reduce Firestore reads
   Future<void> _refreshPointsInBackground() async {
     try {
-      // Force refresh referral stats first
+      // Force refresh referral stats first (only on explicit refresh, not periodically)
       final referralController = _safeFind<ReferralController>();
       if (referralController != null) {
         await referralController.loadReferralStats();
       }
 
-      // Force refresh points controller
+      // Force refresh points controller (only on explicit refresh, not periodically)
       final pointsController = _safeFind<PointsController>();
       if (pointsController != null) {
         pointsController.onInit();
@@ -556,12 +602,13 @@ class HomeController extends GetxController {
       print('[INFO] HomeController: Refreshing rank immediately...');
 
       // Load weekly performance data in parallel
+      // Note: availableGameweeks is loaded automatically by WeeklyPerformanceController
+      // We just need to ensure currentGameweek is loaded
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
-        await Future.wait([
-          weeklyController.loadCurrentGameweek(),
-          weeklyController.loadAvailableGameweeks(),
-        ]);
+        await weeklyController.loadCurrentGameweek();
+        // availableGameweeks is automatically loaded by WeeklyPerformanceController on init
+        // and refreshed as needed - no need to call it directly
       }
 
       final newRank = _calculateUserRank();
@@ -581,13 +628,18 @@ class HomeController extends GetxController {
   }
 
   /// Refresh rank in background without UI changes
+  /// NOTE: This method is now only called on login/init and manual refresh
+  /// Periodic refresh is disabled to reduce Firestore reads
   Future<void> _refreshRankInBackground() async {
     try {
       // Force refresh weekly performance controller for rankings
+      // Note: availableGameweeks is loaded automatically by WeeklyPerformanceController
+      // Only called on explicit refresh, not periodically
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
         await weeklyController.loadCurrentGameweek();
-        await weeklyController.loadAvailableGameweeks();
+        // availableGameweeks is automatically loaded by WeeklyPerformanceController
+        // and refreshed as needed - no need to call it directly
         await weeklyController.loadSeasonalRankings();
       }
 
@@ -640,9 +692,12 @@ class HomeController extends GetxController {
   }
 
   /// Refresh week in background without UI changes
+  /// NOTE: This method is now only called on login/init and manual refresh
+  /// Periodic refresh is disabled to reduce Firestore reads
   Future<void> _refreshWeekInBackground() async {
     try {
       // Force refresh weekly performance controller for current week
+      // Only called on explicit refresh, not periodically
       final weeklyController = _safeFind<WeeklyPerformanceController>();
       if (weeklyController != null) {
         await weeklyController.loadCurrentGameweek();
@@ -661,14 +716,28 @@ class HomeController extends GetxController {
 
 
   /// Refresh team config in background without UI changes
+  /// NOTE: This method is now only called on login/init and manual refresh
+  /// Periodic refresh is disabled to reduce Firestore reads
   Future<void> _refreshTeamConfigInBackground() async {
+    // Prevent multiple simultaneous refreshes
+    if (_isRefreshingTeamConfig) {
+      print('[DEBUG] HomeController: Team config refresh already in progress, skipping');
+      return;
+    }
+
+    // No debounce needed - only called on login/init and manual refresh now
+    // Periodic refresh is disabled to reduce Firestore reads
+
     try {
-      // Force refresh team controller to get latest state
+      _isRefreshingTeamConfig = true;
+
+      // Only refresh if team controller is available and not already loading
       final teamController = _safeFind<TeamController>();
-      if (teamController != null) {
+      if (teamController != null && !teamController.isTeamDataLoading.value) {
+        // Only call initializeTeamState - don't call forceRefresh() as it resets 
+        // initialization and can cause infinite loops
+        // The Firestore listeners will handle real-time updates
         await teamController.initializeTeamState();
-        // Force refresh team state to ensure reactive variables are updated
-        await teamController.forceRefresh();
       }
 
       final newConfig = _homeService.getTeamCardConfig();
@@ -679,6 +748,8 @@ class HomeController extends GetxController {
       }
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh team config: $e');
+    } finally {
+      _isRefreshingTeamConfig = false;
     }
   }
 
@@ -814,6 +885,13 @@ class HomeController extends GetxController {
   /// Initialize fixtures controller and load fixtures immediately
   Future<void> _initializeFixturesController() async {
     try {
+      // Check authentication before loading fixtures
+      final authService = _authService;
+      if (authService == null || authService.currentUser == null) {
+        print('[WARNING] HomeController: User not authenticated, skipping fixtures load');
+        return;
+      }
+
       print('[INFO] HomeController: Initializing fixtures controller...');
 
       // Ensure FixturesController is registered
@@ -823,7 +901,7 @@ class HomeController extends GetxController {
 
       final fixturesController = Get.find<FixturesController>();
 
-      // Load fixtures immediately
+      // Load fixtures immediately (FixturesController will check auth itself, but we check here too)
       await fixturesController.loadUpcomingFixtures();
 
       print(
@@ -867,6 +945,21 @@ class HomeController extends GetxController {
   /// Public method to refresh data immediately (called on user login)
   Future<void> refreshDataOnLogin() async {
     await _refreshDataImmediately();
+    
+    // Load prediction matches once on login (for banner)
+    // This is done once on login, not periodically, to reduce Firestore reads
+    try {
+      if (Get.isRegistered<PredictionController>()) {
+        final predictionController = Get.find<PredictionController>();
+        // Load matches without 24-hour filter for banner countdown
+        if (predictionController.upcomingMatches.isEmpty && !predictionController.isLoading.value) {
+          await predictionController.getUpcomingMatchesForPrediction(filterWithin24Hours: false);
+          print('[INFO] HomeController: Prediction matches loaded on login');
+        }
+      }
+    } catch (e) {
+      print('[WARNING] HomeController: Failed to load prediction matches on login: $e');
+    }
   }
 
   /// Calculate user points from multiple sources (prioritizing unified system)

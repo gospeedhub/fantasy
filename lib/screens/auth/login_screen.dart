@@ -4,12 +4,16 @@ import 'package:get/get.dart';
 import 'dart:async';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/otp_countdown_timer.dart';
 import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
+import '../../services/toast_service.dart';
+import '../../utils/responsive.dart';
+import 'tutorial_gate_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -76,88 +80,83 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // App Logo
-                Container(
-                  width: 100,
-                  height: 100,
+            padding: Responsive.responsivePadding(context),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.isMobile(context)
+                    ? double.infinity
+                    : Responsive.isTablet(context)
+                        ? 600
+                        : 500,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // App Logo
+                  Container(
+                    width: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
+                    height: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
-                      // Outer glow effect
                       BoxShadow(
                         color: accent.withOpacity(0.3),
                         blurRadius: 30,
                         spreadRadius: 5,
                         offset: const Offset(0, 0),
                       ),
-                      // Inner glow effect
                       BoxShadow(
                         color: accent.withOpacity(0.2),
                         blurRadius: 20,
                         spreadRadius: 2,
                         offset: const Offset(0, 0),
                       ),
-                      // Subtle depth shadow
                       BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.shadow.withOpacity(0.1),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .shadow
+                            .withOpacity(0.1),
                         blurRadius: 15,
                         offset: const Offset(0, 8),
                       ),
                     ],
                   ),
                   child: ClipOval(
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0xFF001F65), // dark navy blue
-                            Color(0xFF6895FD), // bright sky blue
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withOpacity(0.1),
-                            blurRadius: 10,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        'lib/assets/applogo/foreground.png',
-                        fit: BoxFit.contain,
-                      ),
+                    child: Image.asset(
+                      'lib/assets/applogo/icon.png',
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
                 Text(
                   'Welcome Back!',
                   style: GoogleFonts.poppins(
-                    fontSize: 28,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 28,
+                      tablet: 32,
+                      desktop: 36,
+                    ),
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
                 Text(
                   'Sign in to your account',
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 16,
+                      tablet: 18,
+                      desktop: 20,
+                    ),
                     fontWeight: FontWeight.w400,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 3),
 
                 // Google and Apple Sign-in buttons in a row
                 Row(
@@ -209,7 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
 
                 // Divider with "or" text
-                const SizedBox(height: 24),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 3),
                 Row(
                   children: [
                     Expanded(
@@ -218,12 +217,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Responsive.responsiveSpacing(context) * 2,
+                      ),
                       child: Text(
                         'or',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 14,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -235,7 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 3),
 
                 Padding(
                   padding: const EdgeInsets.all(5.0),
@@ -291,7 +297,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? 'Use password instead'
                                     : 'Use OTP instead',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 14,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
                                   fontWeight: FontWeight.w600,
                                   color: accent,
                                 ),
@@ -302,7 +313,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Text(
                                 'Forgot Password?',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 14,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
                                   fontWeight: FontWeight.w600,
                                   color: accent,
                                 ),
@@ -351,10 +367,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           if (emailController.text
                                               .trim()
                                               .isEmpty) {
-                                            Get.snackbar(
-                                              'Error',
-                                              'Please enter your email first',
-                                            );
+                                            ToastService.showError('Please enter your email first.');
                                             return;
                                           }
                                           setState(() {
@@ -474,17 +487,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                 },
                                 onResend: () async {
                                   if (emailController.text.trim().isEmpty) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'Please enter your email first',
-                                    );
+                                    ToastService.showError('Please enter your email first.');
                                     return;
                                   }
                                   if (!_canResend) {
-                                    Get.snackbar(
-                                      'Error',
-                                      'Please wait before resending',
-                                    );
+                                    ToastService.showWarning('Please wait before resending.');
                                     return;
                                   }
                                   try {
@@ -507,18 +514,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     } else {
                                       // Don't reset timer if there was an error (auth service returned false)
                                       print('OTP resending failed');
-                                      Get.snackbar(
-                                        'Error',
-                                        'Failed to send new verification code',
-                                      );
+                                      ToastService.showError('Failed to send new verification code. Please try again.');
                                     }
                                   } catch (e) {
                                     // Don't reset timer if there was an error
                                     print('Error resending OTP: $e');
-                                    Get.snackbar(
-                                      'Error',
-                                      'Failed to send new verification code',
-                                    );
+                                    ToastService.showError('Failed to send new verification code. Please try again.');
                                   }
                                 },
                               ),
@@ -699,31 +700,41 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: Responsive.responsiveVerticalPadding(context),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         "Don't have an account?",
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       TextButton(
                         onPressed: () => Get.toNamed('/register'),
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: Responsive.responsiveSpacing(context),
+                            vertical: Responsive.responsiveSpacing(context) * 0.5,
                           ),
                         ),
                         child: Text(
                           'Sign up',
                           style: GoogleFonts.poppins(
-                            fontSize: 14,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: accent,
                           ),
@@ -732,7 +743,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -788,7 +800,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleEmailSignIn() async {
     if (emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty) {
-      Get.snackbar('Error', 'Please fill in all fields');
+      ToastService.showError('Please fill in all fields.');
       return;
     }
 
@@ -812,9 +824,10 @@ class _LoginScreenState extends State<LoginScreen> {
       print(
         'LoginScreen: NOT on /auth route, manual navigation needed',
       ); // Debug print
-      // If we're not on /auth route, manually navigate to home
+      // If we're not on /auth route, manually navigate to main (not /home)
+      // to ensure bottom navigation bar is visible
       if (result != null) {
-        Get.offAllNamed('/home');
+        Get.offAllNamed('/main');
       }
     }
   }
@@ -837,7 +850,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!is18) {
       print('[ERROR] [LoginScreen] Age verification failed');
-      Get.snackbar('Error', 'You must be 18 years or older to sign in');
+      ToastService.showError('You must be 18 years or older to sign in.');
       return;
     }
 
@@ -860,10 +873,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // Since the code was already validated in the dialog, we can trust it
           // But let's do a quick sanity check
           if (referralCode.length != 8) {
-            Get.snackbar(
-              'Invalid Referral Code',
-              'Referral code must be 8 characters long',
-            );
+            ToastService.showError('Referral code must be 8 characters long.');
             return;
           }
 
@@ -893,25 +903,126 @@ class _LoginScreenState extends State<LoginScreen> {
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
-          // NEW USER: Register in referral system
+          // NEW USER: Store credentials and show tutorial before creating account
+          print(
+            '[INFO] [LoginScreen] New user detected, storing credentials and showing tutorial...',
+          );
+          
+          // Store user info before signing out
+          final userDisplayName = result.user?.displayName;
+          
+          // Get Google credentials from the current Google sign-in session
+          // The GoogleSignIn instance should still have the account cached
+          String? storedAccessToken;
+          String? storedIdToken;
+          
           try {
-            final referralSuccess = await _referralController
-                .registerWithReferral(
-                  displayName: result.user?.displayName ?? 'User',
-                  referralCode: referralCode.isNotEmpty ? referralCode : null,
-                );
-
-            // Only show success message if referral registration was successful
-            if (referralSuccess && referralCode.isNotEmpty) {
-              Get.snackbar(
-                'Welcome!',
-                'Account created successfully with referral bonus!',
-              );
+            // Try to get the current Google user (should be available from the sign-in we just did)
+            final googleUser = await _authService.getCurrentGoogleUser();
+            if (googleUser != null) {
+              final googleAuth = await googleUser.authentication;
+              storedAccessToken = googleAuth.accessToken;
+              storedIdToken = googleAuth.idToken;
+              print('[INFO] [LoginScreen] Google credentials stored for silent re-authentication');
+            } else {
+              print('[WARNING] [LoginScreen] Could not get Google user, will use normal sign-in flow');
             }
-            // Don't show snackbar for normal account creation to avoid delayed messages
           } catch (e) {
-            print('Referral registration error for new user: $e');
-            // Don't show snackbar for referral errors to avoid delayed messages
+            print('[WARNING] [LoginScreen] Failed to store Google credentials: $e');
+          }
+          
+          // Delete the temporary Firebase user so they can't skip the tutorial by restarting the app
+          try {
+            await result.user?.delete();
+            print(
+              '[INFO] [LoginScreen] Temporary Firebase user deleted until tutorial completion.',
+            );
+          } catch (e) {
+            print(
+              '[WARNING] [LoginScreen] Failed to delete temporary user before tutorial: $e',
+            );
+          }
+
+          // Sign out the user temporarily (but keep Google session)
+          await _authService.signOut();
+          
+          // Navigate to tutorial gate screen
+          final tutorialWatched = await Get.to<bool>(
+            () => TutorialGateScreen(
+              title: 'Watch Tutorial Video',
+              description:
+                  'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+            ),
+          );
+          
+          // Only complete registration if tutorial was watched
+          if (tutorialWatched == true) {
+            print(
+              '[INFO] [LoginScreen] Tutorial video completed, completing registration...',
+            );
+            
+            // Show loading state instead of returning to login
+            if (mounted) {
+              setState(() {
+                _isGoogleSignInLoading = true;
+              });
+            }
+            
+            // Re-authenticate silently with stored credentials
+            UserCredential? reAuthResult;
+            
+            if (storedAccessToken != null && storedIdToken != null) {
+              // Use stored credentials for silent sign-in
+              try {
+                reAuthResult = await _authService.signInWithGoogleCredential(
+                  accessToken: storedAccessToken,
+                  idToken: storedIdToken,
+                );
+                print('[INFO] [LoginScreen] Silent re-authentication successful');
+              } catch (e) {
+                print('[WARNING] [LoginScreen] Silent re-authentication failed, falling back to normal flow: $e');
+                // Fallback to normal Google sign-in if silent auth fails
+                reAuthResult = await _authService.signInWithGoogle();
+              }
+            } else {
+              // Fallback to normal Google sign-in if credentials not stored
+              print('[WARNING] [LoginScreen] No stored credentials, using normal Google sign-in');
+              reAuthResult = await _authService.signInWithGoogle();
+            }
+            
+            if (reAuthResult != null) {
+              try {
+                final referralSuccess = await _referralController
+                    .registerWithReferral(
+                      displayName: reAuthResult.user?.displayName ?? userDisplayName ?? 'User',
+                      referralCode:
+                          referralCode.isNotEmpty ? referralCode : null,
+                    );
+
+                // Only show success message if referral registration was successful
+                if (referralSuccess && referralCode.isNotEmpty) {
+                  ToastService.showSuccess('Account created successfully with referral bonus!');
+                }
+                // Don't show toast for normal account creation to avoid delayed messages
+              } catch (e) {
+                print('Referral registration error for new user: $e');
+                // Don't show toast for referral errors to avoid delayed messages
+              }
+            } else {
+              // Re-authentication failed
+              if (mounted) {
+                setState(() {
+                  _isGoogleSignInLoading = false;
+                });
+              }
+              ToastService.showError('Failed to complete registration. Please try signing in again.');
+            }
+          } else {
+            // User went back without watching tutorial
+            print(
+              '[INFO] [LoginScreen] User went back without watching tutorial, registration cancelled.',
+            );
+            ToastService.showWarning('Please watch the tutorial video to complete your registration.');
           }
         } else {
           // EXISTING USER: Only fetch referral stats, don't register
@@ -949,22 +1060,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // Enhanced validation
     if (email.isEmpty) {
-      Get.snackbar('Error', 'Please enter your email address');
+      ToastService.showError('Please enter your email address.');
       return;
     }
 
     if (code.isEmpty) {
-      Get.snackbar('Error', 'Please enter the verification code');
+      ToastService.showError('Please enter the verification code.');
       return;
     }
 
     if (code.length != 6) {
-      Get.snackbar('Error', 'Please enter the complete 6-digit code');
+      ToastService.showError('Please enter the complete 6-digit code.');
       return;
     }
 
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) {
-      Get.snackbar('Error', 'Code must contain only numbers');
+      ToastService.showError('Code must contain only numbers.');
       return;
     }
 
@@ -975,10 +1086,7 @@ class _LoginScreenState extends State<LoginScreen> {
           referralCode,
         );
         if (!isValid) {
-          Get.snackbar(
-            'Invalid Referral Code',
-            'Please check your referral code and try again',
-          );
+          ToastService.showError('Please check your referral code and try again.');
           return;
         }
         print(
@@ -986,10 +1094,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ); // Debug print
       } catch (e) {
         print('LoginScreen: Referral code validation error: $e'); // Debug print
-        Get.snackbar(
-          'Error',
-          'Failed to validate referral code. Please try again.',
-        );
+        ToastService.showError('Failed to validate referral code. Please try again.');
         return;
       }
     }
@@ -1025,24 +1130,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
             if (referralSuccess) {
               if (referralCode.isNotEmpty) {
-                Get.snackbar(
-                  'Welcome!',
-                  'Account created successfully with referral bonus!',
-                );
+                ToastService.showSuccess('Account created successfully with referral bonus!');
               } else {
-                Get.snackbar(
-                  'Welcome!',
-                  'Account created successfully! You are now registered in the referral system.',
-                );
+                ToastService.showSuccess('Account created successfully! You are now registered in the referral system.');
               }
               print(
                 'LoginScreen: Referral registration successful for new user',
               ); // Debug print
             } else {
-              Get.snackbar(
-                'Account Created',
-                'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-              );
+              ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
               print(
                 'LoginScreen: Referral registration failed for new user',
               ); // Debug print
@@ -1051,16 +1147,13 @@ class _LoginScreenState extends State<LoginScreen> {
             print(
               'LoginScreen: Referral registration error for new user: $e',
             ); // Debug print
-            Get.snackbar(
-              'Account Created',
-              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-            );
+            ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
           }
         } else {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
             await _referralController.loadReferralStats();
-            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
+            ToastService.showSuccess('Signed in successfully with OTP!');
             print(
               'LoginScreen: Existing user signed in with OTP, referral stats loaded',
             );
@@ -1068,7 +1161,7 @@ class _LoginScreenState extends State<LoginScreen> {
             print(
               'LoginScreen: Error loading referral stats for existing user: $e',
             );
-            Get.snackbar('Welcome Back!', 'Signed in successfully with OTP!');
+            ToastService.showSuccess('Signed in successfully with OTP!');
           }
         }
 
@@ -1082,21 +1175,19 @@ class _LoginScreenState extends State<LoginScreen> {
           print(
             'LoginScreen: NOT on /auth route, manual navigation needed',
           ); // Debug print
-          // If we're not on /auth route, manually navigate to home
-          Get.offAllNamed('/home');
+          // If we're not on /auth route, manually navigate to main (not /home)
+          // to ensure bottom navigation bar is visible
+          Get.offAllNamed('/main');
         }
       } else {
         print(
           'LoginScreen: OTP sign in failed - no result returned',
         ); // Debug print
-        Get.snackbar(
-          'Error',
-          'Sign in failed. Please check your code and try again.',
-        );
+        ToastService.showError('Sign in failed. Please check your code and try again.');
       }
     } catch (e) {
       print('LoginScreen: OTP sign in error: $e'); // Debug print
-      Get.snackbar('Error', 'Sign in failed: $e');
+      ToastService.showError('Sign in failed. Please try again.');
     }
   }
 
@@ -1199,16 +1290,26 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                 Text(
                   'Complete Your Profile',
                   style: GoogleFonts.poppins(
-                    fontSize: 24,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 24,
+                      tablet: 26,
+                      desktop: 28,
+                    ),
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
                 Text(
                   'To complete your Google sign-in, please provide the following information:',
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 16,
+                      tablet: 17,
+                      desktop: 18,
+                    ),
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
@@ -1223,8 +1324,16 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
           // Content
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Column(
+              padding: Responsive.responsiveHorizontalPadding(context),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.isMobile(context)
+                      ? double.infinity
+                      : Responsive.isTablet(context)
+                          ? 500
+                          : 450,
+                ),
+                child: Column(
                 children: [
                   // Age verification
                   Container(
@@ -1242,7 +1351,12 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                           child: Text(
                             'I am 18 years or above',
                             style: GoogleFonts.poppins(
-                              fontSize: 16,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 16,
+                                tablet: 17,
+                                desktop: 18,
+                              ),
                               fontWeight: FontWeight.w500,
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
@@ -1291,7 +1405,12 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                               child: Text(
                                 'Have a referral code?',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 16,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 16,
+                                    tablet: 17,
+                                    desktop: 18,
+                                  ),
                                   fontWeight: FontWeight.w600,
                                   color: widget.accent,
                                 ),
@@ -1516,57 +1635,72 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
                     ],
                   ],
                 ],
+                ),
               ),
             ),
           ),
 
           // Bottom continue button
           Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: !is18
-                    ? null
-                    : () {
-                        // Clear validation result before closing
-                        try {
-                          widget.referralController.clearValidationResult();
-                        } catch (e) {
-                          print(
-                            'Error clearing validation result on modal close: $e',
-                          );
-                        }
+            padding: Responsive.responsivePadding(context),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.isMobile(context)
+                    ? double.infinity
+                    : Responsive.isTablet(context)
+                        ? 500
+                        : 450,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: !is18
+                      ? null
+                      : () {
+                          // Clear validation result before closing
+                          try {
+                            widget.referralController.clearValidationResult();
+                          } catch (e) {
+                            print(
+                              'Error clearing validation result on modal close: $e',
+                            );
+                          }
 
-                        Navigator.of(context).pop();
+                          Navigator.of(context).pop();
 
-                        // Pass the validated referral code to the main screen
-                        if (showReferralField &&
-                            _isReferralCodeValid &&
-                            _validatedReferralCode.isNotEmpty) {
-                          // Update the referral code controller with the validated code
-                          widget.referralCodeController.text =
-                              _validatedReferralCode;
-                          print(
-                            'Modal: Passing validated referral code: $_validatedReferralCode',
-                          );
-                        }
+                          // Pass the validated referral code to the main screen
+                          if (showReferralField &&
+                              _isReferralCodeValid &&
+                              _validatedReferralCode.isNotEmpty) {
+                            // Update the referral code controller with the validated code
+                            widget.referralCodeController.text =
+                                _validatedReferralCode;
+                            print(
+                              'Modal: Passing validated referral code: $_validatedReferralCode',
+                            );
+                          }
 
-                        widget.onContinue(is18, showReferralField);
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: widget.accent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                          widget.onContinue(is18, showReferralField);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: widget.accent,
+                    foregroundColor: Colors.white,
+                    padding: Responsive.responsiveVerticalPadding(context),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                ),
-                child: Text(
-                  'Continue',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                  child: Text(
+                    'Continue',
+                    style: TextStyle(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

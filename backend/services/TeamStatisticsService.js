@@ -1,12 +1,14 @@
 const admin = require('firebase-admin');
 const MockDataService = require('./MockDataService');
 const ScoringEngineService = require('./ScoringEngineService');
+const PremierLeagueService = require('./PremierLeagueService');
 
 class TeamStatisticsService {
   constructor() {
     this.db = admin.firestore();
     this.mockDataService = new MockDataService();
     this.scoringEngine = new ScoringEngineService();
+    this.premierLeagueService = new PremierLeagueService();
   }
 
   /**
@@ -18,34 +20,34 @@ class TeamStatisticsService {
   async computeTeamStatistics(userId, season = '2025/26') {
     try {
       console.log(`[STATISTICS] Computing team statistics for user: ${userId}`);
-      
+
       // Get user team data
       const teamDoc = await this.db.collection('userTeams').doc(userId).get();
       if (!teamDoc.exists) {
         throw new Error('User team not found');
       }
-      
+
       const teamData = teamDoc.data();
       const selectedPlayers = teamData.selectedPlayers || [];
       const substitutes = teamData.substitutes || [];
       const allPlayerIds = [...selectedPlayers, ...substitutes];
-      
+
       if (allPlayerIds.length === 0) {
         return this.getEmptyStatistics();
       }
-      
+
       // Get player statistics in parallel
       const playerStats = await this.getPlayerStatisticsBatch(allPlayerIds);
-      
+
       // Calculate team statistics
       const statistics = await this.calculateTeamStatistics(playerStats, selectedPlayers, substitutes);
-      
+
       // Store comprehensive data in teamManagementStats collection only
       await this.storeTeamManagementStats(userId, teamData, playerStats, statistics, season);
-      
+
       console.log(`[SUCCESS] Team statistics computed and stored for user: ${userId}`);
       return statistics;
-      
+
     } catch (error) {
       console.error(`[ERROR] Error computing team statistics for user ${userId}:`, error);
       throw error;
@@ -60,7 +62,7 @@ class TeamStatisticsService {
   async getPlayerStatisticsBatch(playerIds) {
     try {
       console.log(`[BATCH] Fetching statistics for ${playerIds.length} players in parallel`);
-      
+
       // Use Promise.allSettled for better error handling and parallel execution
       const playerStatsPromises = playerIds.map(async (playerId) => {
         try {
@@ -70,16 +72,16 @@ class TeamStatisticsService {
           return null;
         }
       });
-      
+
       const results = await Promise.allSettled(playerStatsPromises);
-      
+
       const playerStats = results
         .filter(result => result.status === 'fulfilled' && result.value !== null)
         .map(result => result.value);
-        
+
       console.log(`[SUCCESS] Retrieved statistics for ${playerStats.length}/${playerIds.length} players`);
       return playerStats;
-        
+
     } catch (error) {
       console.error('[ERROR] Error getting player statistics batch:', error);
       return [];
@@ -93,12 +95,12 @@ class TeamStatisticsService {
    */
   async getPlayerStatisticsOptimized(playerId) {
     try {
-      // First priority: get from mock data service (fastest)
-      const mockStats = await this.getPlayerStatisticsFromMockData(playerId);
-      if (mockStats) {
-        return mockStats;
+      // First priority: get from mock data or scoring engine fallback (fastest)
+      const mockOrRealStats = await this.getPlayerStatisticsFromMockData(playerId);
+      if (mockOrRealStats) {
+        return mockOrRealStats;
       }
-      
+
       // Second priority: try to get pre-computed player statistics from Firestore
       const statsDoc = await this.db.collection('playerStatistics').doc(playerId).get();
       if (statsDoc.exists) {
@@ -119,7 +121,7 @@ class TeamStatisticsService {
           breakdown: statsData.breakdown || {}
         };
       }
-      
+
       // Fallback: return minimal stats
       return {
         playerId: playerId,
@@ -136,7 +138,7 @@ class TeamStatisticsService {
         redCards: 0,
         breakdown: {}
       };
-      
+
     } catch (error) {
       console.log(`[WARNING] Error getting optimized stats for player ${playerId}: ${error.message}`);
       return null;
@@ -153,14 +155,14 @@ class TeamStatisticsService {
       // First priority: get from mock data service
       console.log(`[STATISTICS] Getting stats from mock data for player: ${playerId}`);
       const mockStats = await this.getPlayerStatisticsFromMockData(playerId);
-      
+
       if (mockStats) {
         return mockStats;
       }
-      
+
       // Second priority: try to get pre-computed player statistics from Firestore
       const statsDoc = await this.db.collection('playerStatistics').doc(playerId).get();
-      
+
       if (statsDoc.exists) {
         console.log(`[STATISTICS] Using pre-computed stats for player: ${playerId}`);
         return {
@@ -168,19 +170,19 @@ class TeamStatisticsService {
           ...statsDoc.data()
         };
       }
-      
+
       // Third priority: get from player_season_totals collection
       console.log(`[STATISTICS] Getting stats from season totals for player: ${playerId}`);
       const seasonStats = await this.getPlayerStatisticsFromSeasonTotals(playerId);
-      
+
       if (seasonStats) {
         return seasonStats;
       }
-      
+
       // Fallback: calculate from player_match_points collection
       console.log(`[STATISTICS] Calculating stats from player_match_points for player: ${playerId}`);
       return await this.calculatePlayerStatistics(playerId);
-      
+
     } catch (error) {
       console.error(`[ERROR] Error getting player statistics for ${playerId}:`, error);
       return null;
@@ -195,20 +197,20 @@ class TeamStatisticsService {
   async getPlayerStatisticsFromSeasonTotals(playerId) {
     try {
       console.log(`[SEASON TOTALS] Fetching player statistics for player: ${playerId}`);
-      
+
       // Get player statistics from player_season_totals collection
       const seasonTotalsDoc = await this.db
         .collection('player_season_totals')
         .doc(`${playerId}_2025-26`)
         .get();
-      
+
       if (seasonTotalsDoc.exists) {
         const stats = seasonTotalsDoc.data();
-        
+
         // Get player position from players collection
         const playerDoc = await this.db.collection('players').doc(playerId).get();
         const playerData = playerDoc.exists ? playerDoc.data() : {};
-        
+
         // Convert season totals format to our expected format
         const convertedStats = {
           playerId: playerId,
@@ -223,14 +225,14 @@ class TeamStatisticsService {
           fantasyPoints: stats.totalPoints || 0,
           breakdown: {}
         };
-        
+
         console.log(`[SUCCESS] Retrieved season totals for player ${playerId}: ${convertedStats.totalPoints} points (${convertedStats.position})`);
         return convertedStats;
       }
-      
+
       console.log(`[WARNING] No season totals found for player: ${playerId}`);
       return null;
-      
+
     } catch (error) {
       console.error(`[ERROR] Error getting season totals for player ${playerId}:`, error);
       return null;
@@ -238,21 +240,21 @@ class TeamStatisticsService {
   }
 
   /**
-   * Get player statistics from mock data service using proper scoring engine
+   * Get player statistics using the scoring engine (handles both mock and real data)
    * @param {String} playerId - Player ID
-   * @returns {Object} Player statistics from mock data with proper fantasy points
+   * @returns {Object} Player statistics with proper fantasy points
    */
   async getPlayerStatisticsFromMockData(playerId) {
     try {
-      console.log(`[MOCK DATA] Fetching player statistics for player: ${playerId}`);
-      
+      console.log(`[STATISTICS] Fetching player statistics for player: ${playerId}`);
+
       // Use the scoring engine to get player statistics with proper fantasy points
       const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, '2025/26');
-      
+
       if (scoringResult.success && scoringResult.data) {
         const playerData = scoringResult.data.player;
         const fantasyData = scoringResult.data.fantasy;
-        
+
         // Convert scoring engine result to our expected format
         const convertedStats = {
           playerId: playerId,
@@ -271,14 +273,14 @@ class TeamStatisticsService {
           fantasyPoints: fantasyData.pointsTotal,
           breakdown: fantasyData.breakdown || {}
         };
-        
-        console.log(`[SUCCESS] Retrieved mock stats for player ${playerId}: ${convertedStats.totalPoints} points (${convertedStats.position})`);
+
+        console.log(`[SUCCESS] Retrieved stats for player ${playerId}: ${convertedStats.totalPoints} points (${convertedStats.position})`);
         return convertedStats;
       }
-      
-      console.log(`[WARNING] No mock data found for player: ${playerId}`);
+
+      console.log(`[WARNING] No statistics found for player: ${playerId}`);
       return null;
-      
+
     } catch (error) {
       console.error(`[ERROR] Error getting mock data for player ${playerId}:`, error);
       return null;
@@ -294,11 +296,17 @@ class TeamStatisticsService {
     try {
       // Get player details from mock data service
       const player = await this.mockDataService.getPlayer(playerId);
-      
+
       if (player && player.position) {
         return player.position;
       }
-      
+
+      // Try PremierLeagueService fallback
+      const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);
+      if (realPlayer && realPlayer.position && realPlayer.position !== 'UNK') {
+        return realPlayer.position;
+      }
+
       return 'MID'; // Default fallback
     } catch (error) {
       console.error(`[ERROR] Error getting player position for ${playerId}:`, error);
@@ -317,11 +325,11 @@ class TeamStatisticsService {
         .collection('player_match_points')
         .where('playerId', '==', playerId)
         .get();
-      
+
       let totalPoints = 0;
       let matchesPlayed = pointsQuery.docs.length;
       let breakdowns = [];
-      
+
       for (const doc of pointsQuery.docs) {
         const data = doc.data();
         totalPoints += data.pointsTotal || 0;
@@ -329,9 +337,9 @@ class TeamStatisticsService {
           breakdowns.push(data.breakdownJson);
         }
       }
-      
+
       const averagePoints = matchesPlayed > 0 ? totalPoints / matchesPlayed : 0;
-      
+
       return {
         playerId,
         totalPoints,
@@ -339,7 +347,7 @@ class TeamStatisticsService {
         averagePoints,
         breakdowns
       };
-      
+
     } catch (error) {
       console.error(`[ERROR] Error calculating player statistics for ${playerId}:`, error);
       return {
@@ -363,30 +371,30 @@ class TeamStatisticsService {
     const totalFantasyPoints = playerStats.reduce((sum, stats) => sum + (stats.totalPoints || 0), 0);
     const totalPlayers = playerStats.length;
     const averagePoints = totalPlayers > 0 ? totalFantasyPoints / totalPlayers : 0;
-    
+
     // Sort players by total points for top performers
     const sortedPlayers = playerStats
       .sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0))
       .slice(0, 3);
-    
+
     // Calculate position distribution with enhanced data
     const positionCount = {};
     const positionScores = {};
     const positionAverages = {};
-    
+
     for (const stats of playerStats) {
       // Use position from stats (from mock data or pre-computed)
       const position = stats.position || 'MID';
-      
+
       positionCount[position] = (positionCount[position] || 0) + 1;
       positionScores[position] = (positionScores[position] || 0) + (stats.totalPoints || 0);
     }
-    
+
     // Calculate position averages
     for (const position in positionCount) {
       positionAverages[position] = positionScores[position] / positionCount[position];
     }
-    
+
     // Calculate additional team metrics
     const totalGoals = playerStats.reduce((sum, stats) => sum + (stats.goals || 0), 0);
     const totalAssists = playerStats.reduce((sum, stats) => sum + (stats.assists || 0), 0);
@@ -394,7 +402,7 @@ class TeamStatisticsService {
     const totalSaves = playerStats.reduce((sum, stats) => sum + (stats.saves || 0), 0);
     const totalYellowCards = playerStats.reduce((sum, stats) => sum + (stats.yellowCards || 0), 0);
     const totalRedCards = playerStats.reduce((sum, stats) => sum + (stats.redCards || 0), 0);
-    
+
     return {
       totalFantasyPoints,
       averagePoints,
@@ -452,31 +460,31 @@ class TeamStatisticsService {
   async storeTeamManagementStats(userId, teamData, playerStats, statistics, season) {
     try {
       console.log(`[TEAM MANAGEMENT] Storing comprehensive data for user: ${userId}`);
-      
+
       // Get player details for comprehensive data
       const playerDetails = await this.getPlayerDetailsBatch([...teamData.selectedPlayers, ...teamData.substitutes]);
-      
+
       // Create comprehensive team management document
       const teamManagementData = {
         userId: userId,
         teamName: teamData.teamName || 'My Team',
         season: season,
-        
+
         // Team composition
         formation: teamData.formation || null,
         captain: teamData.captain || null,
         viceCaptain: teamData.viceCaptain || null,
         selectedPlayers: teamData.selectedPlayers || [],
         substitutes: teamData.substitutes || [],
-        
+
         // Budget information
         totalTeamValue: teamData.totalTeamValue || 0,
         remainingBudget: teamData.remainingBudget || 0,
         totalCost: teamData.totalTeamValue || 0,
-        
+
         // Player data with comprehensive information
         playersData: playerDetails,
-        
+
         // Enhanced team statistics
         teamStatistics: {
           // Basic stats
@@ -486,19 +494,19 @@ class TeamStatisticsService {
           averageScore: statistics.averageScore || 0,
           totalPlayers: statistics.totalPlayers || 0,
           playerCount: statistics.playerCount || 0,
-          
+
           // Position distribution
           positionCount: statistics.positionCount || {},
           positionScores: statistics.positionScores || {},
           positionAverages: statistics.positionAverages || {},
-          
+
           // Player counts
           selectedPlayersCount: statistics.selectedPlayersCount || 0,
           substitutesCount: statistics.substitutesCount || 0,
-          
+
           // Top performers
           topPerformers: statistics.topPerformers || [],
-          
+
           // Additional metrics
           totalGoals: statistics.totalGoals || 0,
           totalAssists: statistics.totalAssists || 0,
@@ -506,17 +514,17 @@ class TeamStatisticsService {
           totalSaves: statistics.totalSaves || 0,
           totalYellowCards: statistics.totalYellowCards || 0,
           totalRedCards: statistics.totalRedCards || 0,
-          
+
           // Performance metrics
           budgetEfficiency: this.calculateBudgetEfficiency(statistics.totalFantasyPoints, teamData.totalTeamValue),
           formationBalance: this.calculateFormationBalance(statistics.positionCount),
           teamStrength: this.calculateTeamStrength(playerStats),
           teamPotential: this.calculateTeamPotential(playerStats),
-          
+
           // Computed timestamp
           computedAt: admin.firestore.FieldValue.serverTimestamp()
         },
-        
+
         // Season performance tracking
         seasonStats: {
           totalFantasyPoints: statistics.totalFantasyPoints || 0,
@@ -526,23 +534,23 @@ class TeamStatisticsService {
           totalWeeks: 0,
           consistency: 0
         },
-        
+
         // Weekly scores tracking
         weeklyScores: [],
         weeksPlayed: 0,
-        
+
         // Metadata
         isComplete: teamData.selectedPlayers?.length >= 11,
         createdAt: teamData.lastUpdatedAt || admin.firestore.FieldValue.serverTimestamp(),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         lastStatisticsUpdate: admin.firestore.FieldValue.serverTimestamp()
       };
-      
+
       // Store in new teamManagementStats collection
       await this.db.collection('teamManagementStats').doc(userId).set(teamManagementData, { merge: true });
-      
+
       console.log(`[SUCCESS] Team management data stored for user: ${userId}`);
-      
+
     } catch (error) {
       console.error(`[ERROR] Error storing team management data for user ${userId}:`, error);
       throw error;
@@ -556,17 +564,17 @@ class TeamStatisticsService {
    */
   async getPlayerDetailsBatch(playerIds) {
     try {
-      const playerDetailsPromises = playerIds.map(playerId => 
+      const playerDetailsPromises = playerIds.map(playerId =>
         this.getPlayerWithDetails(playerId)
       );
-      
+
       const playerDetails = await Promise.allSettled(playerDetailsPromises);
-      
+
       return playerDetails
         .filter(result => result.status === 'fulfilled')
         .map(result => result.value)
         .filter(player => player !== null);
-        
+
     } catch (error) {
       console.error('[ERROR] Error getting player details batch:', error);
       return [];
@@ -582,11 +590,11 @@ class TeamStatisticsService {
     try {
       // Use the scoring engine to get comprehensive player data
       const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, '2025/26');
-      
+
       if (scoringResult.success && scoringResult.data) {
         const playerData = scoringResult.data.player;
         const fantasyData = scoringResult.data.fantasy;
-        
+
         // Combine player data with statistics from scoring engine
         return {
           playerId: playerId,
@@ -597,13 +605,13 @@ class TeamStatisticsService {
           age: playerData.age || 25,
           marketValue: playerData.marketValue || 0,
           photoUrl: playerData.photoUrl || '',
-          
+
           // Statistics from scoring engine
           totalPoints: fantasyData.pointsTotal,
           fantasyPoints: fantasyData.pointsTotal,
           matchesPlayed: playerData.stats?.minutes ? Math.ceil(playerData.stats.minutes / 90) : 5,
           averagePoints: fantasyData.pointsTotal / (playerData.stats?.minutes ? Math.ceil(playerData.stats.minutes / 90) : 5),
-          
+
           // Additional stats from mock data
           goals: playerData.stats?.goals || 0,
           assists: playerData.stats?.assists || 0,
@@ -611,15 +619,15 @@ class TeamStatisticsService {
           saves: playerData.stats?.saves || 0,
           yellowCards: playerData.stats?.yellowCards || 0,
           redCards: playerData.stats?.redCards || 0,
-          
+
           // Breakdown from scoring engine
           breakdown: fantasyData.breakdown || {}
         };
       }
-      
+
       console.log(`[WARNING] Player ${playerId} not found in scoring engine`);
       return null;
-      
+
     } catch (error) {
       console.error(`[ERROR] Error getting player details for ${playerId}:`, error);
       return null;
@@ -645,13 +653,13 @@ class TeamStatisticsService {
   calculateFormationBalance(positionCount) {
     const idealDistribution = { GK: 1, DEF: 4, MID: 4, FWD: 2 };
     let balanceScore = 0;
-    
+
     for (const [position, ideal] of Object.entries(idealDistribution)) {
       const actual = positionCount[position] || 0;
       const deviation = Math.abs(actual - ideal);
       balanceScore += Math.max(0, 100 - (deviation * 20));
     }
-    
+
     return Math.round(balanceScore / 4);
   }
 
@@ -662,10 +670,10 @@ class TeamStatisticsService {
    */
   calculateTeamStrength(playerStats) {
     if (playerStats.length === 0) return 0;
-    
+
     const totalPoints = playerStats.reduce((sum, stats) => sum + (stats.totalPoints || 0), 0);
     const averagePoints = totalPoints / playerStats.length;
-    
+
     // Convert to 0-100 scale (assuming max average points is around 20)
     return Math.min(100, Math.round((averagePoints / 20) * 100));
   }
@@ -677,12 +685,12 @@ class TeamStatisticsService {
    */
   calculateTeamPotential(playerStats) {
     if (playerStats.length === 0) return 0;
-    
+
     // Calculate potential based on consistency and high performers
     const sortedStats = playerStats.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
     const topPerformers = sortedStats.slice(0, 3);
     const topPerformerPoints = topPerformers.reduce((sum, stats) => sum + (stats.totalPoints || 0), 0);
-    
+
     // Convert to 0-100 scale
     return Math.min(100, Math.round((topPerformerPoints / 60) * 100));
   }
@@ -695,10 +703,10 @@ class TeamStatisticsService {
   async updateAllTeamStatistics(season = '2025/26') {
     try {
       console.log('[STATISTICS] Starting batch update of team statistics');
-      
+
       const usersSnapshot = await this.db.collection('userTeams').get();
       const results = [];
-      
+
       for (const doc of usersSnapshot.docs) {
         try {
           const statistics = await this.computeTeamStatistics(doc.id, season);
@@ -715,12 +723,12 @@ class TeamStatisticsService {
           });
         }
       }
-      
+
       const successCount = results.filter(r => r.success).length;
       const errorCount = results.filter(r => !r.success).length;
-      
+
       console.log(`[SUCCESS] Batch update completed: ${successCount} successful, ${errorCount} errors`);
-      
+
       return {
         success: true,
         totalUsers: usersSnapshot.size,
@@ -728,7 +736,7 @@ class TeamStatisticsService {
         errorCount,
         results
       };
-      
+
     } catch (error) {
       console.error('[ERROR] Error in batch update of team statistics:', error);
       throw error;

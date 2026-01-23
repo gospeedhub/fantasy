@@ -2,17 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Light theme colors (keep existing)
-  static const Color primaryColor = Color(0xFF134D85);
-  static const Color accentColor = Color(0xFF134D85);
+  // Light theme colors - Updated to match GoSpeed Hub logo branding
+  static const Color primaryColor = Color(0xFF050B18);
+  static const Color accentColor = Color(0xFFFF8C00); // Orange from logo
+  static const Color brandBlue = Color(
+    0xFF134D85,
+  ); // Defined by user for Points Card
   static const Color surfaceSoft = Color(0xFFF5F7FB);
   static const Color textSecondary = Colors.black54;
 
-  // Dark theme colors (new)
+  // Logo gradient colors for special UI elements
+  static const Color logoGreen = Color(0xFF00FF66);
+  static const Color logoYellow = Color(0xFFFFD700);
+  static const Color logoOrange = Color(0xFFFF8C00);
+
+  // Dark theme colors
   static const Color darkPrimaryColor = Color(
-    0xFF4A90E2,
-  ); // Lighter blue for dark theme
-  static const Color darkAccentColor = Color(0xFF4A90E2);
+    0xFF00E676,
+  ); // Lighter green for dark theme
+  static const Color darkAccentColor = Color(
+    0xFFFFAB40,
+  ); // Lighter orange for dark theme
   static const Color darkSurfaceSoft = Color(0xFF1E1E1E);
   static const Color darkTextSecondary = Colors.white70;
 
@@ -22,17 +32,20 @@ class AppTheme {
     primaryColor: accentColor,
     scaffoldBackgroundColor: Colors.white,
     colorScheme: ColorScheme.light(
-      primary: accentColor,
+      primary: primaryColor,
       secondary: accentColor,
+      surface: Colors.white,
+      onSurface: Colors.black87,
     ),
     appBarTheme: const AppBarTheme(
       elevation: 0,
-      backgroundColor: Colors.white,
+      backgroundColor: primaryColor,
       centerTitle: false,
+      iconTheme: IconThemeData(color: Colors.white),
       titleTextStyle: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
-        color: Colors.black87,
+        color: Colors.white,
       ),
     ),
     cardTheme: CardThemeData(

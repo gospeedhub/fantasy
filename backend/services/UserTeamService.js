@@ -24,6 +24,12 @@ class UserTeamService {
       
       console.log(`[INFO] ${isUpdate ? 'Updating' : 'Creating'} team for user: ${userId}`);
 
+      // Get current gameweek to track creation gameweek
+      const GameweekService = require('./GameweekService');
+      const gameweekService = new GameweekService();
+      const currentGameweek = await gameweekService.getCurrentGameweek();
+      const season = '2025/26'; // Consistent season format
+
       // Prepare team data with proper validation
       const team = {
         userId: userId,
@@ -37,7 +43,9 @@ class UserTeamService {
         remainingBudget: this.validateNumber(teamData.remainingBudget, 0, 50),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         isComplete: this.validateBoolean(teamData.isComplete),
+        season: season, // Store season for consistency
         createdAt: isUpdate ? existingTeam.createdAt : admin.firestore.FieldValue.serverTimestamp(),
+        creationGameweek: isUpdate ? (existingTeam.creationGameweek || currentGameweek) : currentGameweek, // Track creation gameweek
         // Basic stats for fantasy teams
         stats: {
           totalCost: this.validateNumber(teamData.totalTeamValue, 0, 200),
@@ -73,8 +81,10 @@ class UserTeamService {
       console.log('[SUCCESS] Processed and validated team data:', JSON.stringify(team, null, 2));
 
       // Save to Firebase with proper error handling
+      // Use consistent document ID format: userId for primary, userId_season for season-specific queries
       const docRef = this.db.collection('userTeams').doc(userId);
       console.log('[DEBUG] UserTeamService: Document reference path:', docRef.path);
+      console.log(`[INFO] Team ${isUpdate ? 'updated' : 'created'} in gameweek ${team.creationGameweek} for season ${season}`);
       console.log('[DEBUG] UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
       
       // Check if user has already received draft bonus BEFORE transaction
@@ -647,18 +657,26 @@ class UserTeamService {
 
       console.log('[SUCCESS] Draft bonus points awarded successfully to user:', userId);
       
-      // Update unified points system
+      // Update unified points system with gameweek tracking
       try {
         const UserPointsService = require('./UserPointsService');
         const userPointsService = new UserPointsService();
         
+        // Get current gameweek to track when draft bonus was awarded
+        const GameweekService = require('./GameweekService');
+        const gameweekService = new GameweekService();
+        const currentGameweek = await gameweekService.getCurrentGameweek();
+        const season = '2025/26';
+        
         await userPointsService.updateUserPoints(userId, 'draft_bonus', 20, {
           source: 'team_creation',
           description: 'Draft bonus - Congratulations on creating your first team!',
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          gameweek: currentGameweek,
+          season: season
         });
         
-        console.log(`[UNIFIED] Updated unified points for draft bonus: ${userId}`);
+        console.log(`[UNIFIED] Updated unified points for draft bonus: ${userId} in gameweek ${currentGameweek}`);
       } catch (unifiedError) {
         console.error(`[ERROR] Failed to update unified points for draft bonus:`, unifiedError);
         // Don't fail draft bonus if unified points update fails

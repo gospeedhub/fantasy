@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../utils/network_config.dart';
+import '../utils/responsive.dart';
 import 'package:get/get.dart';
 import '../models/scoring_model.dart';
 import '../controllers/scoring_controller.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class PlayerCard extends StatelessWidget {
   final String playerId;
@@ -43,7 +45,7 @@ class PlayerCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(12.0),
+          padding: Responsive.responsivePadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -52,7 +54,11 @@ class PlayerCard extends StatelessWidget {
                 children: [
                   // Player photo
                   CircleAvatar(
-                    radius: 24,
+                    radius: Responsive.isMobile(context)
+                        ? 24.0
+                        : Responsive.isTablet(context)
+                        ? 28.0
+                        : 32.0,
                     backgroundImage: _getFullPhotoUrl(photoUrl) != null
                         ? NetworkImage(_getFullPhotoUrl(photoUrl)!)
                         : null,
@@ -64,14 +70,25 @@ class PlayerCard extends StatelessWidget {
                     child: _getFullPhotoUrl(photoUrl) == null
                         ? Text(
                             playerName.substring(0, 1).toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 18,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 18,
+                                tablet: 20,
+                                desktop: 22,
+                              ),
                               fontWeight: FontWeight.bold,
                             ),
                           )
                         : null,
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
 
                   // Player info
                   Expanded(
@@ -80,21 +97,40 @@ class PlayerCard extends StatelessWidget {
                       children: [
                         Text(
                           playerName,
-                          style: TextStyle(
-                            fontSize: 16,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 16,
+                              tablet: 17,
+                              desktop: 18,
+                            ),
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 4.0
+                              : Responsive.isTablet(context)
+                              ? 6.0
+                              : 8.0,
+                        ),
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Responsive.isMobile(context)
+                                    ? 8.0
+                                    : Responsive.isTablet(context)
+                                    ? 10.0
+                                    : 12.0,
+                                vertical: Responsive.isMobile(context)
+                                    ? 2.0
+                                    : Responsive.isTablet(context)
+                                    ? 4.0
+                                    : 6.0,
                               ),
                               decoration: BoxDecoration(
                                 color: scoringController.getPositionColor(
@@ -106,19 +142,35 @@ class PlayerCard extends StatelessWidget {
                                 scoringController.getPositionDisplayName(
                                   position,
                                 ),
-                                style: TextStyle(
+                                style: GoogleFonts.poppins(
                                   color: Theme.of(context).colorScheme.surface,
-                                  fontSize: 10,
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 10,
+                                    tablet: 11,
+                                    desktop: 12,
+                                  ),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: Responsive.isMobile(context)
+                                  ? 8.0
+                                  : Responsive.isTablet(context)
+                                  ? 10.0
+                                  : 12.0,
+                            ),
                             Expanded(
                               child: Text(
                                 teamName,
-                                style: TextStyle(
-                                  fontSize: 12,
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 12,
+                                    tablet: 13,
+                                    desktop: 14,
+                                  ),
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onSurfaceVariant,
@@ -136,9 +188,17 @@ class PlayerCard extends StatelessWidget {
                   // Points display
                   if (scoringResult != null)
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 20.0,
+                        vertical: Responsive.isMobile(context)
+                            ? 6.0
+                            : Responsive.isTablet(context)
+                            ? 8.0
+                            : 10.0,
                       ),
                       decoration: BoxDecoration(
                         color: scoringController.getPointsColor(
@@ -150,9 +210,14 @@ class PlayerCard extends StatelessWidget {
                         scoringController.formatPoints(
                           scoringResult!.pointsTotal,
                         ),
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.surface,
-                          fontSize: 14,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -162,13 +227,25 @@ class PlayerCard extends StatelessWidget {
 
               // Match stats (if available)
               if (matchStats != null) ...[
-                const SizedBox(height: 12),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 _buildStatsRow(context, matchStats!),
               ],
 
               // Scoring breakdown (if available and requested)
               if (showBreakdown && scoringResult != null) ...[
-                const SizedBox(height: 12),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 12.0
+                      : Responsive.isTablet(context)
+                      ? 16.0
+                      : 20.0,
+                ),
                 _buildBreakdownSection(
                   context,
                   scoringResult!,
@@ -218,16 +295,26 @@ class PlayerCard extends StatelessWidget {
       children: [
         Text(
           value,
-          style: TextStyle(
-            fontSize: 14,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 15,
+              desktop: 16,
+            ),
             fontWeight: FontWeight.bold,
             color: color,
           ),
         ),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 10,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 10,
+              tablet: 11,
+              desktop: 12,
+            ),
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -245,16 +332,35 @@ class PlayerCard extends StatelessWidget {
       children: [
         Text(
           'Points Breakdown',
-          style: TextStyle(
-            fontSize: 12,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+        ),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+          runSpacing: Responsive.isMobile(context)
+              ? 4.0
+              : Responsive.isTablet(context)
+              ? 6.0
+              : 8.0,
           children: result.breakdown.entries
               .where((entry) => entry.value != 0)
               .map((entry) => _buildBreakdownChip(entry, controller))
@@ -273,7 +379,18 @@ class PlayerCard extends StatelessWidget {
 
     return Builder(
       builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 10.0
+              : 12.0,
+          vertical: Responsive.isMobile(context)
+              ? 4.0
+              : Responsive.isTablet(context)
+              ? 6.0
+              : 8.0,
+        ),
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
               ? color.withOpacity(0.2)
@@ -288,12 +405,31 @@ class PlayerCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(isPositive ? Icons.add : Icons.remove, size: 12, color: color),
-            const SizedBox(width: 4),
+            Icon(
+              isPositive ? Icons.add : Icons.remove,
+              size: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 14.0
+                  : 16.0,
+              color: color,
+            ),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 4.0
+                  : Responsive.isTablet(context)
+                  ? 6.0
+                  : 8.0,
+            ),
             Text(
               '${controller.getBreakdownDescription(entry.key)}: ${controller.formatPoints(entry.value)}',
-              style: TextStyle(
-                fontSize: 10,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 10,
+                  tablet: 11,
+                  desktop: 12,
+                ),
                 color: color,
                 fontWeight: FontWeight.w500,
               ),
@@ -314,8 +450,9 @@ class PlayerCard extends StatelessWidget {
     }
 
     if (photoUrl.startsWith('http')) {
-      print('[DEBUG] PlayerCard: Already a full URL: $photoUrl');
-      return photoUrl;
+      final sanitized = NetworkConfig.sanitizeUrl(photoUrl);
+      print('[DEBUG] PlayerCard: Returning sanitized URL: $sanitized');
+      return sanitized;
     }
 
     if (photoUrl.startsWith('images/')) {

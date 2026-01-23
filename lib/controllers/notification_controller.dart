@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/notification_service.dart';
 import '../services/settings_service.dart';
+import '../services/toast_service.dart';
 import '../models/notification_model.dart';
 
 class NotificationController extends GetxController {
@@ -55,14 +56,7 @@ class NotificationController extends GetxController {
 
   // Show error message when push notifications are disabled
   void _showPushNotificationsDisabledMessage() {
-    Get.snackbar(
-      'Push Notifications Disabled',
-      'Please enable push notifications in Settings to test notifications.',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: Colors.orange,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 3),
-    );
+    ToastService.showWarning('Please enable push notifications in Settings to test notifications.');
   }
 
   // Public methods that delegate to the service
@@ -91,11 +85,7 @@ class NotificationController extends GetxController {
       print(
         '[ERROR] [NotificationController] Error showing points notification: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to show notification',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('Failed to show notification. Please try again.');
     } finally {
       isLoading.value = false;
     }
@@ -125,11 +115,7 @@ class NotificationController extends GetxController {
       print(
         '[ERROR] [NotificationController] Error showing achievement notification: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to show notification',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('Failed to show notification. Please try again.');
     } finally {
       isLoading.value = false;
     }
@@ -161,11 +147,7 @@ class NotificationController extends GetxController {
       print(
         '[ERROR] [NotificationController] Error showing general notification: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to show notification',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('Failed to show notification. Please try again.');
     } finally {
       isLoading.value = false;
     }
@@ -185,20 +167,12 @@ class NotificationController extends GetxController {
     isLoading.value = true;
     try {
       await _notificationService.markAllAsRead();
-      Get.snackbar(
-        'Success',
-        'All notifications marked as read',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showSuccess('All notifications marked as read.');
     } catch (e) {
       print(
         '[ERROR] [NotificationController] Error marking all notifications as read: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to mark notifications as read',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('Failed to mark notifications as read. Please try again.');
     } finally {
       isLoading.value = false;
     }
@@ -208,20 +182,12 @@ class NotificationController extends GetxController {
     isLoading.value = true;
     try {
       await _notificationService.clearAllNotifications();
-      Get.snackbar(
-        'Success',
-        'All notifications cleared',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showSuccess('All notifications cleared.');
     } catch (e) {
       print(
         '[ERROR] [NotificationController] Error clearing notifications: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to clear notifications',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('Failed to clear notifications. Please try again.');
     } finally {
       isLoading.value = false;
     }

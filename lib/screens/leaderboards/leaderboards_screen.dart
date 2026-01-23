@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
+import '../../widgets/main_app_bar.dart';
 
 class LeaderboardsScreen extends StatefulWidget {
   const LeaderboardsScreen({Key? key}) : super(key: key);
@@ -48,43 +49,86 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: _buildAppBar(),
+      appBar: MainAppBar(
+        title: 'Leaderboards',
+        actions: [
+          if (_tabController.index == 1)
+            IconButton(
+              onPressed: _openSearchModal,
+              icon: const Icon(Icons.search),
+              tooltip: 'Search Rankings',
+            ),
+        ],
+      ),
       body: Column(
         children: [
-          // Custom TabBar with white background
-          Container(
-            color: Theme.of(context).colorScheme.surface,
-            child: Theme(
-              data: Theme.of(context).copyWith(
-                tabBarTheme: TabBarThemeData(
-                  indicatorColor: Theme.of(context).colorScheme.primary,
-                  labelColor: Theme.of(context).colorScheme.primary,
-                  unselectedLabelColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant,
-                  labelStyle: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  unselectedLabelStyle: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
+          // Custom TabBar with white background (constrained to responsive width)
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
+                  vertical: 4.0,
+                ),
+                child: Container(
+                  color: Theme.of(context).colorScheme.surface,
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      tabBarTheme: TabBarThemeData(
+                        indicatorColor: Theme.of(context).colorScheme.primary,
+                        labelColor: Theme.of(context).colorScheme.primary,
+                        unselectedLabelColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant,
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 16,
+                            tablet: 16,
+                            desktop: 18,
+                          ),
+                          fontWeight: FontWeight.w600,
+                        ),
+                        unselectedLabelStyle: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 14,
+                            desktop: 16,
+                          ),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorWeight: 3,
+                      tabs: [
+                        Builder(
+                          builder: (context) => Tab(
+                            icon: Icon(
+                              Icons.sports_soccer,
+                              size: Responsive.responsiveIconSize(context),
+                            ),
+                            text: 'Premier League',
+                          ),
+                        ),
+                        Builder(
+                          builder: (context) => Tab(
+                            icon: Icon(
+                              Icons.emoji_events,
+                              size: Responsive.responsiveIconSize(context),
+                            ),
+                            text: 'Fantasy Rankings',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicatorWeight: 3,
-                tabs: const [
-                  Tab(
-                    icon: Icon(Icons.sports_soccer, size: 20),
-                    text: 'Premier League',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.emoji_events, size: 20),
-                    text: 'Fantasy Rankings',
-                  ),
-                ],
               ),
             ),
           ),
@@ -104,33 +148,6 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
           ),
         ],
       ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      title: Text(
-        'Leaderboards',
-        style: GoogleFonts.poppins(
-          fontSize: 23,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      backgroundColor: AppTheme.primaryColor,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: true,
-      iconTheme: const IconThemeData(color: Colors.white),
-      actions: [
-        // Only show search icon when on Fantasy Rankings tab
-        if (_tabController.index == 1)
-          IconButton(
-            onPressed: _openSearchModal,
-            icon: const Icon(Icons.search, color: Colors.white),
-            tooltip: 'Search Rankings',
-          ),
-      ],
     );
   }
 }

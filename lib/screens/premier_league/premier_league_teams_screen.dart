@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
-import '../../theme/theme.dart';
+import '../../services/toast_service.dart';
+
+import '../../utils/responsive.dart';
 
 import '../../routes/app_router.dart';
 
@@ -60,11 +63,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       print(
         '[ERROR] PremierLeagueTeamsScreen: Failed to initialize service: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to initialize data service',
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
+      ToastService.showError(
+        'Failed to initialize data service. Please try again.',
       );
     }
   }
@@ -91,24 +91,13 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       _animationController.forward();
 
       // Show data source info
-      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-      Get.snackbar(
-        'Teams Loaded',
-        'Loaded ${teams.length} teams from $dataSource',
-        backgroundColor: Colors.green,
-        colorText: Theme.of(context).colorScheme.surface,
-        duration: const Duration(seconds: 2),
-      );
+      // final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      // ToastService.showSuccess('Loaded ${teams.length} teams from $dataSource.');
     } catch (e) {
       setState(() {
         _isLoading = false;
       });
-      Get.snackbar(
-        'Error',
-        'Failed to load teams: $e',
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Failed to load teams. Please try again.');
     }
   }
 
@@ -128,19 +117,9 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Premier League Teams',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+      appBar: const MainAppBar(
+        title: 'Premier League Teams',
+        showSearch: false,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -154,82 +133,154 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
   }
 
   Widget _buildSearchAndFilter() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: Container(
+          padding: Responsive.responsivePadding(context),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(
+                  context,
+                ).colorScheme.shadow.withValues(alpha: 0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Search bar
-          TextField(
-            onChanged: (value) {
-              _searchQuery = value;
-              _filterTeams();
-            },
-            decoration: InputDecoration(
-              hintText: 'Search teams...',
-              hintStyle: GoogleFonts.poppins(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey[400]
-                    : Colors.grey[500],
-              ),
-              prefixIcon: const Icon(
-                Icons.search,
-                color: AppTheme.primaryColor,
-              ),
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.surface,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          // City filter
-          DropdownButtonFormField<String>(
-            value: _filterCity,
-            decoration: InputDecoration(
-              labelText: 'Filter by City',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
-            ),
-            items: _cities.map((city) {
-              return DropdownMenuItem(
-                value: city,
-                child: Text(
-                  city == 'All' ? 'All Cities' : city,
-                  style: GoogleFonts.poppins(
-                    color: Theme.of(context).colorScheme.onSurface,
+          child: Column(
+            children: [
+              // Search bar
+              TextField(
+                onChanged: (value) {
+                  _searchQuery = value;
+                  _filterTeams();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Search teams...',
+                  hintStyle: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[400]
+                        : Colors.grey[500],
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Theme.of(context).iconTheme.color,
+                    size: Responsive.isMobile(context)
+                        ? 20.0
+                        : Responsive.isTablet(context)
+                        ? 22.0
+                        : 24.0,
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 16.0
+                        : Responsive.isTablet(context)
+                        ? 20.0
+                        : 24.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
                   ),
                 ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              setState(() {
-                _filterCity = value!;
-                _filterTeams();
-              });
-            },
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+              // City filter
+              DropdownButtonFormField<String>(
+                value: _filterCity,
+                decoration: InputDecoration(
+                  labelText: 'Filter by City',
+                  labelStyle: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 16.0
+                        : Responsive.isTablet(context)
+                        ? 20.0
+                        : 24.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 16.0,
+                  ),
+                ),
+                items: _cities.map((city) {
+                  return DropdownMenuItem(
+                    value: city,
+                    child: Text(
+                      city == 'All' ? 'All Cities' : city,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _filterCity = value!;
+                    _filterTeams();
+                  });
+                },
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -242,26 +293,53 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
           children: [
             Icon(
               Icons.search_off,
-              size: 64,
+              size: Responsive.isMobile(context)
+                  ? 64.0
+                  : Responsive.isTablet(context)
+                  ? 72.0
+                  : 80.0,
               color: Theme.of(context).brightness == Brightness.dark
                   ? Colors.grey[500]
                   : Colors.grey[400],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Text(
               'No teams found',
               style: GoogleFonts.poppins(
-                fontSize: 18,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 18,
+                  tablet: 20,
+                  desktop: 22,
+                ),
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[600],
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             Text(
               'Try adjusting your search or filters',
               style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[500],
@@ -274,24 +352,57 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
 
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
-          childAspectRatio:
-              0.8, // Increased from 0.75 to 0.8 to give more height
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-        ),
-        itemCount: _filteredTeams.length,
-        itemBuilder: (context, index) {
-          final team = _filteredTeams[index];
-          return _TeamCard(
-            team: team,
-            onTap: () {
-              print('TeamCard: Tapping team: ${team.name}');
-              print('TeamCard: Team data: $team');
-              Get.toNamed(AppRoutes.teamDetails, arguments: team);
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxContentWidth = Responsive.maxContentWidth(context);
+          final horizontalPadding = (constraints.maxWidth - maxContentWidth) > 0
+              ? (constraints.maxWidth - maxContentWidth) / 2
+              : 0.0;
+
+          final effectivePadding = EdgeInsets.symmetric(
+            horizontal:
+                horizontalPadding + Responsive.responsiveSpacing(context),
+            vertical:
+                Responsive.responsivePadding(context).vertical /
+                2, // Use half vertical padding as base
+          );
+
+          return GridView.builder(
+            padding: effectivePadding,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: Responsive.gridCrossAxisCount(
+                context,
+                mobile: 2,
+                tablet: 3,
+                desktop: 3,
+              ),
+              childAspectRatio: Responsive.isMobile(context)
+                  ? 0.8
+                  : Responsive.isTablet(context)
+                  ? 0.85
+                  : 0.9,
+              crossAxisSpacing: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+              mainAxisSpacing: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
+            itemCount: _filteredTeams.length,
+            itemBuilder: (context, index) {
+              final team = _filteredTeams[index];
+              return _TeamCard(
+                team: team,
+                onTap: () {
+                  print('TeamCard: Tapping team: ${team.name}');
+                  print('TeamCard: Team data: $team');
+                  Get.toNamed(AppRoutes.teamDetails, arguments: team);
+                },
+              );
             },
           );
         },
@@ -423,18 +534,34 @@ class _TeamCard extends StatelessWidget {
                       team.shortName,
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15, // Reduced from 16 to 15
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 15,
+                          tablet: 16,
+                          desktop: 17,
+                        ),
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 0), // Reduced from 1 to 0
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 0.0
+                          : Responsive.isTablet(context)
+                          ? 2.0
+                          : 4.0,
+                    ),
                     // Full team name
                     Text(
                       team.name,
                       style: GoogleFonts.poppins(
-                        fontSize: 10, // Reduced from 11 to 10
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 10,
+                          tablet: 11,
+                          desktop: 12,
+                        ),
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.grey[400]
                             : Colors.grey[600],
@@ -442,23 +569,44 @@ class _TeamCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2), // Reduced from 4 to 2
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 2.0
+                          : Responsive.isTablet(context)
+                          ? 4.0
+                          : 6.0,
+                    ),
                     // City
                     Row(
                       children: [
                         Icon(
                           Icons.location_on,
-                          size: 10, // Reduced from 12 to 10
+                          size: Responsive.isMobile(context)
+                              ? 10.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 14.0,
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.grey[400]
                               : Colors.grey[500],
                         ),
-                        const SizedBox(width: 1), // Reduced from 2 to 1
+                        SizedBox(
+                          width: Responsive.isMobile(context)
+                              ? 1.0
+                              : Responsive.isTablet(context)
+                              ? 2.0
+                              : 4.0,
+                        ),
                         Expanded(
                           child: Text(
                             team.city,
                             style: GoogleFonts.poppins(
-                              fontSize: 9, // Reduced from 10 to 9
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 9,
+                                tablet: 10,
+                                desktop: 11,
+                              ),
                               color:
                                   Theme.of(context).brightness ==
                                       Brightness.dark
@@ -471,7 +619,13 @@ class _TeamCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2), // Reduced from 4 to 2
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 2.0
+                          : Responsive.isTablet(context)
+                          ? 4.0
+                          : 6.0,
+                    ),
                     // Stats row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -563,18 +717,34 @@ class _StatItem extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.poppins(
-            fontSize: 8, // Reduced from 9 to 8
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 8,
+              tablet: 9,
+              desktop: 10,
+            ),
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.grey[400]
                 : Colors.grey[600],
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 0), // Reduced from 1 to 0
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 0.0
+              : Responsive.isTablet(context)
+              ? 1.0
+              : 2.0,
+        ),
         Text(
           value,
           style: GoogleFonts.poppins(
-            fontSize: 10, // Reduced from 11 to 10
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 10,
+              tablet: 11,
+              desktop: 12,
+            ),
             color: color,
             fontWeight: FontWeight.bold,
           ),

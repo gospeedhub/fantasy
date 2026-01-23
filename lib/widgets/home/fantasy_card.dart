@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 
 /// Reusable fantasy card widget for welcome carousel
 class FantasyCard extends StatelessWidget {
@@ -28,9 +29,16 @@ class FantasyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On desktop/tablet: edge-to-edge (no border radius), on mobile: with border radius
+    final isDesktopTablet =
+        Responsive.isDesktop(context) || Responsive.isTablet(context);
+
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: isDesktopTablet
+            ? BorderRadius.zero
+            : BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
@@ -40,11 +48,15 @@ class FantasyCard extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: isDesktopTablet
+            ? BorderRadius.zero
+            : BorderRadius.circular(20),
         child: Stack(
           children: [
             // Background Image
             Container(
+              width: double.infinity,
+              height: double.infinity,
               decoration: BoxDecoration(
                 image: DecorationImage(
                   image: AssetImage(bgImage),
@@ -67,7 +79,14 @@ class FantasyCard extends StatelessWidget {
             ),
             // Main Content
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.symmetric(
+                horizontal:
+                    (Responsive.isDesktop(context) ||
+                        Responsive.isTablet(context))
+                    ? (Responsive.isTablet(context) ? 24.0 : 32.0)
+                    : Responsive.responsivePadding(context).horizontal,
+                vertical: Responsive.responsivePadding(context).vertical,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -79,7 +98,12 @@ class FantasyCard extends StatelessWidget {
                           title,
                           style: GoogleFonts.poppins(
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 20,
+                              tablet: 22,
+                              desktop: 24,
+                            ),
                             fontWeight: FontWeight.bold,
                             height: 1.2,
                           ),
@@ -87,13 +111,24 @@ class FantasyCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                  ),
                   // Subtitle
                   Text(
                     subtitle,
                     style: GoogleFonts.poppins(
                       color: Colors.white,
-                      fontSize: 15,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 13,
+                        tablet: 16,
+                        desktop: 17,
+                      ),
                       fontWeight: FontWeight.w600,
                       height: 1.4,
                       shadows: [
@@ -108,14 +143,33 @@ class FantasyCard extends StatelessWidget {
                   // Location Info Only
                   Row(
                     children: [
-                      Icon(Icons.location_on, color: accentColor, size: 16),
-                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.location_on,
+                        color: accentColor,
+                        size: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 18.0
+                            : 20.0,
+                      ),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 6.0
+                            : Responsive.isTablet(context)
+                            ? 8.0
+                            : 10.0,
+                      ),
                       Expanded(
                         child: Text(
                           location,
                           style: GoogleFonts.poppins(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
                             fontWeight: FontWeight.w600,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -129,14 +183,30 @@ class FantasyCard extends StatelessWidget {
             // Transparent Button (only clickable part)
             if (buttonText != null && onButtonTap != null)
               Positioned(
-                bottom: 16,
-                right: 16,
+                bottom: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+                right: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
                 child: GestureDetector(
                   onTap: onButtonTap,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.isMobile(context)
+                          ? 16.0
+                          : Responsive.isTablet(context)
+                          ? 20.0
+                          : 24.0,
+                      vertical: Responsive.isMobile(context)
+                          ? 10.0
+                          : Responsive.isTablet(context)
+                          ? 12.0
+                          : 14.0,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.4),
@@ -157,7 +227,12 @@ class FantasyCard extends StatelessWidget {
                       buttonText!,
                       style: GoogleFonts.poppins(
                         color: Colors.white,
-                        fontSize: 14,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
                         fontWeight: FontWeight.w600,
                       ),
                     ),

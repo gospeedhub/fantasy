@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
+import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/team_controller.dart';
 import '../fantasy_team/team_builder_screen.dart';
+import '../../widgets/main_app_bar.dart';
 
 class EPLTeamSelectionScreen extends StatefulWidget {
   const EPLTeamSelectionScreen({super.key});
@@ -94,25 +96,14 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       _animationController.forward();
 
       // Show data source info
-      final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-      Get.snackbar(
-        'Teams Loaded',
-        'Loaded ${teams.length} teams from $dataSource',
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        colorText: Theme.of(context).colorScheme.onPrimary,
-        duration: const Duration(seconds: 2),
-      );
+      // final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
+      // ToastService.showSuccess('Loaded ${teams.length} teams from $dataSource.');
     } catch (e) {
       print(' EPLTeamSelection: Error loading teams: $e');
       setState(() {
         _isLoading = false;
       });
-      Get.snackbar(
-        'Error',
-        'Failed to load teams: $e',
-        backgroundColor: Theme.of(context).colorScheme.error,
-        colorText: Theme.of(context).colorScheme.onError,
-      );
+      ToastService.showError('Failed to load teams. Please try again.');
     }
   }
 
@@ -128,55 +119,125 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
 
   void _selectTeam(PremierLeagueTeam team) {
     Get.dialog(
-      AlertDialog(
-        title: Text('Select ${team.name}?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.network(
-              team.fullLogoUrl,
-              width: 80,
-              height: 80,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[700]
-                      : Colors.grey[300],
-                  borderRadius: BorderRadius.circular(8),
+      Builder(
+        builder: (context) => AlertDialog(
+          title: Text(
+            'Select ${team.name}?',
+            style: TextStyle(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 18,
+                tablet: 20,
+                desktop: 22,
+              ),
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.network(
+                team.fullLogoUrl,
+                width: Responsive.isMobile(context)
+                    ? 80
+                    : Responsive.isTablet(context)
+                    ? 80
+                    : 100,
+                height: Responsive.isMobile(context)
+                    ? 80
+                    : Responsive.isTablet(context)
+                    ? 80
+                    : 100,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: Responsive.isMobile(context)
+                      ? 80
+                      : Responsive.isTablet(context)
+                      ? 80
+                      : 100,
+                  height: Responsive.isMobile(context)
+                      ? 80
+                      : Responsive.isTablet(context)
+                      ? 80
+                      : 100,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[700]
+                        : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.sports_soccer,
+                    size: Responsive.isMobile(context)
+                        ? 40
+                        : Responsive.isTablet(context)
+                        ? 45
+                        : 50,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[400]
+                        : Colors.grey,
+                  ),
                 ),
-                child: Icon(
-                  Icons.sports_soccer,
-                  size: 40,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey,
+              ),
+              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
+              Text(
+                'You will draft players from ${team.name} only.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Get.back(),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'You will draft players from ${team.name} only.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+            Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  Get.back();
+                  _navigateToTeamDraft(team);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentColor,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.responsiveSpacing(context) * 2,
+                    vertical: Responsive.responsiveSpacing(context) * 1.5,
+                  ),
+                ),
+                child: Text(
+                  'Continue',
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              _navigateToTeamDraft(team);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Continue'),
-          ),
-        ],
       ),
     );
   }
@@ -195,63 +256,107 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Choose Your EPL Team',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
+      appBar: const MainAppBar(title: 'Select EPL Team'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
                 // Search Bar
                 Container(
-                  padding: const EdgeInsets.all(16),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search teams...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
+                  padding: Responsive.responsivePadding(context),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: Responsive.maxContentWidth(context),
                       ),
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) {
+                          setState(() {
+                            _searchQuery = value;
+                          });
+                        },
+                        style: TextStyle(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Search teams...',
+                          hintStyle: TextStyle(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            size: Responsive.responsiveIconSize(context),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: Theme.of(context).colorScheme.surface,
+                          contentPadding: Responsive.responsivePadding(context),
+                        ),
+                      ),
                     ),
                   ),
                 ),
                 // Teams Grid
+                // Teams Grid
                 Expanded(
                   child: FadeTransition(
                     opacity: _fadeAnimation,
-                    child: GridView.builder(
-                      padding: const EdgeInsets.all(16),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.8,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final maxContentWidth = Responsive.maxContentWidth(
+                          context,
+                        );
+                        final horizontalPadding =
+                            (constraints.maxWidth - maxContentWidth) > 0
+                            ? (constraints.maxWidth - maxContentWidth) / 2
+                            : 0.0;
+
+                        final effectivePadding = EdgeInsets.symmetric(
+                          horizontal:
+                              horizontalPadding +
+                              Responsive.responsiveSpacing(context),
+                          vertical: Responsive.responsiveSpacing(context),
+                        );
+
+                        return GridView.builder(
+                          padding: effectivePadding,
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: Responsive.gridCrossAxisCount(
+                              context,
+                              mobile: 2,
+                              tablet: 3,
+                              desktop: 3,
+                            ),
+                            childAspectRatio: Responsive.isMobile(context)
+                                ? 0.8
+                                : Responsive.isTablet(context)
+                                ? 0.75 // More height for 3 columns to fit content
+                                : 0.85,
+                            crossAxisSpacing:
+                                Responsive.responsiveSpacing(context) * 2,
+                            mainAxisSpacing:
+                                Responsive.responsiveSpacing(context) * 2,
                           ),
-                      itemCount: _filteredTeams.length,
-                      itemBuilder: (context, index) {
-                        final team = _filteredTeams[index];
-                        return _buildTeamCard(team);
+                          itemCount: _filteredTeams.length,
+                          itemBuilder: (context, index) {
+                            final team = _filteredTeams[index];
+                            return _buildTeamCard(team);
+                          },
+                        );
                       },
                     ),
                   ),
@@ -280,62 +385,97 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // Team Logo
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.shadow.withOpacity(0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  team.fullLogoUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.grey[700]
-                          : Colors.grey[300],
-                      borderRadius: BorderRadius.circular(12),
+            Builder(
+              builder: (context) => Container(
+                width: Responsive.isMobile(context)
+                    ? 80
+                    : Responsive.isTablet(context)
+                    ? 80
+                    : 100,
+                height: Responsive.isMobile(context)
+                    ? 80
+                    : Responsive.isTablet(context)
+                    ? 80
+                    : 100,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.shadow.withOpacity(0.1),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
                     ),
-                    child: Icon(
-                      Icons.sports_soccer,
-                      size: 40,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.grey[400]
-                          : Colors.grey,
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    width: Responsive.isMobile(context)
+                        ? 80
+                        : Responsive.isTablet(context)
+                        ? 80
+                        : 100,
+                    height: Responsive.isMobile(context)
+                        ? 80
+                        : Responsive.isTablet(context)
+                        ? 80
+                        : 100,
+                    team.fullLogoUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[700]
+                            : Colors.grey[300],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.sports_soccer,
+                        size: Responsive.isMobile(context)
+                            ? 40
+                            : Responsive.isTablet(context)
+                            ? 45
+                            : 50,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[400]
+                            : Colors.grey,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
             // Team Name
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.responsiveSpacing(context),
+              ),
               child: Text(
                 team.name,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: Responsive.responsiveSpacing(context)),
             // Team Info
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.responsiveSpacing(context),
+                vertical: Responsive.responsiveSpacing(context) * 0.5,
+              ),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppTheme.accentColor.withOpacity(0.2)
@@ -347,6 +487,12 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppTheme.accentColor,
                   fontWeight: FontWeight.w500,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'session_tracking_service.dart';
 import 'welcome_back_dialog_service.dart';
 
 /// Service to track user activity and update backend
@@ -14,6 +15,7 @@ class ActivityTrackingService extends GetxController {
 
   final ApiService _apiService = ApiService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  SessionTrackingService? _sessionTrackingService;
 
   final RxBool _isTrackingEnabled = true.obs;
   final Rx<DateTime> _lastActivityUpdate = DateTime.now().obs;
@@ -25,6 +27,9 @@ class ActivityTrackingService extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (Get.isRegistered<SessionTrackingService>()) {
+      _sessionTrackingService = Get.find<SessionTrackingService>();
+    }
     _initializeActivityTracking();
   }
 
@@ -38,7 +43,11 @@ class ActivityTrackingService extends GetxController {
 
   /// Track user activity with automatic throttling
   /// [activityType] - Type of activity (app_open, screen_view, user_interaction, etc.)
-  Future<void> _trackActivity(String activityType) async {
+  Future<void> _trackActivity(
+    String activityType, {
+    String? screenName,
+    Map<String, dynamic>? metadata,
+  }) async {
     if (!_isTrackingEnabled.value) return;
     if (_auth.currentUser == null) return;
 
@@ -58,6 +67,16 @@ class ActivityTrackingService extends GetxController {
     try {
       print('[ActivityTracking] Tracking activity: $activityType');
 
+      if (_sessionTrackingService != null) {
+        await _sessionTrackingService!.recordEvent(
+          eventType: activityType,
+          screenName: screenName,
+          metadata: metadata,
+        );
+        _lastActivityUpdate.value = now;
+        return;
+      }
+
       final response = await _apiService.updateUserActivity();
 
       if (response['success'] == true) {
@@ -72,6 +91,12 @@ class ActivityTrackingService extends GetxController {
       }
     } catch (e) {
       print('[ActivityTracking] Error tracking activity: $e');
+      try {
+        final response = await _apiService.updateUserActivity();
+        if (response['success'] == true) {
+          _lastActivityUpdate.value = now;
+        }
+      } catch (_) {}
     }
   }
 
@@ -82,7 +107,10 @@ class ActivityTrackingService extends GetxController {
 
   /// Track screen view (called when user navigates to a new screen)
   void trackScreenView(String screenName) {
-    _trackActivity('screen_view_$screenName');
+    _trackActivity(
+      'screen_view_$screenName',
+      screenName: screenName,
+    );
   }
 
   /// Track user interaction (button taps, form submissions, etc.)
@@ -118,17 +146,24 @@ class ActivityTrackingService extends GetxController {
     try {
       print('[ActivityTracking] Force updating activity: $activityType');
 
-      final response = await _apiService.updateUserActivity();
-
-      if (response['success'] == true) {
+      if (_sessionTrackingService != null) {
+        await _sessionTrackingService!.recordEvent(
+          eventType: activityType,
+        );
         _lastActivityUpdate.value = DateTime.now();
-        print(
-          '[ActivityTracking] Activity force updated successfully: $activityType',
-        );
       } else {
-        print(
-          '[ActivityTracking] Failed to force update activity: ${response['error']}',
-        );
+        final response = await _apiService.updateUserActivity();
+
+        if (response['success'] == true) {
+          _lastActivityUpdate.value = DateTime.now();
+          print(
+            '[ActivityTracking] Activity force updated successfully: $activityType',
+          );
+        } else {
+          print(
+            '[ActivityTracking] Failed to force update activity: ${response['error']}',
+          );
+        }
       }
     } catch (e) {
       print('[ActivityTracking] Error force updating activity: $e');

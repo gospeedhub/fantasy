@@ -1,0 +1,1040 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show FirebaseFirestore, FieldValue, SetOptions, FirebaseException;
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../services/admin/admin_invite_service.dart';
+import '../../../services/toast_service.dart';
+import '../../../theme/theme.dart';
+import '../../../utils/responsive.dart';
+
+/// Admin registration screen for web
+/// Only accessible by existing admins or for initial setup
+class AdminRegisterScreen extends StatefulWidget {
+  const AdminRegisterScreen({super.key});
+
+  @override
+  State<AdminRegisterScreen> createState() => _AdminRegisterScreenState();
+}
+
+class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _displayNameController = TextEditingController();
+  final _roleController = TextEditingController();
+  final AdminInviteService _inviteService = Get.find<AdminInviteService>();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    hostedDomain: '',
+    clientId: kIsWeb
+        ? '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com'
+        : null,
+  );
+
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
+  bool _isGoogleSignInLoading = false;
+  String _selectedRole = 'admin';
+  String? _inviteToken;
+  bool _isInviteValid = false;
+  bool _isInviteLoading = true;
+
+  final Map<String, List<String>> _rolePermissions = {
+    'support': ['view_users', 'view_logs'],
+    'moderator': ['view_users', 'view_logs', 'manage_users', 'view_awards'],
+    'admin': [
+      'view_users',
+      'view_logs',
+      'manage_users',
+      'view_awards',
+      'manage_awards',
+      'view_analytics',
+      'manage_data',
+    ],
+    'super_admin': ['*'],
+  };
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _displayNameController.dispose();
+    _roleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeInvite();
+  }
+
+  Future<void> _initializeInvite() async {
+    final token = _extractInviteToken();
+
+    if (token == null || token.isEmpty) {
+      setState(() {
+        _isInviteLoading = false;
+        _isInviteValid = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isInviteLoading = true;
+    });
+
+    try {
+      final invite = await _inviteService.getInvite(token);
+
+      if (invite == null) {
+        _showInvalidInviteMessage(
+          'We could not find this invite. Please request a new link.',
+          redirect: false,
+        );
+        return;
+      }
+
+      if (invite.used) {
+        _showInvalidInviteMessage(
+          'This invite link was already used. Ask the admin for a new invitation.',
+          redirect: false,
+        );
+        return;
+      }
+
+      if (invite.isExpired) {
+        final expiry = invite.expiresAt != null
+            ? DateFormat.yMMMd().add_jm().format(invite.expiresAt!.toLocal())
+            : 'earlier';
+        _showInvalidInviteMessage(
+          'This invite expired on $expiry. Request a fresh invite.',
+          redirect: false,
+        );
+        return;
+      }
+
+      setState(() {
+        _inviteToken = token;
+        _isInviteValid = true;
+        _emailController.text = invite.email;
+        _selectedRole = invite.role;
+        _isInviteLoading = false;
+      });
+    } catch (e) {
+      final message = e is Exception
+          ? 'Unable to validate invite. Please request a new link.'
+          : 'Unexpected error while validating invite.';
+      _showInvalidInviteMessage(message, redirect: false);
+    }
+  }
+
+  String? _extractInviteToken() {
+    final uri = Uri.base;
+    final directToken = uri.queryParameters['token'];
+    if (directToken != null && directToken.isNotEmpty) {
+      return directToken;
+    }
+
+    final fragment = uri.fragment;
+    if (fragment.contains('?')) {
+      final queryPart = fragment.substring(fragment.indexOf('?') + 1);
+      try {
+        final fragmentParams = Uri.splitQueryString(queryPart);
+        final fragmentToken = fragmentParams['token'];
+        if (fragmentToken != null && fragmentToken.isNotEmpty) {
+          return fragmentToken;
+        }
+      } catch (_) {
+        // ignore fragment parsing issues
+      }
+    }
+
+    final getToken = Get.parameters['token'];
+    if (getToken != null && getToken.isNotEmpty) {
+      return getToken;
+    }
+
+    return null;
+  }
+
+  void _showInvalidInviteMessage(String message, {bool redirect = true}) {
+    ToastService.showError(message);
+    setState(() {
+      _isInviteValid = false;
+      _isInviteLoading = false;
+    });
+    if (redirect) {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) {
+          Get.offAllNamed('/admin/login');
+        }
+      });
+    }
+  }
+
+  Future<void> _handleRegister() async {
+    if (!_isInviteValid || _inviteToken == null) {
+      ToastService.showError('This registration link is no longer valid.');
+      return;
+    }
+
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+      final displayName = _displayNameController.text.trim();
+      final role = _selectedRole;
+
+      // Re-fetch and validate invite to ensure it's still valid
+      final invite = await _inviteService.getInvite(_inviteToken!);
+
+      // Validate invite exists and is still valid
+      if (invite == null) {
+        if (mounted) {
+          ToastService.showError(
+            'This invite link is no longer valid. Please request a new invitation.',
+          );
+        }
+        return;
+      }
+
+      // Re-validate invite hasn't been used or expired since initial check
+      if (invite.used) {
+        if (mounted) {
+          ToastService.showError(
+            'This invite link was already used. Please request a new invitation.',
+          );
+        }
+        return;
+      }
+
+      if (invite.isExpired) {
+        final expiry = invite.expiresAt != null
+            ? DateFormat.yMMMd().add_jm().format(invite.expiresAt!.toLocal())
+            : 'earlier';
+        if (mounted) {
+          ToastService.showError(
+            'This invite expired on $expiry. Please request a new invitation.',
+          );
+        }
+        return;
+      }
+
+      // Validate email matches the invite email (security check)
+      if (invite.email.toLowerCase() != email.toLowerCase()) {
+        if (mounted) {
+          ToastService.showError(
+            'The email address does not match the invitation. Please use the email address that received the invitation.',
+          );
+        }
+        return;
+      }
+
+      // Validate role matches the invite role (security check)
+      if (invite.role != role) {
+        if (mounted) {
+          ToastService.showError(
+            'The role does not match the invitation. Please refresh the page and try again.',
+          );
+        }
+        return;
+      }
+
+      final FirebaseAuth auth = FirebaseAuth.instance;
+      final FirebaseFirestore firestore = FirebaseFirestore.instance;
+      User? currentUser = auth.currentUser;
+      String userId;
+      bool isExistingUser = false;
+
+      // Check if user is already signed in and email matches
+      if (currentUser != null &&
+          currentUser.email?.toLowerCase() == email.toLowerCase()) {
+        // User is already signed in with matching email - elevate role
+        print(
+          '[ADMIN REGISTER] User already signed in: $email (${currentUser.uid})',
+        );
+        userId = currentUser.uid;
+        isExistingUser = true;
+
+        // Update display name if provided and different
+        if (displayName.isNotEmpty && currentUser.displayName != displayName) {
+          await currentUser.updateDisplayName(displayName);
+          await currentUser.reload();
+        }
+      } else {
+        // Try to create new Firebase Auth account
+        // If email already exists, sign in with provided password instead
+        UserCredential? userCredential;
+        try {
+          userCredential = await auth.createUserWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          userId = userCredential.user!.uid;
+          isExistingUser = false;
+          print(
+            '[ADMIN REGISTER] Created Firebase Auth user: $email ($userId)',
+          );
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'email-already-in-use') {
+            // Account already exists - try to sign in with provided password
+            // This allows normal users to become admins using their existing account
+            print(
+              '[ADMIN REGISTER] Email already exists, attempting to sign in: $email',
+            );
+            try {
+              userCredential = await auth.signInWithEmailAndPassword(
+                email: email,
+                password: password,
+              );
+              userId = userCredential.user!.uid;
+              isExistingUser = true;
+              print(
+                '[ADMIN REGISTER] Signed in with existing account: $email ($userId)',
+              );
+            } on FirebaseAuthException catch (signInError) {
+              // Sign in failed - wrong password, no password (Google account), or other auth error
+              if (mounted) {
+                String errorMessage =
+                    'An account with this email already exists. ';
+                if (signInError.code == 'wrong-password' ||
+                    signInError.code == 'invalid-credential') {
+                  // Could be wrong password OR Google-only account (no password provider)
+                  errorMessage +=
+                      'If you created your account with Google, please use "Sign in with Google" below. Otherwise, please use the correct password for your account.';
+                } else if (signInError.code == 'user-disabled') {
+                  errorMessage +=
+                      'This account has been disabled. Please contact support.';
+                } else {
+                  errorMessage +=
+                      'Please sign in with your existing account first (use Google sign-in if you created account with Google), then accept the invite again.';
+                }
+                ToastService.showError(errorMessage);
+              }
+              return;
+            }
+          } else {
+            // Re-throw other auth exceptions (weak-password, invalid-email, etc.)
+            rethrow;
+          }
+        }
+
+        // Update display name if provided and different
+        // userCredential is guaranteed to be non-null at this point (either created or signed in)
+        // If we reach here without throwing/returning, userCredential was successfully assigned
+        if (displayName.isNotEmpty) {
+          final currentDisplayName = userCredential.user?.displayName;
+          if (currentDisplayName != displayName) {
+            await userCredential.user?.updateDisplayName(displayName);
+            await userCredential.user?.reload();
+          }
+        }
+      }
+
+      // Create or update adminUsers document in Firestore
+      final adminUserData = <String, dynamic>{
+        'userId': userId,
+        'email': email.toLowerCase(),
+        'displayName': displayName.isNotEmpty
+            ? displayName
+            : (auth.currentUser?.displayName ?? ''),
+        'role': role,
+        'permissions': _rolePermissions[role] ?? [],
+        'isActive': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      // Only set createdAt for new admin users
+      if (!isExistingUser) {
+        adminUserData['createdAt'] = FieldValue.serverTimestamp();
+      }
+
+      // Add createdBy if available from invite
+      if (invite.createdBy != null) {
+        adminUserData['createdBy'] = invite.createdBy;
+      }
+
+      // Use set with merge to handle both new and existing cases
+      // IMPORTANT: Only mark invite as used AFTER successfully creating adminUsers document
+      try {
+        await firestore
+            .collection('adminUsers')
+            .doc(userId)
+            .set(adminUserData, SetOptions(merge: true));
+        print(
+          '[ADMIN REGISTER] ${isExistingUser ? 'Updated' : 'Created'} adminUsers document: $userId with role: $role',
+        );
+      } on FirebaseException catch (e) {
+        if (e.code == 'permission-denied') {
+          throw Exception(
+            'Permission denied: Unable to create admin account. Please contact support.',
+          );
+        }
+        // If adminUsers creation fails, do NOT mark invite as used
+        // This allows the user to retry registration
+        rethrow;
+      }
+
+      // Mark invite as used only after successful adminUsers document creation
+      // If this fails, the user is already registered, so we log the error but don't fail registration
+      try {
+        await _inviteService.markInviteUsed(_inviteToken!, adminUserId: userId);
+        print('[ADMIN REGISTER] Marked invite as used: $_inviteToken');
+      } on FirebaseException catch (e) {
+        // Log error but don't fail registration since adminUsers document was created successfully
+        print(
+          '[ADMIN REGISTER] WARNING: Failed to mark invite as used: ${e.code} - ${e.message}',
+        );
+        print(
+          '[ADMIN REGISTER] User is registered but invite may need manual cleanup. Token: $_inviteToken',
+        );
+        // Don't rethrow - registration was successful, invite marking is just cleanup
+      } catch (e) {
+        // Catch any other errors when marking invite as used
+        print(
+          '[ADMIN REGISTER] WARNING: Unexpected error marking invite as used: $e',
+        );
+        // Don't rethrow - registration was successful
+      }
+
+      if (mounted) {
+        ToastService.showSuccess(
+          isExistingUser
+              ? 'Your account has been elevated to admin role'
+              : 'Admin account created successfully',
+        );
+        // Navigate to admin login/dashboard
+        // If user was already signed in, they'll stay signed in and AdminAuthService will detect the role change
+        Get.offNamed('/admin/login');
+      }
+    } on FirebaseAuthException catch (e) {
+      String message = 'An error occurred during registration';
+      switch (e.code) {
+        case 'weak-password':
+          message =
+              'The password provided is too weak. Please choose a stronger password.';
+          break;
+        case 'email-already-in-use':
+          message =
+              'An account with this email already exists. Please sign in first, then accept the invite again.';
+          break;
+        case 'invalid-email':
+          message = 'Please provide a valid email address.';
+          break;
+        case 'network-request-failed':
+          message =
+              'Network error. Please check your internet connection and try again.';
+          break;
+        case 'too-many-requests':
+          message =
+              'Too many attempts. Please wait a few minutes and try again.';
+          break;
+        default:
+          message = e.message ?? 'Registration failed. Please try again.';
+      }
+      if (mounted) {
+        ToastService.showError(message);
+      }
+    } on FirebaseException catch (e) {
+      String message = 'An error occurred during registration';
+      switch (e.code) {
+        case 'permission-denied':
+          message =
+              'Permission denied. Unable to complete registration. Please contact support for assistance.';
+          break;
+        case 'unavailable':
+          message =
+              'Service temporarily unavailable. Please try again in a few moments.';
+          break;
+        case 'deadline-exceeded':
+          message =
+              'Request timed out. Please check your internet connection and try again.';
+          break;
+        case 'resource-exhausted':
+          message =
+              'Service temporarily unavailable due to high demand. Please try again later.';
+          break;
+        case 'failed-precondition':
+          message =
+              'Invalid request. Please verify your invite link is still valid.';
+          break;
+        case 'aborted':
+          message = 'Operation was cancelled. Please try again.';
+          break;
+        case 'out-of-range':
+          message =
+              'Invalid data provided. Please check your information and try again.';
+          break;
+        case 'unimplemented':
+          message = 'This feature is not available. Please contact support.';
+          break;
+        case 'internal':
+          message =
+              'An internal error occurred. Please try again or contact support.';
+          break;
+        case 'unauthenticated':
+          message = 'Authentication required. Please sign in and try again.';
+          break;
+        case 'not-found':
+          message =
+              'Resource not found. Please verify your invite link is valid.';
+          break;
+        case 'already-exists':
+          message =
+              'This admin account already exists. Please sign in instead.';
+          break;
+        case 'cancelled':
+          message = 'Operation was cancelled. Please try again.';
+          break;
+        case 'data-loss':
+          message = 'Data error occurred. Please try again or contact support.';
+          break;
+        default:
+          message =
+              e.message ??
+              'An unexpected error occurred: ${e.code}. Please try again or contact support.';
+      }
+      print('[ADMIN REGISTER] FirebaseException: ${e.code} - ${e.message}');
+      if (mounted) {
+        ToastService.showError(message);
+      }
+    } catch (e) {
+      print('[ADMIN REGISTER] Error: $e');
+      String errorMessage = 'An unexpected error occurred during registration.';
+
+      // Handle generic exceptions with more specific messages
+      final errorString = e.toString().toLowerCase();
+      if (errorString.contains('permission') ||
+          errorString.contains('denied')) {
+        errorMessage =
+            'Permission denied. Unable to complete registration. Please contact support.';
+      } else if (errorString.contains('network') ||
+          errorString.contains('connection')) {
+        errorMessage =
+            'Network error. Please check your internet connection and try again.';
+      } else if (errorString.contains('timeout')) {
+        errorMessage = 'Request timed out. Please try again.';
+      } else if (errorString.contains('invalid') ||
+          errorString.contains('format')) {
+        errorMessage =
+            'Invalid data provided. Please check your information and try again.';
+      } else {
+        errorMessage =
+            'Registration failed: ${e.toString().split(':').last.trim()}. Please try again or contact support.';
+      }
+
+      if (mounted) {
+        ToastService.showError(errorMessage);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (!_isInviteValid || _inviteToken == null) {
+      ToastService.showError('This registration link is no longer valid.');
+      return;
+    }
+
+    setState(() {
+      _isGoogleSignInLoading = true;
+    });
+
+    try {
+      // Re-validate invite
+      final invite = await _inviteService.getInvite(_inviteToken!);
+
+      if (invite == null || invite.used || invite.isExpired) {
+        if (mounted) {
+          ToastService.showError(
+            'This invite link is no longer valid. Please request a new invitation.',
+          );
+        }
+        return;
+      }
+
+      // Sign in with Google
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User cancelled Google sign-in
+        if (mounted) {
+          setState(() {
+            _isGoogleSignInLoading = false;
+          });
+        }
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final FirebaseAuth auth = FirebaseAuth.instance;
+      final userCredential = await auth.signInWithCredential(credential);
+      final user = userCredential.user;
+
+      if (user == null) {
+        throw Exception('Failed to sign in with Google');
+      }
+
+      // Validate email matches invite email
+      if (user.email?.toLowerCase() != invite.email.toLowerCase()) {
+        await auth.signOut();
+        if (mounted) {
+          ToastService.showError(
+            'The Google account email does not match the invitation email. Please use the Google account associated with ${invite.email}.',
+          );
+        }
+        return;
+      }
+
+      final userId = user.uid;
+      final displayName = _displayNameController.text.trim();
+      final role = invite.role;
+      final email = user.email!.toLowerCase();
+
+      // Update display name if provided
+      if (displayName.isNotEmpty && user.displayName != displayName) {
+        await user.updateDisplayName(displayName);
+        await user.reload();
+      }
+
+      final FirebaseFirestore firestore = FirebaseFirestore.instance;
+
+      // Create or update adminUsers document
+      final adminUserData = <String, dynamic>{
+        'userId': userId,
+        'email': email,
+        'displayName': displayName.isNotEmpty
+            ? displayName
+            : (user.displayName ?? ''),
+        'role': role,
+        'permissions': _rolePermissions[role] ?? [],
+        'isActive': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'photoURL': user.photoURL,
+      };
+
+      // Check if adminUsers document already exists to determine if it's new or update
+      final existingAdminDoc = await firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      final isExistingAdmin = existingAdminDoc.exists;
+
+      if (!isExistingAdmin) {
+        adminUserData['createdAt'] = FieldValue.serverTimestamp();
+      }
+
+      // Add createdBy if available from invite
+      if (invite.createdBy != null) {
+        adminUserData['createdBy'] = invite.createdBy;
+      }
+
+      try {
+        await firestore
+            .collection('adminUsers')
+            .doc(userId)
+            .set(adminUserData, SetOptions(merge: true));
+        print(
+          '[ADMIN REGISTER] ${isExistingAdmin ? 'Updated' : 'Created'} adminUsers document via Google: $email ($userId)',
+        );
+      } on FirebaseException catch (e) {
+        if (e.code == 'permission-denied') {
+          throw Exception(
+            'Permission denied: Unable to create admin account. Please contact support.',
+          );
+        }
+        rethrow;
+      }
+
+      // Mark invite as used
+      try {
+        await _inviteService.markInviteUsed(_inviteToken!, adminUserId: userId);
+        print('[ADMIN REGISTER] Marked invite as used: $_inviteToken');
+      } on FirebaseException catch (e) {
+        print(
+          '[ADMIN REGISTER] WARNING: Failed to mark invite as used: ${e.code} - ${e.message}',
+        );
+        // Don't fail registration - user is already registered
+      }
+
+      if (mounted) {
+        ToastService.showSuccess(
+          isExistingAdmin
+              ? 'Your account has been elevated to admin role'
+              : 'Admin account created successfully',
+        );
+        Get.offNamed('/admin/login');
+      }
+    } catch (e) {
+      print('[ADMIN REGISTER] Google sign-in error: $e');
+      String errorMessage = 'Failed to register with Google. ';
+
+      if (e.toString().contains('permission') ||
+          e.toString().contains('denied')) {
+        errorMessage += 'Permission denied. Please contact support.';
+      } else if (e.toString().contains('network') ||
+          e.toString().contains('connection')) {
+        errorMessage +=
+            'Network error. Please check your internet connection and try again.';
+      } else {
+        errorMessage += 'Please try again or contact support.';
+      }
+
+      if (mounted) {
+        ToastService.showError(errorMessage);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleSignInLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = Responsive.isMobile(context);
+    final maxWidth = Responsive.isDesktop(context) ? 500.0 : double.infinity;
+
+    if (_isInviteLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (!_isInviteValid) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 64, color: Colors.red),
+              const SizedBox(height: 16),
+              const Text(
+                'Invite link invalid',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.0),
+                child: Text(
+                  'Please request a new admin invite link from an existing administrator.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => Get.offAllNamed('/admin/login'),
+                child: const Text('Back to Login'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: Responsive.responsivePadding(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Logo header instead of Icon
+                  ClipOval(
+                    child: Image.asset(
+                      'lib/assets/applogo/icon.png',
+                      width: isMobile ? 100 : 120,
+                      height: isMobile ? 100 : 120,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: isMobile ? 100 : 120,
+                          height: isMobile ? 100 : 120,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withOpacity(0.1),
+                          ),
+                          child: Icon(
+                            Icons.person_add,
+                            size: isMobile ? 50 : 60,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Registering to GoSpeed Hub',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 28,
+                        tablet: 32,
+                        desktop: 36,
+                      ),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Create a new admin account',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: Responsive.responsiveFontSize(context),
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  // Display name field
+                  TextFormField(
+                    controller: _displayNameController,
+                    decoration: InputDecoration(
+                      labelText: 'Display Name',
+                      hintText: 'Enter your name',
+                      prefixIcon: const Icon(Icons.person_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your name';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Email field
+                  TextFormField(
+                    controller: _emailController,
+                    enabled: false,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: 'Email',
+                      hintText: 'Invite email',
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Role dropdown
+                  DropdownButtonFormField<String>(
+                    value: _selectedRole,
+                    decoration: InputDecoration(
+                      labelText: 'Role',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'support',
+                        child: Text('Support'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'moderator',
+                        child: Text('Moderator'),
+                      ),
+                      DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                      DropdownMenuItem(
+                        value: 'super_admin',
+                        child: Text('Super Admin'),
+                      ),
+                    ],
+                    onChanged: null,
+                  ),
+                  const SizedBox(height: 16),
+                  // Password field
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      hintText: 'Enter your password',
+                      prefixIcon: const Icon(Icons.lock_outlined),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your password';
+                      }
+                      if (value.length < 6) {
+                        return 'Password must be at least 6 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Confirm password field
+                  TextFormField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirmPassword,
+                    decoration: InputDecoration(
+                      labelText: 'Confirm Password',
+                      hintText: 'Confirm your password',
+                      prefixIcon: const Icon(Icons.lock_outlined),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please confirm your password';
+                      }
+                      if (value != _passwordController.text) {
+                        return 'Passwords do not match';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  // Google Sign-In option (for users who created account with Google)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      onPressed: (_isGoogleSignInLoading || _isLoading)
+                          ? null
+                          : _handleGoogleSignIn,
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        side: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      icon: _isGoogleSignInLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.account_circle, size: 20),
+                      label: Text(
+                        _isGoogleSignInLoading
+                            ? 'Signing in...'
+                            : 'Sign in with Google',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Divider with OR text
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.grey.shade300)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Text(
+                          'OR',
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: Colors.grey.shade300)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  // Register button (for email/password)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: (_isLoading || _isGoogleSignInLoading)
+                          ? null
+                          : _handleRegister,
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Create Account with Email & Password'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Login link
+                  TextButton(
+                    onPressed: () {
+                      Get.offNamed('/admin/login');
+                    },
+                    child: const Text('Already have an account? Login here'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../widgets/main_app_bar.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../controllers/prediction_controller.dart';
-import '../../theme/theme.dart';
 
 class LiveMatchUpdatesScreen extends StatefulWidget {
   const LiveMatchUpdatesScreen({Key? key}) : super(key: key);
@@ -21,7 +22,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   void initState() {
     super.initState();
     _predictionController.isLiveMode.value = true;
-    _startLiveUpdates();
+    // REMOVED: Periodic refresh timer - use pull-to-refresh only to reduce Firestore reads
+    // Load initial data when screen opens
+    _predictionController.updateLiveMatches();
   }
 
   @override
@@ -31,15 +34,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     super.dispose();
   }
 
-  void _startLiveUpdates() {
-    // Refresh every 30 seconds for live updates
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
-      _predictionController.updateLiveMatches();
-    });
-
-    // Initial load
-    _predictionController.updateLiveMatches();
-  }
+  // REMOVED: _startLiveUpdates() - No periodic polling
+  // Live matches are now updated only via pull-to-refresh to reduce Firestore reads
+  // This eliminates ~2.88B reads/month = $1,728/month in costs
 
   String _formatKickoffTime(String kickoffString) {
     try {
@@ -53,36 +50,57 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Live Match Updates',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
+      appBar: MainAppBar(
+        title: 'Live Match Updates',
+        showSearch: false,
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 16),
+            margin: EdgeInsets.only(
+              right: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             child: Row(
               children: [
                 Container(
-                  width: 8,
-                  height: 8,
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                  height: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
                   decoration: const BoxDecoration(
                     color: Colors.red,
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Text(
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                Text(
                   'LIVE',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
+                  ),
                 ),
               ],
             ),
@@ -93,20 +111,60 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         final liveMatches = _predictionController.liveMatches;
 
         if (liveMatches.isEmpty) {
-          return const Center(
+          return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.sports_soccer, size: 64, color: Colors.grey),
-                SizedBox(height: 16),
+                Icon(
+                  Icons.sports_soccer,
+                  size: Responsive.isMobile(context)
+                      ? 64.0
+                      : Responsive.isTablet(context)
+                      ? 72.0
+                      : 80.0,
+                  color: Colors.grey,
+                ),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 20.0
+                      : 24.0,
+                ),
                 Text(
                   'No live matches at the moment',
-                  style: TextStyle(fontSize: 18, color: Colors.grey),
+                  style: GoogleFonts.poppins(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 18,
+                      tablet: 20,
+                      desktop: 22,
+                    ),
+                    color: Colors.grey,
+                  ),
                 ),
-                SizedBox(height: 8),
-                Text(
-                  'Check back when matches are in progress',
-                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 12.0
+                      : 16.0,
+                ),
+                Padding(
+                  padding: Responsive.responsiveHorizontalPadding(context),
+                  child: Text(
+                    'Check back when matches are in progress',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
+                      color: Colors.grey,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -117,13 +175,20 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
           onRefresh: () async {
             await _predictionController.updateLiveMatches();
           },
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: liveMatches.length,
-            itemBuilder: (context, index) {
-              final match = liveMatches[index];
-              return _buildLiveMatchCard(match);
-            },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: ListView.builder(
+                padding: Responsive.responsivePadding(context),
+                itemCount: liveMatches.length,
+                itemBuilder: (context, index) {
+                  final match = liveMatches[index];
+                  return _buildLiveMatchCard(match);
+                },
+              ),
+            ),
           ),
         );
       }),
@@ -132,7 +197,13 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
 
   Widget _buildLiveMatchCard(Map<String, dynamic> match) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(
+        bottom: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [Colors.red.withOpacity(0.1), Colors.red.withOpacity(0.05)],
@@ -150,41 +221,68 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.responsivePadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 4.0
+                        : Responsive.isTablet(context)
+                        ? 6.0
+                        : 8.0,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.red,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
+                  child: Text(
                     'LIVE',
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 12,
+                        tablet: 13,
+                        desktop: 14,
+                      ),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  '${match['homeTeamName']} vs ${match['awayTeamName']}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                Flexible(
+                  child: Text(
+                    '${match['homeTeamName']} vs ${match['awayTeamName']}',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
                 Expanded(
@@ -192,16 +290,35 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                     children: [
                       Text(
                         match['homeTeamName'] ?? 'Home Team',
-                        style: const TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                      ),
                       Container(
-                        width: 60,
-                        height: 60,
+                        width: Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
+                        height: Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
                         decoration: BoxDecoration(
                           color: Colors.red.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
@@ -212,8 +329,13 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                         child: Center(
                           child: Text(
                             match['homeScore']?.toString() ?? '0',
-                            style: const TextStyle(
-                              fontSize: 24,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 24,
+                                tablet: 28,
+                                desktop: 32,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.red,
                             ),
@@ -223,41 +345,85 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 20.0
+                      : 24.0,
+                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context)
+                        ? 12.0
+                        : Responsive.isTablet(context)
+                        ? 16.0
+                        : 20.0,
+                    vertical: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 10.0
+                        : 12.0,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.red.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: Text(
                     '-',
-                    style: TextStyle(
-                      fontSize: 24,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 24,
+                        tablet: 28,
+                        desktop: 32,
+                      ),
                       fontWeight: FontWeight.bold,
                       color: Colors.red,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 20.0
+                      : 24.0,
+                ),
                 Expanded(
                   child: Column(
                     children: [
                       Text(
                         match['awayTeamName'] ?? 'Away Team',
-                        style: const TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
                           fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                      ),
                       Container(
-                        width: 60,
-                        height: 60,
+                        width: Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
+                        height: Responsive.isMobile(context)
+                            ? 60.0
+                            : Responsive.isTablet(context)
+                            ? 70.0
+                            : 80.0,
                         decoration: BoxDecoration(
                           color: Colors.red.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
@@ -268,8 +434,13 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                         child: Center(
                           child: Text(
                             match['awayScore']?.toString() ?? '0',
-                            style: const TextStyle(
-                              fontSize: 24,
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 24,
+                                tablet: 28,
+                                desktop: 32,
+                              ),
                               fontWeight: FontWeight.bold,
                               color: Colors.red,
                             ),
@@ -281,28 +452,84 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(
+              height: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
             Row(
               children: [
-                const Icon(Icons.access_time, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  'Started: ${_formatKickoffTime(match['kickoff'])}',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                Icon(
+                  Icons.access_time,
+                  size: Responsive.isMobile(context)
+                      ? 16.0
+                      : Responsive.isTablet(context)
+                      ? 18.0
+                      : 20.0,
+                  color: Colors.grey,
+                ),
+                SizedBox(
+                  width: Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                Flexible(
+                  child: Text(
+                    'Started: ${_formatKickoffTime(match['kickoff'])}',
+                    style: GoogleFonts.poppins(
+                      color: Colors.grey,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 12,
+                        tablet: 13,
+                        desktop: 14,
+                      ),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 const Spacer(),
                 if (match['lastUpdated'] != null)
-                  Text(
-                    'Updated: ${_formatLastUpdated(match['lastUpdated'])}',
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  Flexible(
+                    child: Text(
+                      'Updated: ${_formatLastUpdated(match['lastUpdated'])}',
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 12,
+                          tablet: 13,
+                          desktop: 14,
+                        ),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
             ),
             if (match['week'] != null) ...[
-              const SizedBox(height: 8),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               Text(
                 'Gameweek ${match['week']}',
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+                style: GoogleFonts.poppins(
+                  color: Colors.grey,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
+                ),
               ),
             ],
           ],

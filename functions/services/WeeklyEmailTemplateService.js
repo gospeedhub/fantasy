@@ -13,7 +13,7 @@ class WeeklyEmailTemplateService {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fantasy League Weekly Summary</title>
+  <title>GoSpeed Hub Weekly Summary</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -195,7 +195,7 @@ class WeeklyEmailTemplateService {
   <div class="email-container">
     <!-- Header -->
     <div class="email-header">
-      <h1 class="logo">Fantasy League</h1>
+      <h1 class="logo">GoSpeed Hub</h1>
       <div class="week-info">
         <strong>Gameweek ${emailData.gameweek} Summary</strong><br>
         ${emailData.gameweekDates} • Premier League
@@ -238,13 +238,13 @@ class WeeklyEmailTemplateService {
 
     <!-- Footer -->
     <div class="footer">
-      <img src="https://firebasestorage.googleapis.com/v0/b/fantasy-league-b583f.firebasestorage.app/o/icon.png?alt=media&token=77394a1e-2d77-4113-bfec-f173294b9ff5" alt="Fantasy League Logo" class="footer-logo">
+      <img src="https://firebasestorage.googleapis.com/v0/b/fantasy-league-b583f.firebasestorage.app/o/icon.png?alt=media&token=77394a1e-2d77-4113-bfec-f173294b9ff5" alt="GoSpeed Hub Logo" class="footer-logo">
       <a href="#">Unsubscribe</a>
       <div class="footer-text">
         You're receiving this because you're part of the Fantasy Weekly League.
       </div>
       <div class="footer-text">
-        © ${new Date().getFullYear()} Fantasy League. All rights reserved.
+        © ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
       </div>
     </div>
   </div>
@@ -280,7 +280,7 @@ ${emailData.fixtures.map(f => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).j
 
     Unsubscribe: #
 
-© ${new Date().getFullYear()} Fantasy League. All rights reserved.
+© ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.
     `.trim();
   }
 }

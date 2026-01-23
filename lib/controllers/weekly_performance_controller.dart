@@ -141,9 +141,38 @@ class WeeklyPerformanceController extends GetxController {
     }
   }
 
+  bool _isLoadingGameweeks = false;
+  DateTime? _lastGameweeksLoad;
+  
   /// Load available gameweeks (only those with standings data)
+  /// 
+  /// **CENTRALIZED ENDPOINT CALL**: This is the ONLY place that should call
+  /// `/api/weekly/gameweeks-with-standings`. Other controllers should observe
+  /// `availableGameweeks` instead of calling this method directly.
+  /// 
+  /// This method is automatically called on controller initialization and
+  /// has a 2-minute debounce to prevent excessive API calls.
   Future<void> loadAvailableGameweeks() async {
+    // Prevent multiple simultaneous calls
+    if (_isLoadingGameweeks) {
+      print('[DEBUG] WeeklyPerformanceController: Already loading gameweeks, skipping');
+      return;
+    }
+    
+    // Debounce: Don't load more than once every 2 minutes (120 seconds)
+    // This data doesn't change frequently, so we can cache it longer
+    final now = DateTime.now();
+    if (_lastGameweeksLoad != null) {
+      final timeSinceLastLoad = now.difference(_lastGameweeksLoad!);
+      if (timeSinceLastLoad.inSeconds < 120) {
+        print('[DEBUG] WeeklyPerformanceController: Gameweeks load debounced (last load ${timeSinceLastLoad.inSeconds}s ago, cache valid for 120s)');
+        return;
+      }
+    }
+    
     try {
+      _isLoadingGameweeks = true;
+      _lastGameweeksLoad = now;
       print('[INFO] WeeklyPerformanceController: Loading gameweeks with standings');
       final response = await _apiService.get('/api/weekly/gameweeks-with-standings');
       if (response.success == true) {
@@ -176,6 +205,7 @@ class WeeklyPerformanceController extends GetxController {
     } finally {
       // Ensure loading state is reset
       isLoading.value = false;
+      _isLoadingGameweeks = false;
     }
   }
 

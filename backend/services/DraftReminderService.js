@@ -13,49 +13,51 @@ class DraftReminderService {
   async checkIncompleteDrafts() {
     try {
       console.log('🕐 [DraftReminderService] Starting draft reminder check...');
-      
+
       // Calculate timestamp for 15 minutes ago (production frequency)
       const fifteenMinutesAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 15 * 60 * 1000));
       console.log('🕐 [DraftReminderService] Checking for drafts older than:', fifteenMinutesAgo.toDate().toISOString());
 
-      // Query draft_teams collection for all draft teams
-      // We'll filter by player count and time in the application logic
-      const allDraftsQuery = await this.db.collection('draft_teams').get();
+      // Query only incomplete draft teams to avoid fetching all documents
+      // This significantly reduces reads (fetching 500 incomplete vs 10,000 total)
+      const incompleteDraftsQuery = await this.db.collection('draft_teams')
+        .where('isComplete', '==', false)
+        .get();
 
-      console.log(`[DEBUG] [DraftReminderService] Found ${allDraftsQuery.docs.length} total draft teams to check`);
+      console.log(`[DEBUG] [DraftReminderService] Found ${incompleteDraftsQuery.docs.length} incomplete draft teams to check`);
 
       let remindersSent = 0;
       let remindersSkipped = 0;
       let remindersFiltered = 0;
 
-      for (const doc of allDraftsQuery.docs) {
+      for (const doc of incompleteDraftsQuery.docs) {
         const userId = doc.id;
         const draftData = doc.data();
 
-        console.log(`[DEBUG] [DraftReminderService] Processing user ${userId}:`);
+        console.log(`[DEBUG] [DraftReminderService] Processing incomplete draft for user ${userId}:`);
         console.log(`   - Players: ${draftData.selectedPlayerIds?.length || 0}`);
         console.log(`   - Last saved: ${draftData.lastSavedAt?.toDate?.()?.toISOString() || 'Unknown'}`);
-        console.log(`   - Is complete: ${draftData.isComplete}`);
+
 
         try {
           // Check if the draft is older than 15 minutes
           if (draftData.lastSavedAt && draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
             const playerCount = draftData.selectedPlayerIds ? draftData.selectedPlayerIds.length : 0;
-            
+
             // Check if we already sent a reminder recently (within last 30 minutes)
             const lastReminderSent = draftData.lastReminderSent;
             const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-            
+
             if (lastReminderSent && lastReminderSent.toDate() > thirtyMinutesAgo) {
               console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - reminder already sent recently`);
               remindersFiltered++;
               continue;
             }
-            
+
             // Only send reminders for incomplete teams (1-10 players, not 0 or 11)
             if (playerCount > 0 && playerCount < 11) {
               console.log(`[INFO] [DraftReminderService] Sending reminder to user ${userId} (${playerCount} players - incomplete team)`);
-              
+
               await this.sendReminderNotification(userId, draftData);
               remindersSent++;
             } else if (playerCount === 0) {
@@ -81,7 +83,7 @@ class DraftReminderService {
       console.log(`   [INFO] Reminders sent: ${remindersSent}`);
       console.log(`   [SKIP] Reminders skipped: ${remindersSkipped}`);
       console.log(`   🕐 Reminders filtered (too recent): ${remindersFiltered}`);
-      console.log(`   [INFO] Total processed: ${allDraftsQuery.docs.length}`);
+      console.log(`   [INFO] Total processed: ${incompleteDraftsQuery.docs.length}`);
 
     } catch (error) {
       console.error('[ERROR] [DraftReminderService] Error in checkIncompleteDrafts:', error);
@@ -191,7 +193,7 @@ class DraftReminderService {
       console.log('[INFO] [DraftReminderService] Starting cleanup of old drafts...');
 
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      
+
       const oldDraftsQuery = await this.db.collection('draft_teams')
         .where('isComplete', '==', false)
         .where('lastSavedAt', '<', sevenDaysAgo)

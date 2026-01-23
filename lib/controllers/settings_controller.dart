@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/settings_service.dart';
+import '../services/toast_service.dart';
 
 class SettingsController extends GetxController {
   late SettingsService _settingsService;
@@ -43,23 +44,14 @@ class SettingsController extends GetxController {
 
       if (success) {
         // Show success message
-        Get.snackbar(
-          'Success',
-          'Push notifications ${pushNotificationsEnabled.value ? 'enabled' : 'disabled'}',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
+        ToastService.showSuccess(
+          'Push notifications ${pushNotificationsEnabled.value ? 'enabled' : 'disabled'}.',
         );
       }
     } catch (e) {
       print('[ERROR] Error in SettingsController.togglePushNotifications: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to update notification settings',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
+      ToastService.showError(
+        'Failed to update notification settings. Please try again.',
       );
     } finally {
       isLoading.value = false;
@@ -75,23 +67,13 @@ class SettingsController extends GetxController {
 
       await _settingsService.setThemeMode(mode);
 
-      Get.snackbar(
-        'Success',
-        'Theme changed to $mode',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 2),
-      );
+      // Apply theme change without rebuilding the whole GetMaterialApp
+      Get.changeThemeMode(mode == 'dark' ? ThemeMode.dark : ThemeMode.light);
+
+      ToastService.showSuccess('Theme changed to $mode.');
     } catch (e) {
       print('[ERROR] Error in SettingsController.setThemeMode: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to change theme',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Failed to change theme. Please try again.');
     } finally {
       isLoading.value = false;
     }
@@ -130,22 +112,10 @@ class SettingsController extends GetxController {
     try {
       isLoading.value = true;
       await _settingsService.clearAllSettings();
-      Get.snackbar(
-        'Success',
-        'All settings cleared',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
-      );
+      ToastService.showSuccess('All settings cleared.');
     } catch (e) {
       print('[ERROR] Error clearing settings: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to clear settings',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Failed to clear settings. Please try again.');
     } finally {
       isLoading.value = false;
     }

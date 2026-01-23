@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../utils/responsive.dart';
 import '../../theme/theme.dart';
 
 class OnboardingSlide extends StatelessWidget {
-  final String title, desc;
+  final String title;
+  final String desc;
   final String lottieAsset;
+
   const OnboardingSlide({
     super.key,
     required this.title,
@@ -13,20 +16,45 @@ class OnboardingSlide extends StatelessWidget {
     required this.lottieAsset,
   });
 
+  double _contentMaxWidth(BuildContext context) {
+    if (Responsive.isDesktop(context)) return 600; // center 50%
+    if (Responsive.isTablet(context)) return 520;
+    return double.infinity;
+  }
+
+  double _animationSize(BuildContext context) {
+    if (Responsive.isDesktop(context)) return 280;
+    if (Responsive.isTablet(context)) return 300;
+    return 260;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Lottie Animation Container
-          Expanded(
-            flex: 3,
-            child: Center(
-              child: Container(
-                width: 280,
-                height: 280,
+    final screenHeight = MediaQuery.of(context).size.height;
+    // Ensure image doesn't take more than 35% of screen height to leave room for text
+    final double maxSize = _animationSize(context);
+    final double responsiveSize = maxSize > screenHeight * 0.35
+        ? screenHeight * 0.35
+        : maxSize;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: _contentMaxWidth(context)),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context) ? 24 : 0,
+            vertical: Responsive.isMobile(context) ? 16 : 0,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize:
+                MainAxisSize.min, // Important for centering within ScrollView
+            children: [
+              /// ---------------- ANIMATION ----------------
+              Container(
+                width: responsiveSize,
+                height: responsiveSize,
                 decoration: BoxDecoration(
                   color: AppTheme.accentColor.withOpacity(0.05),
                   shape: BoxShape.circle,
@@ -35,67 +63,66 @@ class OnboardingSlide extends StatelessWidget {
                     width: 1,
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Lottie.asset(
-                    lottieAsset,
-                    fit: BoxFit.contain,
-                    repeat: true,
-                    animate: true,
-                    errorBuilder: (context, error, stackTrace) {
-                      // Fallback to a simple icon if Lottie fails to load
-                      return Icon(
-                        Icons.sports_soccer,
-                        size: 80,
-                        color: AppTheme.accentColor,
-                      );
-                    },
-                  ),
+                padding: EdgeInsets.all(
+                  responsiveSize * 0.08,
+                ), // Responsive padding
+                child: Lottie.asset(
+                  lottieAsset,
+                  fit: BoxFit.contain,
+                  repeat: true,
+                  animate: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.sports_soccer,
+                      size: responsiveSize * 0.4,
+                      color: AppTheme.accentColor,
+                    );
+                  },
                 ),
               ),
-            ),
-          ),
 
-          // Title
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
+              SizedBox(
+                height: screenHeight > 600 ? 32 : 16,
+              ), // Responsive spacing
+              /// ---------------- TITLE ----------------
+              Text(
                 title,
+                textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  fontSize: 28,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 24, // Slight reduction
+                    tablet: 26, // Reduced from 28 for better fit
+                    desktop: 28, // Reduced from 30
+                  ),
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.onSurface,
-                  letterSpacing: 0.5,
-                  height: 1.2,
+                  height: 1.25,
                 ),
-                textAlign: TextAlign.center,
               ),
-            ),
-          ),
 
-          // Description
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Text(
+              const SizedBox(height: 12), // Reduced from 16
+              /// ---------------- DESCRIPTION ----------------
+              Text(
                 desc,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  fontSize: 16,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 15,
+                    tablet: 14,
+                    desktop: 14,
+                  ),
                   fontWeight: FontWeight.w400,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.5,
-                  letterSpacing: 0.2,
                 ),
               ),
-            ),
-          ),
 
-          const SizedBox(height: 20),
-        ],
+              SizedBox(height: Responsive.isMobile(context) ? 24 : 20),
+            ],
+          ),
+        ),
       ),
     );
   }

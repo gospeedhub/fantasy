@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/premier_league_player_model.dart';
 import '../models/team_buildbudget_model.dart';
 import '../models/formation_model.dart';
@@ -11,6 +13,9 @@ import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/activity_tracking_service.dart';
+import '../services/usage_logging_service.dart';
+import '../services/toast_service.dart';
+import '../constants/firestore_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -37,6 +42,8 @@ class TeamController extends GetxController {
   final RxList<PremierLeaguePlayer> substitutes = <PremierLeaguePlayer>[].obs;
   final Rx<Formation?> selectedFormation = Rx<Formation?>(null);
   final Rx<Coach?> selectedCoach = Rx<Coach?>(null);
+  final RxString captainId = ''.obs;
+  final RxString viceCaptainId = ''.obs;
   final RxString teamName = 'My Team'.obs;
   final RxBool isViewMode = false.obs; // True when user can only view, not edit
   final Rx<UserTeam?> currentSavedTeam = Rx<UserTeam?>(null);
@@ -54,6 +61,12 @@ class TeamController extends GetxController {
 
   final GetStorage _box = GetStorage();
   final ApiService _apiService = ApiService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Firebase stream subscriptions for event-based updates
+  StreamSubscription<DocumentSnapshot>? _userTeamSubscription;
+  StreamSubscription<DocumentSnapshot>? _draftTeamSubscription;
+  bool _listenersSetup = false;
 
   // Budget calculations using position-based costs (50-point system)
   int get usedBudget {
@@ -148,7 +161,7 @@ class TeamController extends GetxController {
     _restoreCoachFromStorage();
     _restoreTeamNameFromStorage();
 
-    // Initialize team state
+    // Initialize team state (direct Firebase query + event listeners)
     initializeTeamState();
 
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
@@ -156,6 +169,15 @@ class TeamController extends GetxController {
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
     ever<Coach?>(selectedCoach, (_) => _persistCoachToStorage());
     ever<String>(teamName, (_) => _persistTeamNameToStorage());
+  }
+
+  @override
+  void onClose() {
+    // Clean up Firestore listeners
+    _userTeamSubscription?.cancel();
+    _draftTeamSubscription?.cancel();
+    _listenersSetup = false;
+    super.onClose();
   }
 
   /// Initialize user-specific storage keys based on current user
@@ -197,7 +219,7 @@ class TeamController extends GetxController {
     }
   }
 
-  // Initialize team state on startup (only called once on app start)
+  // Initialize team state on startup (direct Firebase query + event listeners)
   Future<void> initializeTeamState() async {
     if (_isInitialized) {
       print('[DEBUG] TeamController: Already initialized, skipping');
@@ -207,75 +229,160 @@ class TeamController extends GetxController {
     try {
       // Set transition flag during initialization
       _isTransitioning = true;
-      print('[DEBUG] TeamController: Starting initial state consistency check');
+      isTeamDataLoading.value = true;
+      print(
+        '[INFO] TeamController: Starting team state check from Firebase...',
+      );
 
-      // Wait for both operations to complete atomically
-      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
+      final userId = _getCurrentUserId();
+      if (userId.isEmpty) {
+        print('[WARNING] TeamController: No user ID, cannot load team state');
+        _isTransitioning = false;
+        isTeamDataLoading.value = false;
+        return;
+      }
+
+      // 1. Initial state check: Query Firebase directly
+      await _checkTeamStateFromFirebase(userId);
+
+      // 2. Set up event listeners for real-time updates
+      _setupFirestoreListeners(userId);
 
       // Clear transition flag and validate state
       _isTransitioning = false;
+      isTeamDataLoading.value = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _validateTeamState();
       });
 
       _isInitialized = true;
-      print('[SUCCESS] TeamController: Initial state consistency ensured');
+      print(
+        '[SUCCESS] TeamController: Team state initialized and listeners setup',
+      );
+    } catch (e) {
+      print('[ERROR] TeamController: Error initializing team state: $e');
+      _isTransitioning = false;
+      isTeamDataLoading.value = false;
+    }
+  }
+
+  /// Check team state directly from Firebase (one-time initial query)
+  Future<void> _checkTeamStateFromFirebase(String userId) async {
+    try {
+      print('[INFO] TeamController: Checking team state from Firebase...');
+
+      // Check for saved team (userTeams collection)
+      final userTeamDoc = await _firestore
+          .collection(FirestoreCollections.userTeams)
+          .doc(userId)
+          .get();
+
+      if (userTeamDoc.exists) {
+        print('[INFO] TeamController: Found saved team in Firebase');
+        await _loadTeamFromFirebaseDoc(userTeamDoc);
+        return; // Team found, stop here
+      }
+
+      // Check for draft team (draft_teams collection)
+      final draftTeamDoc = await _firestore
+          .collection(FirestoreCollections.draftTeams)
+          .doc(userId)
+          .get();
+
+      if (draftTeamDoc.exists) {
+        print('[INFO] TeamController: Found draft team in Firebase');
+        await _loadDraftTeamFromFirebaseDoc(draftTeamDoc);
+        return; // Draft team found, stop here
+      }
+
+      // No team found
+      print('[INFO] TeamController: No team or draft found in Firebase');
+      _transitionToNoTeamState();
     } catch (e) {
       print(
-        '[ERROR] TeamController: Error ensuring initial state consistency: $e',
+        '[ERROR] TeamController: Error checking team state from Firebase: $e',
       );
-      _isTransitioning = false;
+      _transitionToNoTeamState();
+    }
+  }
+
+  /// Set up Firestore listeners for event-based updates
+  void _setupFirestoreListeners(String userId) {
+    if (_listenersSetup) {
+      print('[DEBUG] TeamController: Listeners already setup, skipping');
+      return;
+    }
+
+    try {
+      print('[INFO] TeamController: Setting up Firestore event listeners...');
+
+      // Listen to userTeams collection (team creation/deletion/updates)
+      _userTeamSubscription = _firestore
+          .collection(FirestoreCollections.userTeams)
+          .doc(userId)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              print(
+                '[EVENT] TeamController: UserTeam document changed, exists=${snapshot.exists}',
+              );
+              if (snapshot.exists) {
+                _loadTeamFromFirebaseDoc(snapshot);
+              } else {
+                // Team deleted, check for draft
+                _checkDraftTeamAfterTeamDeleted(userId);
+              }
+            },
+            onError: (error) {
+              print(
+                '[ERROR] TeamController: Error in userTeam listener: $error',
+              );
+            },
+          );
+
+      // Listen to draft_teams collection (draft creation/deletion/updates)
+      _draftTeamSubscription = _firestore
+          .collection(FirestoreCollections.draftTeams)
+          .doc(userId)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              print(
+                '[EVENT] TeamController: DraftTeam document changed, exists=${snapshot.exists}',
+              );
+              if (snapshot.exists) {
+                // Only load draft if no saved team exists
+                if (!hasTeam.value) {
+                  _loadDraftTeamFromFirebaseDoc(snapshot);
+                }
+              } else {
+                // Draft deleted, update state if needed
+                if (hasDraftTeam.value && !hasTeam.value) {
+                  _transitionToNoTeamState();
+                }
+              }
+            },
+            onError: (error) {
+              print(
+                '[ERROR] TeamController: Error in draftTeam listener: $error',
+              );
+            },
+          );
+
+      _listenersSetup = true;
+      print('[SUCCESS] TeamController: Firestore listeners setup successfully');
+    } catch (e) {
+      print('[ERROR] TeamController: Error setting up Firestore listeners: $e');
     }
   }
 
   /// Initialize team state synchronously for immediate UI display
-  /// This method ensures team state is loaded before UI renders
+  /// NOTE: Now uses Firebase directly (same as initializeTeamState)
   Future<void> initializeTeamStateSynchronously() async {
-    try {
-      print(
-        '[INFO] TeamController: Starting synchronous team state initialization...',
-      );
-
-      // Set loading state
-      isTeamDataLoading.value = true;
-
-      // Force re-initialization even if already initialized
-      _isInitialized = false;
-
-      // Set transition flag during initialization
-      _isTransitioning = true;
-
-      // Load team data in parallel for fastest response
-      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
-
-      // Clear transition flag
-      _isTransitioning = false;
-
-      // Mark as initialized
-      _isInitialized = true;
-
-      // Clear loading state
-      isTeamDataLoading.value = false;
-
-      print(
-        '[SUCCESS] TeamController: Synchronous team state initialization completed',
-      );
-      print(
-        '[DEBUG] TeamController: hasTeam=${hasTeam.value}, hasDraftTeam=${hasDraftTeam.value}, isViewMode=${isViewMode.value}',
-      );
-    } catch (e) {
-      print(
-        '[ERROR] TeamController: Error in synchronous team state initialization: $e',
-      );
-      _isTransitioning = false;
-      _isInitialized = false;
-
-      // Set fallback state on error
-      hasTeam.value = false;
-      hasDraftTeam.value = false;
-      isViewMode.value = false;
-      isTeamDataLoading.value = false;
-    }
+    // Reset initialization flag to allow re-initialization
+    _isInitialized = false;
+    // Use the same Firebase-based initialization
+    await initializeTeamState();
   }
 
   // Validate team integrity - ensure all players are from the same team
@@ -353,11 +460,8 @@ class TeamController extends GetxController {
     try {
       // Check if in view mode
       if (isViewMode.value) {
-        Get.snackbar(
-          'View Mode',
+        ToastService.showWarning(
           'You can only view your team during non-drafting periods.',
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
         );
         return;
       }
@@ -367,12 +471,8 @@ class TeamController extends GetxController {
       // Check team integrity - prevent adding players from different teams
       final currentTeamId = getCurrentTeamId();
       if (currentTeamId != null && player.teamId != currentTeamId) {
-        Get.snackbar(
-          'Different Team Player',
+        ToastService.showError(
           'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 4),
         );
         debugPrint(
           '[ERROR] TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId',
@@ -382,11 +482,8 @@ class TeamController extends GetxController {
 
       // Check if we already have 11 players in starting XI
       if (selected.length >= ScoringSystem.maxTeamSize) {
-        Get.snackbar(
-          'Starting XI Full',
+        ToastService.showError(
           'You can only have ${ScoringSystem.maxTeamSize} players in your starting lineup.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
         );
         return;
       }
@@ -395,23 +492,16 @@ class TeamController extends GetxController {
       final playerCost = ScoringSystem.getPlayerCost(player.position);
 
       if (remainingBudget < playerCost) {
-        Get.snackbar(
-          'Insufficient Budget',
+        ToastService.showError(
           'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 4),
         );
         return;
       }
 
       // Check position limits
       if (!_canAddPlayerToPosition(player.position)) {
-        Get.snackbar(
-          'Position Limit',
+        ToastService.showError(
           'Cannot add more ${player.positionDisplay}s to your team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
         );
         return;
       }
@@ -436,13 +526,13 @@ class TeamController extends GetxController {
 
       message += '\nBudget remaining: $remainingBudget points';
 
-      Get.snackbar(
-        'Player Added',
-        message,
-        duration: const Duration(milliseconds: 2000),
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      // Get.snackbar(
+      //   'Player Added',
+      //   message,
+      //   duration: const Duration(milliseconds: 2000),
+      //   backgroundColor: Colors.green,
+      //   colorText: Colors.white,
+      // );
 
       // Update reactive draft team info if we have a draft team
       if (hasDraftTeam.value) {
@@ -450,12 +540,12 @@ class TeamController extends GetxController {
       }
     } catch (error) {
       print('TeamController: Error adding player: $error');
-      Get.snackbar(
-        'Error',
-        'Failed to add player: $error',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      // Get.snackbar(
+      //   'Error',
+      //   'Failed to add player: $error',
+      //   backgroundColor: Colors.red,
+      //   colorText: Colors.white,
+      // );
     } finally {
       isPlayerOperationLoading.value = false;
     }
@@ -464,11 +554,8 @@ class TeamController extends GetxController {
   Future<void> removePlayer(String playerId) async {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -479,13 +566,13 @@ class TeamController extends GetxController {
     // Remove player (budget is automatically recalculated)
     selected.removeWhere((p) => p.id == playerId);
 
-    Get.snackbar(
-      'Player Removed',
-      '${player.name} (${playerCost} points) removed from your starting XI.\nBudget remaining: $remainingBudget points.',
-      duration: const Duration(milliseconds: 1500),
-      backgroundColor: Colors.blue,
-      colorText: Colors.white,
-    );
+    // Get.snackbar(
+    //   'Player Removed',
+    //   '${player.name} (${playerCost} points) removed from your starting XI.\nBudget remaining: $remainingBudget points.',
+    //   duration: const Duration(milliseconds: 1500),
+    //   backgroundColor: Colors.blue,
+    //   colorText: Colors.white,
+    // );
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
@@ -500,11 +587,8 @@ class TeamController extends GetxController {
   Future<void> addSubstitute(PremierLeaguePlayer player) async {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -513,11 +597,8 @@ class TeamController extends GetxController {
 
     // Check if we already have max substitutes
     if (substitutes.length >= ScoringSystem.maxSubstitutes) {
-      Get.snackbar(
-        'Substitutes Full',
+      ToastService.showError(
         'You can only have ${ScoringSystem.maxSubstitutes} substitute players.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
       );
       return;
     }
@@ -526,24 +607,20 @@ class TeamController extends GetxController {
     final playerCost = ScoringSystem.getPlayerCost(player.position);
 
     if (remainingBudget < playerCost) {
-      Get.snackbar(
-        'Insufficient Budget',
+      ToastService.showError(
         'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 4),
       );
       return;
     }
 
     substitutes.add(player);
-    Get.snackbar(
-      'Substitute Added',
-      '${player.name} (${playerCost} points) added to your substitutes!\nBudget remaining: $remainingBudget points',
-      duration: const Duration(milliseconds: 1500),
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-    );
+    // Get.snackbar(
+    //   'Substitute Added',
+    //   '${player.name} (${playerCost} points) added to your substitutes!\nBudget remaining: $remainingBudget points',
+    //   duration: const Duration(milliseconds: 1500),
+    //   backgroundColor: Colors.green,
+    //   colorText: Colors.white,
+    // );
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
@@ -558,11 +635,8 @@ class TeamController extends GetxController {
   Future<void> removeSubstitute(String playerId) async {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -573,13 +647,13 @@ class TeamController extends GetxController {
     // Remove substitute (budget is automatically recalculated)
     substitutes.removeWhere((p) => p.id == playerId);
 
-    Get.snackbar(
-      'Substitute Removed',
-      '${player.name} (${playerCost} points) removed from your substitutes.\nBudget remaining: $remainingBudget points.',
-      duration: const Duration(milliseconds: 1500),
-      backgroundColor: Colors.blue,
-      colorText: Colors.white,
-    );
+    // Get.snackbar(
+    //   'Substitute Removed',
+    //   '${player.name} (${playerCost} points) removed from your substitutes.\nBudget remaining: $remainingBudget points.',
+    //   duration: const Duration(milliseconds: 1500),
+    //   backgroundColor: Colors.blue,
+    //   colorText: Colors.white,
+    // );
 
     // Update reactive draft team info if we have a draft team
     if (hasDraftTeam.value) {
@@ -591,15 +665,34 @@ class TeamController extends GetxController {
     }
   }
 
+  void toggleCaptain(String playerId) {
+    if (captainId.value == playerId) {
+      captainId.value = '';
+    } else {
+      captainId.value = playerId;
+      if (viceCaptainId.value == playerId) {
+        viceCaptainId.value = '';
+      }
+    }
+  }
+
+  void toggleViceCaptain(String playerId) {
+    if (viceCaptainId.value == playerId) {
+      viceCaptainId.value = '';
+    } else {
+      viceCaptainId.value = playerId;
+      if (captainId.value == playerId) {
+        captainId.value = '';
+      }
+    }
+  }
+
   /// Swap a player between starting XI and substitutes
   void substitutePlayer(String playerId, {required bool toStartingXI}) {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -610,12 +703,8 @@ class TeamController extends GetxController {
 
       // Check if we can add to starting XI (formation constraints)
       if (!canAddPlayerToPosition(player.position)) {
-        Get.snackbar(
-          'Cannot Promote Player',
+        ToastService.showWarning(
           'Position ${player.position} is full in your starting XI.',
-          duration: const Duration(milliseconds: 1000),
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
         );
         return;
       }
@@ -624,12 +713,8 @@ class TeamController extends GetxController {
       substitutes.removeWhere((p) => p.id == playerId);
       selected.add(player);
 
-      Get.snackbar(
-        'Player Promoted',
+      ToastService.showSuccess(
         '${player.name} moved from substitutes to starting XI!',
-        duration: const Duration(milliseconds: 1000),
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
       );
     } else {
       // Move from starting XI to substitutes
@@ -639,12 +724,8 @@ class TeamController extends GetxController {
       selected.removeWhere((p) => p.id == playerId);
       substitutes.add(player);
 
-      Get.snackbar(
-        'Player Demoted',
+      ToastService.showInfo(
         '${player.name} moved from starting XI to substitutes!',
-        duration: const Duration(milliseconds: 1000),
-        backgroundColor: Colors.blue,
-        colorText: Colors.white,
       );
     }
   }
@@ -656,11 +737,8 @@ class TeamController extends GetxController {
   ) {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -674,12 +752,8 @@ class TeamController extends GetxController {
 
     // Check if positions are compatible
     if (startingXIPlayer.position != substitutePlayer.position) {
-      Get.snackbar(
-        'Position Mismatch',
+      ToastService.showWarning(
         'Can only substitute players of the same position.',
-        duration: const Duration(milliseconds: 1000),
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -691,12 +765,8 @@ class TeamController extends GetxController {
     selected.add(substitutePlayer);
     substitutes.add(startingXIPlayer);
 
-    Get.snackbar(
-      'Substitution Made',
-      '${substitutePlayer.name} ↔ ${startingXIPlayer.name}',
-      duration: const Duration(milliseconds: 1000),
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
+    ToastService.showSuccess(
+      'Substitution made: ${substitutePlayer.name} ↔ ${startingXIPlayer.name}',
     );
   }
 
@@ -754,11 +824,8 @@ class TeamController extends GetxController {
   Future<void> clearTeam() async {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -787,22 +854,12 @@ class TeamController extends GetxController {
       substitutes.clear();
       print('TeamController: Team cleared successfully');
 
-      Get.snackbar(
-        'Team Cleared',
+      ToastService.showSuccess(
         'All players removed. Budget reset to $totalBudget points.',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 2),
       );
     } catch (error) {
       print('TeamController: Error clearing team: $error');
-      Get.snackbar(
-        'Error',
-        'Failed to clear team: $error',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
+      ToastService.showError('Failed to clear team. Please try again.');
     } finally {
       _isClearingTeam = false;
       isLoading.value = false;
@@ -813,11 +870,8 @@ class TeamController extends GetxController {
   Future<void> clearAllTeamData() async {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -870,44 +924,25 @@ class TeamController extends GetxController {
   // Team naming functionality
   void setTeamName(String name) {
     if (name.trim().isEmpty) {
-      Get.snackbar(
-        'Invalid Name',
-        'Team name cannot be empty.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Team name cannot be empty.');
       return;
     }
 
     if (name.length > 30) {
-      Get.snackbar(
-        'Name Too Long',
-        'Team name must be 30 characters or less.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Team name must be 30 characters or less.');
       return;
     }
 
     teamName.value = name.trim();
-    Get.snackbar(
-      'Team Named',
-      'Team name updated to: ${teamName.value}',
-      duration: const Duration(milliseconds: 1500),
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-    );
+    ToastService.showSuccess('Team name updated to: ${teamName.value}');
   }
 
   // Formation management with validation and user guidance
   void selectFormation(Formation formation) {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -925,12 +960,8 @@ class TeamController extends GetxController {
       selectedFormation.value = formation;
 
       if (isFormationChange) {
-        Get.snackbar(
-          'Formation Changed',
+        ToastService.showSuccess(
           'Switched to ${formation.name} formation successfully!',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
         );
       }
     } else {
@@ -1034,31 +1065,9 @@ class TeamController extends GetxController {
 
   Formation? get currentFormation => selectedFormation.value;
 
-  // Show formation change snackbar with colored instructions
+  // Show formation change toast with instructions
   void _showFormationChangeSnackbar(String message) {
-    Get.snackbar(
-      'Formation Changed',
-      message,
-      backgroundColor: Colors.orange,
-      colorText: Colors.white,
-      duration: const Duration(seconds: 4),
-      snackPosition: SnackPosition.TOP,
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-      icon: const Icon(Icons.sports_soccer, color: Colors.white, size: 24),
-      shouldIconPulse: false,
-      // Add custom styling for the message text
-      messageText: RichText(
-        text: TextSpan(
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
-          children: _buildColoredTextSpans(message),
-        ),
-      ),
-    );
+    ToastService.showInfo(message);
   }
 
   // Build colored text spans for add/remove instructions
@@ -1121,11 +1130,8 @@ class TeamController extends GetxController {
   void selectCoach(Coach coach) {
     // Check if in view mode
     if (isViewMode.value) {
-      Get.snackbar(
-        'View Mode',
+      ToastService.showWarning(
         'You can only view your team during non-drafting periods.',
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
       );
       return;
     }
@@ -1362,12 +1368,8 @@ class TeamController extends GetxController {
       // Validate team integrity - check if all players are from the same team
       final currentTeamId = getCurrentTeamId();
       if (currentTeamId == null && selected.isNotEmpty) {
-        Get.snackbar(
-          'Mixed Team Detected',
+        ToastService.showError(
           'Your team contains players from multiple clubs. Please select players from only one team.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 4),
         );
         print('[ERROR] TeamController: Cannot save - mixed team detected');
         return false;
@@ -1383,8 +1385,8 @@ class TeamController extends GetxController {
         formation: selectedFormation.value ?? defaultFormation,
         selectedPlayers: selected.map((p) => p.id).toList(),
         substitutes: substitutes.map((p) => p.id).toList(),
-        captain: null, // TODO: Implement captain selection
-        viceCaptain: null, // TODO: Implement vice-captain selection
+        captain: captainId.value.isEmpty ? null : captainId.value,
+        viceCaptain: viceCaptainId.value.isEmpty ? null : viceCaptainId.value,
         totalTeamValue: usedBudget,
         remainingBudget: remainingBudget,
         lastUpdatedAt: DateTime.now(),
@@ -1419,6 +1421,23 @@ class TeamController extends GetxController {
 
         // Track team save activity
         Get.find<ActivityTrackingService>().trackTeamActivity('save');
+
+        // Log to usage logs for admin panel
+        try {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logAction(
+            'team_save',
+            screen: 'team_builder',
+            metadata: {
+              'teamName': teamData.teamName,
+              'formation': teamData.formation,
+              'playerCount': teamData.selectedPlayers.length,
+              'totalValue': teamData.totalTeamValue,
+            },
+          );
+        } catch (e) {
+          print('[WARNING] Failed to log team save to usage logs: $e');
+        }
 
         // Don't show snackbar here - let the calling screen handle it
         return true;
@@ -1479,6 +1498,10 @@ class TeamController extends GetxController {
             .toList();
         substitutes.assignAll(substitutePlayers);
 
+        // Assign captain and vice-captain
+        captainId.value = existingTeam.captain ?? '';
+        viceCaptainId.value = existingTeam.viceCaptain ?? '';
+
         // Set current saved team
         currentSavedTeam.value = existingTeam;
 
@@ -1514,12 +1537,7 @@ class TeamController extends GetxController {
 
     try {
       if (currentSavedTeam.value == null) {
-        Get.snackbar(
-          'No Team',
-          'No general fantasy team to delete.',
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
-        );
+        ToastService.showWarning('No general fantasy team to delete.');
         return false;
       }
 
@@ -1552,13 +1570,7 @@ class TeamController extends GetxController {
       print(
         '[ERROR] TeamController: Failed to delete general fantasy team: $e',
       );
-      Get.snackbar(
-        'Error',
-        'Failed to delete team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 3),
-      );
+      ToastService.showError('Failed to delete team. Please try again.');
       return false;
     } finally {
       // Always clear loading state
@@ -1569,13 +1581,10 @@ class TeamController extends GetxController {
   // Toggle view mode (for testing purposes - in real app this would be controlled by drafting windows)
   void toggleViewMode() {
     isViewMode.value = !isViewMode.value;
-    Get.snackbar(
-      isViewMode.value ? 'View Mode' : 'Edit Mode',
+    ToastService.showInfo(
       isViewMode.value
           ? 'Team is now in view-only mode'
           : 'Team is now in edit mode',
-      backgroundColor: isViewMode.value ? Colors.orange : Colors.green,
-      colorText: Colors.white,
     );
   }
 
@@ -1593,6 +1602,8 @@ class TeamController extends GetxController {
     final data = {
       'selected': selected.map((p) => p.toJson()).toList(),
       'substitutes': substitutes.map((p) => p.toJson()).toList(),
+      'captainId': captainId.value,
+      'viceCaptainId': viceCaptainId.value,
     };
     _box.write(_storageKey, jsonEncode(data));
   }
@@ -1630,6 +1641,10 @@ class TeamController extends GetxController {
               .toList();
           substitutes.assignAll(subPlayers);
         }
+
+        // Restore captain and vice-captain
+        captainId.value = data['captainId'] as String? ?? '';
+        viceCaptainId.value = data['viceCaptainId'] as String? ?? '';
       } catch (_) {
         // ignore corrupted cache
       }
@@ -1913,10 +1928,13 @@ class TeamController extends GetxController {
       draftTeamInfo.value = {
         'teamId': draftTeam.teamId,
         'teamName': draftTeam.teamName,
-        'playerCount': draftTeam.selectedPlayerIds.length, // Accurate starting XI count
+        'playerCount':
+            draftTeam.selectedPlayerIds.length, // Accurate starting XI count
         'hasFormation': draftTeam.formation != null,
         'hasCoach': draftTeam.coach != null,
-        'totalPlayers': draftTeam.selectedPlayerIds.length + draftTeam.substitutePlayerIds.length,
+        'totalPlayers':
+            draftTeam.selectedPlayerIds.length +
+            draftTeam.substitutePlayerIds.length,
       };
 
       print(
@@ -2056,11 +2074,8 @@ class TeamController extends GetxController {
   Future<bool> completeDraftTeam() async {
     try {
       if (!_isTeamComplete()) {
-        Get.snackbar(
-          'Team Incomplete',
+        ToastService.showWarning(
           'Please complete your team before finishing the draft.',
-          backgroundColor: Colors.orange,
-          colorText: Colors.white,
         );
         return false;
       }
@@ -2075,31 +2090,18 @@ class TeamController extends GetxController {
         hasDraftTeam.value = false;
         selectedTeamId.value = null;
 
-        Get.snackbar(
-          'Team Complete',
+        ToastService.showSuccess(
           'Your fantasy team has been saved successfully!',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
         );
 
         return true;
       } else {
-        Get.snackbar(
-          'Error',
-          'Failed to save team. Please try again.',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        ToastService.showError('Failed to save team. Please try again.');
         return false;
       }
     } catch (e) {
       print('[ERROR] Error completing draft team: $e');
-      Get.snackbar(
-        'Error',
-        'Failed to complete team: $e',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      ToastService.showError('Failed to complete team. Please try again.');
       return false;
     }
   }
@@ -2225,8 +2227,8 @@ class TeamController extends GetxController {
       // Set transition flag during initialization
       _isTransitioning = true;
 
-      // Wait for both operations to complete
-      await Future.wait([loadGeneralFantasyTeam(), initializeDraftTeam()]);
+      // Use Firebase-based initialization (same as initializeTeamState)
+      await initializeTeamState();
 
       // Clear transition flag and validate state
       _isTransitioning = false;
@@ -2320,16 +2322,134 @@ class TeamController extends GetxController {
     return currentDraftTeam.value!.statusMessage;
   }
 
-  // ==================== FIREBASE API METHODS ====================
+  // ==================== FIREBASE DIRECT METHODS ====================
 
-  /// Load draft team from Firebase
+  /// Load team from Firebase document snapshot
+  Future<void> _loadTeamFromFirebaseDoc(DocumentSnapshot snapshot) async {
+    try {
+      final data = snapshot.data() as Map<String, dynamic>?;
+      if (data == null) return;
+
+      print('[INFO] TeamController: Loading team from Firebase document...');
+
+      // Convert Firestore data to UserTeam model
+      final userTeam = UserTeam.fromJson(data);
+      currentSavedTeam.value = userTeam;
+
+      // Load team data into controller
+      teamName.value = userTeam.teamName;
+      selectedFormation.value = userTeam.formation;
+
+      // Load players
+      final service = Get.find<PremierLeagueService>();
+      final allPlayerIds = [
+        ...userTeam.selectedPlayers,
+        ...userTeam.substitutes,
+      ];
+
+      final allPlayers = await service.getPlayersByIds(allPlayerIds);
+      final playerMap = {for (var p in allPlayers) p.id: p};
+
+      // Assign selected players
+      final selectedPlayers = userTeam.selectedPlayers
+          .map((id) => playerMap[id])
+          .where((p) => p != null)
+          .cast<PremierLeaguePlayer>()
+          .toList();
+      selected.assignAll(selectedPlayers);
+
+      // Assign substitute players
+      final substitutePlayers = userTeam.substitutes
+          .map((id) => playerMap[id])
+          .where((p) => p != null)
+          .cast<PremierLeaguePlayer>()
+          .toList();
+      substitutes.assignAll(substitutePlayers);
+
+      // Transition to complete team state
+      if (userTeam.isComplete) {
+        _transitionToCompleteTeam();
+      }
+
+      print('[SUCCESS] TeamController: Team loaded from Firebase');
+    } catch (e) {
+      print('[ERROR] TeamController: Error loading team from Firebase doc: $e');
+    }
+  }
+
+  /// Load draft team from Firebase document snapshot
+  Future<void> _loadDraftTeamFromFirebaseDoc(DocumentSnapshot snapshot) async {
+    try {
+      final data = snapshot.data() as Map<String, dynamic>?;
+      if (data == null) return;
+
+      print(
+        '[INFO] TeamController: Loading draft team from Firebase document...',
+      );
+
+      // Convert Firestore data to DraftTeam model
+      final draftTeam = DraftTeam.fromJson(data);
+
+      // Defer reactive updates to avoid build phase conflicts
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        currentDraftTeam.value = draftTeam;
+        _transitionToDraftMode();
+        selectedTeamId.value = draftTeam.teamId;
+      });
+
+      // Restore team state from draft
+      await _restoreFromDraftTeam(draftTeam);
+
+      // Update reactive draft team info silently
+      await _updateDraftTeamInfoSilently();
+
+      print('[SUCCESS] TeamController: Draft team loaded from Firebase');
+    } catch (e) {
+      print(
+        '[ERROR] TeamController: Error loading draft team from Firebase doc: $e',
+      );
+    }
+  }
+
+  /// Check for draft team after saved team is deleted
+  Future<void> _checkDraftTeamAfterTeamDeleted(String userId) async {
+    try {
+      final draftDoc = await _firestore
+          .collection(FirestoreCollections.draftTeams)
+          .doc(userId)
+          .get();
+
+      if (draftDoc.exists) {
+        await _loadDraftTeamFromFirebaseDoc(draftDoc);
+      } else {
+        _transitionToNoTeamState();
+      }
+    } catch (e) {
+      print(
+        '[ERROR] TeamController: Error checking draft after team deleted: $e',
+      );
+      _transitionToNoTeamState();
+    }
+  }
+
+  /// Load draft team from Firebase (legacy method, kept for backward compatibility)
+  /// NOTE: This is now replaced by direct Firebase queries, but kept for any remaining references
   Future<DraftTeam?> _loadDraftTeamFromFirebase() async {
     try {
-      final response = await _apiService.getDraftTeam();
-      if (response == null) {
-        return null; // No draft team found
-      }
-      return DraftTeam.fromJson(response);
+      final userId = _getCurrentUserId();
+      if (userId.isEmpty) return null;
+
+      final doc = await _firestore
+          .collection(FirestoreCollections.draftTeams)
+          .doc(userId)
+          .get();
+
+      if (!doc.exists) return null;
+
+      final data = doc.data();
+      if (data == null) return null;
+
+      return DraftTeam.fromJson(data);
     } catch (e) {
       print('[ERROR] Error loading draft team from Firebase: $e');
       return null;

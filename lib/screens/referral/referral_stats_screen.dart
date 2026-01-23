@@ -6,6 +6,7 @@ import '../../models/points_transaction_model.dart';
 import '../../theme/theme.dart';
 import '../../routes/app_router.dart';
 import '../../models/referral_model.dart';
+import '../../utils/responsive.dart';
 
 class ReferralStatsScreen extends StatelessWidget {
   const ReferralStatsScreen({super.key});
@@ -18,321 +19,474 @@ class ReferralStatsScreen extends StatelessWidget {
     } catch (e) {
       print('ReferralController not available: $e');
       return Scaffold(
-        appBar: AppBar(
-          centerTitle: true,
-          title: Text(
-            'Referral Statistics',
-            style: GoogleFonts.poppins(
-              fontSize: 23,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-          backgroundColor: AppTheme.primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          iconTheme: const IconThemeData(color: Colors.white),
-        ),
+        // appBar: const MainAppBar(),
         body: const Center(child: Text('Referral system not available')),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: Text(
-          'Referral Statistics',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
+      // appBar: const MainAppBar(),
       body: RefreshIndicator(
         onRefresh: () => referralController.refreshAllData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
-          child: Obx(() {
-            final stats = referralController.stats.value;
-            final isLoading = referralController.isLoading.value;
+          // make the scrollable full-width so the refresh indicator spans the screen edges
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.maxContentWidth(context),
+              ),
+              child: Padding(
+                padding: Responsive.responsivePadding(context),
+                child: Obx(() {
+                  final stats = referralController.stats.value;
+                  final isLoading = referralController.isLoading.value;
 
-            if (isLoading && stats == null) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(50),
-                  child: CircularProgressIndicator(),
-                ),
-              );
-            }
-
-            if (stats == null) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Unable to load referral statistics',
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
+                  if (isLoading && stats == null) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(50),
+                        child: CircularProgressIndicator(),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Please check your connection and try again',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
+                    );
+                  }
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Overview Cards
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildOverviewCard(
-                        icon: Icons.stars,
-                        title: 'Referral Points',
-                        value: referralController.formattedTotalPoints,
-                        color: Colors.amber,
-                        context: context,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildOverviewCard(
-                        icon: Icons.people,
-                        title: 'Direct Referrals',
-                        value: stats.totalReferrals.toString(),
-                        color: Colors.green,
-                        context: context,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildOverviewCard(
-                        icon: Icons.account_tree,
-                        title: 'Network Size',
-                        value: stats.network.total.toString(),
-                        color: Colors.blue,
-                        context: context,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildOverviewCard(
-                        icon: Icons.military_tech,
-                        title: 'Your Level',
-                        value: stats.levelDisplayName,
-                        color: Colors.purple,
-                        context: context,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                // Network Breakdown
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Network Breakdown',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        _buildNetworkLevel(
-                          context,
-                          level: 1,
-                          count: stats.network.level1,
-                          points: referralController.getPointsForLevel(1),
-                          color: Colors.green,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildNetworkLevel(
-                          context,
-                          level: 2,
-                          count: stats.network.level2,
-                          points: referralController.getPointsForLevel(2),
-                          color: Colors.orange,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildNetworkLevel(
-                          context,
-                          level: 3,
-                          count: stats.network.level3,
-                          points: referralController.getPointsForLevel(3),
-                          color: Colors.blue,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Recent Transactions
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Recent Transactions',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => _showAllTransactions(
-                                context,
-                                referralController,
-                              ),
-                              child: const Text('View All'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        if (stats.recentTransactions.isEmpty)
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.history,
-                                    size: 48,
-                                    color: Colors.grey,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'No transactions yet',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: AppTheme.textSecondary,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else
-                          Column(
-                            children: stats.recentTransactions
-                                .take(5)
-                                .map(
-                                  (transaction) => _buildTransactionItem(
-                                    context,
-                                    transaction,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Recent Referrals
-                if (stats.recentReferrals.isNotEmpty) ...[
-                  Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                  if (stats == null) {
+                    return Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            'Recent Referrals',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                          Icon(
+                            Icons.error_outline,
+                            size: Responsive.isMobile(context)
+                                ? 64.0
+                                : Responsive.isTablet(context)
+                                ? 72.0
+                                : 80.0,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 16),
-
-                          Column(
-                            children: stats.recentReferrals
-                                .take(5)
-                                .map(
-                                  (referral) =>
-                                      _buildReferralItem(referral, context),
-                                )
-                                .toList(),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 16.0
+                                : Responsive.isTablet(context)
+                                ? 20.0
+                                : 24.0,
+                          ),
+                          Text(
+                            'Unable to load referral statistics',
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 18,
+                                tablet: 20,
+                                desktop: 22,
+                              ),
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 8.0
+                                : Responsive.isTablet(context)
+                                ? 10.0
+                                : 12.0,
+                          ),
+                          Text(
+                            'Please check your connection and try again',
+                            style: GoogleFonts.poppins(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
+                              color: AppTheme.textSecondary,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ],
-            );
-          }),
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Overview Cards
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildOverviewCard(
+                              icon: Icons.stars,
+                              title: 'Referral Points',
+                              value: referralController.formattedTotalPoints,
+                              color: Colors.amber,
+                              context: context,
+                            ),
+                          ),
+                          SizedBox(
+                            width: Responsive.isMobile(context)
+                                ? 12.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 20.0,
+                          ),
+                          Expanded(
+                            child: _buildOverviewCard(
+                              icon: Icons.people,
+                              title: 'Direct Referrals',
+                              value: stats.totalReferrals.toString(),
+                              color: Colors.green,
+                              context: context,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 12.0
+                            : Responsive.isTablet(context)
+                            ? 16.0
+                            : 20.0,
+                      ),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildOverviewCard(
+                              icon: Icons.account_tree,
+                              title: 'Network Size',
+                              value: stats.network.total.toString(),
+                              color: Colors.blue,
+                              context: context,
+                            ),
+                          ),
+                          SizedBox(
+                            width: Responsive.isMobile(context)
+                                ? 12.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 20.0,
+                          ),
+                          Expanded(
+                            child: _buildOverviewCard(
+                              icon: Icons.military_tech,
+                              title: 'Your Level',
+                              value: stats.levelDisplayName,
+                              color: Colors.purple,
+                              context: context,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 24.0
+                            : 32.0,
+                      ),
+
+                      // Network Breakdown
+                      Card(
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: Responsive.responsivePadding(context),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Network Breakdown',
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 18,
+                                    tablet: 20,
+                                    desktop: 22,
+                                  ),
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 16.0
+                                    : Responsive.isTablet(context)
+                                    ? 20.0
+                                    : 24.0,
+                              ),
+
+                              _buildNetworkLevel(
+                                context,
+                                level: 1,
+                                count: stats.network.level1,
+                                points: referralController.getPointsForLevel(1),
+                                color: Colors.green,
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 8.0
+                                    : Responsive.isTablet(context)
+                                    ? 10.0
+                                    : 12.0,
+                              ),
+                              _buildNetworkLevel(
+                                context,
+                                level: 2,
+                                count: stats.network.level2,
+                                points: referralController.getPointsForLevel(2),
+                                color: Colors.orange,
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 8.0
+                                    : Responsive.isTablet(context)
+                                    ? 10.0
+                                    : 12.0,
+                              ),
+                              _buildNetworkLevel(
+                                context,
+                                level: 3,
+                                count: stats.network.level3,
+                                points: referralController.getPointsForLevel(3),
+                                color: Colors.blue,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 16.0
+                            : Responsive.isTablet(context)
+                            ? 24.0
+                            : 32.0,
+                      ),
+
+                      // Recent Transactions
+                      Card(
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: Responsive.responsivePadding(context),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Recent Transactions',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 18,
+                                        tablet: 20,
+                                        desktop: 22,
+                                      ),
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _showAllTransactions(
+                                      context,
+                                      referralController,
+                                    ),
+                                    child: Text(
+                                      'View All',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: Responsive.responsiveFontSize(
+                                          context,
+                                          mobile: 14,
+                                          tablet: 15,
+                                          desktop: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 16.0
+                                    : Responsive.isTablet(context)
+                                    ? 20.0
+                                    : 24.0,
+                              ),
+
+                              if (stats.recentTransactions.isEmpty)
+                                Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          Icons.history,
+                                          size: 48,
+                                          color: Colors.grey,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'No transactions yet',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                color: AppTheme.textSecondary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                Column(
+                                  children: stats.recentTransactions
+                                      .take(5)
+                                      .map(
+                                        (transaction) => _buildTransactionItem(
+                                          context,
+                                          transaction,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(
+                        height: Responsive.isMobile(context)
+                            ? 24.0
+                            : Responsive.isTablet(context)
+                            ? 32.0
+                            : 40.0,
+                      ),
+
+                      // Recent Referrals
+                      if (stats.recentReferrals.isNotEmpty) ...[
+                        Card(
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: Responsive.responsivePadding(context),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Recent Referrals',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: Responsive.responsiveFontSize(
+                                      context,
+                                      mobile: 18,
+                                      tablet: 20,
+                                      desktop: 22,
+                                    ),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: Responsive.isMobile(context)
+                                      ? 16.0
+                                      : Responsive.isTablet(context)
+                                      ? 20.0
+                                      : 24.0,
+                                ),
+
+                                Column(
+                                  children: stats.recentReferrals
+                                      .take(5)
+                                      .map(
+                                        (referral) => _buildReferralItem(
+                                          referral,
+                                          context,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 20.0
+                              : Responsive.isTablet(context)
+                              ? 24.0
+                              : 32.0,
+                        ),
+                      ],
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.toNamed(AppRoutes.referralInvite),
-        backgroundColor: AppTheme.accentColor,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.card_giftcard),
-        label: const Text('Invite Friends'),
+      floatingActionButton: SafeArea(
+        child: Builder(
+          builder: (context) {
+            final maxWidth = Responsive.maxContentWidth(context);
+            return Container(
+              width: double.infinity,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: Padding(
+                    padding: Responsive.responsiveHorizontalPadding(context),
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: FloatingActionButton.extended(
+                        onPressed: () => Get.toNamed(AppRoutes.referralInvite),
+                        backgroundColor: AppTheme.accentColor,
+                        foregroundColor: Colors.white,
+                        icon: Icon(
+                          Icons.card_giftcard,
+                          size: Responsive.isMobile(context)
+                              ? 20.0
+                              : Responsive.isTablet(context)
+                              ? 24.0
+                              : 28.0,
+                        ),
+                        label: Text(
+                          'Invite Friends',
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -348,36 +502,82 @@ class ReferralStatsScreen extends StatelessWidget {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+          vertical: Responsive.isMobile(context)
+              ? 8.0
+              : Responsive.isTablet(context)
+              ? 12.0
+              : 16.0,
+        ),
+        child: Row(
           children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 18,
+                        tablet: 20,
+                        desktop: 22,
+                      ),
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 11,
+                        tablet: 12,
+                        desktop: 13,
+                      ),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey
+                          : AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(
+                Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: color, size: 24),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: GoogleFonts.poppins(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+              child: Icon(
+                icon,
                 color: color,
+                size: Responsive.isMobile(context)
+                    ? 18.0
+                    : Responsive.isTablet(context)
+                    ? 22.0
+                    : 26.0,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey
-                    : AppTheme.textSecondary,
-              ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -395,8 +595,16 @@ class ReferralStatsScreen extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: Responsive.isMobile(context)
+              ? 40.0
+              : Responsive.isTablet(context)
+              ? 48.0
+              : 56.0,
+          height: Responsive.isMobile(context)
+              ? 40.0
+              : Responsive.isTablet(context)
+              ? 48.0
+              : 56.0,
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
@@ -407,12 +615,23 @@ class ReferralStatsScreen extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: color,
                 fontWeight: FontWeight.bold,
-                fontSize: 12,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 12,
+                  tablet: 13,
+                  desktop: 14,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(
+          width: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 14.0
+              : 16.0,
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,13 +640,24 @@ class ReferralStatsScreen extends StatelessWidget {
                 'Level $level Referrals',
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.w500,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               Text(
                 '$points points per referral',
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.grey
                       : AppTheme.textSecondary,
@@ -439,7 +669,12 @@ class ReferralStatsScreen extends StatelessWidget {
         Text(
           count.toString(),
           style: GoogleFonts.poppins(
-            fontSize: 18,
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 18,
+              tablet: 20,
+              desktop: 22,
+            ),
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -471,18 +706,44 @@ class ReferralStatsScreen extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: EdgeInsets.all(
+              Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: color, size: 16),
+            child: Icon(
+              icon,
+              color: color,
+              size: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 14.0
+                : 16.0,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,13 +752,24 @@ class ReferralStatsScreen extends StatelessWidget {
                   transaction.typeDisplayName,
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   transaction.description,
                   style: GoogleFonts.poppins(
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.grey
                         : AppTheme.textSecondary,
@@ -510,6 +782,12 @@ class ReferralStatsScreen extends StatelessWidget {
             '+${transaction.points}',
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.bold,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               color: color,
             ),
           ),
@@ -520,18 +798,44 @@ class ReferralStatsScreen extends StatelessWidget {
 
   Widget _buildReferralItem(ReferralModel referral, BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: EdgeInsets.all(
+              Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             decoration: BoxDecoration(
               color: Colors.green.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.person_add, color: Colors.green, size: 16),
+            child: Icon(
+              Icons.person_add,
+              color: Colors.green,
+              size: Responsive.isMobile(context)
+                  ? 16.0
+                  : Responsive.isTablet(context)
+                  ? 20.0
+                  : 24.0,
+            ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 14.0
+                : 16.0,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,13 +844,24 @@ class ReferralStatsScreen extends StatelessWidget {
                   'Level ${referral.level} Referral',
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   'Code: ${referral.inviteCode}',
                   style: GoogleFonts.poppins(
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                     color: AppTheme.textSecondary,
                   ),
                 ),
@@ -557,6 +872,12 @@ class ReferralStatsScreen extends StatelessWidget {
             '+${referral.pointsAwarded}',
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.bold,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               color: Colors.green,
             ),
           ),
@@ -586,21 +907,33 @@ class ReferralStatsScreen extends StatelessWidget {
         builder: (context, scrollController) => Column(
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: Responsive.responsivePadding(context),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'All Transactions',
                     style: GoogleFonts.poppins(
-                      fontSize: 22,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 22,
+                        tablet: 24,
+                        desktop: 26,
+                      ),
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(
+                      Icons.close,
+                      size: Responsive.isMobile(context)
+                          ? 24.0
+                          : Responsive.isTablet(context)
+                          ? 28.0
+                          : 32.0,
+                    ),
                   ),
                 ],
               ),
@@ -609,7 +942,7 @@ class ReferralStatsScreen extends StatelessWidget {
               child: Obx(
                 () => ListView.separated(
                   controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: Responsive.responsiveHorizontalPadding(context),
                   itemCount: controller.transactions.length,
                   separatorBuilder: (context, index) => const Divider(),
                   itemBuilder: (context, index) {

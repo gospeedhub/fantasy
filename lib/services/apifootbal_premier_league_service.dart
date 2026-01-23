@@ -3,6 +3,7 @@ import '../models/premier_league_player_model.dart';
 import '../models/formation_model.dart';
 import '../models/coach_model.dart';
 import '../services/api_service.dart';
+import '../utils/network_config.dart';
 import 'api_football_config_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -40,7 +41,7 @@ class EnhancedPremierLeagueService {
   /// Make backend API request for API-Football data
   Future<Map<String, dynamic>> _makeBackendRequest(String endpoint, {Map<String, String>? queryParams}) async {
     try {
-      final baseUrl = 'http://192.168.1.186:5000'; // Your backend URL
+      final baseUrl = NetworkConfig.backendUrl; // Use NetworkConfig for production URL
       final uri = Uri.parse('$baseUrl/api/api-football$endpoint');
       final uriWithParams = queryParams != null 
           ? uri.replace(queryParameters: queryParams)
@@ -667,7 +668,7 @@ class EnhancedPremierLeagueService {
     final appearances = (stats['games']?['appearences'] ?? 0) as int;
     
     // Add value based on performance
-    if (goals > 0) value += goals * 5000000;
+    if (goals > 0) value += goals * 5001000;
     if (assists > 0) value += assists * 3000000;
     if (appearances > 10) value += 2000000;
     

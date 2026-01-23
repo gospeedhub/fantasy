@@ -13,7 +13,7 @@ class AppConfig {
    */
   loadEnvironmentVariables() {
     // Server configuration
-    this.port = process.env.PORT || 5000;
+    this.port = process.env.PORT || 5001;
     this.nodeEnv = process.env.NODE_ENV || 'development';
     
     // Base URL configuration
@@ -38,7 +38,7 @@ class AppConfig {
     // CORS configuration
     this.allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
       'http://localhost:3000',
-      'http://localhost:5000',
+      'http://localhost:5001',
       'https://*.ngrok.io',
       'https://*.ngrok-free.app',
       '*'
@@ -171,7 +171,7 @@ class AppConfig {
         : this.allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'user-id']
     };
   }
 

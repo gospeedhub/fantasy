@@ -1,10 +1,10 @@
-const MockDataService = require('./MockDataService');
+// const MockDataService = require('./MockDataService'); // COMMENTED OUT - Using Firestore instead
 const ApiFootballService = require('./ApiFootballService');
 const admin = require('firebase-admin');
 
 class PremierLeagueService {
   constructor() {
-    this.mockDataService = new MockDataService();
+    // this.mockDataService = new MockDataService(); // COMMENTED OUT - Using Firestore instead
     this.apiFootballService = new ApiFootballService();
     this.db = admin.firestore();
     
@@ -32,9 +32,65 @@ class PremierLeagueService {
     };
   }
 
-  // Get all Premier League teams
+  /**
+   * Sanitize season string for use as Firestore document ID
+   * Firestore document IDs cannot contain "/" - replace with "_"
+   */
+  _sanitizeSeasonId(season) {
+    if (!season) return '2025_26'; // Default fallback
+    return season.toString().replace(/\//g, '_');
+  }
+
+  /**
+   * Get all Premier League teams from Firestore
+   * Expected Firestore structure: collection('teams') with documents keyed by team ID
+   * If your collection structure is different, update the collection name and field mappings below
+   */
   async getAllTeams() {
     try {
+      // REAL DATA: Fetch from Firestore
+      const teamsSnapshot = await this.db.collection('teams').get();
+      const teams = [];
+      
+      teamsSnapshot.forEach(doc => {
+        const data = doc.data();
+        teams.push({
+          id: data.id || doc.id,
+          name: data.name,
+          shortName: data.shortName || data.short_name,
+          fullName: data.fullName || data.full_name || data.name,
+          city: data.city || '',
+          stadium: data.stadium || '',
+          capacity: data.capacity || 0,
+          founded: data.founded || 0,
+          logoUrl: data.logoUrl || data.logo_url || '',
+          primaryColor: data.primaryColor || data.primary_color || '#1e40af',
+          secondaryColor: data.secondaryColor || data.secondary_color || '#ffffff',
+          leaguePosition: data.leaguePosition || data.league_position || 0,
+          points: data.points || 0,
+          gamesPlayed: data.gamesPlayed || data.games_played || 0,
+          wins: data.wins || 0,
+          draws: data.draws || 0,
+          losses: data.losses || 0,
+          goalsFor: data.goalsFor || data.goals_for || 0,
+          goalsAgainst: data.goalsAgainst || data.goals_against || 0,
+          goalDifference: data.goalDifference || data.goal_difference || 0,
+          manager: data.manager || 'Unknown',
+          website: data.website || ''
+        });
+      });
+
+      // Sort by league position if available
+      teams.sort((a, b) => {
+        const posA = a.leaguePosition || 999;
+        const posB = b.leaguePosition || 999;
+        return posA - posB;
+      });
+
+      console.log(`[FIRESTORE] Fetched ${teams.length} teams from Firestore`);
+      return teams;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const teams = await this.mockDataService.getTeams();
       const standings = await this.mockDataService.getStandings();
       
@@ -73,15 +129,56 @@ class PremierLeagueService {
       });
       
       return enhancedTeams;
+      */
     } catch (error) {
-      console.error('Error fetching teams:', error);
+      console.error('[ERROR] Error fetching teams from Firestore:', error);
       throw error;
     }
   }
 
-  // Get team by ID
+  /**
+   * Get team by ID from Firestore
+   * Expected Firestore structure: collection('teams').doc(teamId)
+   */
   async getTeamById(teamId) {
     try {
+      // REAL DATA: Fetch from Firestore
+      const teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
+      
+      if (!teamDoc.exists) {
+        throw new Error('Team not found');
+      }
+
+      const data = teamDoc.data();
+      const team = {
+        id: data.id || teamDoc.id,
+        name: data.name,
+        shortName: data.shortName || data.short_name,
+        fullName: data.fullName || data.full_name || data.name,
+        city: data.city || '',
+        stadium: data.stadium || '',
+        capacity: data.capacity || 0,
+        founded: data.founded || 0,
+        logoUrl: data.logoUrl || data.logo_url || '',
+        primaryColor: data.primaryColor || data.primary_color || '#1e40af',
+        secondaryColor: data.secondaryColor || data.secondary_color || '#ffffff',
+        leaguePosition: data.leaguePosition || data.league_position || 0,
+        points: data.points || 0,
+        gamesPlayed: data.gamesPlayed || data.games_played || 0,
+        wins: data.wins || 0,
+        draws: data.draws || 0,
+        losses: data.losses || 0,
+        goalsFor: data.goalsFor || data.goals_for || 0,
+        goalsAgainst: data.goalsAgainst || data.goals_against || 0,
+        goalDifference: data.goalDifference || data.goal_difference || 0,
+        manager: data.manager || 'Unknown',
+        website: data.website || ''
+      };
+
+      console.log(`[FIRESTORE] Fetched team ${teamId} from Firestore: ${team.name}`);
+      return team;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const team = await this.mockDataService.getTeam(teamId);
       if (!team) {
         throw new Error('Team not found');
@@ -119,15 +216,102 @@ class PremierLeagueService {
         goalsAgainst: 0,
         goalDifference: 0,
       };
+      */
     } catch (error) {
-      console.error('Error fetching team:', error);
+      console.error('[ERROR] Error fetching team from Firestore:', error);
       throw error;
     }
   }
 
-  // Get team players
+  /**
+   * Get team players from Firestore
+   * Expected Firestore structure: collection('players') with teamId field
+   * Player statistics: collection('players').doc(playerId).collection('statistics').doc(season)
+   */
   async getTeamPlayers(teamId) {
     try {
+      // REAL DATA: Fetch players from Firestore
+      let playersQuery = this.db.collection('players').where('teamId', '==', teamId.toString());
+      const playersSnapshot = await playersQuery.get();
+      
+      const players = [];
+      
+      for (const doc of playersSnapshot.docs) {
+        const playerData = doc.data();
+        
+        // Try to get player statistics from subcollection
+        let stats = null;
+        try {
+          // Try current season first (adjust season as needed)
+          const season = '2025/26'; // Current season format
+          const seasonId = this._sanitizeSeasonId(season);
+          const statsDoc = await doc.ref.collection('statistics').doc(seasonId).get();
+          if (statsDoc.exists) {
+            stats = statsDoc.data();
+          }
+        } catch (statsError) {
+          console.log(`[INFO] No statistics found for player ${doc.id}`);
+        }
+
+        const player = {
+          id: playerData.id || doc.id,
+          name: playerData.name,
+          teamId: playerData.teamId || playerData.team_id,
+          teamShortName: playerData.teamShortName || playerData.team_short_name || '',
+          teamName: playerData.teamName || playerData.team_name || '',
+          position: playerData.position || 'MID',
+          age: playerData.age || 0,
+          nationality: playerData.nationality || '',
+          overallRating: playerData.overallRating || playerData.overall_rating || 70,
+          marketValue: playerData.marketValue || playerData.market_value || 0,
+          photoUrl: playerData.photoUrl || playerData.photo_url || playerData.imageUrl || playerData.image_url || '',
+          pointsColor: playerData.pointsColor || playerData.points_color || '#008000',
+          imageUrl: playerData.imageUrl || playerData.image_url || playerData.photoUrl || playerData.photo_url || '',
+          points: playerData.points || 0,
+          stats: stats ? {
+            goals: stats.goals || 0,
+            assists: stats.assists || 0,
+            appearances: stats.appearances || 0,
+            minutesPlayed: stats.minutesPlayed || stats.minutes_played || 0,
+            shotsOnTarget: stats.shotsOnTarget || stats.shots_on_target || 0,
+            keyPasses: stats.keyPasses || stats.key_passes || 0,
+            cleanSheets: stats.cleanSheets || stats.clean_sheets || 0,
+            tackles: stats.tackles || 0,
+            blocks: stats.blocks || 0,
+            interceptions: stats.interceptions || 0,
+            clearances: stats.clearances || 0,
+            saves: stats.saves || 0,
+            penaltySaves: stats.penaltySaves || stats.penalty_saves || 0,
+            goalsAgainst: stats.goalsAgainst || stats.goals_against || 0,
+            yellowCards: stats.yellowCards || stats.yellow_cards || 0,
+            redCards: stats.redCards || stats.red_cards || 0,
+          } : {
+            goals: 0,
+            assists: 0,
+            appearances: 0,
+            minutesPlayed: 0,
+            shotsOnTarget: 0,
+            keyPasses: 0,
+            cleanSheets: 0,
+            tackles: 0,
+            blocks: 0,
+            interceptions: 0,
+            clearances: 0,
+            saves: 0,
+            penaltySaves: 0,
+            goalsAgainst: 0,
+            yellowCards: 0,
+            redCards: 0,
+          }
+        };
+        
+        players.push(player);
+      }
+
+      console.log(`[FIRESTORE] Fetched ${players.length} players for team ${teamId} from Firestore`);
+      return players;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const players = await this.mockDataService.getPlayers({ teamId: parseInt(teamId) });
       const playerStats = await this.mockDataService.getPlayerStatistics();
       
@@ -164,15 +348,61 @@ class PremierLeagueService {
       });
       
       return enhancedPlayers;
+      */
     } catch (error) {
-      console.error('Error fetching team players:', error);
+      console.error('[ERROR] Error fetching team players from Firestore:', error);
       throw error;
     }
   }
 
-  // Get team statistics
+  /**
+   * Get team statistics from Firestore
+   * Expected Firestore structure: collection('standings').doc(season).collection('teams').doc(teamId)
+   */
   async getTeamStats(teamId) {
     try {
+      // REAL DATA: Fetch from Firestore
+      const season = '2025/26'; // Current season format
+      const seasonId = this._sanitizeSeasonId(season);
+      const standingDoc = await this.db
+        .collection('standings')
+        .doc(seasonId)
+        .collection('teams')
+        .doc(teamId.toString())
+        .get();
+
+      if (!standingDoc.exists) {
+        throw new Error('Team stats not found');
+      }
+
+      const standingData = standingDoc.data();
+      const team = await this.getTeamById(teamId);
+
+      // Calculate additional statistics
+      const winRate = standingData.gamesPlayed > 0 
+        ? ((standingData.wins / standingData.gamesPlayed) * 100).toFixed(1) 
+        : 0;
+      const goalsPerGame = standingData.gamesPlayed > 0 
+        ? (standingData.goalsFor / standingData.gamesPlayed).toFixed(2) 
+        : 0;
+      const goalsConcededPerGame = standingData.gamesPlayed > 0 
+        ? (standingData.goalsAgainst / standingData.gamesPlayed).toFixed(2) 
+        : 0;
+
+      return {
+        ...standingData,
+        position: standingData.position || 0,
+        teamName: team?.name || '',
+        teamShortName: team?.shortName || '',
+        winRate: parseFloat(winRate),
+        goalsPerGame: parseFloat(goalsPerGame),
+        goalsConcededPerGame: parseFloat(goalsConcededPerGame),
+        cleanSheets: 0, // Would need additional data
+        form: 'WWDLW', // Would need recent match data
+        lastFiveResults: ['W', 'W', 'D', 'L', 'W'], // Would need recent match data
+      };
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const standings = await this.mockDataService.getStandings();
       const teamStats = standings.find(team => team.teamId === parseInt(teamId));
       
@@ -201,37 +431,175 @@ class PremierLeagueService {
         form: 'WWDLW', // Would need recent match data
         lastFiveResults: ['W', 'W', 'D', 'L', 'W'], // Would need recent match data
       };
+      */
     } catch (error) {
-      console.error('Error fetching team stats:', error);
+      console.error('[ERROR] Error fetching team stats from Firestore:', error);
       throw error;
     }
   }
 
-  // Get league table
+  /**
+   * Get league table from Firestore
+   * Expected Firestore structure: collection('standings').doc(season).collection('teams')
+   */
   async getLeagueTable() {
     try {
+      // REAL DATA: Fetch from Firestore
+      const season = '2025/26'; // Current season format
+      const seasonId = this._sanitizeSeasonId(season);
+      const standingsSnapshot = await this.db
+        .collection('standings')
+        .doc(seasonId)
+        .collection('teams')
+        .orderBy('position', 'asc')
+        .get();
+
+      const standings = [];
+      standingsSnapshot.forEach(doc => {
+        const data = doc.data();
+        standings.push({
+          teamId: data.teamId || doc.id,
+          position: data.position || 0,
+          points: data.points || 0,
+          gamesPlayed: data.gamesPlayed || data.games_played || 0,
+          wins: data.wins || 0,
+          draws: data.draws || 0,
+          losses: data.losses || 0,
+          goalsFor: data.goalsFor || data.goals_for || 0,
+          goalsAgainst: data.goalsAgainst || data.goals_against || 0,
+          goalDifference: data.goalDifference || data.goal_difference || 0,
+        });
+      });
+
+      console.log(`[FIRESTORE] Fetched ${standings.length} standings from Firestore`);
+      return standings;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const standings = await this.mockDataService.getStandings();
       return standings;
+      */
     } catch (error) {
-      console.error('Error fetching league table:', error);
+      console.error('[ERROR] Error fetching league table from Firestore:', error);
       throw error;
     }
   }
 
-  // Get fixtures
+  /**
+   * Get fixtures from Firestore
+   * Expected Firestore structure: collection('fixtures').doc(season).collection('matches')
+   */
   async getFixtures() {
     try {
+      // REAL DATA: Fetch from Firestore
+      const season = '2025/26'; // Current season format
+      const seasonId = this._sanitizeSeasonId(season);
+      const fixturesSnapshot = await this.db
+        .collection('fixtures')
+        .doc(seasonId)
+        .collection('matches')
+        .get();
+
+      const fixtures = [];
+      fixturesSnapshot.forEach(doc => {
+        const data = doc.data();
+        // Flutter compatibility: ensure 'kickoff' field is available
+        const kickoffValue = data.kickoff || data.date || '';
+        const weekValue = data.week || data.gameweek || 0;
+        
+        fixtures.push({
+          id: data.id || doc.id,
+          homeTeamId: data.homeTeamId || data.home_team_id,
+          awayTeamId: data.awayTeamId || data.away_team_id,
+          homeTeamName: data.homeTeamName || data.home_team_name || '',
+          awayTeamName: data.awayTeamName || data.away_team_name || '',
+          homeTeamScore: data.homeTeamScore || data.home_team_score || null,
+          awayTeamScore: data.awayTeamScore || data.away_team_score || null,
+          date: data.date || kickoffValue, // Keep 'date' for backward compatibility
+          kickoff: kickoffValue, // Flutter expects 'kickoff' field
+          status: data.status || 'NS',
+          venue: data.venue || '',
+          referee: data.referee || '',
+          season: data.season || season,
+          gameweek: data.gameweek || weekValue,
+          week: weekValue, // Flutter compatibility: also return as 'week'
+          round: data.round || '',
+          leagueId: data.leagueId || 39,
+        });
+      });
+
+      console.log(`[FIRESTORE] Fetched ${fixtures.length} fixtures from Firestore`);
+      return fixtures;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const fixtures = await this.mockDataService.getFixtures();
       return fixtures;
+      */
     } catch (error) {
-      console.error('Error fetching fixtures:', error);
+      console.error('[ERROR] Error fetching fixtures from Firestore:', error);
       throw error;
     }
   }
 
-  // Get player statistics
+  /**
+   * Get player statistics from Firestore
+   * Expected Firestore structure: collection('players').doc(playerId).collection('statistics').doc(season)
+   */
   async getPlayerStats(playerId) {
     try {
+      // REAL DATA: Fetch from Firestore
+      const season = '2025/26'; // Current season format
+      
+      // Get player basic info
+      const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
+      if (!playerDoc.exists) {
+        throw new Error('Player not found');
+      }
+
+      // Get player statistics
+      const statsDoc = await this.db
+        .collection('players')
+        .doc(playerId.toString())
+        .collection('statistics')
+        .doc(season)
+        .get();
+
+      if (!statsDoc.exists) {
+        throw new Error('Player stats not found');
+      }
+
+      const playerData = playerDoc.data();
+      const stats = statsDoc.data();
+
+      // Calculate additional statistics
+      const goalsPerGame = stats.appearances > 0 
+        ? (stats.goals / stats.appearances).toFixed(2) 
+        : 0;
+      const assistsPerGame = stats.appearances > 0 
+        ? (stats.assists / stats.appearances).toFixed(2) 
+        : 0;
+      const minutesPerGame = stats.appearances > 0 
+        ? Math.round(stats.minutesPlayed / stats.appearances) 
+        : 0;
+      const shotsAccuracy = stats.shotsOnTarget > 0 
+        ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1) 
+        : 0;
+
+      return {
+        ...stats,
+        player: {
+          id: playerData.id || playerDoc.id,
+          name: playerData.name,
+          teamId: playerData.teamId || playerData.team_id,
+          position: playerData.position,
+          photoUrl: playerData.photoUrl || playerData.photo_url || playerData.imageUrl || playerData.image_url,
+        },
+        goalsPerGame: parseFloat(goalsPerGame),
+        assistsPerGame: parseFloat(assistsPerGame),
+        minutesPerGame: minutesPerGame,
+        shotsAccuracy: parseFloat(shotsAccuracy),
+      };
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const playerStats = await this.mockDataService.getPlayerStatistics();
       const player = await this.mockDataService.getPlayer(playerId);
       
@@ -256,8 +624,9 @@ class PremierLeagueService {
         minutesPerGame: minutesPerGame,
         shotsAccuracy: parseFloat(shotsAccuracy),
       };
+      */
     } catch (error) {
-      console.error('Error fetching player stats:', error);
+      console.error('[ERROR] Error fetching player stats from Firestore:', error);
       throw error;
     }
   }
@@ -267,13 +636,82 @@ class PremierLeagueService {
     try {
       console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}${teamName ? ` (Team: ${teamName})` : ''}`);
       
-      // First try: Mock data
-      const player = await this.mockDataService.getPlayer(playerId);
-      if (player) {
-        console.log(`[INFO] Player ${playerId} found in mock data: ${player.name}`);
-        return await this.enrichPlayerWithStats(player);
+      // REAL DATA: First try Firestore
+      try {
+        const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
+        if (playerDoc.exists) {
+          const playerData = playerDoc.data();
+          const season = '2025/26'; // Current season format
+          const seasonId = this._sanitizeSeasonId(season);
+          
+          // Get statistics
+          let stats = null;
+          try {
+            const statsDoc = await playerDoc.ref.collection('statistics').doc(seasonId).get();
+            if (statsDoc.exists) {
+              stats = statsDoc.data();
+            }
+          } catch (statsError) {
+            console.log(`[INFO] No statistics found for player ${playerId}`);
+          }
+
+          const player = {
+            id: playerData.id || playerDoc.id,
+            name: playerData.name,
+            teamId: playerData.teamId || playerData.team_id,
+            teamName: playerData.teamName || playerData.team_name || '',
+            teamShortName: playerData.teamShortName || playerData.team_short_name || 'UNK',
+            position: playerData.position || 'UNK',
+            age: playerData.age || 0,
+            nationality: playerData.nationality || 'Unknown',
+            overallRating: playerData.overallRating || playerData.overall_rating || 0,
+            marketValue: playerData.marketValue || playerData.market_value || 0,
+            photoUrl: playerData.photoUrl || playerData.photo_url || playerData.imageUrl || playerData.image_url || '',
+            pointsColor: playerData.pointsColor || playerData.points_color || '#008000',
+            imageUrl: playerData.imageUrl || playerData.image_url || playerData.photoUrl || playerData.photo_url || '',
+            points: playerData.points || 0,
+            stats: stats ? {
+              minutes: stats.minutesPlayed || stats.minutes_played || 0,
+              goals: stats.goals || 0,
+              assists: stats.assists || 0,
+              shotsOnTarget: stats.shotsOnTarget || stats.shots_on_target || 0,
+              keyPasses: stats.keyPasses || stats.key_passes || 0,
+              cleanSheet: stats.cleanSheets || stats.clean_sheets || 0,
+              tackles: stats.tackles || 0,
+              blocks: stats.blocks || 0,
+              interceptions: stats.interceptions || 0,
+              clearances: stats.clearances || 0,
+              saves: stats.saves || 0,
+              penaltySaves: stats.penaltySaves || stats.penalty_saves || 0,
+              goalsAgainst: stats.goalsAgainst || stats.goals_against || 0,
+              yellowCards: stats.yellowCards || stats.yellow_cards || 0,
+              redCards: stats.redCards || stats.red_cards || 0
+            } : {
+              minutes: 0,
+              goals: 0,
+              assists: 0,
+              shotsOnTarget: 0,
+              keyPasses: 0,
+              cleanSheet: 0,
+              tackles: 0,
+              blocks: 0,
+              interceptions: 0,
+              clearances: 0,
+              saves: 0,
+              penaltySaves: 0,
+              goalsAgainst: 0,
+              yellowCards: 0,
+              redCards: 0
+            }
+          };
+
+          console.log(`[FIRESTORE] Player ${playerId} found in Firestore: ${player.name}`);
+          return player;
+        }
+      } catch (firestoreError) {
+        console.log(`[INFO] Player ${playerId} not found in Firestore, trying API-Football fallback`);
       }
-      
+
       // Second try: Check cache
       const cachedPlayer = await this.getCachedPlayer(playerId);
       if (cachedPlayer) {
@@ -282,7 +720,7 @@ class PremierLeagueService {
       }
       
       // Third try: API-Football fallback with team context
-      console.log(`[FALLBACK] Player ${playerId} not found in mock data or cache, trying API-Football${teamName ? ` with team context: ${teamName}` : ''}`);
+      console.log(`[FALLBACK] Player ${playerId} not found in Firestore or cache, trying API-Football${teamName ? ` with team context: ${teamName}` : ''}`);
       const apiPlayer = await this.fetchPlayerFromApiFootball(playerId, teamName);
       
       if (apiPlayer) {
@@ -324,7 +762,7 @@ class PremierLeagueService {
           yellowCards: 0,
           redCards: 0
         },
-        error: `Player ${playerId} not found in mock data or API-Football`
+        error: `Player ${playerId} not found in Firestore or API-Football`
       };
       
     } catch (error) {
@@ -368,9 +806,69 @@ class PremierLeagueService {
     }
   }
 
-  // Enrich player with statistics from mock data
+  // Enrich player with statistics from Firestore
   async enrichPlayerWithStats(player) {
     try {
+      // REAL DATA: Get stats from Firestore
+      const season = '2025/26'; // Current season format
+      const seasonId = this._sanitizeSeasonId(season);
+      const statsDoc = await this.db
+        .collection('players')
+        .doc(player.id.toString())
+        .collection('statistics')
+        .doc(seasonId)
+        .get();
+
+      if (statsDoc.exists) {
+        const stats = statsDoc.data();
+        
+        // Calculate additional statistics
+        const goalsPerGame = stats.appearances > 0 
+          ? (stats.goals / stats.appearances).toFixed(2) 
+          : 0;
+        const assistsPerGame = stats.appearances > 0 
+          ? (stats.assists / stats.appearances).toFixed(2) 
+          : 0;
+        const minutesPerGame = stats.appearances > 0 
+          ? Math.round(stats.minutesPlayed / stats.appearances) 
+          : 0;
+        const shotsAccuracy = stats.shotsOnTarget > 0 
+          ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1) 
+          : 0;
+        
+        return {
+          ...player,
+          stats: {
+            ...player.stats,
+            goals: stats.goals || 0,
+            assists: stats.assists || 0,
+            appearances: stats.appearances || 0,
+            minutesPlayed: stats.minutesPlayed || stats.minutes_played || 0,
+            shotsOnTarget: stats.shotsOnTarget || stats.shots_on_target || 0,
+            keyPasses: stats.keyPasses || stats.key_passes || 0,
+            cleanSheets: stats.cleanSheets || stats.clean_sheets || 0,
+            tackles: stats.tackles || 0,
+            blocks: stats.blocks || 0,
+            interceptions: stats.interceptions || 0,
+            clearances: stats.clearances || 0,
+            saves: stats.saves || 0,
+            penaltySaves: stats.penaltySaves || stats.penalty_saves || 0,
+            goalsAgainst: stats.goalsAgainst || stats.goals_against || 0,
+            yellowCards: stats.yellowCards || stats.yellow_cards || 0,
+            redCards: stats.redCards || stats.red_cards || 0,
+          },
+          calculatedStats: {
+            goalsPerGame: parseFloat(goalsPerGame),
+            assistsPerGame: parseFloat(assistsPerGame),
+            minutesPerGame: minutesPerGame,
+            shotsAccuracy: parseFloat(shotsAccuracy),
+          }
+        };
+      }
+      
+      return player;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       const playerStats = await this.mockDataService.getPlayerStatistics();
       const numericId = parseInt(player.id);
       const stats = playerStats[player.id] || playerStats[numericId] || playerStats[numericId.toString()];
@@ -413,8 +911,9 @@ class PremierLeagueService {
       }
       
       return player;
+      */
     } catch (error) {
-      console.error('Error enriching player with stats:', error);
+      console.error('[ERROR] Error enriching player with stats from Firestore:', error);
       return player;
     }
   }
@@ -429,10 +928,18 @@ class PremierLeagueService {
         teamId = this.teamNameToApiFootballId[teamName];
         console.log(`[API-FOOTBALL] Using team name "${teamName}" -> API-Football ID: ${teamId}`);
       } else {
-        // Fallback to existing logic - try to get player's team ID from mock data or cache
-        teamId = await this.getPlayerTeamId(playerId);
-        if (teamId) {
-          console.log(`[API-FOOTBALL] Found team ID ${teamId} from mock data/cache for player ${playerId}`);
+        // Try to get player's team ID from Firestore
+        try {
+          const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
+          if (playerDoc.exists) {
+            const playerData = playerDoc.data();
+            teamId = playerData.teamId || playerData.team_id;
+            if (teamId) {
+              console.log(`[API-FOOTBALL] Found team ID ${teamId} from Firestore for player ${playerId}`);
+            }
+          }
+        } catch (firestoreError) {
+          // Continue to fallback
         }
       }
       
@@ -478,9 +985,27 @@ class PremierLeagueService {
     }
   }
 
-  // Get player's team ID from mock data or cache
+  // Get player's team ID from Firestore
   async getPlayerTeamId(playerId) {
     try {
+      // REAL DATA: Try Firestore first
+      const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
+      if (playerDoc.exists) {
+        const playerData = playerDoc.data();
+        if (playerData.teamId || playerData.team_id) {
+          return (playerData.teamId || playerData.team_id).toString();
+        }
+      }
+      
+      // Try cache
+      const cachedPlayer = await this.getCachedPlayer(playerId);
+      if (cachedPlayer && cachedPlayer.teamId) {
+        return cachedPlayer.teamId.toString();
+      }
+      
+      return null;
+
+      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
       // Try mock data first
       const player = await this.mockDataService.getPlayer(playerId);
       if (player && player.teamId) {
@@ -494,8 +1019,9 @@ class PremierLeagueService {
       }
       
       return null;
+      */
     } catch (error) {
-      console.error('Error getting player team ID:', error);
+      console.error('[ERROR] Error getting player team ID from Firestore:', error);
       return null;
     }
   }

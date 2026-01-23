@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:get/get.dart';
 import '../config/app_config.dart';
+import 'toast_service.dart';
 
 class DeepLinkService extends GetxController {
   // App store URLs - Update these with your actual app store URLs
@@ -233,11 +234,7 @@ class DeepLinkService extends GetxController {
     // that handles the registration flow
     
     // For now, just log the data
-    Get.snackbar(
-      'Deep Link Received',
-      'Referrer: $referrerId, Code: $inviteCode',
-      duration: const Duration(seconds: 5),
-    );
+    ToastService.showInfo('Deep link received. Referrer: $referrerId, Code: $inviteCode');
   }
   
   /// Handle web links
@@ -255,11 +252,7 @@ class DeepLinkService extends GetxController {
       // Note: Referrer ID is no longer in URL, should be looked up from database
       
       // For now, just log the data
-      Get.snackbar(
-        'Invite Link Received',
-        'Invite Code: $inviteCode',
-        duration: const Duration(seconds: 5),
-      );
+      ToastService.showInfo('Invite link received. Invite Code: $inviteCode');
     }
   }
   

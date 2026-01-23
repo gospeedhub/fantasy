@@ -1,0 +1,873 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../utils/responsive.dart';
+import '../../../services/admin/usage_logs_service.dart';
+import '../../../models/admin/usage_log_model.dart';
+import '../../../services/admin/admin_error_handler.dart';
+import '../../../services/toast_service.dart';
+import '../../../services/admin/users_admin_service.dart';
+import '../../../theme/theme.dart';
+
+/// Enhanced application usage logs screen with analytics and filtering
+class UsageLogsScreen extends StatefulWidget {
+  const UsageLogsScreen({super.key});
+
+  @override
+  State<UsageLogsScreen> createState() => _UsageLogsScreenState();
+}
+
+class _UsageLogsScreenState extends State<UsageLogsScreen> {
+  final UsageLogsService _service = Get.find<UsageLogsService>();
+  final UsersAdminService _usersService = Get.find<UsersAdminService>();
+  List<AppUsageLog> _logs = [];
+  Map<String, dynamic> _analytics = {};
+  bool _isLoading = true;
+  bool _isLoadingAnalytics = true;
+  String _searchQuery = '';
+  String? _selectedActivityType;
+  String? _selectedUserId;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  String? _lastDocId;
+  bool _hasMore = true;
+  static const int _pageSize = 50;
+  final ScrollController _scrollController = ScrollController();
+  Map<String, String> _userNames = {}; // userId -> displayName/email
+  List<Map<String, dynamic>> _users = []; // For user filter dropdown
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    _loadUsers();
+    _scrollController.addListener(_onScroll);
+  }
+
+  Future<void> _loadUsers() async {
+    try {
+      final users = await _usersService.getUsers(limit: 500);
+      setState(() {
+        _users = users;
+        // Create a map of userId -> displayName/email for quick lookup
+        for (var user in users) {
+          final userId = user['id'] as String?;
+          if (userId != null) {
+            final displayName = user['displayName'] as String?;
+            final email = user['email'] as String?;
+            _userNames[userId] = displayName ?? email ?? 'Unknown User';
+          }
+        }
+      });
+    } catch (e) {
+      print('Error loading users: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
+      _loadMoreLogs();
+    }
+  }
+
+  Future<void> _loadData() async {
+    await Future.wait([
+      _loadLogs(),
+      _loadAnalytics(),
+    ]);
+  }
+
+  Future<void> _loadLogs({bool loadMore = false}) async {
+    if (!loadMore) {
+      setState(() {
+        _isLoading = true;
+        _logs = [];
+        _lastDocId = null;
+        _hasMore = true;
+      });
+    } else {
+      if (!_hasMore || _isLoading) return;
+      setState(() => _isLoading = true);
+    }
+
+    try {
+      final result = await _service.getUsageLogs(
+        limit: _pageSize,
+        userId: _selectedUserId,
+        activityType: _selectedActivityType,
+        startDate: _startDate,
+        endDate: _endDate,
+        startAfter: loadMore ? _lastDocId : null,
+      );
+
+      setState(() {
+        if (loadMore) {
+          _logs.addAll(result['logs'] as List<AppUsageLog>);
+        } else {
+          _logs = result['logs'] as List<AppUsageLog>;
+        }
+        _lastDocId = result['lastDocId'] as String?;
+        _hasMore = result['hasMore'] as bool? ?? false;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() => _isLoading = false);
+      
+      // Check if it's an index error
+      String? indexLink;
+      String collectionId = 'usageLogs';
+      
+      if (e is Map) {
+        // Error is a Map (from service)
+        if (e['indexRequired'] == true) {
+          indexLink = e['indexLink'] as String?;
+          collectionId = e['collectionId'] as String? ?? 'usageLogs';
+          final projectId = 'fantasy-league-b583f';
+          final defaultLink = indexLink ?? 
+              'https://console.firebase.google.com/project/$projectId/firestore/indexes';
+          print('Firestore Index Required for collection: $collectionId');
+          print('Index Link: $defaultLink');
+          ToastService.showInfo('Index link printed to console. Check terminal for the link.');
+          return;
+        }
+      } else {
+        // Error is an Exception
+        final errorString = e.toString();
+        if (errorString.contains('index') || errorString.contains('Index')) {
+          final projectId = 'fantasy-league-b583f';
+          final defaultLink = 'https://console.firebase.google.com/project/$projectId/firestore/indexes';
+          print('Firestore Index Required for collection: $collectionId');
+          print('Index Link: $defaultLink');
+          ToastService.showInfo('Index link printed to console. Check terminal for the link.');
+          return;
+        }
+      }
+      
+      AdminErrorHandler.handleError(e, context: 'load usage logs');
+    }
+  }
+
+  Future<void> _loadMoreLogs() async {
+    if (!_hasMore || _isLoading) return;
+    await _loadLogs(loadMore: true);
+  }
+
+  Future<void> _loadAnalytics() async {
+    setState(() => _isLoadingAnalytics = true);
+    try {
+      final analytics = await _service.getUsageAnalytics(
+        startDate: _startDate,
+        endDate: _endDate,
+      );
+      setState(() {
+        _analytics = analytics;
+        _isLoadingAnalytics = false;
+      });
+    } catch (e) {
+      setState(() => _isLoadingAnalytics = false);
+      print('Failed to load analytics: $e');
+    }
+  }
+
+  Future<void> _selectDateRange() async {
+    final now = DateTime.now();
+    final firstDate = now.subtract(const Duration(days: 365));
+    final lastDate = now;
+
+    // Get initial dates
+    DateTime? startDate = _startDate;
+    DateTime? endDate = _endDate;
+
+    // If no dates set, default to last 7 days
+    if (startDate == null || endDate == null) {
+      endDate = now;
+      startDate = now.subtract(const Duration(days: 7));
+    }
+
+    // Show date picker for start date with white background theme
+    final pickedStartDate = await showDatePicker(
+      context: context,
+      initialDate: startDate,
+      firstDate: firstDate,
+      lastDate: endDate,
+      helpText: 'Select Start Date',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppTheme.accentColor,
+              onPrimary: Colors.white,
+              onSurface: Colors.black87,
+              surface: Colors.white,
+            ),
+            dialogBackgroundColor: Colors.white,
+            textTheme: Theme.of(context).textTheme.apply(
+              bodyColor: Colors.black87,
+              displayColor: Colors.black87,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedStartDate == null) return;
+
+    // Show date picker for end date with white background theme
+    final pickedEndDate = await showDatePicker(
+      context: context,
+      initialDate: endDate.isAfter(pickedStartDate) ? endDate : pickedStartDate,
+      firstDate: pickedStartDate,
+      lastDate: lastDate,
+      helpText: 'Select End Date',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppTheme.accentColor,
+              onPrimary: Colors.white,
+              onSurface: Colors.black87,
+              surface: Colors.white,
+            ),
+            dialogBackgroundColor: Colors.white,
+            textTheme: Theme.of(context).textTheme.apply(
+              bodyColor: Colors.black87,
+              displayColor: Colors.black87,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedEndDate == null) return;
+
+    setState(() {
+      _startDate = pickedStartDate;
+      _endDate = pickedEndDate;
+    });
+    await _loadData();
+  }
+
+  List<AppUsageLog> get _filteredLogs {
+    var filtered = _logs;
+
+    // Apply search filter
+    if (_searchQuery.isNotEmpty) {
+      filtered = filtered.where((log) {
+        final screen = log.screen?.toLowerCase() ?? '';
+        final action = log.action?.toLowerCase() ?? '';
+        final error = log.errorMessage?.toLowerCase() ?? '';
+        final userId = log.userId.toLowerCase();
+        // Get user name for this log
+        final userName = _userNames[log.userId]?.toLowerCase() ?? '';
+        final query = _searchQuery.toLowerCase();
+        return screen.contains(query) ||
+            action.contains(query) ||
+            error.contains(query) ||
+            userId.contains(query) ||
+            userName.contains(query);
+      }).toList();
+    }
+
+    return filtered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header and Filters
+            Padding(
+              padding: Responsive.responsivePadding(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Usage Logs',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh),
+                        onPressed: _loadData,
+                        tooltip: 'Refresh',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Analytics Summary Cards
+                  if (!_isLoadingAnalytics && _analytics.isNotEmpty)
+                    _buildAnalyticsCards(),
+
+                  const SizedBox(height: 16),
+
+                  // Search Bar
+                  TextField(
+                    style: const TextStyle(color: Colors.black87),
+                    decoration: InputDecoration(
+                      hintText: 'Search by screen, action, or error...',
+                      hintStyle: TextStyle(color: Colors.grey[600]),
+                      prefixIcon: const Icon(Icons.search, color: Colors.black54),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, color: Colors.black54),
+                              onPressed: () {
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Filters Row
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Activity Type Filter
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _selectedActivityType,
+                            isDense: true,
+                            icon: const Icon(Icons.arrow_drop_down,
+                                color: Colors.black87, size: 20),
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontSize: 14,
+                            ),
+                            dropdownColor: Colors.white,
+                            hint: const Text('Activity Type',
+                                style: TextStyle(fontSize: 14, color: Colors.black87)),
+                            items: const [
+                              DropdownMenuItem(
+                                value: null,
+                                child: Text('All Activities',
+                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
+                              ),
+                              DropdownMenuItem(
+                                value: 'screen_view',
+                                child: Text('Screen Views',
+                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
+                              ),
+                              DropdownMenuItem(
+                                value: 'action',
+                                child: Text('Actions',
+                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
+                              ),
+                              DropdownMenuItem(
+                                value: 'error',
+                                child: Text('Errors',
+                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              setState(() => _selectedActivityType = value);
+                              _loadLogs();
+                            },
+                          ),
+                        ),
+                      ),
+
+                      // User Filter
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _selectedUserId,
+                            isDense: true,
+                            icon: const Icon(Icons.arrow_drop_down,
+                                color: Colors.black87, size: 20),
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontSize: 14,
+                            ),
+                            dropdownColor: Colors.white,
+                            hint: const Text('All Users',
+                                style: TextStyle(fontSize: 14, color: Colors.black87)),
+                            items: [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('All Users',
+                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
+                              ),
+                              ..._users.map((user) {
+                                final userId = user['id'] as String?;
+                                final displayName = user['displayName'] as String?;
+                                final email = user['email'] as String?;
+                                final userName = displayName ?? email ?? 'Unknown User';
+                                return DropdownMenuItem<String>(
+                                  value: userId,
+                                  child: Text(
+                                    userName,
+                                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                                  ),
+                                );
+                              }),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedUserId = value;
+                              });
+                              _loadLogs();
+                            },
+                          ),
+                        ),
+                      ),
+
+                      // Date Range Filter
+                      OutlinedButton.icon(
+                        onPressed: _selectDateRange,
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: Text(
+                          _startDate != null && _endDate != null
+                              ? '${_formatDate(_startDate!)} - ${_formatDate(_endDate!)}'
+                              : 'Date Range',
+                          style: const TextStyle(fontSize: 14, color: Colors.black87),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          backgroundColor: Colors.white,
+                          side: BorderSide(color: Colors.grey[300]!),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+
+                      // Clear Filters
+                      if (_selectedActivityType != null ||
+                          _selectedUserId != null ||
+                          _startDate != null ||
+                          _endDate != null)
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _selectedActivityType = null;
+                              _selectedUserId = null;
+                              _startDate = null;
+                              _endDate = null;
+                            });
+                            _loadData();
+                          },
+                          icon: const Icon(Icons.clear, size: 16),
+                          label: const Text('Clear',
+                              style: TextStyle(fontSize: 14)),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            side: BorderSide(color: Colors.grey[300]!),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Logs List
+            Expanded(
+              child: _isLoading && _logs.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : _filteredLogs.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.inbox_outlined,
+                                  size: 64, color: Colors.grey[400]),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No logs found',
+                                style: TextStyle(
+                                  fontSize: Responsive.responsiveFontSize(context),
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _loadData,
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            padding: Responsive.responsivePadding(context),
+                            itemCount: _filteredLogs.length,
+                            itemBuilder: (context, index) {
+                              final log = _filteredLogs[index];
+                              return _buildLogCard(log);
+                            },
+                          ),
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnalyticsCards() {
+    final summary = _analytics['summary'] as Map<String, dynamic>? ?? {};
+    final totalLogs = summary['totalLogs'] as int? ?? 0;
+    final screenViews = summary['screenViews'] as int? ?? 0;
+    final actions = summary['actions'] as int? ?? 0;
+    final errors = summary['errors'] as int? ?? 0;
+    final uniqueUsers = summary['uniqueUsers'] as int? ?? 0;
+
+    return SizedBox(
+      height: 100,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _buildStatCard('Total Logs', totalLogs.toString(), Icons.list_alt,
+              Colors.blue),
+          const SizedBox(width: 12),
+          _buildStatCard('Screen Views', screenViews.toString(),
+              Icons.visibility, Colors.green),
+          const SizedBox(width: 12),
+          _buildStatCard('Actions', actions.toString(), Icons.touch_app,
+              Colors.orange),
+          const SizedBox(width: 12),
+          _buildStatCard('Errors', errors.toString(), Icons.error, Colors.red),
+          const SizedBox(width: 12),
+          _buildStatCard('Users', uniqueUsers.toString(),
+              Icons.people, Colors.purple),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+    return Container(
+      width: 140,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(icon, color: color, size: 20),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogCard(AppUsageLog log) {
+    final userName = _userNames[log.userId] ?? log.userId;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 1,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: log.success ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: ExpansionTile(
+        leading: CircleAvatar(
+          backgroundColor: log.success
+              ? Colors.green.withOpacity(0.1)
+              : Colors.red.withOpacity(0.1),
+          child: Icon(
+            _getActivityIcon(log.activityType),
+            color: log.success ? Colors.green : Colors.red,
+            size: 20,
+          ),
+        ),
+        title: Text(
+          log.screen ?? 'Unknown Screen',
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(
+              [
+                userName,
+                _formatActivityType(log.activityType),
+                if (log.platform != null) _formatPlatform(log.platform!),
+                _formatDateTime(log.timestamp),
+              ].where((part) => part.isNotEmpty).join(' • '),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            if (log.action != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Action: ${log.action}',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
+          ],
+        ),
+        trailing: log.success
+            ? const Icon(Icons.check_circle, color: Colors.green, size: 20)
+            : const Icon(Icons.error, color: Colors.red, size: 20),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildDetailRow('User ID', log.userId),
+                _buildDetailRow('Session ID', log.sessionId),
+                _buildDetailRow('Activity Type', log.activityType),
+                if (log.action != null)
+                  _buildDetailRow('Action', log.action!),
+                if (log.errorMessage != null)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(top: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline,
+                            color: Colors.red, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            log.errorMessage!,
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (log.metadata != null && log.metadata!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Metadata:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ...log.metadata!.entries.map((entry) => Padding(
+                              padding: const EdgeInsets.only(left: 8, top: 2),
+                              child: Text(
+                                '${entry.key}: ${entry.value}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            )),
+                      ],
+                    ),
+                  ),
+                if (log.platform != null || (log.deviceInfo != null && log.deviceInfo!['platform'] != null))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _getPlatformIcon(log.platform ?? log.deviceInfo?['platform'] ?? 'unknown'),
+                          size: 16,
+                          color: Colors.black54,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Platform: ${_formatPlatform(log.platform ?? log.deviceInfo?['platform'] ?? 'unknown')}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.black87),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              '$label:',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 12, color: Colors.black87),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _getActivityIcon(String activityType) {
+    switch (activityType) {
+      case 'screen_view':
+        return Icons.visibility;
+      case 'action':
+        return Icons.touch_app;
+      case 'error':
+        return Icons.error;
+      default:
+        return Icons.info;
+    }
+  }
+
+  String _formatActivityType(String activityType) {
+    switch (activityType) {
+      case 'screen_view':
+        return 'Screen View';
+      case 'action':
+        return 'Action';
+      case 'error':
+        return 'Error';
+      default:
+        return activityType;
+    }
+  }
+
+  String _formatPlatform(String platform) {
+    final lower = platform.toLowerCase();
+    if (lower == 'web') return 'Web';
+    if (lower == 'android') return 'Android';
+    if (lower == 'ios') return 'iOS';
+    if (platform.isEmpty) return 'Unknown';
+    return platform[0].toUpperCase() + platform.substring(1).toLowerCase();
+  }
+
+  IconData _getPlatformIcon(String platform) {
+    final lower = platform.toLowerCase();
+    if (lower == 'web') return Icons.web;
+    if (lower == 'android') return Icons.android;
+    if (lower == 'ios') return Icons.apple;
+    return Icons.device_unknown;
+  }
+
+  String _formatDateTime(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inDays == 0) {
+      if (difference.inHours == 0) {
+        if (difference.inMinutes == 0) {
+          return 'Just now';
+        }
+        return '${difference.inMinutes}m ago';
+      }
+      return '${difference.inHours}h ago';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays}d ago';
+    } else {
+      return '${dateTime.day}/${dateTime.month}/${dateTime.year} ${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}';
+    }
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+}

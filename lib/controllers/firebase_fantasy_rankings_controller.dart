@@ -39,19 +39,20 @@ class FantasyRanking {
   factory FantasyRanking.fromMap(Map<String, dynamic> map) {
     return FantasyRanking(
       userId: map['userId'] ?? '',
-      userDisplayName: map['userDisplayName'] ?? map['displayName'] ?? 'Unknown User',
+      userDisplayName:
+          map['userDisplayName'] ?? map['displayName'] ?? 'Unknown User',
       teamName: map['teamName'] ?? 'Unknown Team',
-      rank: map['rank'] ?? 0,
+      rank: (map['rank'] as num?)?.toInt() ?? 0,
       totalPoints:
-          map['totalSeasonPoints'] ??
-          map['totalPoints'] ??
+          (map['totalSeasonPoints'] as num?)?.toInt() ??
+          (map['totalPoints'] as num?)?.toInt() ??
           0, // Use totalSeasonPoints for seasonal, totalPoints for weekly
       gameweekPoints:
-          map['gameweekPoints'] ??
-          map['totalPoints'] ??
+          (map['gameweekPoints'] as num?)?.toInt() ??
+          (map['totalPoints'] as num?)?.toInt() ??
           0, // Use correct field for gameweek points
       season: map['season'] ?? '',
-      gameweek: map['gameweek'] ?? 0,
+      gameweek: (map['gameweek'] as num?)?.toInt() ?? 0,
       lastUpdated:
           _parseDateTime(map['processedAt'] ?? map['addedAt']) ??
           DateTime.now(),
@@ -132,7 +133,7 @@ class RankChange {
 class FirebaseFantasyRankingsController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final ApiService _apiService = ApiService();
-  
+
   // Unified points service for new data source
   UnifiedPointsService? _unifiedPointsService;
 
@@ -174,25 +175,45 @@ class FirebaseFantasyRankingsController extends GetxController {
   void onInit() {
     super.onInit();
     debugPrint('[INFO] FirebaseFantasyRankingsController: Initializing...');
-    
+
     // Initialize unified points service
     _initializeUnifiedPointsService();
-    
 
     // Try to get current gameweek from existing WeeklyPerformanceController first
     _tryGetCurrentGameweekFromExistingController();
 
     // Initialize rankings asynchronously
     _initializeRankings();
+
+    // Safety timeout for production to prevent endless loading - increased for mobile resilience
+    final int timeoutSeconds = (GetPlatform.isMobile) ? 20 : 12;
+    Future.delayed(Duration(seconds: timeoutSeconds), () {
+      if (_isWeeklyLoading.value ||
+          _isSeasonalLoading.value ||
+          !_isInitialized.value) {
+        debugPrint(
+          '[WARNING] FirebaseFantasyRankingsController: Safety timeout reached (${timeoutSeconds}s). Forcing loading states to resolved.',
+        );
+        _isWeeklyLoading.value = false;
+        _isSeasonalLoading.value = false;
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+        }
+      }
+    });
   }
 
   /// Initialize unified points service
   void _initializeUnifiedPointsService() {
     try {
       _unifiedPointsService = Get.find<UnifiedPointsService>();
-      debugPrint('[INFO] FirebaseFantasyRankingsController: UnifiedPointsService found');
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: UnifiedPointsService found',
+      );
     } catch (e) {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: UnifiedPointsService not available yet');
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: UnifiedPointsService not available yet',
+      );
     }
   }
 
@@ -245,71 +266,112 @@ class FirebaseFantasyRankingsController extends GetxController {
     super.onClose();
   }
 
+  /// Reinitialize for a new user (called when user logs in)
+  Future<void> reinitializeForNewUser() async {
+    debugPrint(
+      '🔄 FirebaseFantasyRankingsController: Reinitializing for new user...',
+    );
+    clearAllData();
+    await _initializeRankings();
+  }
+
+  /// Clear all data in the controller
+  void clearAllData() {
+    debugPrint('🧹 FirebaseFantasyRankingsController: Clearing all data...');
+    _weeklyRankingsSubscription?.cancel();
+    _seasonalRankingsSubscription?.cancel();
+
+    _weeklyRankings.clear();
+    _seasonalRankings.clear();
+    _userRankings.clear();
+    _recentChanges.clear();
+    _availableGameweeks.clear();
+
+    _isInitialized.value = false;
+    _isWeeklyLoading.value = true;
+    _isSeasonalLoading.value = true;
+    _isConnected.value = true;
+    _lastUpdateTime.value = '';
+    _totalUpdates.value = 0;
+  }
+
   /// Initialize rankings with real-time listeners
   Future<void> _initializeRankings() async {
     try {
       debugPrint(
-        '[INFO] FirebaseFantasyRankingsController: Setting up real-time listeners...',
+        '[INFO] FirebaseFantasyRankingsController: Setting up real-time listeners initialization sequence...',
       );
 
-      // Load current gameweek first
-      await loadCurrentGameweek();
+      // CRITICAL: Load metadata first and WAIT for it on mobile to ensure we have the correct gameweek
+      // before setting up the listeners.
+      await Future.wait([
+        loadCurrentGameweek(),
+        discoverAvailableGameweeks(),
+        discoverAvailableSeasonalData(),
+      ]);
 
-      // Discover available gameweeks from Firebase data
-      await discoverAvailableGameweeks();
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Metadata loaded. Current GW: ${_currentGameweek.value}, Season: ${_currentSeason.value}. Starting listeners...',
+      );
 
-      // Discover available seasonal data from Firebase
-      await discoverAvailableSeasonalData();
-
-      // Set up weekly rankings listener
+      // Set up listeners immediately after metadata is ready
       _setupWeeklyRankingsListener();
-
-      // Set up seasonal rankings listener
       _setupSeasonalRankingsListener();
 
-      _isInitialized.value = true;
       debugPrint(
-        '[SUCCESS] FirebaseFantasyRankingsController: Real-time listeners established',
+        '[SUCCESS] FirebaseFantasyRankingsController: Real-time listeners established with current data context',
       );
     } catch (e) {
       debugPrint(
         '[ERROR] FirebaseFantasyRankingsController: Failed to initialize - $e',
       );
       _isConnected.value = false;
+      // Ensure we don't stay in loading state on catastrophic failure
+      _isWeeklyLoading.value = false;
+      _isSeasonalLoading.value = false;
+      _isInitialized.value = true;
     }
   }
 
   /// Load current gameweek from Firestore (updated daily by cron job)
   Future<void> loadCurrentGameweek() async {
     try {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Loading current gameweek...');
-      
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Loading current gameweek...',
+      );
+
       // Try GameweekFirestoreService first (most reliable)
       try {
         final gameweekService = Get.find<GameweekFirestoreService>();
         final firestoreGameweek = await gameweekService.loadCurrentGameweek();
-        
+
         if (firestoreGameweek > 0) {
           _currentGameweek.value = firestoreGameweek;
           _currentSeason.value = gameweekService.currentSeason;
-          debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from Firestore: $firestoreGameweek');
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from Firestore: $firestoreGameweek',
+          );
           return;
         }
       } catch (e) {
-        debugPrint('[WARNING] FirebaseFantasyRankingsController: GameweekFirestoreService failed: $e');
+        debugPrint(
+          '[WARNING] FirebaseFantasyRankingsController: GameweekFirestoreService failed: $e',
+        );
       }
-      
+
       // Fallback: Discover available gameweeks and use the latest one
       await discoverAvailableGameweeks();
-      
+
       if (_availableGameweeks.isNotEmpty) {
         final latestGameweek = _availableGameweeks.last;
         _currentGameweek.value = latestGameweek;
         _currentSeason.value = '2025/26'; // Use the season we have data for
-        debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Using latest available gameweek: $latestGameweek');
+        debugPrint(
+          '[SUCCESS] FirebaseFantasyRankingsController: Using latest available gameweek: $latestGameweek',
+        );
         return;
       }
-      
+
       // Fallback: Try internal API
       try {
         final response = await _apiService.get('/api/weekly/current-gameweek');
@@ -322,7 +384,9 @@ class FirebaseFantasyRankingsController extends GetxController {
           return;
         }
       } catch (e) {
-        debugPrint('[INFO] FirebaseFantasyRankingsController: Internal API failed: $e');
+        debugPrint(
+          '[INFO] FirebaseFantasyRankingsController: Internal API failed: $e',
+        );
       }
 
       // Ultimate fallback: safe default
@@ -339,52 +403,60 @@ class FirebaseFantasyRankingsController extends GetxController {
     }
   }
 
-
   /// Set up weekly rankings listener (using unified points system)
   void _setupWeeklyRankingsListener() {
     final season = _currentSeason.value.replaceAll('/', '-');
     final gameweek = _currentGameweek.value;
 
-    
-    debugPrint('[INFO] FirebaseFantasyRankingsController: Setting up weekly rankings listener for gameweek $gameweek, season $season');
-    
+    debugPrint(
+      '[INFO] FirebaseFantasyRankingsController: Setting up weekly rankings listener for gameweek $gameweek, season $season',
+    );
+
     // Try unified points system first (userPoints collection with gameweekBreakdown)
     if (_unifiedPointsService != null) {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Using unified points system for gameweek rankings from userPoints collection');
-      
-      // Listen to userPoints collection and filter by gameweek
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Using unified points system for gameweek rankings from userPoints collection',
+      );
+
+      // Listen to userPoints collection and filter by gameweek - LIMITED TO TOP 20 to reduce Firestore reads
+      // This dramatically reduces costs: from 1M reads per update to only 20 reads per update
+      // Note: We still need to filter by gameweek in the callback, but limit the listener to top 20
       _weeklyRankingsSubscription = _firestore
           .collection(FirestoreCollections.userPoints)
+          .orderBy(
+            'totalPoints',
+            descending: true,
+          ) // Order by total points for top 20
+          .limit(20) // Only listen to top 20 ranks to reduce Firestore reads
           .snapshots()
           .listen(
             (snapshot) => _onUnifiedWeeklyRankingsUpdate(snapshot, gameweek),
             onError: _onRankingsError,
           );
     } else {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Using legacy gameweek rankings');
-      
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Using legacy gameweek rankings',
+      );
+
       // Fallback to legacy gameweek rankings
       _weeklyRankingsSubscription = _firestore
           .collection('gameweekStandings')
           .doc('${gameweek}_$season')
           .snapshots()
-          .listen(
-            _onWeeklyRankingsUpdate,
-            onError: _onRankingsError,
-          );
+          .listen(_onWeeklyRankingsUpdate, onError: _onRankingsError);
     }
   }
 
   /// Discover available gameweeks from Firebase data
   Future<void> discoverAvailableGameweeks() async {
     try {
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Discovering available gameweeks in collection "${FirestoreCollections.gameweekRankings}"...',
+      );
 
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Discovering available gameweeks...');
-      
       final snapshot = await _firestore
           .collection(FirestoreCollections.gameweekRankings)
           .get();
-      
 
       final availableGameweeks = <int>[];
       for (final doc in snapshot.docs) {
@@ -399,22 +471,23 @@ class FirebaseFantasyRankingsController extends GetxController {
       availableGameweeks.sort();
 
       _availableGameweeks.assignAll(availableGameweeks);
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Available gameweeks: $availableGameweeks');
-      
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Available gameweeks discovered: $availableGameweeks',
+      );
 
       // If we have available gameweeks, use the latest one
       if (availableGameweeks.isNotEmpty) {
         final latestGameweek = availableGameweeks.last;
         if (_currentGameweek.value != latestGameweek) {
           debugPrint(
-            '[INFO] FirebaseFantasyRankingsController: Updating to latest available gameweek: $latestGameweek',
+            '[INFO] FirebaseFantasyRankingsController: Updating model to latest available gameweek: $latestGameweek (was ${_currentGameweek.value})',
           );
           _currentGameweek.value = latestGameweek;
-          _setupWeeklyRankingsListener(); // Restart listener with correct gameweek
+          // Note: listener will be set up by _initializeRankings after metadata wait
         }
       } else {
         debugPrint(
-          '[WARNING] FirebaseFantasyRankingsController: No gameweeks found in Firebase',
+          '[WARNING] FirebaseFantasyRankingsController: No documents found in "${FirestoreCollections.gameweekRankings}"',
         );
       }
     } catch (e) {
@@ -426,47 +499,44 @@ class FirebaseFantasyRankingsController extends GetxController {
 
   /// Set up seasonal rankings listener (using unified points system)
   void _setupSeasonalRankingsListener() {
+    debugPrint(
+      '[INFO] FirebaseFantasyRankingsController: Setting up seasonal rankings listener',
+    );
 
-    debugPrint('[INFO] FirebaseFantasyRankingsController: Setting up seasonal rankings listener');
-    
     // Try unified points system first
     if (_unifiedPointsService != null) {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Using unified points system for seasonal rankings');
-      
-      // Listen to unified points seasonal rankings
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Using unified points system for seasonal rankings',
+      );
+
+      // Listen to unified points seasonal rankings - LIMITED TO TOP 20 to reduce Firestore reads
+      // This dramatically reduces costs: from 1M reads per update to only 20 reads per update
       _seasonalRankingsSubscription = _firestore
           .collection(FirestoreCollections.userPoints)
           .orderBy('totalPoints', descending: true)
+          .limit(20) // Only listen to top 20 ranks to reduce Firestore reads
           .snapshots()
-          .listen(
-            _onUnifiedSeasonalRankingsUpdate,
-            onError: _onRankingsError,
-          );
+          .listen(_onUnifiedSeasonalRankingsUpdate, onError: _onRankingsError);
     } else {
       // Fallback to legacy seasonal rankings
       final season = _currentSeason.value.replaceAll('/', '-');
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Using legacy seasonal rankings for season: $season');
-    
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Using legacy seasonal rankings for season: $season',
+      );
 
-    _seasonalRankingsSubscription = _firestore
-        .collection('seasonalRankings')
-        .doc(season)
-        .snapshots()
-
-        .listen(
-          _onSeasonalRankingsUpdate,
-          onError: _onRankingsError,
-        );
+      _seasonalRankingsSubscription = _firestore
+          .collection('seasonalRankings')
+          .doc(season)
+          .snapshots()
+          .listen(_onSeasonalRankingsUpdate, onError: _onRankingsError);
     }
-
   }
-
 
   /// Discover available seasonal data from Firebase
   Future<void> discoverAvailableSeasonalData() async {
     try {
       debugPrint(
-        '[INFO] FirebaseFantasyRankingsController: Discovering available seasonal data...',
+        '[INFO] FirebaseFantasyRankingsController: Discovering available seasonal data in collection "seasonalRankings"...',
       );
 
       final snapshot = await _firestore.collection('seasonalRankings').get();
@@ -476,25 +546,24 @@ class FirebaseFantasyRankingsController extends GetxController {
         final docId = doc.id;
         availableSeasons.add(docId);
         debugPrint(
-          '[INFO] FirebaseFantasyRankingsController: Found seasonal document: $docId',
+          '[DEBUG] FirebaseFantasyRankingsController: Found seasonal document reference: $docId',
         );
       }
 
       availableSeasons.sort();
       debugPrint(
-        '[INFO] FirebaseFantasyRankingsController: Available seasons: $availableSeasons',
+        '[INFO] FirebaseFantasyRankingsController: Full list of available seasons: $availableSeasons',
       );
 
       // If current season doesn't exist but we have other seasons, use the latest one
-      final currentSeason = _currentSeason.value.replaceAll('/', '-');
-      if (!availableSeasons.contains(currentSeason) &&
+      final currentSeasonDoc = _currentSeason.value.replaceAll('/', '-');
+      if (!availableSeasons.contains(currentSeasonDoc) &&
           availableSeasons.isNotEmpty) {
         final latestSeason = availableSeasons.last;
         debugPrint(
-          '[INFO] FirebaseFantasyRankingsController: Current season $currentSeason not found, using latest: $latestSeason',
+          '[INFO] FirebaseFantasyRankingsController: Default season $currentSeasonDoc not found in storage. Switching to latest: $latestSeason',
         );
         _currentSeason.value = latestSeason.replaceAll('-', '/');
-        _setupSeasonalRankingsListener(); // Restart listener with correct season
       }
     } catch (e) {
       debugPrint(
@@ -508,53 +577,70 @@ class FirebaseFantasyRankingsController extends GetxController {
     try {
       // Set loading to false when we receive any response
       _isWeeklyLoading.value = false;
-      
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Processing unified weekly rankings from userPoints collection for gameweek $gameweek with ${snapshot.docs.length} users');
-      
+
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Processing unified weekly rankings from userPoints collection for gameweek $gameweek with ${snapshot.docs.length} users',
+      );
+
       final List<FantasyRanking> rankings = [];
       final Map<String, FantasyRanking> userRankings = {};
-      
+
       // First pass: collect all users with gameweek data
       final List<Map<String, dynamic>> gameweekUsers = [];
-      
+
       for (final doc in snapshot.docs) {
         final data = doc.data() as Map<String, dynamic>;
         final userId = doc.id;
-        
+
         // Check if user has gameweek breakdown for this gameweek
-        final gameweekBreakdown = data['gameweekBreakdown'] as Map<String, dynamic>?;
-        if (gameweekBreakdown != null && gameweekBreakdown.containsKey(gameweek.toString())) {
-          final gameweekData = gameweekBreakdown[gameweek.toString()] as Map<String, dynamic>;
-          final points = gameweekData['points'] as int? ?? gameweekData['total'] as int? ?? 0;
-          
+        final gameweekBreakdown =
+            data['gameweekBreakdown'] as Map<String, dynamic>?;
+        if (gameweekBreakdown != null &&
+            gameweekBreakdown.containsKey(gameweek.toString())) {
+          final gameweekData =
+              gameweekBreakdown[gameweek.toString()] as Map<String, dynamic>;
+          final points =
+              (gameweekData['points'] as num?)?.toInt() ??
+              (gameweekData['total'] as num?)?.toInt() ??
+              0;
+
           // Include all users with points data (even 0 points) for proper ranking
           gameweekUsers.add({
             'userId': userId,
             'displayName': data['displayName'] ?? 'Unknown User',
             'teamName': data['teamName'] ?? 'Unknown Team',
             'gameweekPoints': points,
-            'totalPoints': data['totalPoints'] ?? 0,
+            'totalPoints': (data['totalPoints'] as num?)?.toInt() ?? 0,
             'gameweekData': gameweekData,
           });
         }
       }
-      
+
       // Sort by gameweek points (descending) to calculate dynamic ranks
-      gameweekUsers.sort((a, b) => (b['gameweekPoints'] as int).compareTo(a['gameweekPoints'] as int));
-      
+      gameweekUsers.sort(
+        (a, b) => ((b['gameweekPoints'] as num?)?.toInt() ?? 0).compareTo(
+          (a['gameweekPoints'] as num?)?.toInt() ?? 0,
+        ),
+      );
+
       // Second pass: create rankings with dynamic rank calculation
       for (int i = 0; i < gameweekUsers.length; i++) {
         final userData = gameweekUsers[i];
         final userId = userData['userId'] as String;
         final gameweekPoints = userData['gameweekPoints'] as int;
-        final storedRank = (userData['gameweekData'] as Map<String, dynamic>)['rank'] as int? ?? 0;
-        
+        final storedRank =
+            ((userData['gameweekData'] as Map<String, dynamic>)['rank'] as num?)
+                ?.toInt() ??
+            0;
+
         // Calculate dynamic rank (1-based)
         final dynamicRank = i + 1;
-        
+
         // Use dynamic rank if it differs from stored rank, or if stored rank is 0
-        final finalRank = (storedRank == 0 || storedRank != dynamicRank) ? dynamicRank : storedRank;
-        
+        final finalRank = (storedRank == 0 || storedRank != dynamicRank)
+            ? dynamicRank
+            : storedRank;
+
         final ranking = FantasyRanking(
           userId: userId,
           userDisplayName: userData['displayName'] as String,
@@ -568,31 +654,58 @@ class FirebaseFantasyRankingsController extends GetxController {
           rankChanged: storedRank > 0 && storedRank != dynamicRank,
           pointsChanged: false, // Will be determined by _checkRankChanges
         );
-        
+
         rankings.add(ranking);
         userRankings[userId] = ranking;
-        
+
         // Log rank changes for debugging
         if (storedRank > 0 && storedRank != dynamicRank) {
-          debugPrint('[RANKING] User ${userData['displayName']} rank changed from $storedRank to $dynamicRank (points: $gameweekPoints)');
+          debugPrint(
+            '[RANKING] User ${userData['displayName']} rank changed from $storedRank to $dynamicRank (points: $gameweekPoints)',
+          );
         }
       }
-      
+
       // Check for rank changes (this will detect both rank and points changes)
       _checkRankChanges(userRankings, 'weekly');
-      
-      // Update observables
-      _weeklyRankings.assignAll(rankings);
-      _updateUserRankings(userRankings);
+
+      // Limit to top 20 ranks to reduce data processing and memory usage
+      // This dramatically reduces costs and improves performance
+      final top20Rankings = rankings.take(20).toList();
+      final top20UserRankings = <String, FantasyRanking>{};
+      for (final ranking in top20Rankings) {
+        top20UserRankings[ranking.userId] = ranking;
+      }
+
+      // Update observables with top 20 only
+      _weeklyRankings.assignAll(top20Rankings);
+      _updateUserRankings(top20UserRankings);
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
-      
-      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Dynamic weekly rankings updated with ${rankings.length} users for gameweek $gameweek (sorted by points)');
-      
+
+      // Mark as initialized after receiving first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+        debugPrint(
+          '[SUCCESS] FirebaseFantasyRankingsController: Initialized with first weekly data snapshot',
+        );
+      }
+
+      debugPrint(
+        '[SUCCESS] FirebaseFantasyRankingsController: Dynamic weekly rankings updated with ${rankings.length} users for gameweek $gameweek (sorted by points)',
+      );
     } catch (e) {
-      debugPrint('[ERROR] FirebaseFantasyRankingsController: Error processing unified weekly rankings: $e');
+      debugPrint(
+        '[ERROR] FirebaseFantasyRankingsController: Error processing unified weekly rankings: $e',
+      );
       _isConnected.value = false;
+
+      // Mark as initialized even on error to prevent endless loading
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+      }
     }
   }
 
@@ -608,6 +721,14 @@ class FirebaseFantasyRankingsController extends GetxController {
         );
         _weeklyRankings.value = [];
 
+        // Mark as initialized even if document doesn't exist to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (no weekly data found)',
+          );
+        }
+
         // Try to discover available gameweeks if current one doesn't exist
         discoverAvailableGameweeks();
         return;
@@ -617,6 +738,14 @@ class FirebaseFantasyRankingsController extends GetxController {
       if (data == null) {
         debugPrint('[WARNING] Weekly rankings document has no data');
         _weeklyRankings.value = [];
+
+        // Mark as initialized even if no data to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (weekly document has no data)',
+          );
+        }
         return;
       }
 
@@ -624,6 +753,14 @@ class FirebaseFantasyRankingsController extends GetxController {
       if (rankingsList == null) {
         debugPrint('[WARNING] Weekly rankings document has no standings array');
         _weeklyRankings.value = [];
+
+        // Mark as initialized even if no standings array to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (weekly document has no standings)',
+          );
+        }
         return;
       }
 
@@ -642,15 +779,31 @@ class FirebaseFantasyRankingsController extends GetxController {
         newUserRankings[ranking.userId] = ranking;
       }
 
-      // Check for rank changes
-      _checkRankChanges(newUserRankings, 'weekly');
+      // Limit to top 20 ranks to reduce data processing and memory usage
+      final top20Rankings = newRankings.take(20).toList();
+      final top20UserRankings = <String, FantasyRanking>{};
+      for (final ranking in top20Rankings) {
+        top20UserRankings[ranking.userId] = ranking;
+      }
 
-      // Update observables
-      _weeklyRankings.value = newRankings;
-      _updateUserRankings(newUserRankings);
+      // Check for rank changes (top 20 only)
+      _checkRankChanges(top20UserRankings, 'weekly');
+
+      // Update observables with top 20 only
+      _weeklyRankings.value = top20Rankings;
+      _updateUserRankings(top20UserRankings);
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
+
+      // Mark as initialized after receiving first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+        debugPrint(
+          '[SUCCESS] FirebaseFantasyRankingsController: Initialized with first weekly data snapshot (legacy)',
+        );
+      }
 
       debugPrint(
         '[SUCCESS] FirebaseFantasyRankingsController: Weekly rankings updated successfully',
@@ -660,6 +813,11 @@ class FirebaseFantasyRankingsController extends GetxController {
         '[ERROR] FirebaseFantasyRankingsController: Failed to process weekly rankings update - $e',
       );
       _isConnected.value = false;
+
+      // Mark as initialized even on error to prevent endless loading
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+      }
     }
   }
 
@@ -668,22 +826,24 @@ class FirebaseFantasyRankingsController extends GetxController {
     try {
       // Set loading to false when we receive any response
       _isSeasonalLoading.value = false;
-      
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Processing unified seasonal rankings update with ${snapshot.docs.length} users');
-      
+
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Processing unified seasonal rankings update with ${snapshot.docs.length} users',
+      );
+
       final List<FantasyRanking> rankings = [];
       final Map<String, FantasyRanking> userRankings = {};
-      
+
       for (int i = 0; i < snapshot.docs.length; i++) {
         final doc = snapshot.docs[i];
         final data = doc.data() as Map<String, dynamic>;
-        
+
         final ranking = FantasyRanking(
           userId: doc.id,
           userDisplayName: data['displayName'] ?? 'Unknown User',
           teamName: data['teamName'] ?? 'Unknown Team',
           rank: i + 1,
-          totalPoints: data['totalPoints'] ?? 0,
+          totalPoints: (data['totalPoints'] as num?)?.toInt() ?? 0,
           gameweekPoints: 0, // Not applicable for seasonal
           season: _currentSeason.value,
           gameweek: 0, // Not applicable for seasonal
@@ -691,23 +851,48 @@ class FirebaseFantasyRankingsController extends GetxController {
           rankChanged: false,
           pointsChanged: false,
         );
-        
+
         rankings.add(ranking);
         userRankings[doc.id] = ranking;
       }
-      
-      _seasonalRankings.assignAll(rankings);
-      _userRankings.assignAll(userRankings);
-      
+
+      // Limit to top 20 ranks (already limited by query, but add safeguard)
+      // This dramatically reduces costs and improves performance
+      final top20Rankings = rankings.take(20).toList();
+      final top20UserRankings = <String, FantasyRanking>{};
+      for (final ranking in top20Rankings) {
+        top20UserRankings[ranking.userId] = ranking;
+      }
+
+      _seasonalRankings.assignAll(top20Rankings);
+      _userRankings.assignAll(top20UserRankings);
+
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
-      
-      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Unified seasonal rankings updated with ${rankings.length} users');
-      
+
+      // Mark as initialized after receiving first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+        debugPrint(
+          '[SUCCESS] FirebaseFantasyRankingsController: Initialized with first seasonal data snapshot',
+        );
+      }
+
+      debugPrint(
+        '[SUCCESS] FirebaseFantasyRankingsController: Unified seasonal rankings updated with ${rankings.length} users',
+      );
     } catch (e) {
-      debugPrint('[ERROR] FirebaseFantasyRankingsController: Error processing unified seasonal rankings: $e');
+      debugPrint(
+        '[ERROR] FirebaseFantasyRankingsController: Error processing unified seasonal rankings: $e',
+      );
       _isConnected.value = false;
+
+      // Mark as initialized even on error to prevent endless loading
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+      }
     }
   }
 
@@ -723,6 +908,14 @@ class FirebaseFantasyRankingsController extends GetxController {
         );
         _seasonalRankings.value = [];
 
+        // Mark as initialized even if document doesn't exist to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (no seasonal data found)',
+          );
+        }
+
         // Try to discover available seasonal data if current season doesn't exist
         discoverAvailableSeasonalData();
         return;
@@ -732,6 +925,14 @@ class FirebaseFantasyRankingsController extends GetxController {
       if (data == null) {
         debugPrint('[WARNING] Seasonal rankings document has no data');
         _seasonalRankings.value = [];
+
+        // Mark as initialized even if no data to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (seasonal document has no data)',
+          );
+        }
         return;
       }
 
@@ -741,6 +942,14 @@ class FirebaseFantasyRankingsController extends GetxController {
           '[WARNING] Seasonal rankings document has no rankings array',
         );
         _seasonalRankings.value = [];
+
+        // Mark as initialized even if no rankings array to prevent endless loading
+        if (!_isInitialized.value) {
+          _isInitialized.value = true;
+          debugPrint(
+            '[SUCCESS] FirebaseFantasyRankingsController: Initialized (seasonal document has no rankings)',
+          );
+        }
         return;
       }
 
@@ -766,15 +975,31 @@ class FirebaseFantasyRankingsController extends GetxController {
         }
       }
 
-      // Check for rank changes
-      _checkRankChanges(newUserRankings, 'seasonal');
+      // Limit to top 20 ranks to reduce data processing and memory usage
+      final top20Rankings = newRankings.take(20).toList();
+      final top20UserRankings = <String, FantasyRanking>{};
+      for (final ranking in top20Rankings) {
+        top20UserRankings[ranking.userId] = ranking;
+      }
 
-      // Update observables
-      _seasonalRankings.value = newRankings;
-      _updateUserRankings(newUserRankings);
+      // Check for rank changes (top 20 only)
+      _checkRankChanges(top20UserRankings, 'seasonal');
+
+      // Update observables with top 20 only
+      _seasonalRankings.value = top20Rankings;
+      _updateUserRankings(top20UserRankings);
       _lastUpdateTime.value = DateTime.now().toIso8601String();
       _totalUpdates.value++;
       _isConnected.value = true;
+
+      // Mark as initialized after receiving first data snapshot
+      // This ensures mobile devices wait for actual data before showing empty state
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+        debugPrint(
+          '[SUCCESS] FirebaseFantasyRankingsController: Initialized with first seasonal data snapshot (legacy)',
+        );
+      }
 
       debugPrint(
         '[SUCCESS] FirebaseFantasyRankingsController: Seasonal rankings updated successfully',
@@ -784,6 +1009,11 @@ class FirebaseFantasyRankingsController extends GetxController {
         '[ERROR] FirebaseFantasyRankingsController: Failed to process seasonal rankings update - $e',
       );
       _isConnected.value = false;
+
+      // Mark as initialized even on error to prevent endless loading
+      if (!_isInitialized.value) {
+        _isInitialized.value = true;
+      }
     }
   }
 
@@ -861,6 +1091,41 @@ class FirebaseFantasyRankingsController extends GetxController {
     }
   }
 
+  /// Holistically refresh all data (gameweek, available weeks, seasonal doc, and standings)
+  Future<void> refreshData() async {
+    try {
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Manual refresh initiated',
+      );
+      _isWeeklyLoading.value = true;
+      _isSeasonalLoading.value = true;
+
+      // Stop listeners before restarting to avoid dual streams
+      _weeklyRankingsSubscription?.cancel();
+      _seasonalRankingsSubscription?.cancel();
+
+      // Reload metadata and then restart listeners
+      await Future.wait([
+        loadCurrentGameweek(),
+        discoverAvailableGameweeks(),
+        discoverAvailableSeasonalData(),
+      ]);
+
+      _setupWeeklyRankingsListener();
+      _setupSeasonalRankingsListener();
+
+      debugPrint(
+        '[SUCCESS] FirebaseFantasyRankingsController: Manual refresh sequence completed',
+      );
+    } catch (e) {
+      debugPrint(
+        '[ERROR] FirebaseFantasyRankingsController: Manual refresh failed: $e',
+      );
+      _isWeeklyLoading.value = false;
+      _isSeasonalLoading.value = false;
+    }
+  }
+
   /// Force refresh current gameweek
   Future<void> refreshCurrentGameweek() async {
     await loadCurrentGameweek();
@@ -878,30 +1143,34 @@ class FirebaseFantasyRankingsController extends GetxController {
   /// Force re-rank weekly standings based on current points
   Future<void> rerankWeeklyStandings() async {
     try {
-      debugPrint('[INFO] FirebaseFantasyRankingsController: Manually triggering weekly re-ranking...');
-      
+      debugPrint(
+        '[INFO] FirebaseFantasyRankingsController: Manually triggering weekly re-ranking...',
+      );
+
       // Force a fresh query to get latest data
       final snapshot = await _firestore
           .collection(FirestoreCollections.userPoints)
           .get();
-      
+
       // Process the snapshot to trigger re-ranking
       _onUnifiedWeeklyRankingsUpdate(snapshot, _currentGameweek.value);
-      
-      debugPrint('[SUCCESS] FirebaseFantasyRankingsController: Weekly re-ranking completed');
+
+      debugPrint(
+        '[SUCCESS] FirebaseFantasyRankingsController: Weekly re-ranking completed',
+      );
     } catch (e) {
-      debugPrint('[ERROR] FirebaseFantasyRankingsController: Failed to re-rank weekly standings: $e');
+      debugPrint(
+        '[ERROR] FirebaseFantasyRankingsController: Failed to re-rank weekly standings: $e',
+      );
     }
   }
 
   /// Get available gameweeks
   Future<List<int>> getAvailableGameweeks() async {
     try {
-
       final snapshot = await _firestore
           .collection(FirestoreCollections.gameweekRankings)
           .get();
-      
 
       final availableGameweeks = <int>[];
       for (final doc in snapshot.docs) {

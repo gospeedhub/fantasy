@@ -16,7 +16,9 @@ class AutomationService {
     this.dataChangeListener = new DataChangeListenerService();
     this.realTimeScoring = new RealTimeScoringService();
     this.mockDataService = new MockDataService();
-    
+    const FixtureCompletionService = require('./FixtureCompletionService');
+    this.fixtureCompletionService = new FixtureCompletionService();
+
     // Enhanced automation capabilities with parallel processing
     this.cache = new Map(); // Simple cache for performance
     this.cacheTimeout = 30 * 60 * 1000; // 30 minutes
@@ -24,7 +26,7 @@ class AutomationService {
     this.processingQueue = new Map(); // Enhanced queue with retry tracking
     this.batchSize = 100; // Increased batch size for better performance
     this.parallelLimit = 15; // Max concurrent operations
-    
+
     // Enhanced retry configuration
     this.retryConfig = {
       maxRetries: 3,
@@ -32,28 +34,30 @@ class AutomationService {
       initialDelay: 1000,
       maxDelay: 30000
     };
-    
+
     this.isRunning = false;
     this.realTimeEnabled = false;
     this.intelligentModeEnabled = false;
-    
+
     // Startup grace period to ignore existing changes
     this.startupGracePeriod = 30000; // 30 seconds
     this.startupTime = Date.now();
     this.isInStartupGracePeriod = true;
-    
+
     // Feature flags for selective disabling - now controlled by environment variables
     this.featureFlags = {
       caching: this.getEnvBoolean('ENABLE_CACHING', true),
       processingQueues: this.getEnvBoolean('ENABLE_PROCESSING_QUEUES', true),
       dataHealthMonitoring: this.getEnvBoolean('ENABLE_DATA_HEALTH_MONITORING', true),
       cacheCleanup: this.getEnvBoolean('ENABLE_CACHE_CLEANUP', true),
-      startupValidation: this.getEnvBoolean('ENABLE_STARTUP_VALIDATION', true),
+      // DISABLED BY DEFAULT: Startup validation causes recalculation/reranking on every server start
+      // Set ENABLE_STARTUP_VALIDATION=true if you want it enabled (not recommended)
+      startupValidation: this.getEnvBoolean('ENABLE_STARTUP_VALIDATION', false),
       batchProcessing: this.getEnvBoolean('ENABLE_BATCH_PROCESSING', true),
       parallelProcessing: this.getEnvBoolean('ENABLE_PARALLEL_PROCESSING', true),
       retryMechanisms: this.getEnvBoolean('ENABLE_RETRY_MECHANISMS', true)
     };
-    
+
     // Master switch for all intelligent features
     this.intelligentModeEnabled = this.getEnvBoolean('ENABLE_INTELLIGENT_FEATURES', true);
   }
@@ -110,7 +114,7 @@ class AutomationService {
       );
 
       console.log(`[RETRY] Retrying ${context} in ${delay}ms (attempt ${retryCount + 1}/${this.retryConfig.maxRetries})`);
-      
+
       await new Promise(resolve => setTimeout(resolve, delay));
       return this.retryOperation(operation, context, retryCount + 1);
     }
@@ -145,23 +149,25 @@ class AutomationService {
    */
   async processInBatches(operations, batchSize = this.batchSize) {
     const results = [];
-    
+
     for (let i = 0; i < operations.length; i += batchSize) {
       const batch = operations.slice(i, i + batchSize);
       const batchResults = await this.processInParallel(batch);
       results.push(...batchResults);
-      
+
       // Small delay between batches to prevent overwhelming the system
       if (i + batchSize < operations.length) {
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     }
-    
+
     return results;
   }
 
   /**
    * Start all automation services
+   * NOTE: Cron scheduling is now handled by CronSchedulerManager
+   * This method only starts non-cron services (listeners, features)
    */
   start() {
     if (this.isRunning) {
@@ -170,19 +176,19 @@ class AutomationService {
     }
 
     console.log('[INFO] AutomationService: Starting automation services...');
-    console.log(`[INFO] AutomationService: Startup grace period active for ${this.startupGracePeriod/1000} seconds`);
+    console.log(`[INFO] AutomationService: Startup grace period active for ${this.startupGracePeriod / 1000} seconds`);
     console.log('[INFO] AutomationService: Will ignore existing changes and only process NEW changes after grace period');
-    
+    console.log('[INFO] AutomationService: Cron jobs are managed by CronSchedulerManager (not scheduled here)');
+
     this.isRunning = true;
 
-    // Schedule daily points calculation (2 AM daily)
-    this.scheduleDailyPointsCalculation();
-    
-    // Schedule weekly gameweek finalization (Monday 6 AM)
-    this.scheduleWeeklyGameweekFinalization();
-    
-    // Schedule team performance history updates (Sunday 11 PM)
-    this.scheduleTeamPerformanceUpdates();
+    // NOTE: Cron jobs are no longer scheduled here
+    // They are managed by CronSchedulerManager which reads from Firestore
+    // The following methods are kept for backward compatibility but don't schedule:
+    // - scheduleDailyPointsCalculation()
+    // - scheduleWeeklyGameweekFinalization()
+    // - scheduleTeamPerformanceUpdates()
+    // - scheduleFixtureCompletionCheck()
 
     // Start real-time data change listeners
     this.startRealTimeListeners();
@@ -195,7 +201,149 @@ class AutomationService {
       this.endStartupGracePeriod();
     }, this.startupGracePeriod);
 
-    console.log('[SUCCESS] AutomationService: All automation services started');
+    console.log('[SUCCESS] AutomationService: All automation services started (cron jobs managed externally)');
+  }
+
+  /**
+   * Get job executors for CronSchedulerManager
+   * Returns a map of jobId -> executor function
+   * 
+   * @returns {Object} Map of job executors
+   */
+  getJobExecutors() {
+    return {
+      'fixture-completion-check': () => this.runFixtureCompletionCheck(),
+      'data-health-monitoring': () => this.runDataHealthMonitoring(),
+      'realtime-scoring-check': () => this.runRealtimeScoringCheck(),
+      // Note: daily-points-calculation functionality is now included in gameweek-auto-processing
+      // which is registered directly in index.js for better control
+    };
+  }
+
+  /**
+   * Run data health monitoring
+   * Checks data health and auto-fixes issues
+   */
+  async runDataHealthMonitoring() {
+    try {
+      console.log('[REFRESHING] AutomationService: Starting data health monitoring...');
+
+      // Check if we're still in startup grace period
+      if (this.isInStartupGracePeriod()) {
+        console.log('[INFO] AutomationService: Skipping data health check - still in grace period');
+        return { success: true, message: 'Skipped - in grace period' };
+      }
+
+      const result = await this.performDataHealthCheck();
+
+      if (result.success !== false) {
+        console.log(`[SUCCESS] Data health monitoring completed: ${result.missingData?.length || 0} issues found`);
+
+        // Log to automation log
+        await this.logAutomationEvent('data_health_monitoring', {
+          timestamp: new Date(),
+          missingDataCount: result.missingData?.length || 0,
+          status: result.missingData?.length === 0 ? 'healthy' : 'needs_attention'
+        });
+      } else {
+        console.error(`[ERROR] Data health monitoring failed: ${result.error}`);
+        await this.logAutomationEvent('data_health_monitoring_failed', {
+          error: result.error,
+          timestamp: new Date()
+        });
+      }
+
+      return result;
+    } catch (error) {
+      console.error('[ERROR] AutomationService: Error in data health monitoring:', error);
+
+      // Log error to automation log
+      await this.logAutomationEvent('data_health_monitoring_error', {
+        error: error.message,
+        timestamp: new Date()
+      });
+
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Run real-time scoring check
+   * Checks for pending real-time scoring updates and processes them
+   */
+  async runRealtimeScoringCheck() {
+    try {
+      console.log('[REFRESHING] AutomationService: Starting real-time scoring check...');
+
+      const currentGameweek = await this.gameweekService.getCurrentGameweek();
+      const season = '2025/26';
+
+      // Check if current gameweek is complete
+      const isComplete = await this.gameweekService.isGameweekComplete(currentGameweek, season);
+
+      if (!isComplete) {
+        // Gameweek not complete - check for pending player stats updates
+        console.log(`[INFO] Gameweek ${currentGameweek} is not complete - checking for pending player stats...`);
+
+        // Get pending player stats that need processing
+        const pendingStatsQuery = await this.db.collection('player_match_stats')
+          .where('gameweek', '==', currentGameweek)
+          .where('season', '==', season)
+          .where('pointsCalculated', '==', false)
+          .limit(50)
+          .get();
+
+        if (pendingStatsQuery.empty) {
+          console.log(`[INFO] No pending player stats found for Gameweek ${currentGameweek}`);
+          return { success: true, message: 'No pending stats to process', processed: 0 };
+        }
+
+        console.log(`[INFO] Found ${pendingStatsQuery.docs.length} pending player stats to process`);
+
+        let processed = 0;
+        let errors = 0;
+
+        // Process pending stats
+        for (const doc of pendingStatsQuery.docs) {
+          try {
+            const stats = doc.data();
+            await this.realTimeScoring.processPlayerStatsRealtime(stats);
+            processed++;
+          } catch (error) {
+            console.error(`[ERROR] Error processing player stats ${doc.id}:`, error);
+            errors++;
+          }
+        }
+
+        console.log(`[SUCCESS] Real-time scoring check completed: ${processed} processed, ${errors} errors`);
+
+        return {
+          success: true,
+          processed,
+          errors,
+          message: `Processed ${processed} pending player stats`
+        };
+      } else {
+        console.log(`[INFO] Gameweek ${currentGameweek} is complete - no real-time updates needed`);
+        return { success: true, message: 'Gameweek complete - no updates needed' };
+      }
+    } catch (error) {
+      console.error('[ERROR] AutomationService: Error in real-time scoring check:', error);
+
+      // Log error to automation log
+      await this.logAutomationEvent('realtime_scoring_check_error', {
+        error: error.message,
+        timestamp: new Date()
+      });
+
+      return {
+        success: false,
+        error: error.message
+      };
+    }
   }
 
   /**
@@ -225,51 +373,106 @@ class AutomationService {
    * Schedule daily points calculation
    * Runs every day at 2 AM to calculate points for completed matches
    */
+  /**
+   * Schedule daily points calculation
+   * DEPRECATED: Cron scheduling is now handled by CronSchedulerManager
+   * This method is kept for backward compatibility but does nothing
+   * The actual scheduling happens via CronSchedulerManager reading from Firestore
+   */
   scheduleDailyPointsCalculation() {
-    const task = cron.schedule('0 2 * * *', async () => {
-      console.log('[REFRESHING] AutomationService: Running daily points calculation...');
-      await this.runDailyPointsCalculation();
-    }, {
-      scheduled: true,
-      timezone: 'Europe/London' // Premier League timezone
-    });
-
-    console.log('📅 AutomationService: Daily points calculation scheduled (2 AM daily)');
-    return task;
+    console.log('[INFO] AutomationService: scheduleDailyPointsCalculation() called but scheduling is handled by CronSchedulerManager');
+    // No-op: scheduling is handled by CronSchedulerManager
+    return null;
   }
 
   /**
    * Schedule weekly gameweek finalization
    * Runs every Monday at 6 AM to finalize the previous gameweek
    */
+  /**
+   * Schedule weekly gameweek finalization
+   * DEPRECATED: Cron scheduling is now handled by CronSchedulerManager
+   */
   scheduleWeeklyGameweekFinalization() {
-    const task = cron.schedule('0 6 * * 1', async () => {
-      console.log('[REFRESHING] AutomationService: Running weekly gameweek finalization...');
-      await this.runWeeklyGameweekFinalization();
-    }, {
-      scheduled: true,
-      timezone: 'Europe/London'
-    });
-
-    console.log('📅 AutomationService: Weekly gameweek finalization scheduled (Monday 6 AM)');
-    return task;
+    console.log('[INFO] AutomationService: scheduleWeeklyGameweekFinalization() called but scheduling is handled by CronSchedulerManager');
+    return null;
   }
 
   /**
    * Schedule team performance history updates
    * Runs every Sunday at 11 PM to update team performance histories
    */
+  /**
+   * Schedule team performance updates
+   * DEPRECATED: Cron scheduling is now handled by CronSchedulerManager
+   */
   scheduleTeamPerformanceUpdates() {
-    const task = cron.schedule('0 23 * * 0', async () => {
-      console.log('[REFRESHING] AutomationService: Running team performance updates...');
-      await this.runTeamPerformanceUpdates();
-    }, {
-      scheduled: true,
-      timezone: 'Europe/London'
-    });
+    console.log('[INFO] AutomationService: scheduleTeamPerformanceUpdates() called but scheduling is handled by CronSchedulerManager');
+    return null;
+  }
 
-    console.log('📅 AutomationService: Team performance updates scheduled (Sunday 11 PM)');
-    return task;
+  /**
+   * Schedule fixture completion check
+   * Runs every 30 minutes to check and complete finished fixtures
+   * This automatically updates matches to FT status and triggers:
+   * - Player match stats population
+   * - Prediction scoring
+   * - Weekly point calculations
+   */
+  /**
+   * Schedule fixture completion check
+   * DEPRECATED: Cron scheduling is now handled by CronSchedulerManager
+   */
+  scheduleFixtureCompletionCheck() {
+    console.log('[INFO] AutomationService: scheduleFixtureCompletionCheck() called but scheduling is handled by CronSchedulerManager');
+    return null;
+  }
+
+  /**
+   * Run fixture completion check
+   * Checks for finished fixtures and updates them to FT status with random results
+   */
+  async runFixtureCompletionCheck() {
+    try {
+      console.log('[REFRESHING] AutomationService: Starting fixture completion check...');
+
+      // Check and complete finished fixtures
+      const result = await this.retryOperation(
+        () => this.fixtureCompletionService.checkAndCompleteFinishedFixtures('2025/26'),
+        'check_fixture_completion'
+      );
+
+      if (result.success) {
+        console.log(`[SUCCESS] Fixture completion check completed: ${result.completed} matches completed, ${result.skipped} skipped`);
+
+        // Log to automation log
+        await this.logAutomationEvent('fixture_completion_check', {
+          checked: result.checked,
+          completed: result.completed,
+          skipped: result.skipped,
+          errors: result.errors
+        });
+
+
+        // If matches were completed, they will automatically trigger:
+        // 1. DataChangeListenerService.handleMatchCompletion() → processes predictions
+        // 2. RealTimeScoringService.processMatchCompletion() → processes player stats
+        // 3. Daily points calculation will pick up completed gameweeks
+      } else {
+        console.error(`[ERROR] Fixture completion check failed: ${result.error}`);
+        await this.logAutomationEvent('fixture_completion_check_failed', {
+          error: result.error
+        });
+      }
+    } catch (error) {
+      console.error('[ERROR] AutomationService: Error in fixture completion check:', error);
+
+      // Log error to automation log
+      await this.logAutomationEvent('fixture_completion_check_error', {
+        error: error.message,
+        timestamp: new Date()
+      });
+    }
   }
 
   /**
@@ -277,63 +480,106 @@ class AutomationService {
    */
   async runDailyPointsCalculation() {
     try {
-      console.log('[REFRESHING] AutomationService: Starting optimized daily points calculation...');
+      console.log('[REFRESHING] AutomationService: Starting daily points calculation for newly completed gameweek...');
 
       // Get current gameweek with retry mechanism
       const currentGameweek = await this.retryOperation(
         () => this.gameweekService.getCurrentGameweek(),
         'get_current_gameweek'
       );
-      
+
       // Check if current gameweek is complete with retry mechanism
       const isComplete = await this.retryOperation(
         () => this.gameweekService.isGameweekComplete(currentGameweek),
         'check_gameweek_completion'
       );
-      
-      if (isComplete) {
-        console.log(`[SUCCESS] Gameweek ${currentGameweek} is complete, calculating points with parallel processing...`);
-        
-        // Calculate weekly points for current gameweek with retry mechanism
-        const result = await this.retryOperation(
-          () => this.weeklyPointsService.calculateWeeklyPoints(currentGameweek),
-          'calculate_weekly_points'
-        );
-        
-        if (result.success) {
-          console.log(`[SUCCESS] Optimized daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
-          
-          // Log to automation log
-          await this.logAutomationEvent('optimized_daily_points_calculation', {
-            gameweek: currentGameweek,
-            successCount: result.successCount,
-            errorCount: result.errorCount,
-            totalUsers: result.totalUsers,
-            processingType: 'parallel'
-          });
-        } else {
-          console.error(`[ERROR] Optimized daily calculation failed for Gameweek ${currentGameweek}`);
-          await this.logAutomationEvent('optimized_daily_points_calculation_failed', {
-            gameweek: currentGameweek,
-            error: result.error || 'Unknown error'
-          });
-        }
-      } else {
-        console.log(`⏳ Gameweek ${currentGameweek} is not complete yet, skipping calculation`);
-        await this.logAutomationEvent('gameweek_not_complete', {
+
+      if (!isComplete) {
+        console.log(`⏳ Gameweek ${currentGameweek} is not complete yet - skipping calculation`);
+        return {
+          success: true,
+          message: `Gameweek ${currentGameweek} is not complete yet`,
+          skipped: true
+        };
+      }
+
+      // Gameweek is complete - process it
+      console.log(`[SUCCESS] Gameweek ${currentGameweek} is complete - processing...`);
+
+      // Calculate weekly points for the completed gameweek
+      // This will fetch player stats from mock data ONLY and calculate points
+      const result = await this.retryOperation(
+        () => this.weeklyPointsService.calculateWeeklyPoints(currentGameweek),
+        'calculate_weekly_points'
+      );
+
+      if (result.success) {
+        console.log(`[SUCCESS] Daily calculation completed for Gameweek ${currentGameweek}: ${result.successCount} users processed`);
+
+        // Log to automation log
+        await this.logAutomationEvent('daily_points_calculation_completed', {
           gameweek: currentGameweek,
-          status: 'skipped'
+          successCount: result.successCount,
+          errorCount: result.errorCount,
+          totalUsers: result.totalUsers
         });
+
+        // CRITICAL: Recalculate seasonal rankings nightly
+        // Since we disabled real-time global re-ranking on team updates for performance,
+        // we MUST ensure rankings are updated here
+        console.log('[RANKING] Starting nightly seasonal ranking recalculation...');
+        try {
+          await this.realTimeScoring.calculateSeasonalRankings('2025/26');
+          console.log('[SUCCESS] Nightly seasonal ranking recalculation completed');
+        } catch (rankingError) {
+          console.error('[ERROR] Nightly seasonal ranking recalculation failed:', rankingError);
+          // Don't fail the whole job, just log parsing error
+        }
+
+        // CRITICAL: Process queued team deletions (Soft Delete Cleanup)
+        // This physically removes teams that were "soft deleted" during the day
+        console.log('[CLEANUP] Starting nightly cleanup of deleted teams...');
+        try {
+          await this.realTimeScoring.processDeletedTeamsQueue();
+          console.log('[SUCCESS] Nightly deleted team cleanup completed');
+        } catch (cleanupError) {
+          console.error('[ERROR] Nightly deleted team cleanup failed:', cleanupError);
+          // Don't fail the whole job
+        }
+
+        return {
+          success: true,
+          gameweek: currentGameweek,
+          successCount: result.successCount,
+          errorCount: result.errorCount,
+          totalUsers: result.totalUsers
+        };
+      } else {
+        console.error(`[ERROR] Daily calculation failed for Gameweek ${currentGameweek}: ${result.error}`);
+        await this.logAutomationEvent('daily_points_calculation_failed', {
+          gameweek: currentGameweek,
+          error: result.error || 'Unknown error'
+        });
+
+        return {
+          success: false,
+          error: result.error || 'Unknown error',
+          gameweek: currentGameweek
+        };
       }
     } catch (error) {
-      console.error('[ERROR] AutomationService: Error in optimized daily points calculation:', error);
-      
+      console.error('[ERROR] AutomationService: Error in daily points calculation:', error);
+
       // Log error to automation log
-      await this.logAutomationEvent('optimized_daily_points_calculation_error', {
+      await this.logAutomationEvent('daily_points_calculation_error', {
         error: error.message,
-        timestamp: new Date(),
-        processingType: 'parallel'
+        timestamp: new Date()
       });
+
+      return {
+        success: false,
+        error: error.message
+      };
     }
   }
 
@@ -347,18 +593,18 @@ class AutomationService {
       // Get previous gameweek (current - 1)
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
       const previousGameweek = Math.max(1, currentGameweek - 1);
-      
+
       console.log(`[STATUS] Finalizing Gameweek ${previousGameweek}...`);
-      
+
       // Ensure all points are calculated for the previous gameweek
       const result = await this.weeklyPointsService.calculateWeeklyPoints(previousGameweek);
-      
+
       if (result.success) {
         console.log(`[SUCCESS] Gameweek ${previousGameweek} finalized: ${result.successCount} users processed`);
-        
+
         // Update all team performance histories
         await this.updateAllTeamPerformanceHistories();
-        
+
         // Log to automation log
         await this.logAutomationEvent('weekly_gameweek_finalization', {
           gameweek: previousGameweek,
@@ -371,7 +617,7 @@ class AutomationService {
       }
     } catch (error) {
       console.error('[ERROR] AutomationService: Error in weekly gameweek finalization:', error);
-      
+
       // Log error to automation log
       await this.logAutomationEvent('weekly_finalization_error', {
         error: error.message,
@@ -386,11 +632,11 @@ class AutomationService {
   async runTeamPerformanceUpdates() {
     try {
       console.log('[REFRESHING] AutomationService: Starting team performance updates...');
-      
+
       await this.updateAllTeamPerformanceHistories();
-      
+
       console.log('[SUCCESS] Team performance updates completed');
-      
+
       // Log to automation log
       await this.logAutomationEvent('team_performance_updates', {
         timestamp: new Date(),
@@ -398,7 +644,7 @@ class AutomationService {
       });
     } catch (error) {
       console.error('[ERROR] AutomationService: Error in team performance updates:', error);
-      
+
       // Log error to automation log
       await this.logAutomationEvent('team_performance_updates_error', {
         error: error.message,
@@ -445,7 +691,7 @@ class AutomationService {
       }
 
       console.log(`[SUCCESS] Team performance updates completed: ${successCount} success, ${errorCount} errors`);
-      
+
       return {
         success: true,
         successCount,
@@ -514,16 +760,16 @@ class AutomationService {
   async triggerWeeklyPlayerPointsAssignment(gameweek, season = '2025/26') {
     try {
       console.log(`[ROBOT] AutomationService: Manually triggering player points assignment for Gameweek ${gameweek}`);
-      
+
       const result = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
-      
+
       if (result.success) {
         console.log(`[SUCCESS] AutomationService: Player points assignment completed for Gameweek ${gameweek}`);
         console.log(`[STATUS] Processed ${result.data.totalPlayers} players`);
       } else {
         console.error(`[ERROR] AutomationService: Player points assignment failed: ${result.error}`);
       }
-      
+
       return result;
     } catch (error) {
       console.error(`[ERROR] AutomationService: Error in player points assignment:`, error);
@@ -540,11 +786,11 @@ class AutomationService {
   async triggerCompleteWeeklyCalculation(gameweek, season = '2025/26') {
     try {
       console.log(`[ROBOT] AutomationService: Manually triggering complete weekly calculation for Gameweek ${gameweek}`);
-      
+
       // Step 1: Assign weekly points to all players first
       console.log(`[TARGET] Step 1: Assigning weekly points to all players`);
       const playerAssignmentResult = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
-      
+
       if (!playerAssignmentResult.success) {
         console.error(`[ERROR] AutomationService: Player points assignment failed: ${playerAssignmentResult.error}`);
         return {
@@ -552,33 +798,41 @@ class AutomationService {
           error: `Player points assignment failed: ${playerAssignmentResult.error}`
         };
       }
-      
+
       console.log(`[SUCCESS] Player points assigned: ${playerAssignmentResult.data.totalPlayers} players processed`);
-      
+
       // Step 2: Calculate user team performances
       console.log(`[STATUS] Step 2: Calculating user team performances`);
       const result = await this.weeklyPointsService.calculateWeeklyPoints(gameweek, season);
-      
+
       if (result.success) {
         console.log(`[SUCCESS] AutomationService: Complete weekly calculation finished for Gameweek ${gameweek}`);
-        console.log(`[STATUS] Processed ${result.data.summary.totalTeams} teams`);
-        
-        // Step 3: Calculate and store gameweek rankings
-        console.log(`[STATUS] Step 3: Calculating and storing gameweek rankings for Gameweek ${gameweek}`);
-        try {
-          const gameweekRankingsResult = await this.processGameweekRankings(gameweek, season);
-          if (gameweekRankingsResult.success) {
-            console.log(`[SUCCESS] Gameweek rankings stored for Gameweek ${gameweek}`);
-          } else {
-            console.error(`[ERROR] Failed to store gameweek rankings: ${gameweekRankingsResult.error}`);
+        const totalTeams = result.totalUsers ?? result.data?.summary?.totalTeams ?? 0;
+        const successTeams = result.successCount ?? result.data?.summary?.successCount ?? 0;
+        const errorTeams = result.errorCount ?? result.data?.summary?.errorCount ?? 0;
+
+        console.log(`[STATUS] Processed teams: total=${totalTeams}, success=${successTeams}, errors=${errorTeams}`);
+
+        if (totalTeams > 0) {
+          // Step 3: Calculate and store gameweek rankings
+          console.log(`[STATUS] Step 3: Calculating and storing gameweek rankings for Gameweek ${gameweek}`);
+          try {
+            const gameweekRankingsResult = await this.processGameweekRankings(gameweek, season);
+            if (gameweekRankingsResult.success) {
+              console.log(`[SUCCESS] Gameweek rankings stored for Gameweek ${gameweek}`);
+            } else {
+              console.error(`[ERROR] Failed to store gameweek rankings: ${gameweekRankingsResult.error}`);
+            }
+          } catch (error) {
+            console.error(`[ERROR] Error processing gameweek rankings for Gameweek ${gameweek}:`, error);
           }
-        } catch (error) {
-          console.error(`[ERROR] Error processing gameweek rankings for Gameweek ${gameweek}:`, error);
+        } else {
+          console.warn(`[WARN] No user teams found for Gameweek ${gameweek}; skipping rankings.`);
         }
       } else {
         console.error(`[ERROR] AutomationService: Weekly calculation failed for Gameweek ${gameweek}: ${result.error}`);
       }
-      
+
       return result;
     } catch (error) {
       console.error(`[ERROR] AutomationService: Error in complete weekly calculation:`, error);
@@ -592,13 +846,13 @@ class AutomationService {
   startRealTimeListeners() {
     try {
       console.log('[INFO] AutomationService: Starting real-time listeners...');
-      
+
       // Start data change listener service
       this.dataChangeListener.start();
       this.realTimeEnabled = true;
-      
+
       console.log('[SUCCESS] AutomationService: Real-time listeners started');
-      
+
       // Log the event
       this.logAutomationEvent('real_time_listeners_started', {
         status: 'success',
@@ -606,7 +860,7 @@ class AutomationService {
       });
     } catch (error) {
       console.error('[ERROR] AutomationService: Error starting real-time listeners:', error);
-      
+
       // Log the error
       this.logAutomationEvent('real_time_listeners_error', {
         error: error.message,
@@ -622,13 +876,13 @@ class AutomationService {
   stopRealTimeListeners() {
     try {
       console.log('[STOP] AutomationService: Stopping real-time listeners...');
-      
+
       // Stop data change listener service
       this.dataChangeListener.stop();
       this.realTimeEnabled = false;
-      
+
       console.log('[SUCCESS] AutomationService: Real-time listeners stopped');
-      
+
       // Log the event
       this.logAutomationEvent('real_time_listeners_stopped', {
         status: 'success',
@@ -636,7 +890,7 @@ class AutomationService {
       });
     } catch (error) {
       console.error('[ERROR] AutomationService: Error stopping real-time listeners:', error);
-      
+
       // Log the error
       this.logAutomationEvent('real_time_listeners_stop_error', {
         error: error.message,
@@ -682,7 +936,7 @@ class AutomationService {
    */
   getAutomationStatus() {
     const gracePeriodRemaining = Math.max(0, this.startupGracePeriod - (Date.now() - this.startupTime));
-    
+
     const baseStatus = {
       isRunning: this.isRunning,
       realTimeEnabled: this.realTimeEnabled,
@@ -699,7 +953,7 @@ class AutomationService {
     if (this.realTimeEnabled) {
       const listenerStatus = this.dataChangeListener.getStatus();
       const processingStatus = this.realTimeScoring.getProcessingQueueStatus();
-      
+
       return {
         ...baseStatus,
         realTimeStatus: {
@@ -718,25 +972,25 @@ class AutomationService {
   async triggerPlayerProcessing(playerId, matchId, gameweek) {
     try {
       console.log(`[REFRESHING] AutomationService: Manually triggering processing for player ${playerId}`);
-      
+
       // Get player stats
       const playerStatsDoc = await this.db
         .collection('player_match_stats')
         .doc(`${playerId}_${matchId}`)
         .get();
-      
+
       if (!playerStatsDoc.exists) {
         throw new Error(`Player stats not found for ${playerId} in match ${matchId}`);
       }
-      
+
       const playerStats = playerStatsDoc.data();
       playerStats.gameweek = gameweek;
-      
+
       // Process using real-time scoring service
       await this.realTimeScoring.processPlayerStatsRealtime(playerStats);
-      
+
       console.log(`[SUCCESS] AutomationService: Manual processing completed for player ${playerId}`);
-      
+
       // Log the event
       this.logAutomationEvent('manual_player_processing', {
         playerId,
@@ -744,11 +998,11 @@ class AutomationService {
         gameweek,
         status: 'success'
       });
-      
+
       return { success: true, message: 'Player processing completed' };
     } catch (error) {
       console.error(`[ERROR] AutomationService: Error in manual player processing:`, error);
-      
+
       // Log the error
       this.logAutomationEvent('manual_player_processing_error', {
         playerId,
@@ -757,7 +1011,7 @@ class AutomationService {
         error: error.message,
         status: 'error'
       });
-      
+
       return { success: false, error: error.message };
     }
   }
@@ -768,36 +1022,36 @@ class AutomationService {
   async triggerMatchProcessing(matchId, gameweek) {
     try {
       console.log(`[REFRESHING] AutomationService: Manually triggering processing for match ${matchId}`);
-      
+
       // Get match data
       const matchDoc = await this.db
         .collection('matches')
         .doc(matchId)
         .get();
-      
+
       if (!matchDoc.exists) {
         throw new Error(`Match not found: ${matchId}`);
       }
-      
+
       const matchData = matchDoc.data();
       matchData.gameweek = gameweek;
-      
+
       // Process using real-time scoring service
       await this.realTimeScoring.processMatchCompletion(matchData);
-      
+
       console.log(`[SUCCESS] AutomationService: Manual match processing completed for ${matchId}`);
-      
+
       // Log the event
       this.logAutomationEvent('manual_match_processing', {
         matchId,
         gameweek,
         status: 'success'
       });
-      
+
       return { success: true, message: 'Match processing completed' };
     } catch (error) {
       console.error(`[ERROR] AutomationService: Error in manual match processing:`, error);
-      
+
       // Log the error
       this.logAutomationEvent('manual_match_processing_error', {
         matchId,
@@ -805,7 +1059,7 @@ class AutomationService {
         error: error.message,
         status: 'error'
       });
-      
+
       return { success: false, error: error.message };
     }
   }
@@ -835,9 +1089,9 @@ class AutomationService {
 
     this.dataChangeListener.clearProcessingQueue();
     this.realTimeScoring.clearProcessingQueue();
-    
+
     console.log('[INFO] AutomationService: Processing queues cleared');
-    
+
     // Log the event
     this.logAutomationEvent('processing_queues_cleared', {
       status: 'success',
@@ -940,8 +1194,8 @@ class AutomationService {
       ...this.featureFlags,
       intelligentModeEnabled: this.intelligentModeEnabled,
       environmentVariables: {
-        ENABLE_INTELLIGENT_FEATURES: process.env.ENABLE_INTELLIGENT_FEATURES || 'not set (default: true)',
-        ENABLE_CACHING: process.env.ENABLE_CACHING || 'not set (default: true)',
+        ENABLE_INTELLIGENT_FEATURES: process.env.ENABLE_INTELLIGENT_FEATURES || 'not set (default: false)',
+        ENABLE_CACHING: process.env.ENABLE_CACHING || 'not set (default: false)',
         ENABLE_PROCESSING_QUEUES: process.env.ENABLE_PROCESSING_QUEUES || 'not set (default: true)',
         ENABLE_DATA_HEALTH_MONITORING: process.env.ENABLE_DATA_HEALTH_MONITORING || 'not set (default: true)',
         ENABLE_CACHE_CLEANUP: process.env.ENABLE_CACHE_CLEANUP || 'not set (default: true)',
@@ -971,35 +1225,51 @@ class AutomationService {
    * Runs once when automation starts to ensure all data is available
    */
   scheduleStartupDataValidation() {
-    // Run startup validation after a short delay to allow other services to initialize
+    // DISABLED BY DEFAULT to prevent recalculation/reranking on every server start
+    // Startup validation can incorrectly detect existing data as missing and trigger unnecessary recalculation
+    // If you need to enable it, set ENABLE_STARTUP_VALIDATION=true environment variable
+    if (!this.featureFlags.startupValidation) {
+      console.log('[INFO] AutomationService: Startup data validation is DISABLED by default');
+      console.log('[INFO] AutomationService: This prevents unnecessary recalculation/reranking on server start');
+      console.log('[INFO] AutomationService: Set ENABLE_STARTUP_VALIDATION=true to enable (not recommended)');
+      return;
+    }
+
+    // Run startup validation AFTER grace period ends to avoid processing existing changes
+    // Wait until grace period (30 seconds) + 5 seconds buffer = 35 seconds total
+    const delayAfterGracePeriod = this.startupGracePeriod + 5000;
+
     setTimeout(async () => {
-      console.log('[DEBUG] AutomationService: Running startup data validation...');
-      
-      // Check if we're still in startup grace period
+      console.log('[DEBUG] AutomationService: Running startup data validation (after grace period)...');
+
+      // Double-check we're past grace period
       if (this.isInStartupGracePeriod()) {
         console.log('[INFO] AutomationService: Skipping startup validation - still in grace period');
         console.log('[INFO] AutomationService: Will only listen for NEW changes after grace period ends');
         return;
       }
-      
+
       try {
+        // Only validate - don't auto-calculate to prevent unnecessary recalculation
         const validationResult = await this.validateAndFixDataAvailability();
-        
+
         if (validationResult.missingData.length > 0) {
           console.log(`[WARNING] Found missing data in ${validationResult.missingData.length} collections`);
-          console.log('🔧 Auto-calculating missing data with proper flow...');
-          
-          // Trigger intelligent batch processing with proper flow
-          await this.processMissingDataWithFlow(validationResult.missingData);
+          console.log('[INFO] AutomationService: Startup validation found missing data, but auto-calculation is DISABLED');
+          console.log('[INFO] AutomationService: Use manual endpoints to calculate missing data if needed');
+          // DISABLED: Auto-calculation on startup to prevent recalculation/reranking
+          // await this.processMissingDataWithFlow(validationResult.missingData);
+        } else {
+          console.log('[SUCCESS] All collections have required data - no action needed');
         }
-        
-        console.log('[SUCCESS] Startup data validation completed');
+
+        console.log('[SUCCESS] Startup data validation completed (validation only, no recalculation)');
       } catch (error) {
         console.error('[ERROR] Startup data validation failed:', error);
       }
-    }, 5000); // 5 second delay
+    }, delayAfterGracePeriod);
 
-    console.log('📅 AutomationService: Startup data validation scheduled');
+    console.log(`📅 AutomationService: Startup data validation scheduled (will run after ${delayAfterGracePeriod / 1000}s grace period)`);
   }
 
   /**
@@ -1009,13 +1279,13 @@ class AutomationService {
   scheduleDataHealthMonitoring() {
     const task = cron.schedule('*/30 * * * *', async () => {
       console.log('[DEBUG] AutomationService: Running periodic data health check...');
-      
+
       // Check if we're still in startup grace period
       if (this.isInStartupGracePeriod()) {
         console.log('[INFO] AutomationService: Skipping data health check - still in grace period');
         return;
       }
-      
+
       try {
         await this.performDataHealthCheck();
       } catch (error) {
@@ -1060,16 +1330,23 @@ class AutomationService {
    */
   async validateAndFixDataAvailability(season = '2025/26') {
     console.log('[DEBUG] AutomationService: Validating data availability...');
-    
+
     const currentGameweek = await this.gameweekService.getCurrentGameweek();
     const missingData = [];
-    
+
     // Define collection dependencies and validation rules
+    // OPTIMIZATION: Only checking current and previous gameweek to save reads
+    // Historical data (older than 2 weeks) is treated as archival/static
+    const relevantGameweeks = [currentGameweek];
+    if (currentGameweek > 1) {
+      relevantGameweeks.push(currentGameweek - 1);
+    }
+
     const collectionRules = {
       'weekly_player_points': {
         dependencies: ['player_match_stats'],
         canCalculate: true,
-        requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
+        requiredGameweeks: relevantGameweeks
       },
       'userWeeklyPerformance': {
         dependencies: ['weekly_player_points', 'userTeams'],
@@ -1079,17 +1356,17 @@ class AutomationService {
       'user_season_totals': {
         dependencies: ['gameweekRankings'], // Now depends on rankings, not userWeeklyPerformance
         canCalculate: true,
-        requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
+        requiredGameweeks: relevantGameweeks
       },
       'teamScores': {
         dependencies: ['gameweekRankings'], // Now depends on rankings, not userWeeklyPerformance
         canCalculate: true,
-        requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
+        requiredGameweeks: relevantGameweeks
       },
       'gameweekRankings': {
         dependencies: ['weekly_player_points', 'userTeams'], // Direct dependency on player points
         canCalculate: true,
-        requiredGameweeks: Array.from({ length: currentGameweek }, (_, i) => i + 1)
+        requiredGameweeks: relevantGameweeks
       },
       'seasonalRankings': {
         dependencies: ['gameweekStandings'], // Now depends directly on standings
@@ -1101,7 +1378,7 @@ class AutomationService {
     // Check each collection
     for (const [collection, rules] of Object.entries(collectionRules)) {
       const missingGameweeks = await this.checkCollectionData(collection, rules.requiredGameweeks, season);
-      
+
       if (missingGameweeks.length > 0) {
         missingData.push({
           collection,
@@ -1113,12 +1390,12 @@ class AutomationService {
     }
 
     console.log(`[STATUS] Validation complete: ${missingData.length} collections need data`);
-    
+
     // If no missing data, skip processing
     if (missingData.length === 0) {
       console.log('[SUCCESS] All collections have required data - skipping startup processing');
     }
-    
+
     return {
       season,
       currentGameweek,
@@ -1136,10 +1413,10 @@ class AutomationService {
    */
   async checkCollectionData(collection, requiredGameweeks, season) {
     const missingGameweeks = [];
-    
+
     for (const gameweek of requiredGameweeks) {
       const cacheKey = `${collection}_${gameweek}_${season}`;
-      
+
       // Check cache first
       if (this.cache.has(cacheKey)) {
         const cached = this.cache.get(cacheKey);
@@ -1150,7 +1427,7 @@ class AutomationService {
 
       // Check Firestore
       const hasData = await this.checkGameweekDataInFirestore(collection, gameweek, season);
-      
+
       if (!hasData) {
         missingGameweeks.push(gameweek);
       } else {
@@ -1175,28 +1452,28 @@ class AutomationService {
   async checkGameweekDataInFirestore(collection, gameweek, season) {
     try {
       let query = this.db.collection(collection);
-      
+
       switch (collection) {
         case 'weekly_player_points':
         case 'userWeeklyPerformance':
         case 'teamScores':
           query = query.where('gameweek', '==', gameweek).where('season', '==', season).limit(1);
           break;
-          
+
         case 'gameweekStandings':
           const safeSeason = season.replace(/\//g, '-');
           const standingsDocId = `${gameweek}_${safeSeason}`;
           const doc = await this.db.collection(collection).doc(standingsDocId).get();
           return doc.exists;
-          
+
         case 'user_season_totals':
           query = query.where('season', '==', season);
           break;
-          
+
         case 'seasonalRankings':
           const snapshot = await this.db.collection(collection).limit(1).get();
           return !snapshot.empty;
-          
+
         default:
           query = query.limit(1);
       }
@@ -1217,7 +1494,7 @@ class AutomationService {
    */
   async processMissingDataWithFlow(missingData) {
     console.log('[REFRESHING] AutomationService: Processing missing data with proper flow...');
-    
+
     const results = {
       processed: [],
       errors: [],
@@ -1229,7 +1506,7 @@ class AutomationService {
 
     // Sort by dependencies: source data first, then calculated data
     const sortedCollections = this.sortByDependencies(missingData);
-    
+
     for (const data of sortedCollections) {
       if (!data.canCalculate) {
         console.log(`[WARNING] Cannot auto-calculate ${data.collection}, skipping...`);
@@ -1238,11 +1515,11 @@ class AutomationService {
 
       try {
         console.log(`🔧 Processing ${data.collection} for gameweeks: ${data.missingGameweeks.join(', ')}`);
-        
+
         // Process in batches for efficiency
         const batchResult = await this.processCollectionBatch(
-          data.collection, 
-          data.missingGameweeks, 
+          data.collection,
+          data.missingGameweeks,
           '2025/26'
         );
 
@@ -1300,7 +1577,7 @@ class AutomationService {
    */
   async processCollectionBatch(collection, gameweeks, season) {
     console.log(`[INFO] Batch processing ${collection} for ${gameweeks.length} gameweeks...`);
-    
+
     let processed = 0;
     let errors = 0;
 
@@ -1309,14 +1586,14 @@ class AutomationService {
         // Check if data already exists before processing
         const cacheKey = `${collection}_${gameweek}_${season}`;
         const cached = this.cache.get(cacheKey);
-        
+
         if (cached && (Date.now() - cached.timestamp) < this.cacheTimeout) {
           console.log(`[SKIP] Skipping ${collection} for gameweek ${gameweek} - data already exists`);
           continue;
         }
 
         const result = await this.processCollectionForGameweek(collection, gameweek, season);
-        
+
         if (result.success) {
           processed++;
           // Cache the result
@@ -1360,40 +1637,40 @@ class AutomationService {
           // Only assign player points, don't create standings
           result = await this.weeklyPointsService.assignWeeklyPlayerPoints(gameweek, season);
           break;
-          
+
         case 'userWeeklyPerformance':
           // This collection is deprecated - we now create standings directly
           console.log(`[WARNING] userWeeklyPerformance is deprecated, skipping...`);
           result = { success: true, message: 'Skipped deprecated collection' };
           break;
-          
+
         case 'user_season_totals':
           result = await this.realTimeScoring.updateUserSeasonTotals(gameweek, season);
           break;
-          
+
         case 'teamScores':
           result = await this.realTimeScoring.updateTeamScores(gameweek, season);
           break;
-          
+
         case 'gameweekStandings':
           // Create standings directly from weekly_player_points
           result = await this.weeklyPointsService.calculateRealWeeklyStandings(gameweek, season);
           break;
-          
+
         case 'seasonalRankings':
           result = await this.realTimeScoring.calculateSeasonalRankings(season);
           break;
-          
+
         case 'userPoints':
           // Process unified points system updates
           result = await this.processUnifiedPointsUpdate(gameweek, season);
           break;
-          
+
         case 'gameweekRankings':
           // Calculate and store gameweek-specific rankings
           result = await this.processGameweekRankings(gameweek, season);
           break;
-          
+
         default:
           throw new Error(`Unknown collection: ${collection}`);
       }
@@ -1420,26 +1697,26 @@ class AutomationService {
   async processUnifiedPointsUpdate(gameweek, season) {
     try {
       console.log(`[UNIFIED] Processing unified points updates for gameweek ${gameweek}`);
-      
+
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       // Get all users who need points recalculation
       const usersSnapshot = await this.db.collection('users').get();
       let processedCount = 0;
       let errorCount = 0;
-      
+
       console.log(`[UNIFIED] Recalculating unified points for ${usersSnapshot.size} users`);
-      
+
       // Process users in batches
       const userIds = usersSnapshot.docs.map(doc => doc.id);
       const batchResult = await userPointsService.batchRecalculateUserPoints(userIds, season);
-      
+
       processedCount = batchResult.success;
       errorCount = batchResult.errors;
-      
+
       console.log(`[UNIFIED] Unified points update completed: ${processedCount} successful, ${errorCount} errors`);
-      
+
       return {
         success: true,
         message: `Unified points updated for ${processedCount} users`,
@@ -1467,18 +1744,18 @@ class AutomationService {
   async processGameweekRankings(gameweek, season) {
     try {
       console.log(`[GAMEWEEK] Processing gameweek rankings for Gameweek ${gameweek}`);
-      
+
       const UserPointsService = require('./UserPointsService');
       const userPointsService = new UserPointsService();
-      
+
       // Calculate gameweek rankings
       const rankings = await userPointsService.getGameweekRankings(gameweek, season);
-      
+
       // Store gameweek rankings
       await userPointsService.storeGameweekRankings(gameweek, season, rankings);
-      
+
       console.log(`[SUCCESS] Gameweek rankings processed for Gameweek ${gameweek}: ${rankings.length} users ranked`);
-      
+
       return {
         success: true,
         message: `Gameweek ${gameweek} rankings calculated and stored`,
@@ -1486,7 +1763,7 @@ class AutomationService {
           gameweek,
           season,
           totalUsers: rankings.length,
-          averagePoints: rankings.length > 0 ? 
+          averagePoints: rankings.length > 0 ?
             rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0
         }
       };
@@ -1509,10 +1786,10 @@ class AutomationService {
    */
   async performDataHealthCheck() {
     console.log('[DEBUG] AutomationService: Performing data health check...');
-    
+
     try {
       const validationResult = await this.validateAndFixDataAvailability();
-      
+
       if (validationResult.missingData.length > 0) {
         console.log(`[WARNING] Health check found ${validationResult.missingData.length} collections with missing data`);
         await this.processMissingDataWithFlow(validationResult.missingData);
@@ -1629,13 +1906,13 @@ class AutomationService {
    */
   async triggerDataValidationAndFix(season = '2025/26') {
     console.log('[DEBUG] AutomationService: Triggering manual data validation...');
-    
+
     try {
       const validationResult = await this.validateAndFixDataAvailability(season);
-      
+
       if (validationResult.missingData.length > 0) {
         const processingResult = await this.processMissingDataWithFlow(validationResult.missingData);
-        
+
         return {
           validation: validationResult,
           processing: processingResult,
@@ -1669,7 +1946,7 @@ class AutomationService {
    */
   async processSeasonEnd(actualWinnerTeamId, season = '2025/26') {
     console.log(`[SEASON END] Processing season end with winner ${actualWinnerTeamId} for season ${season}`);
-    
+
     try {
       // Process season end operations in parallel for better performance
       const operations = [
@@ -1680,7 +1957,7 @@ class AutomationService {
       ];
 
       const results = await Promise.allSettled(operations);
-      
+
       const successCount = results.filter(result => result.status === 'fulfilled').length;
       const errorCount = results.filter(result => result.status === 'rejected').length;
 
@@ -1714,16 +1991,16 @@ class AutomationService {
    */
   async processSeasonEndPredictions(actualWinnerTeamId) {
     console.log(`[SEASON END PREDICTIONS] Processing season winner predictions with winner ${actualWinnerTeamId}`);
-    
+
     try {
       const PredictionService = require('./PredictionService');
       const predictionService = new PredictionService();
-      
+
       // Process season winner predictions (no leagueId needed - single league system)
       await predictionService.processSeasonEnd('premier_league', actualWinnerTeamId);
-      
+
       console.log(`[SUCCESS] Season winner predictions processed with winner ${actualWinnerTeamId}`);
-      
+
       return {
         success: true,
         actualWinnerTeamId,
@@ -1743,11 +2020,11 @@ class AutomationService {
    */
   async processSeasonEndRankings(season) {
     console.log(`[SEASON END RANKINGS] Processing final rankings for season ${season}`);
-    
+
     try {
       // Calculate final seasonal rankings
       const finalRankings = await this.calculateFinalSeasonalRankings(season);
-      
+
       // Update seasonal rankings collection (use 'premier_league' as default league)
       await this.db.collection('seasonalRankings').doc(`premier_league_${season}`).set({
         leagueId: 'premier_league',
@@ -1758,7 +2035,7 @@ class AutomationService {
       });
 
       console.log(`[SUCCESS] Final rankings calculated for season ${season}`);
-      
+
       return {
         success: true,
         season,
@@ -1779,7 +2056,7 @@ class AutomationService {
    */
   async processSeasonEndStatistics(season) {
     console.log(`[SEASON END STATISTICS] Processing season statistics for season ${season}`);
-    
+
     try {
       // Calculate season statistics in parallel
       const statsOperations = [
@@ -1789,9 +2066,9 @@ class AutomationService {
       ];
 
       const statsResults = await Promise.allSettled(statsOperations);
-      
+
       console.log(`[SUCCESS] Season statistics processed for season ${season}`);
-      
+
       return {
         success: true,
         season,
@@ -1812,7 +2089,7 @@ class AutomationService {
    */
   async processSeasonEndCleanup(season) {
     console.log(`[SEASON END CLEANUP] Processing cleanup for season ${season}`);
-    
+
     try {
       // Archive old data and clean up temporary collections
       const cleanupOperations = [
@@ -1822,9 +2099,9 @@ class AutomationService {
       ];
 
       await Promise.allSettled(cleanupOperations);
-      
+
       console.log(`[SUCCESS] Season cleanup completed for season ${season}`);
-      
+
       return {
         success: true,
         season,
@@ -1844,7 +2121,7 @@ class AutomationService {
    */
   async calculateFinalSeasonalRankings(season) {
     console.log(`[RANKINGS] Calculating final seasonal rankings for season ${season}`);
-    
+
     try {
       // Get all user teams (no leagueId filter needed - single league system)
       const userTeamsSnapshot = await this.db
@@ -1861,7 +2138,7 @@ class AutomationService {
       // Process rankings in parallel batches for high-scale scenarios (1 million users support)
       const batchSize = 1000; // Process 1000 users per batch
       const batches = [];
-      
+
       for (let i = 0; i < userTeamsSnapshot.docs.length; i += batchSize) {
         const batch = userTeamsSnapshot.docs.slice(i, i + batchSize);
         batches.push(this.processRankingsBatch(batch, season));
@@ -1871,7 +2148,7 @@ class AutomationService {
 
       // Execute all batches in parallel with proper error handling
       const batchResults = await Promise.allSettled(batches);
-      
+
       // Combine results from all batches
       const allRankings = [];
       let successfulBatches = 0;
@@ -1893,7 +2170,7 @@ class AutomationService {
 
       console.log(`[SUCCESS] Final rankings calculated: ${allRankings.length} users ranked`);
       console.log(`[STATS] Successful batches: ${successfulBatches}, Failed batches: ${failedBatches}`);
-      
+
       return allRankings;
 
     } catch (error) {
@@ -1913,11 +2190,11 @@ class AutomationService {
     const rankingsPromises = userTeamDocs.map(async (doc) => {
       const userTeam = doc.data();
       const userId = doc.id;
-      
+
       try {
         // Calculate user's total points for the season
         const totalPoints = await this.calculateUserSeasonTotalPoints(userId, season);
-        
+
         return {
           userId,
           username: userTeam.username || 'Unknown User',
@@ -1978,11 +2255,11 @@ class AutomationService {
    */
   async calculateUserSeasonStats(season) {
     console.log(`[STATS] Calculating user season statistics for season ${season}`);
-    
+
     try {
       // Implementation for user season statistics
       // This would calculate things like average points per gameweek, prediction accuracy, etc.
-      
+
       return {
         success: true,
         season,
@@ -2001,10 +2278,10 @@ class AutomationService {
    */
   async calculateTeamSeasonStats(season) {
     console.log(`[STATS] Calculating team season statistics for season ${season}`);
-    
+
     try {
       // Implementation for team season statistics
-      
+
       return {
         success: true,
         season,
@@ -2023,10 +2300,10 @@ class AutomationService {
    */
   async calculatePredictionSeasonStats(season) {
     console.log(`[STATS] Calculating prediction season statistics for season ${season}`);
-    
+
     try {
       // Implementation for prediction season statistics
-      
+
       return {
         success: true,
         season,
@@ -2045,10 +2322,10 @@ class AutomationService {
    */
   async archiveSeasonData(season) {
     console.log(`[ARCHIVE] Archiving season data for season ${season}`);
-    
+
     try {
       // Implementation for archiving season data
-      
+
       return {
         success: true,
         season,
@@ -2067,10 +2344,10 @@ class AutomationService {
    */
   async cleanupTemporaryData(season) {
     console.log(`[CLEANUP] Cleaning up temporary data for season ${season}`);
-    
+
     try {
       // Implementation for cleaning up temporary data
-      
+
       return {
         success: true,
         season,
@@ -2090,7 +2367,7 @@ class AutomationService {
    */
   async updateSeasonStatus(season, status) {
     console.log(`[STATUS] Updating season status for season ${season} to ${status}`);
-    
+
     try {
       await this.db.collection('seasons').doc(`premier_league_${season}`).set({
         leagueId: 'premier_league',
@@ -2098,7 +2375,7 @@ class AutomationService {
         status,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
-      
+
       return {
         success: true,
         season,

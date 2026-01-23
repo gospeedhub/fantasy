@@ -1,20 +1,13 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'league_table_controller.dart';
 import 'weekly_performance_controller.dart';
 
+/// Auto Refresh Controller - Removed all real-time listeners
+/// Data now refreshes only via pull-to-refresh or manual refresh
 class AutoRefreshController extends GetxController {
-  static const Duration _refreshInterval = Duration(seconds: 30);
-  
-  // Timers for different data types
-  Timer? _leagueTableTimer;
-  Timer? _fantasyRankingsTimer;
-  
-  // Firebase listeners
-  StreamSubscription<QuerySnapshot>? _leagueTableListener;
-  StreamSubscription<QuerySnapshot>? _fantasyRankingsListener;
+  // All real-time listeners removed - data refreshes on demand only
   
   // Refresh state
   final RxBool isAutoRefreshEnabled = true.obs;
@@ -30,14 +23,12 @@ class AutoRefreshController extends GetxController {
   void onInit() {
     super.onInit();
     _initializeControllers();
-    _startAutoRefresh();
-    _setupFirebaseListeners();
+    debugPrint('[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners');
+    debugPrint('[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh');
   }
-  
+
   @override
   void onClose() {
-    _stopAutoRefresh();
-    _stopFirebaseListeners();
     super.onClose();
   }
   
@@ -57,73 +48,8 @@ class AutoRefreshController extends GetxController {
     }
   }
   
-  /// Start auto-refresh timers (DISABLED - Using Firebase real-time only)
-  void _startAutoRefresh() {
-    debugPrint('[INFO] AutoRefreshController: Auto-refresh timers disabled - using Firebase real-time updates only');
-    // Timer-based refresh disabled to avoid conflicts with Firebase real-time updates
-    // Only Firebase listeners are active for real-time updates
-  }
-  
-  /// Stop auto-refresh timers
-  void _stopAutoRefresh() {
-    debugPrint('[STOPPING] AutoRefreshController: Stopping auto-refresh timers');
-    
-    _leagueTableTimer?.cancel();
-    _fantasyRankingsTimer?.cancel();
-    
-    _leagueTableTimer = null;
-    _fantasyRankingsTimer = null;
-  }
-  
-  /// Setup Firebase real-time listeners
-  void _setupFirebaseListeners() {
-    debugPrint('[SETTING UP] AutoRefreshController: Setting up Firebase listeners');
-    
-    // Listen to Premier League standings changes
-    _leagueTableListener = FirebaseFirestore.instance
-        .collection('standings')
-        .snapshots()
-        .listen((snapshot) {
-      debugPrint('[CHANGED] Premier League standings changed: ${snapshot.docs.length} documents');
-      _refreshLeagueTable();
-    }, onError: (error) {
-      debugPrint('[ERROR] Error listening to Premier League standings: $error');
-    });
-    
-    // Listen to Fantasy League rankings changes
-    _fantasyRankingsListener = FirebaseFirestore.instance
-        .collection('seasonalRankings')
-        .snapshots()
-        .listen((snapshot) {
-      debugPrint('[CHANGED] Fantasy League rankings changed: ${snapshot.docs.length} documents');
-      _refreshFantasyRankings();
-    }, onError: (error) {
-      debugPrint('[ERROR] Error listening to Fantasy League rankings: $error');
-    });
-    
-    // Listen to gameweek standings changes
-    FirebaseFirestore.instance
-        .collection('gameweekStandings')
-        .snapshots()
-        .listen((snapshot) {
-      debugPrint('[INFO] Gameweek standings changed: ${snapshot.docs.length} documents');
-      _refreshFantasyRankings();
-    }, onError: (error) {
-      debugPrint('[ERROR] Error listening to gameweek standings: $error');
-    });
-    
-  }
-  
-  /// Stop Firebase listeners
-  void _stopFirebaseListeners() {
-    debugPrint('[STOPPING] AutoRefreshController: Stopping Firebase listeners');
-    
-    _leagueTableListener?.cancel();
-    _fantasyRankingsListener?.cancel();
-    
-    _leagueTableListener = null;
-    _fantasyRankingsListener = null;
-  }
+  // All auto-refresh timers and Firebase listeners removed
+  // Data refreshes only via manual refresh or pull-to-refresh
   
   /// Refresh Premier League table
   Future<void> _refreshLeagueTable() async {
@@ -167,14 +93,16 @@ class AutoRefreshController extends GetxController {
       
       if (weeklyPerformanceController != null) {
         await weeklyPerformanceController!.loadCurrentGameweek();
-        await weeklyPerformanceController!.loadAvailableGameweeks();
+        // availableGameweeks is automatically loaded by WeeklyPerformanceController
+        // and refreshed as needed - no need to call it directly
         debugPrint('[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully');
       } else {
         // Try to find the controller dynamically
         try {
           final controller = Get.find<WeeklyPerformanceController>();
           await controller.loadCurrentGameweek();
-          await controller.loadAvailableGameweeks();
+          // availableGameweeks is automatically loaded by WeeklyPerformanceController
+          // and refreshed as needed - no need to call it directly
           debugPrint('[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully (dynamic)');
         } catch (e) {
           debugPrint('[ERROR] Could not refresh fantasy rankings: $e');
@@ -204,17 +132,10 @@ class AutoRefreshController extends GetxController {
     lastRefreshTime.value = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
   }
   
-  /// Toggle auto-refresh on/off
+  /// Toggle auto-refresh on/off (no-op now, kept for API compatibility)
   void toggleAutoRefresh() {
-    isAutoRefreshEnabled.value = !isAutoRefreshEnabled.value;
-    
-    if (isAutoRefreshEnabled.value) {
-      _startAutoRefresh();
-      debugPrint('[SUCCESS] AutoRefreshController: Auto-refresh enabled');
-    } else {
-      _stopAutoRefresh();
-      debugPrint('[DISABLED] AutoRefreshController: Auto-refresh disabled');
-    }
+    debugPrint('[INFO] AutoRefreshController: Auto-refresh is disabled - use manual refresh instead');
+    // No-op: auto-refresh is disabled to eliminate Firestore costs
   }
   
   /// Manually refresh all data
@@ -236,19 +157,19 @@ class AutoRefreshController extends GetxController {
   /// Get refresh status
   Map<String, dynamic> getRefreshStatus() {
     return {
-      'isEnabled': isAutoRefreshEnabled.value,
+      'isEnabled': false, // Always false - no auto-refresh
       'lastRefresh': lastRefreshTime.value,
       'isRefreshingLeagueTable': isRefreshingLeagueTable.value,
       'isRefreshingFantasyRankings': isRefreshingFantasyRankings.value,
-      'refreshInterval': _refreshInterval.inSeconds,
+      'refreshInterval': 0, // No interval - manual refresh only
+      'note': 'Auto-refresh disabled - use pull-to-refresh or manual refresh',
     };
   }
   
   /// Print current status for debugging
   void printStatus() {
     debugPrint('[STATUS] AutoRefreshController Status:');
-    debugPrint('   [SUCCESS] Auto-refresh enabled: ${isAutoRefreshEnabled.value}');
-    debugPrint('   [REFRESH INTERVAL] Refresh interval: ${_refreshInterval.inSeconds} seconds');
+    debugPrint('   [INFO] Auto-refresh: DISABLED (manual refresh only)');
     debugPrint('   [LAST REFRESH] Last refresh: ${lastRefreshTime.value}');
     debugPrint('   [REFRESHING] Refreshing Premier League: ${isRefreshingLeagueTable.value}');
     debugPrint('   [REFRESHING] Refreshing Fantasy League: ${isRefreshingFantasyRankings.value}');

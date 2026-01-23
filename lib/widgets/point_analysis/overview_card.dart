@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// A card widget displaying key metrics and statistics
 class OverviewCard extends StatelessWidget {
@@ -26,7 +28,7 @@ class OverviewCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Container(
-        padding: const EdgeInsets.all(16.0),
+        padding: Responsive.responsivePadding(context),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
@@ -48,7 +50,8 @@ class OverviewCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
                       color: Colors.grey[600],
                       fontWeight: FontWeight.w500,
                     ),
@@ -57,7 +60,9 @@ class OverviewCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(
+                    Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -65,30 +70,30 @@ class OverviewCard extends StatelessWidget {
                   child: Icon(
                     icon,
                     color: color,
-                    size: 20,
+                    size: Responsive.isMobile(context) ? 20.0 : Responsive.isTablet(context) ? 24.0 : 28.0,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
             
             // Main value
             Text(
               value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              style: GoogleFonts.poppins(
                 color: AppTheme.primaryColor,
                 fontWeight: FontWeight.bold,
-                fontSize: 28,
+                fontSize: Responsive.responsiveFontSize(context, mobile: 28, tablet: 32, desktop: 36),
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: Responsive.isMobile(context) ? 4.0 : Responsive.isTablet(context) ? 6.0 : 8.0),
             
             // Subtitle
             Text(
               subtitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: GoogleFonts.poppins(
                 color: Colors.grey[500],
-                fontSize: 12,
+                fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
               ),
             ),
           ],

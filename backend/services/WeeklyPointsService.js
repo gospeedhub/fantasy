@@ -2,6 +2,7 @@ const admin = require('firebase-admin');
 const ScoringEngineService = require('./ScoringEngineService');
 const UserTeamService = require('./UserTeamService');
 const UserPointsService = require('./UserPointsService');
+const GameweekService = require('./GameweekService');
 
 class WeeklyPointsService {
   constructor() {
@@ -9,6 +10,7 @@ class WeeklyPointsService {
     this.scoringEngine = new ScoringEngineService();
     this.userTeamService = new UserTeamService();
     this.userPointsService = new UserPointsService();
+    this.gameweekService = new GameweekService();
     
     // Pause/Resume functionality
     this.isPaused = false;
@@ -555,26 +557,20 @@ class WeeklyPointsService {
     try {
       console.log(`[STARTUP] WeeklyPointsService: Starting weekly points calculation for Gameweek ${gameweek}`);
       
-      // OPTIMIZATION: Check if weekly player points are already complete
-      const isComplete = await this.isWeeklyPlayerPointsComplete(gameweek, season);
-      if (isComplete) {
-        console.log(`[SKIP] Skipping weekly player points calculation for Gameweek ${gameweek} - already complete`);
-        console.log(`[INFO] Proceeding directly to user team performance calculation...`);
-      } else {
-        // Step 1: Assign weekly points to all players first (optimized to skip existing points)
-        console.log(`📋 Step 1: Assigning weekly points to all players for Gameweek ${gameweek}`);
-        const playerAssignmentResult = await this.assignWeeklyPlayerPoints(gameweek, season);
-        
-        if (!playerAssignmentResult.success) {
-          return {
-            success: false,
-            error: `Failed to assign player points: ${playerAssignmentResult.error}`,
-            data: null
-          };
-        }
-        
-        console.log(`[SUCCESS] Player points processing completed: ${playerAssignmentResult.data.totalPlayers} players checked, ${playerAssignmentResult.data.successCount} new points assigned, ${playerAssignmentResult.data.totalPlayers - playerAssignmentResult.data.successCount} already existed`);
+      // Step 1: Assign weekly points to all players
+      // Always process - newly completed gameweeks will have no data
+      console.log(`📋 Step 1: Assigning weekly points to all players for Gameweek ${gameweek}`);
+      const playerAssignmentResult = await this.assignWeeklyPlayerPoints(gameweek, season);
+      
+      if (!playerAssignmentResult.success) {
+        return {
+          success: false,
+          error: `Failed to assign player points: ${playerAssignmentResult.error}`,
+          data: null
+        };
       }
+      
+      console.log(`[SUCCESS] Player points processing completed: ${playerAssignmentResult.data.totalPlayers} players checked, ${playerAssignmentResult.data.successful} successful, ${playerAssignmentResult.data.errors} errors`);
       
       // Step 2: Calculate user team performances
       console.log(`[STEP] Step 2: Calculating user team performances for Gameweek ${gameweek}`);
@@ -653,7 +649,14 @@ class WeeklyPointsService {
         totalUsers: userTeams.length,
         successCount,
         errorCount,
-        results
+        results,
+        data: {
+          summary: {
+            totalTeams: userTeams.length,
+            successCount,
+            errorCount
+          }
+        }
       };
     } catch (error) {
       console.error('[ERROR] WeeklyPointsService: Error calculating weekly points:', error);
@@ -829,6 +832,7 @@ class WeeklyPointsService {
    */
   async getAllUserTeamsForGameweek(gameweek, season = '2025/26') {
     try {
+      // Get all teams that belong to this season and were created before or in this gameweek
       const snapshot = await this.db
         .collection('userTeams')
         .where('season', '==', season)
@@ -838,15 +842,21 @@ class WeeklyPointsService {
       const userTeams = [];
       snapshot.forEach(doc => {
         const data = doc.data();
-        userTeams.push({
-          userId: data.userId,
-          teamName: data.teamName,
-          selectedPlayers: data.selectedPlayers || [],
-          substitutes: data.substitutes || [],
-          captain: data.captain,
-          viceCaptain: data.viceCaptain,
-          formation: data.formation
-        });
+        const creationGameweek = data.creationGameweek || 1;
+        
+        // Only include teams that were created before or in this gameweek
+        if (creationGameweek <= gameweek) {
+          userTeams.push({
+            userId: data.userId,
+            teamName: data.teamName,
+            selectedPlayers: data.selectedPlayers || [],
+            substitutes: data.substitutes || [],
+            captain: data.captain,
+            viceCaptain: data.viceCaptain,
+            formation: data.formation,
+            creationGameweek: creationGameweek
+          });
+        }
       });
 
       return userTeams;
@@ -865,9 +875,11 @@ class WeeklyPointsService {
    */
   async getUserTeamForGameweek(userId, gameweek, season = '2025/26') {
     try {
+      // Use userId as document ID (consistent with UserTeamService)
+      // Filter by season field if needed
       const doc = await this.db
         .collection('userTeams')
-        .doc(`${userId}_${season}`)
+        .doc(userId)
         .get();
 
       if (!doc.exists) {
@@ -875,6 +887,21 @@ class WeeklyPointsService {
       }
 
       const data = doc.data();
+      
+      // Check if team belongs to this season and creation gameweek is valid
+      const teamSeason = data.season || season;
+      const creationGameweek = data.creationGameweek || 1;
+      
+      // Only return team if it belongs to this season and was created before or in this gameweek
+      if (teamSeason !== season) {
+        return null;
+      }
+      
+      if (creationGameweek > gameweek) {
+        // Team wasn't created yet for this gameweek
+        return null;
+      }
+
       return {
         userId: data.userId,
         teamName: data.teamName,
@@ -882,7 +909,8 @@ class WeeklyPointsService {
         substitutes: data.substitutes || [],
         captain: data.captain,
         viceCaptain: data.viceCaptain,
-        formation: data.formation
+        formation: data.formation,
+        creationGameweek: creationGameweek
       };
     } catch (error) {
       console.error('[ERROR] Error getting user team for gameweek:', error);
@@ -1398,25 +1426,8 @@ class WeeklyPointsService {
         status: 'running'
       };
       
-      // Step 1: Check if gameweek already has sufficient data
-      console.log(`📋 Step 1: Checking if Gameweek ${gameweek} already has sufficient data`);
-      const isComplete = await this.isWeeklyPlayerPointsComplete(gameweek, season);
-      
-      if (isComplete) {
-        console.log(`[SUCCESS] Gameweek ${gameweek} already has sufficient player points data - skipping`);
-        return {
-          success: true,
-          data: {
-            gameweek,
-            season,
-            message: 'Gameweek already has sufficient data',
-            skipped: true
-          }
-        };
-      }
-      
-      // Step 2: Fetch all players (from mock data) only if needed
-      console.log(`📋 Step 2: Fetching all players from mock data`);
+      // Step 1: Fetch all players (from mock data)
+      console.log(`📋 Step 1: Fetching all players from mock data`);
       const MockDataService = require('./MockDataService');
       const mockDataService = new MockDataService();
       const allPlayers = await mockDataService.getPlayers();
@@ -1427,7 +1438,7 @@ class WeeklyPointsService {
       let successCount = 0;
       let errorCount = 0;
       
-      // Step 3: Process each player
+      // Step 2: Process each player
       for (let i = 0; i < allPlayers.length; i++) {
         const player = allPlayers[i];
         
@@ -1463,11 +1474,12 @@ class WeeklyPointsService {
           
           console.log(`[REFRESHING] Processing player: ${player.name} (ID: ${player.id})`);
           
-          // Step 2: Fetch player statistics for the week
+          // Step 2: Fetch player statistics for the week from mock data ONLY
           const playerStats = await this.fetchPlayerStatsForGameweek(player.id, gameweek, season);
           
           if (!playerStats) {
-            console.log(`[WARNING] No stats found for player ${player.name} in Gameweek ${gameweek}`);
+            console.log(`[WARNING] No stats found in mock data for player ${player.name} in Gameweek ${gameweek} - skipping`);
+            errorCount++;
             continue;
           }
           
@@ -1475,7 +1487,7 @@ class WeeklyPointsService {
           const pointsResult = await this.calculatePlayerPoints(player.id, playerStats, player.position, season);
           
           if (pointsResult.success) {
-            // Step 4: Store player points in Firebase (no need for assignPointsToPlayer check since we already checked)
+            // Step 4: Store player points in Firebase
             await this.storePlayerPointsInFirebase(
               player.id,
               gameweek,
@@ -1540,46 +1552,68 @@ class WeeklyPointsService {
 
   /**
    * Step 2: Fetch player statistics for a specific gameweek
+   * ONLY uses mock data from player_match_stats.json
    * @param {string} playerId - Player ID
    * @param {number} gameweek - Gameweek number
    * @param {string} season - Season identifier
-   * @returns {Promise<Object|null>} Player statistics for the gameweek
+   * @returns {Promise<Object|null>} Player statistics for the gameweek (aggregated from all matches)
    */
   async fetchPlayerStatsForGameweek(playerId, gameweek, season = '2025/26') {
     try {
-      // For now, we'll use mock data and simulate gameweek-specific stats
-      // In a real implementation, this would fetch actual match statistics
       const MockDataService = require('./MockDataService');
       const mockDataService = new MockDataService();
       
-      const playerStats = await mockDataService.getPlayerStatistics(playerId);
-      if (!playerStats) {
+      // Get all player match stats for this player in this gameweek from mock data
+      const matchStats = await mockDataService.getPlayerMatchStats(playerId, gameweek);
+      
+      if (!matchStats || matchStats.length === 0) {
+        console.log(`[WARNING] No match stats found in mock data for player ${playerId} in Gameweek ${gameweek}`);
         return null;
       }
       
-      // Simulate gameweek-specific stats by scaling season stats
-      // In reality, this would be actual match statistics
-      const gameweekStats = {
-        minutes: Math.floor(Math.random() * 90) + 1, // Random minutes 1-90
-        goals: Math.random() < 0.3 ? Math.floor(Math.random() * 3) : 0, // 30% chance of goals
-        assists: Math.random() < 0.4 ? Math.floor(Math.random() * 2) : 0, // 40% chance of assists
-        shotsOnTarget: Math.floor(Math.random() * 5),
-        keyPasses: Math.floor(Math.random() * 8),
-        cleanSheet: Math.random() < 0.2, // 20% chance of clean sheet
-        tackles: Math.floor(Math.random() * 10),
-        blocks: Math.floor(Math.random() * 5),
-        interceptions: Math.floor(Math.random() * 8),
-        clearances: Math.floor(Math.random() * 12),
-        saves: Math.floor(Math.random() * 8),
-        penaltySaves: Math.random() < 0.05 ? 1 : 0, // 5% chance of penalty save
-        goalsAgainst: Math.floor(Math.random() * 4),
-        yellowCards: Math.random() < 0.15 ? 1 : 0, // 15% chance of yellow card
-        redCards: Math.random() < 0.02 ? 1 : 0 // 2% chance of red card
+      // Aggregate stats from all matches in the gameweek
+      const aggregatedStats = {
+        minutes: 0,
+        goals: 0,
+        assists: 0,
+        shotsOnTarget: 0,
+        keyPasses: 0,
+        cleanSheet: false, // True if at least one clean sheet
+        tackles: 0,
+        blocks: 0,
+        interceptions: 0,
+        clearances: 0,
+        saves: 0,
+        penaltySaves: 0,
+        goalsAgainst: 0,
+        yellowCards: 0,
+        redCards: 0
       };
       
-      return gameweekStats;
+      // Sum up stats from all matches
+      matchStats.forEach(match => {
+        aggregatedStats.minutes += match.minutes || 0;
+        aggregatedStats.goals += match.goals || 0;
+        aggregatedStats.assists += match.assists || 0;
+        aggregatedStats.shotsOnTarget += match.shotsOnTarget || 0;
+        aggregatedStats.keyPasses += match.keyPasses || 0;
+        aggregatedStats.cleanSheet = aggregatedStats.cleanSheet || (match.cleanSheet === true);
+        aggregatedStats.tackles += match.tackles || 0;
+        aggregatedStats.blocks += match.blocks || 0;
+        aggregatedStats.interceptions += match.interceptions || 0;
+        aggregatedStats.clearances += match.clearances || 0;
+        aggregatedStats.saves += match.saves || 0;
+        aggregatedStats.penaltySaves += match.penaltySaves || 0;
+        aggregatedStats.goalsAgainst += match.goalsAgainst || 0;
+        aggregatedStats.yellowCards += match.yellowCards || 0;
+        aggregatedStats.redCards += match.redCards || 0;
+      });
+      
+      console.log(`[SUCCESS] Aggregated stats for player ${playerId} in Gameweek ${gameweek}: ${matchStats.length} matches, ${aggregatedStats.minutes} minutes, ${aggregatedStats.goals} goals`);
+      
+      return aggregatedStats;
     } catch (error) {
-      console.error(`[ERROR] Error fetching stats for player ${playerId}:`, error);
+      console.error(`[ERROR] Error fetching stats for player ${playerId} from mock data:`, error);
       return null;
     }
   }
@@ -1876,7 +1910,6 @@ class WeeklyPointsService {
       };
     }
   }
-
   /**
    * Recalculate all user points in unified system
    * @param {string} userId - User ID
@@ -1897,7 +1930,245 @@ class WeeklyPointsService {
       throw error;
     }
   }
+
+  /**
+   * Populate player match stats to Firestore from mock data when gameweek is finished
+   * This ensures data is available for point calculations
+   * @param {number} gameweek - Gameweek number
+   * @param {string} season - Season identifier
+   * @returns {Promise<Object>} Population result
+   */
+  async populatePlayerMatchStatsForGameweek(gameweek, season = '2025/26') {
+    try {
+      console.log(`[POPULATE] Populating player match stats for Gameweek ${gameweek} from mock data...`);
+      
+      // Get all players
+      const playersSnapshot = await this.db.collection('players').get();
+      if (playersSnapshot.empty) {
+        console.log(`[WARNING] No players found in Firestore`);
+        return {
+          success: false,
+          error: 'No players found',
+          populated: 0
+        };
+      }
+      
+      // Get fixtures for this gameweek
+      const fixtures = await this.gameweekService.getGameweekFixtures(gameweek, season);
+      if (fixtures.length === 0) {
+        console.log(`[WARNING] No fixtures found for Gameweek ${gameweek}`);
+        return {
+          success: false,
+          error: 'No fixtures found',
+          populated: 0
+        };
+      }
+      
+      const MockDataService = require('./MockDataService');
+      const mockDataService = new MockDataService();
+      
+      let populatedCount = 0;
+      let skippedCount = 0;
+      let errorCount = 0;
+      
+      // Process players in batches
+      const batchSize = 50;
+      const players = [];
+      playersSnapshot.forEach(doc => {
+        players.push({ id: doc.id, ...doc.data() });
+      });
+      
+      for (let i = 0; i < players.length; i += batchSize) {
+        const batch = players.slice(i, i + batchSize);
+        
+        const batchPromises = batch.map(async (player) => {
+          try {
+            // Check if stats already exist for this player in this gameweek
+            const existingStats = await this.db
+              .collection('player_match_stats')
+              .where('playerId', '==', parseInt(player.id))
+              .where('gameweek', '==', gameweek)
+              .where('season', '==', season)
+              .limit(1)
+              .get();
+            
+            if (!existingStats.empty) {
+              skippedCount++;
+              return; // Skip if already exists
+            }
+            
+            // Get player's team
+            const teamId = player.teamId;
+            if (!teamId) {
+              console.log(`[WARNING] Player ${player.id} has no teamId, skipping`);
+              return;
+            }
+            
+            // Find matches where player's team played
+            const teamMatches = fixtures.filter(f => 
+              f.homeTeamId === teamId || f.awayTeamId === teamId
+            );
+            
+            if (teamMatches.length === 0) {
+              // Player's team didn't play in this gameweek
+              // Check mock data first to see if player has zero stats there
+              let shouldUseZero = true;
+              
+              try {
+                const mockPlayerStats = await mockDataService.getPlayerStatistics(player.id);
+                if (mockPlayerStats && (mockPlayerStats.minutesPlayed > 0 || mockPlayerStats.goals > 0 || mockPlayerStats.assists > 0)) {
+                  // Player has stats in mock data, but team didn't play this gameweek
+                  // This is valid - player might not have played in this specific gameweek
+                  shouldUseZero = true;
+                }
+              } catch (mockError) {
+                // Mock data not found or error - continue with zero stats
+                console.log(`[INFO] Could not check mock data for player ${player.id}, using zero stats`);
+              }
+              
+              // Use zero stats (player's team didn't play or player has zero stats in mock data)
+              const zeroStats = {
+                playerId: parseInt(player.id),
+                playerName: player.name || `Player ${player.id}`,
+                position: player.position || 'MID',
+                matchId: `no_match_${gameweek}`,
+                teamId: teamId,
+                season: season,
+                gameweek: gameweek,
+                minutes: 0,
+                goals: 0,
+                assists: 0,
+                shotsOnTarget: 0,
+                keyPasses: 0,
+                cleanSheet: false,
+                tackles: 0,
+                blocks: 0,
+                interceptions: 0,
+                clearances: 0,
+                saves: 0,
+                penaltySaves: 0,
+                goalsAgainst: 0,
+                yellowCards: 0,
+                redCards: 0,
+                source: 'mock_data_zero',
+                populatedAt: admin.firestore.FieldValue.serverTimestamp()
+              };
+              
+              await this.db.collection('player_match_stats').add(zeroStats);
+              populatedCount++;
+              return;
+            }
+            
+            // Get mock data for player
+            let playerStats = null;
+            try {
+              playerStats = await mockDataService.getPlayerStatistics(player.id);
+            } catch (mockError) {
+              // Mock data not found - continue with zero stats for this match
+              console.log(`[INFO] Could not get mock data for player ${player.id}, using zero stats for match`);
+              playerStats = null;
+            }
+            
+            // For each match, create player stats
+            for (const match of teamMatches) {
+              // Check if stats already exist for this player-match combination
+              const matchIdForQuery = String(match.matchId || match.id || `match_${match.id}`);
+              const existingMatchStats = await this.db
+                .collection('player_match_stats')
+                .where('playerId', '==', parseInt(player.id))
+                .where('matchId', '==', matchIdForQuery)
+                .where('gameweek', '==', gameweek)
+                .limit(1)
+                .get();
+              
+              if (!existingMatchStats.empty) {
+                continue; // Skip if already exists
+              }
+              
+              // Create realistic gameweek stats from mock data (scaled season stats)
+              const gameweeksInSeason = 38;
+              const baseMultiplier = 1 / gameweeksInSeason;
+              const position = player.position || 'MID';
+              
+              // Check if player has zero stats in mock data
+              let useZeroStats = false;
+              if (!playerStats || 
+                  (playerStats.minutesPlayed === 0 && 
+                   playerStats.goals === 0 && 
+                   playerStats.assists === 0 &&
+                   playerStats.tackles === 0 &&
+                   playerStats.saves === 0)) {
+                // Player has zero stats in mock data - use zero stats for this match
+                useZeroStats = true;
+              }
+              
+              const matchStats = {
+                playerId: parseInt(player.id),
+                playerName: player.name || `Player ${player.id}`,
+                position: position,
+                matchId: String(match.matchId || match.id || `match_${match.id}`), // Ensure matchId is always a string
+                teamId: teamId,
+                season: season,
+                gameweek: gameweek,
+                minutes: useZeroStats ? 0 : Math.min(90, Math.floor((playerStats?.minutesPlayed || 0) * baseMultiplier * (0.8 + Math.random() * 0.4))),
+                goals: useZeroStats ? 0 : Math.floor((playerStats?.goals || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                assists: useZeroStats ? 0 : Math.floor((playerStats?.assists || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                shotsOnTarget: useZeroStats ? 0 : Math.floor((playerStats?.shotsOnTarget || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                keyPasses: useZeroStats ? 0 : Math.floor((playerStats?.keyPasses || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                cleanSheet: false,
+                tackles: useZeroStats ? 0 : Math.floor((playerStats?.tackles || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                blocks: useZeroStats ? 0 : Math.floor((playerStats?.blocks || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                interceptions: useZeroStats ? 0 : Math.floor((playerStats?.interceptions || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                clearances: useZeroStats ? 0 : Math.floor((playerStats?.clearances || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                saves: useZeroStats ? 0 : Math.floor((playerStats?.saves || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                penaltySaves: useZeroStats ? 0 : Math.floor((playerStats?.penaltySaves || 0) * baseMultiplier),
+                goalsAgainst: useZeroStats ? 0 : Math.floor((playerStats?.goalsAgainst || 0) * baseMultiplier * (0.5 + Math.random() * 1.0)),
+                yellowCards: Math.random() < 0.1 ? 1 : 0,
+                redCards: Math.random() < 0.02 ? 1 : 0,
+                source: useZeroStats ? 'mock_data_zero' : 'mock_data',
+                populatedAt: admin.firestore.FieldValue.serverTimestamp()
+              };
+              
+              // Set clean sheet for DEF/GK if goals against is 0 and minutes >= 60
+              if ((position === 'DEF' || position === 'GK') && matchStats.goalsAgainst === 0 && matchStats.minutes >= 60) {
+                matchStats.cleanSheet = true;
+              }
+              
+              // Store in Firestore
+              await this.db.collection('player_match_stats').add(matchStats);
+              populatedCount++;
+            }
+          } catch (error) {
+            console.error(`[ERROR] Error populating stats for player ${player.id}:`, error);
+            errorCount++;
+          }
+        });
+        
+        await Promise.allSettled(batchPromises);
+        console.log(`[PROGRESS] Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(players.length / batchSize)}`);
+      }
+      
+      console.log(`[SUCCESS] Populated player match stats for Gameweek ${gameweek}: ${populatedCount} new stats, ${skippedCount} already existed, ${errorCount} errors`);
+      
+      return {
+        success: true,
+        gameweek,
+        season,
+        populated: populatedCount,
+        skipped: skippedCount,
+        errors: errorCount
+      };
+    } catch (error) {
+      console.error(`[ERROR] Error populating player match stats for Gameweek ${gameweek}:`, error);
+      return {
+        success: false,
+        error: error.message,
+        populated: 0
+      };
+    }
+  }
 }
 
 module.exports = WeeklyPointsService;
+
 

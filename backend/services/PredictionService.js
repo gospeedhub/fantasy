@@ -187,9 +187,9 @@ class PredictionService {
     }
   }
 
-  async getUpcomingMatchesForPrediction(limit = 10) {
+  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true) {
     try {
-      return await this.fixtureService.getUpcomingMatchesForPrediction(limit);
+      return await this.fixtureService.getUpcomingMatchesForPrediction(limit, filterWithin24Hours);
     } catch (error) {
       console.error('[ERROR] Error getting upcoming matches:', error);
       throw error;
@@ -386,7 +386,7 @@ class PredictionService {
     }
   }
 
-  async updatePredictionStats(userId, leagueId, isCorrect, pointsEarned, isSeasonPrediction = false) {
+  async updatePredictionStats(userId, leagueId, isCorrect, pointsEarned, isSeasonPrediction = false, gameweek = null, season = '2025/26') {
     try {
       const statsRef = this.db.collection('predictionStats').doc(`${userId}_${leagueId}`);
       
@@ -410,14 +410,34 @@ class PredictionService {
           const UserPointsService = require('./UserPointsService');
           const userPointsService = new UserPointsService();
           
-          await userPointsService.updateUserPoints(userId, 'prediction_points', pointsEarned, {
+          // For match predictions, use the gameweek from the match
+          // For season predictions, award in the current gameweek (or first gameweek if season hasn't started)
+          const metadata = {
             source: isSeasonPrediction ? 'season_prediction' : 'match_prediction',
             leagueId,
             isCorrect,
-            description: `${isSeasonPrediction ? 'Season' : 'Match'} prediction points`
-          });
+            description: `${isSeasonPrediction ? 'Season' : 'Match'} prediction points`,
+            season: season
+          };
           
-          console.log(`[UNIFIED] Updated unified points for prediction: ${userId} earned ${pointsEarned} points`);
+          // If gameweek is provided (for match predictions), include it
+          if (gameweek) {
+            metadata.gameweek = gameweek;
+          } else if (!isSeasonPrediction) {
+            // For match predictions without gameweek, try to get current gameweek
+            try {
+              const GameweekService = require('./GameweekService');
+              const gameweekService = new GameweekService();
+              const currentGameweek = await gameweekService.getCurrentGameweek();
+              metadata.gameweek = currentGameweek;
+            } catch (gwError) {
+              console.warn(`[WARNING] Could not get current gameweek for prediction points: ${gwError.message}`);
+            }
+          }
+          
+          await userPointsService.updateUserPoints(userId, 'prediction_points', pointsEarned, metadata);
+          
+          console.log(`[UNIFIED] Updated unified points for prediction: ${userId} earned ${pointsEarned} points in gameweek ${metadata.gameweek || 'N/A'}`);
         } catch (unifiedError) {
           console.error(`[ERROR] Failed to update unified points for prediction:`, unifiedError);
           // Don't fail prediction stats update if unified points update fails
@@ -497,13 +517,15 @@ class PredictionService {
             processedAt: admin.firestore.FieldValue.serverTimestamp()
           });
 
-          // Update user stats
+          // Update user stats with gameweek tracking
           await this.updatePredictionStats(
             prediction.userId,
             prediction.leagueId,
             scoringResult.isCorrect,
             scoringResult.totalPoints,
-            false // isSeasonPrediction = false
+            false, // isSeasonPrediction = false
+            matchData.gameweek || null, // Pass gameweek for proper tracking
+            matchData.season || '2025/26' // Pass season
           );
 
           totalPointsAwarded += scoringResult.totalPoints;

@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,9 @@ import 'state_clear_service.dart'; // Added for state clearing
 import 'fcm_service.dart'; // Added for FCM token management
 import 'notification_service.dart'; // Added for welcome notification
 import 'activity_tracking_service.dart'; // Added for activity tracking
+import 'session_tracking_service.dart';
+import 'usage_logging_service.dart';
+import 'toast_service.dart';
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -25,10 +29,43 @@ class AuthService extends GetxController {
   );
 
   final Rx<User?> user = Rx<User?>(null);
+  final RxBool isAdmin = false.obs; // Admin status
   final RxBool isLoading = false.obs;
   final RxString inviteLink = ''.obs;
   final RxBool isLoggingOut =
       false.obs; // Flag to prevent AuthWrapper interference
+
+  SessionTrackingService? get _sessionService =>
+      Get.isRegistered<SessionTrackingService>()
+      ? Get.find<SessionTrackingService>()
+      : null;
+
+  Future<void> _startSessionTracking(String method) async {
+    final service = _sessionService;
+    if (service == null) {
+      return;
+    }
+    try {
+      await service.startOrRefreshSession(
+        loginMethod: method,
+        entryPoint: 'auth_service',
+      );
+    } catch (e) {
+      print('[WARNING] AuthService: Unable to start session tracking: $e');
+    }
+  }
+
+  Future<void> _endSessionTracking(String reason) async {
+    final service = _sessionService;
+    if (service == null) {
+      return;
+    }
+    try {
+      await service.endSession(reason: reason);
+    } catch (e) {
+      print('[WARNING] AuthService: Unable to end session tracking: $e');
+    }
+  }
 
   @override
   void onInit() {
@@ -81,6 +118,9 @@ class AuthService extends GetxController {
       // Save FCM token to Firebase for logged-in user
       await _saveFCMTokenForUser(user.uid);
 
+      // Check admin status
+      await _checkAdminStatus(user);
+
       print(
         '[SUCCESS] [AuthService] Controllers reinitialized and FCM token saved for user: ${user.email}',
       );
@@ -88,6 +128,76 @@ class AuthService extends GetxController {
       print(
         '[ERROR] [AuthService] Error reinitializing controllers for user: $e',
       );
+    }
+  }
+
+  // Check if current user is an admin
+  Future<void> _checkAdminStatus(User user) async {
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      // Try to get admin document using the user's UID as document ID
+      var adminDoc = await firestore
+          .collection('adminUsers')
+          .doc(user.uid)
+          .get();
+
+      // If document doesn't exist with UID as document ID, try searching by userId field (fallback)
+      if (!adminDoc.exists) {
+        final querySnapshot = await firestore
+            .collection('adminUsers')
+            .where('userId', isEqualTo: user.uid)
+            .limit(1)
+            .get();
+
+        if (querySnapshot.docs.isNotEmpty) {
+          adminDoc = querySnapshot.docs.first;
+        } else {
+          // Try by email as last resort
+          final emailQuery = await firestore
+              .collection('adminUsers')
+              .where('email', isEqualTo: user.email)
+              .limit(1)
+              .get();
+
+          if (emailQuery.docs.isNotEmpty) {
+            final foundDoc = emailQuery.docs.first;
+            final adminData = foundDoc.data();
+
+            if (adminData != null && adminData['userId'] == user.uid) {
+              adminDoc = foundDoc;
+            }
+          }
+        }
+      }
+
+      if (adminDoc.exists) {
+        final data = adminDoc.data();
+        if (data != null) {
+          final isActiveValue = data['isActive'];
+          bool isActive = false;
+          if (isActiveValue == true ||
+              isActiveValue == 'true' ||
+              (isActiveValue is bool && isActiveValue == true)) {
+            isActive = true;
+          }
+
+          if (isActive &&
+              (data['role'] == 'admin' || data['role'] == 'super_admin')) {
+            isAdmin.value = true;
+            print('[INFO] [AuthService] User identified as ADMIN');
+          } else {
+            isAdmin.value = false;
+          }
+        } else {
+          isAdmin.value = false;
+        }
+      } else {
+        isAdmin.value = false;
+      }
+    } catch (e) {
+      print('[ERROR] [AuthService] Failed to check admin status: $e');
+      isAdmin.value = false;
     }
   }
 
@@ -174,12 +284,12 @@ class AuthService extends GetxController {
   Future<bool> requestEmailOtp({required String email}) async {
     // Input validation
     if (email.trim().isEmpty) {
-      Get.snackbar('Error', 'Email cannot be empty');
+      ToastService.showError('Email cannot be empty.');
       return false;
     }
 
     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
-      Get.snackbar('Error', 'Please enter a valid email address');
+      ToastService.showError('Please enter a valid email address.');
       return false;
     }
 
@@ -187,13 +297,15 @@ class AuthService extends GetxController {
       isLoading.value = true;
       final callable = _functions.httpsCallable('requestEmailOtp');
       await callable.call(<String, dynamic>{'email': email.trim()});
-      Get.snackbar('OTP sent', 'We sent a verification code to your email.');
+      ToastService.showSuccess('We sent a verification code to your email.');
       return true;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('OTP Error', e.message ?? 'Unable to send OTP');
+      ToastService.showError(
+        e.message ?? 'Unable to send OTP. Please try again.',
+      );
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     } finally {
       isLoading.value = false;
@@ -210,22 +322,22 @@ class AuthService extends GetxController {
   }) async {
     // Input validation
     if (email.trim().isEmpty) {
-      Get.snackbar('Error', 'Email cannot be empty');
+      ToastService.showError('Email cannot be empty.');
       return null;
     }
 
     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
-      Get.snackbar('Error', 'Please enter a valid email address');
+      ToastService.showError('Please enter a valid email address.');
       return null;
     }
 
     if (code.trim().isEmpty) {
-      Get.snackbar('Error', 'Verification code cannot be empty');
+      ToastService.showError('Verification code cannot be empty.');
       return null;
     }
 
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code.trim())) {
-      Get.snackbar('Error', 'Verification code must be 6 digits');
+      ToastService.showError('Verification code must be 6 digits.');
       return null;
     }
 
@@ -251,12 +363,28 @@ class AuthService extends GetxController {
       isLoggingOut.value = false;
       print('AuthService: Reset isLoggingOut flag after successful OTP login');
 
+      // Log auth event to usage logs
+      try {
+        if (Get.isRegistered<UsageLoggingService>()) {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logAction(
+            isSignUp ? 'auth_signup' : 'auth_login',
+            screen: isSignUp ? 'signup' : 'login',
+            metadata: {'method': 'otp', 'email': email, 'isSignUp': isSignUp},
+          );
+        }
+      } catch (e) {
+        print('[WARNING] Failed to log OTP auth to usage logs: $e');
+      }
+
       return cred;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('OTP Error', e.message ?? 'Invalid or expired code');
+      ToastService.showError(
+        e.message ?? 'Invalid or expired code. Please try again.',
+      );
       return null;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return null;
     } finally {
       isLoading.value = false;
@@ -273,10 +401,12 @@ class AuthService extends GetxController {
       final exists = (result.data as Map)['exists'] as bool;
       return exists;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('Error', e.message ?? 'Unable to check email');
+      ToastService.showError(
+        e.message ?? 'Unable to check email. Please try again.',
+      );
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     }
   }
@@ -297,6 +427,20 @@ class AuthService extends GetxController {
       // Update display name
       await credential.user?.updateDisplayName(displayName);
 
+      // Log signup to usage logs
+      try {
+        if (Get.isRegistered<UsageLoggingService>()) {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logAction(
+            'auth_signup',
+            screen: 'signup',
+            metadata: {'method': 'email_password', 'email': email},
+          );
+        }
+      } catch (e) {
+        print('[WARNING] Failed to log signup to usage logs: $e');
+      }
+
       return credential;
     } on FirebaseAuthException catch (e) {
       String message = 'An error occurred during sign up';
@@ -313,10 +457,29 @@ class AuthService extends GetxController {
           break;
       }
 
-      Get.snackbar('Sign Up Error', message);
+      // Log failed login attempt
+      try {
+        if (Get.isRegistered<UsageLoggingService>()) {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logError(
+            'Login failed: $message',
+            screen: 'login',
+            action: 'auth_login',
+            metadata: {
+              'method': 'email_password',
+              'email': email,
+              'errorCode': e.code,
+            },
+          );
+        }
+      } catch (logError) {
+        print('[WARNING] Failed to log login error: $logError');
+      }
+
+      ToastService.showError(message);
       return null;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return null;
     } finally {
       isLoading.value = false;
@@ -347,6 +510,22 @@ class AuthService extends GetxController {
       isLoggingOut.value = false;
       print('AuthService: Reset isLoggingOut flag after successful login');
 
+      await _startSessionTracking('email_password');
+
+      // Log login to usage logs
+      try {
+        if (Get.isRegistered<UsageLoggingService>()) {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logAction(
+            'auth_login',
+            screen: 'login',
+            metadata: {'method': 'email_password', 'email': email},
+          );
+        }
+      } catch (e) {
+        print('[WARNING] Failed to log login to usage logs: $e');
+      }
+
       return credential;
     } on FirebaseAuthException catch (e) {
       print(
@@ -372,13 +551,66 @@ class AuthService extends GetxController {
           break;
       }
 
-      Get.snackbar('Sign In Error', message);
+      ToastService.showError(message);
       return null;
     } catch (e) {
       print(
         'AuthService: Sign in failed with unexpected error: $e',
       ); // Debug print
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Get current Google user (if signed in to Google but not Firebase)
+  Future<GoogleSignInAccount?> getCurrentGoogleUser() async {
+    try {
+      return await _googleSignIn.signInSilently();
+    } catch (e) {
+      print('[INFO] [AuthService] No current Google user: $e');
+      return null;
+    }
+  }
+
+  // Sign in with Google credentials silently (without showing account picker)
+  Future<UserCredential?> signInWithGoogleCredential({
+    required String accessToken,
+    required String idToken,
+  }) async {
+    try {
+      print(
+        '[INFO] [AuthService] Signing in silently with stored Google credentials...',
+      );
+      isLoading.value = true;
+
+      // Create credential from stored tokens
+      final credential = GoogleAuthProvider.credential(
+        accessToken: accessToken,
+        idToken: idToken,
+      );
+
+      // Sign in to Firebase with the credential
+      final result = await _auth
+          .signInWithCredential(credential)
+          .timeout(
+            const Duration(seconds: 25),
+            onTimeout: () {
+              throw TimeoutException(
+                'Firebase sign-in with stored credentials timed out after 25 seconds',
+              );
+            },
+          );
+
+      print('[SUCCESS] [AuthService] Silent sign-in successful');
+
+      // Start session tracking
+      await _startSessionTracking('google_silent');
+
+      return result;
+    } catch (e) {
+      print('[ERROR] [AuthService] Silent sign-in failed: $e');
       return null;
     } finally {
       isLoading.value = false;
@@ -492,8 +724,24 @@ class AuthService extends GetxController {
           'AuthService: Reset isLoggingOut flag after successful Google login',
         );
 
+        await _startSessionTracking('google');
+
         // Track login activity
         Get.find<ActivityTrackingService>().trackAuthActivity('google_login');
+
+        // Log login to usage logs
+        try {
+          if (Get.isRegistered<UsageLoggingService>()) {
+            final usageLogging = Get.find<UsageLoggingService>();
+            await usageLogging.logAction(
+              'auth_login',
+              screen: 'login',
+              metadata: {'method': 'google', 'email': result.user?.email},
+            );
+          }
+        } catch (e) {
+          print('[WARNING] Failed to log Google login to usage logs: $e');
+        }
 
         return result;
       } on FirebaseAuthException catch (e) {
@@ -521,9 +769,9 @@ class AuthService extends GetxController {
             break;
         }
 
-        // Only show snackbar on final attempt
+        // Only show toast on final attempt
         if (retryCount == maxRetries - 1) {
-          Get.snackbar('Google Sign In Error', message);
+          ToastService.showError(message);
         }
         return null;
       } on TimeoutException catch (e) {
@@ -535,17 +783,14 @@ class AuthService extends GetxController {
             '[INFO] [Google Sign-In] Retrying in 2 seconds... (Attempt ${retryCount + 1}/$maxRetries)',
           );
           // Show retry feedback to user
-          Get.snackbar(
-            'Connection Timeout',
+          ToastService.showInfo(
             'Retrying sign-in... (${retryCount + 1}/$maxRetries)',
-            duration: const Duration(seconds: 2),
           );
           await Future.delayed(const Duration(seconds: 2));
           continue;
         } else {
           // Show final failure message
-          Get.snackbar(
-            'Connection Timeout',
+          ToastService.showError(
             'Sign-in timed out after $maxRetries attempts. Please check your internet connection and try again.',
           );
           return null;
@@ -560,17 +805,14 @@ class AuthService extends GetxController {
             '[INFO] [Google Sign-In] Retrying in 2 seconds... (Attempt ${retryCount + 1}/$maxRetries)',
           );
           // Show retry feedback to user
-          Get.snackbar(
-            'Connection Error',
+          ToastService.showInfo(
             'Retrying sign-in... (${retryCount + 1}/$maxRetries)',
-            duration: const Duration(seconds: 2),
           );
           await Future.delayed(const Duration(seconds: 2));
           continue;
         } else {
           // Show final failure message
-          Get.snackbar(
-            'Sign-In Failed',
+          ToastService.showError(
             'Unable to sign in after $maxRetries attempts. Please try again.',
           );
           return null;
@@ -589,8 +831,25 @@ class AuthService extends GetxController {
     try {
       print('[INFO] AuthService: Starting optimized sign out process...');
 
+      // Log logout to usage logs before ending session
+      try {
+        if (Get.isRegistered<UsageLoggingService>()) {
+          final usageLogging = Get.find<UsageLoggingService>();
+          await usageLogging.logAction(
+            'auth_logout',
+            screen: 'app',
+            metadata: {'userId': _auth.currentUser?.uid},
+          );
+        }
+      } catch (e) {
+        print('[WARNING] Failed to log logout to usage logs: $e');
+      }
+
+      await _endSessionTracking('sign_out');
+
       // Set logout flag to prevent AuthWrapper interference
       isLoggingOut.value = true;
+      isAdmin.value = false;
 
       // Phase 1: Immediate UI feedback - navigate first
       print('[INFO] AuthService: Providing immediate UI feedback...');
@@ -669,7 +928,7 @@ class AuthService extends GetxController {
         print('[ERROR] AuthService: Complete sign out failure: $fallbackError');
         // Clear logout flag even on failure to prevent stuck state
         isLoggingOut.value = false;
-        Get.snackbar('Error', 'Error signing out: $fallbackError');
+        ToastService.showError('Error signing out. Please try again.');
       }
     }
   }
@@ -700,8 +959,10 @@ class AuthService extends GetxController {
         inviteLink.value = url;
       }
       return url;
-    } on Exception catch (e) {
-      Get.snackbar('Invite', 'Failed to generate invite link: $e');
+    } on Exception {
+      ToastService.showError(
+        'Failed to generate invite link. Please try again.',
+      );
       return null;
     } finally {
       isLoading.value = false;
@@ -713,8 +974,7 @@ class AuthService extends GetxController {
     try {
       isLoading.value = true;
       await _auth.sendPasswordResetEmail(email: email.trim());
-      Get.snackbar(
-        'Success',
+      ToastService.showSuccess(
         'Password reset email sent. Please check your inbox.',
       );
       return true;
@@ -735,10 +995,10 @@ class AuthService extends GetxController {
           message = 'Reset link configuration error. Please contact support.';
           break;
       }
-      Get.snackbar('Reset Password', message);
+      ToastService.showError(message);
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     } finally {
       isLoading.value = false;
@@ -753,13 +1013,12 @@ class AuthService extends GetxController {
     try {
       final u = _auth.currentUser;
       if (u == null) {
-        Get.snackbar('Error', 'You are not signed in.');
+        ToastService.showError('You are not signed in.');
         return false;
       }
       final email = u.email;
       if (email == null) {
-        Get.snackbar(
-          'Error',
+        ToastService.showError(
           'Your account does not support password changes.',
         );
         return false;
@@ -774,7 +1033,7 @@ class AuthService extends GetxController {
 
       // Update password
       await u.updatePassword(newPassword);
-      Get.snackbar('Success', 'Password updated successfully.');
+      ToastService.showSuccess('Password updated successfully.');
       return true;
     } on FirebaseAuthException catch (e) {
       String message = 'Unable to update password.';
@@ -793,10 +1052,10 @@ class AuthService extends GetxController {
           message = 'Account issue detected. Please sign in again.';
           break;
       }
-      Get.snackbar('Change Password', message);
+      ToastService.showError(message);
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     }
   }
@@ -807,13 +1066,15 @@ class AuthService extends GetxController {
       isLoading.value = true;
       final callable = _functions.httpsCallable('requestPasswordResetOtp');
       await callable.call(<String, dynamic>{'email': email.trim()});
-      Get.snackbar('Success', 'Password reset code sent to your email.');
+      ToastService.showSuccess('Password reset code sent to your email.');
       return true;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('Error', e.message ?? 'Unable to send password reset code');
+      ToastService.showError(
+        e.message ?? 'Unable to send password reset code. Please try again.',
+      );
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     } finally {
       isLoading.value = false;
@@ -839,16 +1100,17 @@ class AuthService extends GetxController {
         'AuthService: Extracted verificationId: $verificationId',
       ); // Debug print
 
-      Get.snackbar(
-        'Success',
+      ToastService.showSuccess(
         'Code verified successfully. You can now reset your password.',
       );
       return verificationId;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('Error', e.message ?? 'Invalid or expired code');
+      ToastService.showError(
+        e.message ?? 'Invalid or expired code. Please try again.',
+      );
       return null;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return null;
     } finally {
       isLoading.value = false;
@@ -865,17 +1127,18 @@ class AuthService extends GetxController {
         'newPassword': newPassword.trim(),
       });
 
-      Get.snackbar(
-        'Success',
+      ToastService.showSuccess(
         'Password reset successfully. You can now sign in with your new password.',
       );
 
       return true;
     } on FirebaseFunctionsException catch (e) {
-      Get.snackbar('Error', e.message ?? 'Unable to reset password');
+      ToastService.showError(
+        e.message ?? 'Unable to reset password. Please try again.',
+      );
       return false;
     } catch (e) {
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     } finally {
       isLoading.value = false;
@@ -890,7 +1153,7 @@ class AuthService extends GetxController {
       final user = _auth.currentUser;
       if (user == null) {
         print('[ERROR] AuthService: No authenticated user found');
-        Get.snackbar('Error', 'You are not signed in.');
+        ToastService.showError('You are not signed in.');
         return false;
       }
 
@@ -902,7 +1165,7 @@ class AuthService extends GetxController {
       final idToken = await user.getIdToken();
       if (idToken == null) {
         print('[ERROR] AuthService: Failed to get ID token');
-        Get.snackbar('Error', 'Unable to authenticate. Please try again.');
+        ToastService.showError('Unable to authenticate. Please try again.');
         return false;
       }
 
@@ -929,8 +1192,7 @@ class AuthService extends GetxController {
         print(
           '[SUCCESS] AuthService: Account deletion and state clearing completed',
         );
-        Get.snackbar(
-          'Account Deleted',
+        ToastService.showSuccess(
           'Your account and all associated data have been permanently deleted.',
         );
         Get.offAllNamed('/auth');
@@ -939,13 +1201,13 @@ class AuthService extends GetxController {
         final errorMessage =
             response['error']?.toString() ?? 'Failed to delete account';
         print('[ERROR] AuthService: Account deletion failed: $errorMessage');
-        Get.snackbar('Error', errorMessage);
+        ToastService.showError(errorMessage);
         return false;
       }
     } catch (e) {
       print('[ERROR] AuthService: Exception during account deletion: $e');
       print('[ERROR] AuthService: Exception type: ${e.runtimeType}');
-      Get.snackbar('Error', 'An unexpected error occurred: $e');
+      ToastService.showError('An unexpected error occurred. Please try again.');
       return false;
     } finally {
       print('[INFO] AuthService: Account deletion process completed');

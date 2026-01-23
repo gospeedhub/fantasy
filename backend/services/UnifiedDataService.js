@@ -6,7 +6,7 @@ class UnifiedDataService {
     this.dataSyncService = new DataSyncService();
     this.mockDataService = new MockDataService();
     this.useRealData = process.env.USE_REAL_DATA === 'true';
-    
+
     // Initialize Firebase admin if available
     try {
       const admin = require('firebase-admin');
@@ -281,11 +281,11 @@ class UnifiedDataService {
   /**
    * Get API usage statistics
    */
-  getApiUsageStats() {
+  async getApiUsageStats() {
     if (!this.useRealData) {
       return { message: 'Real data mode is disabled' };
     }
-    return this.dataSyncService.getApiUsageStats();
+    return await this.dataSyncService.getApiUsageStats();
   }
 
   /**
@@ -301,21 +301,21 @@ class UnifiedDataService {
   /**
    * Get data source information
    */
-  getDataSourceInfo() {
+  async getDataSourceInfo() {
     return {
       useRealData: this.useRealData,
-      dataSource: this.useRealData ? 'API-Football + PostgreSQL' : 'Mock Data',
-      apiUsage: this.useRealData ? this.getApiUsageStats() : null
+      dataSource: this.useRealData ? 'API-Football + Firestore' : 'Mock Data',
+      apiUsage: this.useRealData ? await this.getApiUsageStats() : null
     };
   }
 
   /**
    * Toggle data source
    */
-  toggleDataSource() {
+  async toggleDataSource() {
     this.useRealData = !this.useRealData;
     console.log(`[REFRESHING] UnifiedDataService: Switched to ${this.useRealData ? 'real data' : 'mock data'} mode`);
-    return this.getDataSourceInfo();
+    return await this.getDataSourceInfo();
   }
 
   /**
@@ -326,7 +326,7 @@ class UnifiedDataService {
       const mockHealth = await this.mockDataService.healthCheck();
       const realDataHealth = this.useRealData ? {
         status: 'enabled',
-        apiUsage: this.getApiUsageStats(),
+        apiUsage: await this.getApiUsageStats(),
         syncStatus: await this.getSyncStatus()
       } : { status: 'disabled' };
 

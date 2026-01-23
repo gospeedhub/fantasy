@@ -1,15 +1,15 @@
 const ApiFootballService = require('./ApiFootballService');
-const DatabaseService = require('../database/DatabaseService');
+const FirestoreSyncService = require('./FirestoreSyncService');
 
 class DataSyncService {
   constructor() {
     this.apiService = new ApiFootballService();
-    this.dbService = new DatabaseService();
+    this.dbService = new FirestoreSyncService();
     this.isSyncing = false;
   }
 
   /**
-   * Sync all data from API-Football to PostgreSQL
+   * Sync all data from API-Football to Firestore
    */
   async syncAllData() {
     if (this.isSyncing) {
@@ -29,7 +29,7 @@ class DataSyncService {
       console.log('[STARTUP] DataSync: Starting full data synchronization...');
 
       // Check API usage before starting
-      const apiUsage = this.apiService.getApiUsageStats();
+      const apiUsage = await this.apiService.getApiUsageStats();
       console.log(`[INFO] DataSync: API Usage - ${apiUsage.requestsUsed}/${apiUsage.dailyLimit} requests used today`);
 
       if (!apiUsage.canMakeRequest) {
@@ -39,7 +39,11 @@ class DataSyncService {
       // Sync teams first
       console.log('📋 DataSync: Syncing teams...');
       await this.updateSyncStatus('teams', 'syncing');
-      
+
+      // Free plan: Use 2023/24 season data
+      const season = '2023/24'; // Firestore format
+      const seasonYear = 2023; // API-Football numeric year
+
       try {
         const teams = await this.apiService.getPremierLeagueTeams();
         await this.dbService.upsertTeams(teams);
@@ -55,10 +59,10 @@ class DataSyncService {
       // Sync league standings
       console.log('[DATA] DataSync: Syncing league standings...');
       await this.updateSyncStatus('standings', 'syncing');
-      
+
       try {
-        const standings = await this.apiService.getPremierLeagueStandings();
-        await this.dbService.upsertLeagueStandings(standings);
+        const standings = await this.apiService.getPremierLeagueStandings(seasonYear);
+        await this.dbService.upsertLeagueStandings(standings, season);
         await this.updateSyncStatus('standings', 'completed', standings.length);
         syncResults.standings = { success: true, records: standings.length, error: null };
         console.log(`[SUCCESS] DataSync: Synced ${standings.length} standings`);
@@ -71,10 +75,10 @@ class DataSyncService {
       // Sync fixtures
       console.log('📅 DataSync: Syncing fixtures...');
       await this.updateSyncStatus('fixtures', 'syncing');
-      
+
       try {
-        const fixtures = await this.apiService.getPremierLeagueFixtures();
-        await this.dbService.upsertFixtures(fixtures);
+        const fixtures = await this.apiService.getPremierLeagueFixtures(seasonYear);
+        await this.dbService.upsertFixtures(fixtures, season);
         await this.updateSyncStatus('fixtures', 'completed', fixtures.length);
         syncResults.fixtures = { success: true, records: fixtures.length, error: null };
         console.log(`[SUCCESS] DataSync: Synced ${fixtures.length} fixtures`);
@@ -87,7 +91,7 @@ class DataSyncService {
       // Sync players (this will use most API calls)
       console.log('👥 DataSync: Syncing players...');
       await this.updateSyncStatus('players', 'syncing');
-      
+
       try {
         const playersResult = await this.syncPlayers();
         await this.updateSyncStatus('players', 'completed', playersResult.totalPlayers);
@@ -100,7 +104,7 @@ class DataSyncService {
       }
 
       // Final API usage check
-      const finalApiUsage = this.apiService.getApiUsageStats();
+      const finalApiUsage = await this.apiService.getApiUsageStats();
       console.log(`[INFO] DataSync: Final API Usage - ${finalApiUsage.requestsUsed}/${finalApiUsage.dailyLimit} requests used today`);
 
       console.log('[SUCCESS] DataSync: Full synchronization completed!');
@@ -122,15 +126,19 @@ class DataSyncService {
     let totalPlayers = 0;
     let totalStats = 0;
 
+    // Free plan: Use 2023/24 season data
+    const season = '2023/24'; // Firestore format
+    const seasonYear = 2023; // API-Football numeric year
+
     console.log(`👥 DataSync: Syncing players from ${teams.length} teams...`);
 
     for (const team of teams) {
       try {
         console.log(`📋 DataSync: Syncing players for ${team.name}...`);
-        
-        // Get players from API
-        const players = await this.apiService.getTeamPlayers(team.id);
-        
+
+        // Get players from API (using 2023 season)
+        const players = await this.apiService.getTeamPlayers(team.id, seasonYear);
+
         // Update team information in player data
         const updatedPlayers = players.map(player => ({
           ...player,
@@ -146,7 +154,7 @@ class DataSyncService {
         const playerStats = {};
         for (const player of players) {
           try {
-            const stats = await this.apiService.getPlayerStatistics(player.id);
+            const stats = await this.apiService.getPlayerStatistics(player.id, seasonYear);
             if (stats) {
               playerStats[player.id] = stats;
               totalStats++;
@@ -156,9 +164,9 @@ class DataSyncService {
           }
         }
 
-        // Save player statistics
+        // Save player statistics (using 2023/24 season format)
         if (Object.keys(playerStats).length > 0) {
-          await this.dbService.upsertPlayerStatistics(playerStats);
+          await this.dbService.upsertPlayerStatistics(playerStats, season);
         }
 
         console.log(`[SUCCESS] DataSync: Synced ${players.length} players and ${Object.keys(playerStats).length} stats for ${team.name}`);
@@ -222,9 +230,9 @@ class DataSyncService {
   }
 
   /**
-   * Get data from database (simulation mode)
+   * Get data from Firestore
    */
-  async getDataFromDatabase(dataType, filters = {}) {
+  async getDataFromFirestore(dataType, filters = {}) {
     try {
       switch (dataType) {
         case 'teams':
@@ -240,14 +248,14 @@ class DataSyncService {
           return await this.dbService.getTeams(); // Teams with standings
 
         case 'fixtures':
-          // TODO: Implement fixtures retrieval
+          // Fixtures are stored in Firestore but retrieval can be added if needed
           return [];
 
         default:
           throw new Error(`Unknown data type: ${dataType}`);
       }
     } catch (error) {
-      console.error(`[ERROR] DataSync: Error getting ${dataType} from database:`, error.message);
+      console.error(`[ERROR] DataSync: Error getting ${dataType} from Firestore:`, error.message);
       throw error;
     }
   }
@@ -269,8 +277,8 @@ class DataSyncService {
   /**
    * Get API usage statistics
    */
-  getApiUsageStats() {
-    return this.apiService.getApiUsageStats();
+  async getApiUsageStats() {
+    return await this.apiService.getApiUsageStats();
   }
 
   /**
@@ -288,36 +296,36 @@ class DataSyncService {
   }
 
   /**
-   * Get data (from API if available, otherwise from database)
+   * Get data (from API if available, otherwise from Firestore)
    */
   async getData(dataType, filters = {}) {
-    const apiUsage = this.apiService.getApiUsageStats();
+    const apiUsage = await this.apiService.getApiUsageStats();
     const dataAvailable = await this.isDataAvailable(dataType);
 
-    // If we have data in database and API limit is reached, use database
+    // If we have data in Firestore and API limit is reached, use Firestore
     if (dataAvailable && !apiUsage.canMakeRequest) {
-      console.log(`[INFO] DataSync: Using database data for ${dataType} (API limit reached)`);
-      return await this.getDataFromDatabase(dataType, filters);
+      console.log(`[INFO] DataSync: Using Firestore data for ${dataType} (API limit reached)`);
+      return await this.getDataFromFirestore(dataType, filters);
     }
 
-    // If we don't have data in database, try to sync
+    // If we don't have data in Firestore, try to sync
     if (!dataAvailable && apiUsage.canMakeRequest) {
       console.log(`[REFRESHING] DataSync: Syncing ${dataType} from API...`);
       try {
         await this.syncDataType(dataType);
-        return await this.getDataFromDatabase(dataType, filters);
+        return await this.getDataFromFirestore(dataType, filters);
       } catch (error) {
         console.error(`[ERROR] DataSync: Failed to sync ${dataType}:`, error.message);
-        // Fall back to database if available
+        // Fall back to Firestore if available
         if (await this.isDataAvailable(dataType)) {
-          return await this.getDataFromDatabase(dataType, filters);
+          return await this.getDataFromFirestore(dataType, filters);
         }
         throw error;
       }
     }
 
-    // Use database data
-    return await this.getDataFromDatabase(dataType, filters);
+    // Use Firestore data
+    return await this.getDataFromFirestore(dataType, filters);
   }
 }
 

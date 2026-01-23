@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../widgets/main_app_bar.dart';
+import '../../routes/app_router.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/settings_controller.dart';
-import '../../theme/theme.dart';
+import '../../utils/responsive.dart';
+// import '../support/rate_app_dialog.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -12,57 +15,109 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          'Settings',
-          style: GoogleFonts.poppins(
-            fontSize: 23,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+      appBar: const MainAppBar(title: 'Settings', showSearch: false),
+      body: Scrollbar(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: Responsive.maxContentWidth(context),
+                  ),
+                  child: Padding(
+                    padding: Responsive.responsivePadding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Section
+                        _buildHeaderSection(context),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+
+                        // Notifications Section
+                        _buildSectionTitle(context, 'Notifications'),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                        ),
+                        _buildNotificationSection(context),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+
+                        // Appearance Section
+                        _buildSectionTitle(context, 'Appearance'),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                        ),
+                        _buildAppearanceSection(context),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+
+                        // About Section
+                        _buildSectionTitle(context, 'About'),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                        ),
+                        _buildAboutSection(context),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+
+                        // Support Section
+                        _buildSectionTitle(context, 'Support'),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 12.0
+                              : Responsive.isTablet(context)
+                              ? 16.0
+                              : 20.0,
+                        ),
+                        _buildSupportSection(context),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 24.0
+                              : Responsive.isTablet(context)
+                              ? 32.0
+                              : 40.0,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Section
-            _buildHeaderSection(context),
-            const SizedBox(height: 24),
-
-            // Notifications Section
-            _buildSectionTitle(context, 'Notifications'),
-            const SizedBox(height: 12),
-            _buildNotificationSection(context),
-            const SizedBox(height: 24),
-
-            // Appearance Section
-            _buildSectionTitle(context, 'Appearance'),
-            const SizedBox(height: 12),
-            _buildAppearanceSection(context),
-            const SizedBox(height: 24),
-
-            // About Section
-            _buildSectionTitle(context, 'About'),
-            const SizedBox(height: 12),
-            _buildAboutSection(context),
-            const SizedBox(height: 24),
-
-            // Support Section
-            _buildSectionTitle(context, 'Support'),
-            const SizedBox(height: 12),
-            _buildSupportSection(context),
-            const SizedBox(height: 24),
-          ],
         ),
       ),
     );
@@ -71,7 +126,7 @@ class SettingsScreen extends StatelessWidget {
   Widget _buildHeaderSection(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -85,34 +140,58 @@ class SettingsScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Theme.of(
-              context,
-            ).colorScheme.primary.withOpacity(0.1),
-            child: ClipOval(
-              child: Image.asset(
-                'lib/assets/applogo/icon.png',
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-              ),
+          ClipOval(
+            child: Image.asset(
+              'lib/assets/applogo/icon.png',
+              width: Responsive.isMobile(context)
+                  ? 80.0
+                  : Responsive.isTablet(context)
+                  ? 100.0
+                  : 120.0,
+              height: Responsive.isMobile(context)
+                  ? 80.0
+                  : Responsive.isTablet(context)
+                  ? 100.0
+                  : 120.0,
+              fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+          ),
           Text(
             'App Settings',
             style: GoogleFonts.poppins(
-              fontSize: 18,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 18,
+                tablet: 20,
+                desktop: 22,
+              ),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 4.0
+                : Responsive.isTablet(context)
+                ? 6.0
+                : 8.0,
+          ),
           Text(
             'Customize your Fantasy League experience',
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -126,7 +205,12 @@ class SettingsScreen extends StatelessWidget {
     return Text(
       title,
       style: GoogleFonts.poppins(
-        fontSize: 16,
+        fontSize: Responsive.responsiveFontSize(
+          context,
+          mobile: 16,
+          tablet: 18,
+          desktop: 20,
+        ),
         fontWeight: FontWeight.w600,
         color: Theme.of(context).colorScheme.onSurface,
       ),
@@ -239,15 +323,6 @@ class SettingsScreen extends StatelessWidget {
         children: [
           _buildSettingTile(
             context: context,
-            icon: Icons.info_outline,
-            title: 'App Version',
-            subtitle: '1.0.0',
-            color: Colors.green,
-            trailing: const SizedBox.shrink(),
-          ),
-          _buildDivider(context),
-          _buildSettingTile(
-            context: context,
             icon: Icons.description,
             title: 'Terms of Service',
             subtitle: 'Read our terms and conditions',
@@ -255,9 +330,14 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              Get.toNamed(AppRoutes.termsOfService);
             },
           ),
           _buildDivider(context),
@@ -270,9 +350,34 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              Get.toNamed(AppRoutes.privacyPolicy);
+            },
+          ),
+          _buildDivider(context),
+          _buildSettingTile(
+            context: context,
+            icon: Icons.delete_outline,
+            title: 'Data Deletion Policy',
+            subtitle: 'How to request data deletion',
+            color: Colors.grey,
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
+            ),
+            onTap: () {
+              Get.toNamed(AppRoutes.dataDeletion);
             },
           ),
         ],
@@ -312,11 +417,17 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              Get.toNamed(AppRoutes.helpFAQ);
             },
           ),
+          /*
           _buildDivider(context),
           _buildSettingTile(
             context: context,
@@ -327,11 +438,17 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              Get.toNamed(AppRoutes.contactSupport);
             },
           ),
+          */
           _buildDivider(context),
           _buildSettingTile(
             context: context,
@@ -342,11 +459,17 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              Get.toNamed(AppRoutes.aboutApp);
             },
           ),
+          /*
           _buildDivider(context),
           _buildSettingTile(
             context: context,
@@ -357,11 +480,20 @@ class SettingsScreen extends StatelessWidget {
             trailing: Icon(
               Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: Responsive.isMobile(context)
+                  ? 24.0
+                  : Responsive.isTablet(context)
+                  ? 28.0
+                  : 32.0,
             ),
             onTap: () {
-              // Functionality will be implemented later
+              showDialog(
+                context: context,
+                builder: (context) => const RateAppDialog(),
+              );
             },
           ),
+          */
         ],
       ),
     );
@@ -382,18 +514,38 @@ class SettingsScreen extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: Responsive.responsivePadding(context),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.all(
+                  Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: Responsive.isMobile(context)
+                      ? 20.0
+                      : Responsive.isTablet(context)
+                      ? 24.0
+                      : 28.0,
+                ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,16 +553,32 @@ class SettingsScreen extends StatelessWidget {
                     Text(
                       title,
                       style: GoogleFonts.poppins(
-                        fontSize: 16,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 16,
+                          tablet: 17,
+                          desktop: 18,
+                        ),
                         fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: Responsive.isMobile(context)
+                          ? 2.0
+                          : Responsive.isTablet(context)
+                          ? 4.0
+                          : 6.0,
+                    ),
                     Text(
                       subtitle,
                       style: GoogleFonts.poppins(
-                        fontSize: 14,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -427,7 +595,7 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _buildDivider(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: Responsive.responsiveHorizontalPadding(context),
       height: 1,
       color: Theme.of(context).colorScheme.outline,
     );

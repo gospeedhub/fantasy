@@ -54,6 +54,7 @@ class DefaultFirebaseOptions {
     authDomain: 'fantasy-league-b583f.firebaseapp.com',
     storageBucket: 'fantasy-league-b583f.firebasestorage.app',
     measurementId: 'G-MPDSL8ETT6',
+    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -62,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '513615214821',
     projectId: 'fantasy-league-b583f',
     storageBucket: 'fantasy-league-b583f.firebasestorage.app',
+    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -70,7 +72,9 @@ class DefaultFirebaseOptions {
     messagingSenderId: '513615214821',
     projectId: 'fantasy-league-b583f',
     storageBucket: 'fantasy-league-b583f.firebasestorage.app',
-    iosClientId: '513615214821-hnqnba2blkpuca0emo0b736p9bfekq5j.apps.googleusercontent.com',
+    iosClientId:
+        '513615214821-hnqnba2blkpuca0emo0b736p9bfekq5j.apps.googleusercontent.com',
     iosBundleId: 'com.example.fantasyLeague',
+    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
   );
 }

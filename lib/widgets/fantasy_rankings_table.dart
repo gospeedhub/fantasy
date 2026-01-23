@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/theme.dart';
 import '../../controllers/firebase_fantasy_rankings_controller.dart';
+import '../../utils/responsive.dart';
 
 /// Real-time Fantasy League Rankings Table Widget
 /// Preserves the exact design of the original table while adding Firebase real-time updates
@@ -118,11 +119,8 @@ class _RealTimeFantasyRankingsTableState
 
               // Week Selection removed - users navigate via "View All" button
 
-              // Real-time Connection Status
-              _buildConnectionStatus(),
-
               // Table Container
-              Expanded(child: _buildTableContainer()),
+              _buildTableContainer(),
             ],
           ),
         ),
@@ -133,7 +131,18 @@ class _RealTimeFantasyRankingsTableState
   /// Build view type tab bar (Seasonal/Weekly)
   Widget _buildViewTypeTabBar() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 16.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 4.0
+            : Responsive.isTablet(context)
+            ? 8.0
+            : 16.0,
+      ),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -170,7 +179,13 @@ class _RealTimeFantasyRankingsTableState
               child: InkWell(
                 onTap: () => widget.onViewTypeChanged?.call('seasonal'),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: EdgeInsets.symmetric(
+                    vertical: Responsive.isMobile(context)
+                        ? 14.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 18.0,
+                  ),
                   decoration: BoxDecoration(
                     gradient: widget.selectedViewType == 'seasonal'
                         ? LinearGradient(
@@ -205,9 +220,19 @@ class _RealTimeFantasyRankingsTableState
                         color: widget.selectedViewType == 'seasonal'
                             ? Theme.of(context).colorScheme.surface
                             : AppTheme.primaryColor.withOpacity(0.7),
-                        size: 18,
+                        size: Responsive.isMobile(context)
+                            ? 18.0
+                            : Responsive.isTablet(context)
+                            ? 20.0
+                            : 22.0,
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                      ),
                       Text(
                         'Seasonal',
                         style: GoogleFonts.poppins(
@@ -217,7 +242,12 @@ class _RealTimeFantasyRankingsTableState
                           fontWeight: widget.selectedViewType == 'seasonal'
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 15,
+                            tablet: 15,
+                            desktop: 17,
+                          ),
                         ),
                       ),
                     ],
@@ -230,7 +260,13 @@ class _RealTimeFantasyRankingsTableState
               child: InkWell(
                 onTap: () => widget.onViewTypeChanged?.call('weekly'),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: EdgeInsets.symmetric(
+                    vertical: Responsive.isMobile(context)
+                        ? 14.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 18.0,
+                  ),
                   decoration: BoxDecoration(
                     gradient: widget.selectedViewType == 'weekly'
                         ? LinearGradient(
@@ -265,9 +301,19 @@ class _RealTimeFantasyRankingsTableState
                         color: widget.selectedViewType == 'weekly'
                             ? Theme.of(context).colorScheme.surface
                             : AppTheme.primaryColor.withOpacity(0.7),
-                        size: 18,
+                        size: Responsive.isMobile(context)
+                            ? 18.0
+                            : Responsive.isTablet(context)
+                            ? 20.0
+                            : 22.0,
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                      ),
                       Text(
                         'Weekly',
                         style: GoogleFonts.poppins(
@@ -277,7 +323,12 @@ class _RealTimeFantasyRankingsTableState
                           fontWeight: widget.selectedViewType == 'weekly'
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 15,
+                            tablet: 16,
+                            desktop: 17,
+                          ),
                         ),
                       ),
                     ],
@@ -295,8 +346,30 @@ class _RealTimeFantasyRankingsTableState
   Widget _buildConnectionStatus() {
     return Obx(
       () => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        margin: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 16.0
+              : Responsive.isTablet(context)
+              ? 20.0
+              : 24.0,
+          vertical: Responsive.isMobile(context)
+              ? 4.0
+              : Responsive.isTablet(context)
+              ? 6.0
+              : 8.0,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 12.0
+              : Responsive.isTablet(context)
+              ? 16.0
+              : 20.0,
+          vertical: Responsive.isMobile(context)
+              ? 6.0
+              : Responsive.isTablet(context)
+              ? 8.0
+              : 10.0,
+        ),
         decoration: BoxDecoration(
           color: _controller.isConnected
               ? Colors.green.withOpacity(0.1)
@@ -312,14 +385,28 @@ class _RealTimeFantasyRankingsTableState
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 8,
-              height: 8,
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+              height: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
               decoration: BoxDecoration(
                 color: _controller.isConnected ? Colors.green : Colors.red,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
             Text(
               _controller.isConnected ? 'Live Updates' : 'Offline',
               style: GoogleFonts.poppins(
@@ -327,16 +414,32 @@ class _RealTimeFantasyRankingsTableState
                     ? Colors.green[700]
                     : Colors.red[700],
                 fontWeight: FontWeight.w600,
-                fontSize: 12,
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 12,
+                  tablet: 13,
+                  desktop: 14,
+                ),
               ),
             ),
             if (_controller.lastUpdateTime.isNotEmpty) ...[
-              const SizedBox(width: 8),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 10.0
+                    : 12.0,
+              ),
               Text(
                 '• ${_controller.lastUpdateTime}',
                 style: GoogleFonts.poppins(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 11,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 11,
+                    tablet: 12,
+                    desktop: 13,
+                  ),
                 ),
               ),
             ],
@@ -349,7 +452,7 @@ class _RealTimeFantasyRankingsTableState
   /// Build the main table container
   Widget _buildTableContainer() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -371,7 +474,7 @@ class _RealTimeFantasyRankingsTableState
             _buildTableHeader(),
 
             // Scrollable Rankings List
-            Expanded(child: _buildRankingsList()),
+            _buildRankingsList(),
           ],
         ),
       ),
@@ -381,7 +484,18 @@ class _RealTimeFantasyRankingsTableState
   /// Build table header
   Widget _buildTableHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 12.0
+            : Responsive.isTablet(context)
+            ? 12.0
+            : 20.0,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
             ? AppTheme.primaryColor.withOpacity(0.2)
@@ -397,7 +511,13 @@ class _RealTimeFantasyRankingsTableState
           if (widget.selectedViewType == 'weekly')
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.only(
+                bottom: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -406,7 +526,12 @@ class _RealTimeFantasyRankingsTableState
                     style: GoogleFonts.poppins(
                       color: AppTheme.primaryColor,
                       fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 17,
+                        desktop: 18,
+                      ),
                     ),
                   ),
                   Container(
@@ -424,7 +549,12 @@ class _RealTimeFantasyRankingsTableState
                         style: GoogleFonts.poppins(
                           color: AppTheme.primaryColor,
                           fontWeight: FontWeight.w600,
-                          fontSize: 12,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 12,
+                            tablet: 13,
+                            desktop: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -435,26 +565,67 @@ class _RealTimeFantasyRankingsTableState
           // Column headers
           Row(
             children: [
-              _buildHeaderCell("Rank", 40),
-              const SizedBox(width: 8),
-              _buildHeaderCell("Pic", 50),
-              const SizedBox(width: 8),
+              _buildHeaderCell(
+                "Rank",
+                Responsive.isMobile(context)
+                    ? 40.0
+                    : Responsive.isTablet(context)
+                    ? 48.0
+                    : 56.0,
+              ),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
+              _buildHeaderCell(
+                "Pic",
+                Responsive.isMobile(context)
+                    ? 50.0
+                    : Responsive.isTablet(context)
+                    ? 60.0
+                    : 70.0,
+              ),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               Expanded(
                 child: Text(
                   "User Info",
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.white
                         : AppTheme.primaryColor,
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               _buildHeaderCell(
                 widget.selectedViewType == 'seasonal' ? "Total" : "Points",
-                50,
+                Responsive.isMobile(context)
+                    ? 50.0
+                    : Responsive.isTablet(context)
+                    ? 60.0
+                    : 70.0,
               ),
             ],
           ),
@@ -474,7 +645,12 @@ class _RealTimeFantasyRankingsTableState
               ? Colors.white
               : AppTheme.primaryColor,
           fontWeight: FontWeight.w600,
-          fontSize: 12,
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 12,
+            tablet: 13,
+            desktop: 14,
+          ),
         ),
       ),
     );
@@ -510,6 +686,8 @@ class _RealTimeFantasyRankingsTableState
       final processedRankings = _getTop20Rankings(rankings);
 
       return ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         itemCount: processedRankings.length,
         itemBuilder: (context, index) {
           final ranking = processedRankings[index];
@@ -599,21 +777,50 @@ class _RealTimeFantasyRankingsTableState
               ]
             : null,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 16.0
+            : Responsive.isTablet(context)
+            ? 20.0
+            : 24.0,
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 8.0
+            : 16.0,
+      ),
       child: Row(
         children: [
           // Rank with position change indicator
           SizedBox(
-            width: 40,
+            width: Responsive.isMobile(context)
+                ? 40.0
+                : Responsive.isTablet(context)
+                ? 48.0
+                : 56.0,
             child: _buildRankWidget(ranking, isCurrentUser, hasPositionChange),
           ),
-          const SizedBox(width: 8),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
 
           // Player Picture
           SizedBox(
-            width: 50,
+            width: Responsive.isMobile(context)
+                ? 50.0
+                : Responsive.isTablet(context)
+                ? 60.0
+                : 70.0,
             child: CircleAvatar(
-              radius: 18,
+              radius: Responsive.isMobile(context)
+                  ? 18.0
+                  : Responsive.isTablet(context)
+                  ? 22.0
+                  : 26.0,
               backgroundColor: isCurrentUser
                   ? Colors.green.withOpacity(0.2)
                   : Theme.of(context).brightness == Brightness.dark
@@ -626,11 +833,21 @@ class _RealTimeFantasyRankingsTableState
                     : Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey[400]
                     : Colors.grey[600],
-                size: 20,
+                size: Responsive.isMobile(context)
+                    ? 20.0
+                    : Responsive.isTablet(context)
+                    ? 24.0
+                    : 28.0,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
 
           // Player Info
           Expanded(
@@ -644,19 +861,35 @@ class _RealTimeFantasyRankingsTableState
                         ? Colors.green[700]
                         : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
-                    fontSize: 14,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
+                    ),
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
-                const SizedBox(height: 2),
+                SizedBox(
+                  height: Responsive.isMobile(context)
+                      ? 2.0
+                      : Responsive.isTablet(context)
+                      ? 4.0
+                      : 6.0,
+                ),
                 Text(
                   ranking.teamName,
                   style: GoogleFonts.poppins(
                     color: isCurrentUser
                         ? Colors.green[600]
                         : Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 11,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 11,
+                      tablet: 12,
+                      desktop: 13,
+                    ),
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
@@ -664,14 +897,32 @@ class _RealTimeFantasyRankingsTableState
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(
+            width: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
 
           // Points/Rating
           SizedBox(
-            width: 50,
+            width: Responsive.isMobile(context)
+                ? 50.0
+                : Responsive.isTablet(context)
+                ? 60.0
+                : 70.0,
             child: Container(
-              width: 36,
-              height: 36,
+              width: Responsive.isMobile(context)
+                  ? 36.0
+                  : Responsive.isTablet(context)
+                  ? 44.0
+                  : 52.0,
+              height: Responsive.isMobile(context)
+                  ? 36.0
+                  : Responsive.isTablet(context)
+                  ? 44.0
+                  : 52.0,
               decoration: BoxDecoration(
                 color: _getPercentileColor(index, totalLength ?? 1),
                 shape: BoxShape.circle,
@@ -684,7 +935,12 @@ class _RealTimeFantasyRankingsTableState
                   style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                   ),
                 ),
               ),
@@ -715,7 +971,12 @@ class _RealTimeFantasyRankingsTableState
                   ? Colors.white
                   : AppTheme.primaryColor,
               fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
             ),
           ),
         ),
@@ -791,27 +1052,53 @@ class _RealTimeFantasyRankingsTableState
                 ? Icons.calendar_today
                 : Icons.people,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            size: 48,
+            size: Responsive.isMobile(context)
+                ? 48.0
+                : Responsive.isTablet(context)
+                ? 56.0
+                : 64.0,
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 16.0
+                : Responsive.isTablet(context)
+                ? 20.0
+                : 24.0,
+          ),
           Text(
             widget.selectedViewType == 'weekly'
                 ? "No ranking on Week ${widget.selectedWeek}"
                 : "No Users found",
             style: GoogleFonts.poppins(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 16,
+                tablet: 17,
+                desktop: 18,
+              ),
               fontWeight: FontWeight.w500,
             ),
           ),
           if (widget.selectedViewType == 'weekly')
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(
+                top: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               child: Text(
                 "This week's rankings are not available yet",
                 style: GoogleFonts.poppins(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
                 ),
               ),
             ),
