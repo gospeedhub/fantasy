@@ -2,14 +2,15 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/premier_league_player_model.dart';
+import '../models/draft_team_model.dart';
 import '../services/auth_service.dart';
 import '../services/premier_league_service.dart';
+import '../services/api_service.dart';
 import '../constants/firestore_collections.dart';
 
 /// Controller for managing team display and statistics
 /// Handles data fetching, processing, and state management for team management screen
-/// Uses the new teamManagementStats collection for all data
-/// COMPLETELY INDEPENDENT of TeamController and backend APIs
+/// Uses the new teamManagementStats collection for live data and ApiService for history
 class TeamManagementController extends GetxController {
   late AuthService _authService;
 
@@ -23,7 +24,14 @@ class TeamManagementController extends GetxController {
   final RxList<PremierLeaguePlayer> selectedPlayers =
       <PremierLeaguePlayer>[].obs;
   final RxList<PremierLeaguePlayer> substitutes = <PremierLeaguePlayer>[].obs;
+  final RxString selectedManagerName = ''.obs;
   final RxMap<String, dynamic> teamStatistics = <String, dynamic>{}.obs;
+
+  // Gameweek filtering state
+  final RxInt currentGameweek = 0.obs;
+  final RxInt selectedGameweek = 0.obs;
+  final RxList<int> availableGameweeks = <int>[].obs;
+  final RxBool isLoadingHistory = false.obs;
 
   // Stream subscriptions
   StreamSubscription<DocumentSnapshot>? _teamManagementStatsStream;
@@ -114,7 +122,10 @@ class TeamManagementController extends GetxController {
   /// Initialize the controller and load team data
   Future<void> _initializeController() async {
     try {
-      isLoading.value = true;
+      // Only show loading if we have no data at all to prevent flicker
+      if (!hasTeam.value && !hasDraftTeam.value) {
+        isLoading.value = true;
+      }
 
       // Get current user
       final user = _authService.user.value;
@@ -127,8 +138,11 @@ class TeamManagementController extends GetxController {
       _currentUserId = user.uid;
       print('[DEBUG] Initializing team management for user: $_currentUserId');
 
-      // Set up real-time listeners first
+      // Set up real-time listeners first (this will handle live stats)
       await _setupFirestoreListeners();
+
+      // NEW: Load available gameweeks for history filtering
+      await _loadGameweekInfo();
 
       // Check if user just saved a team (arrived from team builder) - do this after listeners
       await _checkIfJustSavedTeam();
@@ -152,10 +166,20 @@ class TeamManagementController extends GetxController {
     // First, check if there's any team data using a direct query
     await _checkForExistingTeamData();
 
+    // Only listen to live stats if it's the current gameweek (0 is used for current view)
+    if (selectedGameweek.value != 0 &&
+        selectedGameweek.value != currentGameweek.value) {
+      print(
+        '[DEBUG] Historical view active (GW ${selectedGameweek.value}), skipping live listener',
+      );
+      return;
+    }
+
     // Listen to teamManagementStats collection
     print(
       '[DEBUG] Setting up listener for teamManagementStats/$_currentUserId',
     );
+    _teamManagementStatsStream?.cancel(); // Cancel existing stream if any
     _teamManagementStatsStream = FirebaseFirestore.instance
         .collection(FirestoreCollections.teamManagementStats)
         .doc(_currentUserId!)
@@ -189,19 +213,22 @@ class TeamManagementController extends GetxController {
           .collection(FirestoreCollections.teamManagementStats)
           .doc(_currentUserId!)
           .get();
+
       print(
         '[DEBUG] teamManagementStats check: exists=${teamManagementDoc.exists}',
       );
 
       if (teamManagementDoc.exists) {
-        print(
-          '[DEBUG] Team management data found: ${teamManagementDoc.data()?.keys.toList()}',
-        );
+        print('[DEBUG] Team management data found, loading immediately...');
+        _handleTeamManagementDataUpdate(teamManagementDoc.data()!);
       } else {
-        print('[DEBUG] No team management data found');
+        print('[DEBUG] No team management data found, checking fallback...');
+        await _handleNoTeamData();
       }
     } catch (e) {
       print('[ERROR] Error checking for existing team data: $e');
+      // Even on error, try fallback just in case
+      await _handleNoTeamData();
     }
   }
 
@@ -224,6 +251,23 @@ class TeamManagementController extends GetxController {
 
       // Update basic team info
       teamName.value = teamData['teamName'] ?? 'My Team';
+
+      // Load manager name if available
+      if (teamData.containsKey('managerName')) {
+        selectedManagerName.value = teamData['managerName'] ?? '';
+      } else if (teamData.containsKey('coach')) {
+        // Legacy fallback
+        try {
+          final coachData = teamData['coach'];
+          if (coachData is Map && coachData.containsKey('name')) {
+            selectedManagerName.value = coachData['name'] ?? '';
+          }
+        } catch (e) {
+          print('[ERROR] Error parsing legacy coach name: $e');
+        }
+      } else {
+        selectedManagerName.value = '';
+      }
       hasTeam.value = true;
 
       print('[DEBUG] Updated hasTeam.value to: ${hasTeam.value}');
@@ -259,7 +303,15 @@ class TeamManagementController extends GetxController {
         print(
           '[INFO] Team found in userTeams collection. Loading as fallback...',
         );
+        // FORCE load from userTeams
         await _loadTeamFromUserTeamsDoc(userTeamDoc);
+
+        // Ensure hasTeam is true
+        if (selectedPlayers.isNotEmpty) {
+          hasTeam.value = true;
+          showProcessingState.value =
+              true; // Show processing while waiting for stats
+        }
       } else {
         print('[INFO] No team data found in userTeams collection either');
         _clearAllTeamData();
@@ -292,6 +344,23 @@ class TeamManagementController extends GetxController {
       print('[DEBUG] Loading team from userTeams doc: ${data['teamName']}');
 
       teamName.value = data['teamName'] ?? 'My Team';
+
+      // Load manager name if available
+      if (data.containsKey('managerName')) {
+        selectedManagerName.value = data['managerName'] ?? '';
+      } else if (data.containsKey('coach')) {
+        // Legacy fallback
+        try {
+          final coachData = data['coach'];
+          if (coachData is Map && coachData.containsKey('name')) {
+            selectedManagerName.value = coachData['name'] ?? '';
+          }
+        } catch (e) {
+          print('[ERROR] Error parsing legacy coach from user teams doc: $e');
+        }
+      } else {
+        selectedManagerName.value = '';
+      }
 
       final selectedPlayerIds = List<String>.from(
         data['selectedPlayers'] ?? [],
@@ -376,6 +445,9 @@ class TeamManagementController extends GetxController {
       if (userTeamDoc.exists && !teamManagementDoc.exists) {
         print('[DEBUG] User just saved team, showing processing state');
         showProcessingState.value = true;
+
+        // FORCE load from userTeams to ensure we have data to show
+        await _loadTeamFromUserTeamsDoc(userTeamDoc);
 
         // Auto-hide processing state after 20 seconds as fallback
         Future.delayed(const Duration(seconds: 20), () {
@@ -477,31 +549,17 @@ class TeamManagementController extends GetxController {
     Map<String, dynamic> playerData,
   ) {
     print('[DEBUG] Converting player data for: ${playerData['name']}');
-    print('[DEBUG] Player data keys: ${playerData.keys.toList()}');
 
-    return PremierLeaguePlayer(
-      id: playerData['playerId']?.toString() ?? '',
-      name: playerData['name'] ?? 'Unknown Player',
-      position: playerData['position'] ?? 'MID',
-      teamId: playerData['teamId']?.toString() ?? '',
-      teamName: playerData['team'] ?? 'Unknown Team',
-      teamShortName: playerData['teamShortName'] ?? 'UNK',
-      nationality: playerData['nationality'] ?? '',
-      age: (playerData['age'] as num?)?.toInt() ?? 0,
-      price: (playerData['marketValue'] as num?)?.toDouble() ?? 0.0,
-      points:
-          (playerData['marketValue'] as num?)?.toInt() ??
-          0, // Player cost/value
-      imageUrl: playerData['imageUrl'] ?? '',
-      photoUrl: playerData['photoUrl'] ?? '',
-      stats: playerData['breakdown'] ?? {},
-      isInjured: playerData['isInjured'] ?? false,
-      injuryStatus: playerData['injuryStatus'] ?? '',
-      form: (playerData['form'] as num?)?.toInt() ?? 0,
-      totalPoints:
-          (playerData['totalPoints'] as num?)?.toInt() ??
-          0, // Fantasy performance
-    );
+    // Bridge historical management data keys to PremierLeaguePlayer fromJson keys
+    final mappedData = Map<String, dynamic>.from(playerData);
+    if (!mappedData.containsKey('id') && mappedData.containsKey('playerId')) {
+      mappedData['id'] = mappedData['playerId'];
+    }
+    if (!mappedData.containsKey('teamName') && mappedData.containsKey('team')) {
+      mappedData['teamName'] = mappedData['team'];
+    }
+
+    return PremierLeaguePlayer.fromJson(mappedData);
   }
 
   /// Get top performers from team statistics
@@ -559,29 +617,102 @@ class TeamManagementController extends GetxController {
       print('[DEBUG] Manually refreshing team data for user: $_currentUserId');
       isLoading.value = true;
 
-      final teamDoc = await FirebaseFirestore.instance
-          .collection(FirestoreCollections.teamManagementStats)
-          .doc(_currentUserId!)
-          .get();
+      if (selectedGameweek.value == 0 ||
+          selectedGameweek.value == currentGameweek.value) {
+        final teamDoc = await FirebaseFirestore.instance
+            .collection(FirestoreCollections.teamManagementStats)
+            .doc(_currentUserId!)
+            .get();
 
-      print(
-        '[DEBUG] teamManagementStats refresh result: ${teamDoc.exists ? 'Found team data' : 'No team data'}',
-      );
-
-      if (teamDoc.exists) {
-        print(
-          '[DEBUG] Team data from collection: ${teamDoc.data()?.keys.toList()}',
-        );
-        _handleTeamManagementDataUpdate(teamDoc.data()!);
+        if (teamDoc.exists) {
+          _handleTeamManagementDataUpdate(teamDoc.data()!);
+        } else {
+          await _handleNoTeamData();
+        }
       } else {
-        print('[DEBUG] No team data found, calling _handleNoTeamData');
-        await _handleNoTeamData();
+        await _loadHistoricalData(selectedGameweek.value);
       }
 
       isLoading.value = false;
     } catch (e) {
       print('[ERROR] Error refreshing team data: $e');
       isLoading.value = false;
+    }
+  }
+
+  /// Load current and available gameweeks
+  Future<void> _loadGameweekInfo() async {
+    try {
+      final apiService = ApiService();
+
+      // Get current gameweek
+      final gwData = await apiService.getCurrentGameweek();
+      currentGameweek.value = gwData['current'] ?? 0;
+
+      // Get available history weeks
+      final history = await apiService.getGameweeksWithHistory();
+
+      // Ensure current week is in the list even if no history doc exists yet
+      if (currentGameweek.value > 0 &&
+          !history.contains(currentGameweek.value)) {
+        history.add(currentGameweek.value);
+      }
+
+      history.sort((a, b) => b.compareTo(a)); // Sort descending
+      availableGameweeks.assignAll(history);
+
+      print(
+        '[DEBUG] Gameweek info loaded: Current=${currentGameweek.value}, Available=${availableGameweeks.length}',
+      );
+    } catch (e) {
+      print('[ERROR] Failed to load gameweek info: $e');
+      // Minimal fallback
+      if (currentGameweek.value == 0) currentGameweek.value = 1;
+      if (availableGameweeks.isEmpty) availableGameweeks.assignAll([1]);
+    }
+  }
+
+  /// Switch the selected gameweek and reload data
+  Future<void> selectGameweek(int gameweek) async {
+    if (selectedGameweek.value == gameweek) return;
+
+    print('[DEBUG] Switching to Gameweek $gameweek');
+    selectedGameweek.value = gameweek;
+
+    if (gameweek == 0 || gameweek == currentGameweek.value) {
+      // Switch back to live listener
+      await _setupFirestoreListeners();
+      await refreshTeamData();
+    } else {
+      // Load historical snapshot
+      _teamManagementStatsStream?.cancel();
+      await _loadHistoricalData(gameweek);
+    }
+  }
+
+  /// Load historical team management data for a specific gameweek
+  Future<void> _loadHistoricalData(int gameweek) async {
+    try {
+      if (_currentUserId == null) return;
+
+      isLoadingHistory.value = true;
+      print(
+        '[DEBUG] Loading historical data for user $_currentUserId GW$gameweek',
+      );
+
+      final apiService = ApiService();
+      final historicalStats = await apiService.getHistoricalTeamManagementStats(
+        _currentUserId!,
+        gameweek,
+      );
+
+      _handleTeamManagementDataUpdate(historicalStats);
+      isLoadingHistory.value = false;
+      print('[SUCCESS] Historical data loaded for GW$gameweek');
+    } catch (e) {
+      print('[ERROR] Failed to load historical data: $e');
+      isLoadingHistory.value = false;
+      // You might want to handle partial failures or show an error state in the UI
     }
   }
 
@@ -694,37 +825,7 @@ class TeamManagementController extends GetxController {
 
   /// Get draft team information with accurate player count
   Future<Map<String, dynamic>?> getDraftTeamInfo() async {
-    if (_currentUserId == null) return null;
-
-    try {
-      final draftDoc = await FirebaseFirestore.instance
-          .collection(FirestoreCollections.draftTeams)
-          .doc(_currentUserId!)
-          .get();
-
-      if (!draftDoc.exists) return null;
-
-      final data = draftDoc.data()!;
-
-      // Get accurate player count from selectedPlayerIds (starting XI only)
-      final selectedPlayerIds = data['selectedPlayerIds'] as List? ?? [];
-      final playerCount = selectedPlayerIds.length;
-
-      return {
-        'teamId': data['teamId'],
-        'teamName': data['teamName'],
-        'playerCount': playerCount, // Accurate count of starting XI players
-        'hasFormation': data['formation'] != null,
-        'hasCoach': data['coach'] != null,
-        'totalPlayers':
-            (selectedPlayerIds.length) +
-            ((data['substitutePlayerIds'] as List?)?.length ??
-                0), // Total players including substitutes
-      };
-    } catch (e) {
-      print('[ERROR] Error getting draft team info: $e');
-      return null;
-    }
+    return await DraftTeamService.getDraftTeamInfo();
   }
 
   /// Clear draft team (independent of backend)
@@ -792,7 +893,9 @@ class TeamManagementController extends GetxController {
         'selectedPlayers': data['selectedPlayers'] ?? [],
         'substitutes': data['substitutes'] ?? [],
         'formation': data['formation'],
-        'coach': data['coach'],
+        'managerName':
+            data['managerName'] ??
+            (data['coach'] is Map ? data['coach']['name'] : null),
       };
     } catch (e) {
       print('[ERROR] Error getting draft team for builder: $e');

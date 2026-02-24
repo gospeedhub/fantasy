@@ -9,6 +9,7 @@ import '../../utils/responsive.dart';
 import '../../controllers/team_controller.dart';
 import '../fantasy_team/team_builder_screen.dart';
 import '../../widgets/main_app_bar.dart';
+import 'package:shimmer/shimmer.dart';
 
 class EPLTeamSelectionScreen extends StatefulWidget {
   const EPLTeamSelectionScreen({super.key});
@@ -135,45 +136,71 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.network(
-                team.fullLogoUrl,
-                width: Responsive.isMobile(context)
-                    ? 80
-                    : Responsive.isTablet(context)
-                    ? 80
-                    : 100,
-                height: Responsive.isMobile(context)
-                    ? 80
-                    : Responsive.isTablet(context)
-                    ? 80
-                    : 100,
-                errorBuilder: (context, error, stackTrace) => Container(
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Image.network(
+                  team.fullLogoUrl,
                   width: Responsive.isMobile(context)
-                      ? 80
+                      ? 60
                       : Responsive.isTablet(context)
-                      ? 80
-                      : 100,
+                      ? 60
+                      : 70,
                   height: Responsive.isMobile(context)
-                      ? 80
+                      ? 60
                       : Responsive.isTablet(context)
-                      ? 80
-                      : 100,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.grey[700]
-                        : Colors.grey[300],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    Icons.sports_soccer,
-                    size: Responsive.isMobile(context)
-                        ? 40
+                      ? 60
+                      : 70,
+                  fit: BoxFit.contain,
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Shimmer.fromColors(
+                      baseColor: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[800]!
+                          : Colors.grey[300]!,
+                      highlightColor:
+                          Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[700]!
+                          : Colors.grey[100]!,
+                      child: Container(
+                        width: double.infinity,
+                        height: double.infinity,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: Responsive.isMobile(context)
+                        ? 60
                         : Responsive.isTablet(context)
-                        ? 45
-                        : 50,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.grey[400]
-                        : Colors.grey,
+                        ? 60
+                        : 70,
+                    height: Responsive.isMobile(context)
+                        ? 60
+                        : Responsive.isTablet(context)
+                        ? 60
+                        : 70,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[700]
+                          : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.sports_soccer,
+                      size: Responsive.isMobile(context)
+                          ? 40
+                          : Responsive.isTablet(context)
+                          ? 45
+                          : 50,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[400]
+                          : Colors.grey,
+                    ),
                   ),
                 ),
               ),
@@ -247,6 +274,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
       () => TeamBuilderScreen(
         selectedTeamId: team.id,
         selectedTeamName: team.name,
+        managerName: team.manager,
         bottomNavIndex: 0, // Keep home index when coming from home screen
       ),
     );
@@ -257,63 +285,62 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: const MainAppBar(title: 'Select EPL Team'),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                // Search Bar
-                Container(
-                  padding: Responsive.responsivePadding(context),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: Responsive.maxContentWidth(context),
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 14,
-                            tablet: 15,
-                            desktop: 16,
-                          ),
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Search teams...',
-                          hintStyle: TextStyle(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 14,
-                              tablet: 15,
-                              desktop: 16,
-                            ),
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            size: Responsive.responsiveIconSize(context),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          filled: true,
-                          fillColor: Theme.of(context).colorScheme.surface,
-                          contentPadding: Responsive.responsivePadding(context),
-                        ),
-                      ),
+      body: Column(
+        children: [
+          // Search Bar - Always show
+          Container(
+            padding: Responsive.responsivePadding(context),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.maxContentWidth(context),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                  style: TextStyle(
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 14,
+                      tablet: 15,
+                      desktop: 16,
                     ),
                   ),
+                  decoration: InputDecoration(
+                    hintText: 'Search teams...',
+                    hintStyle: TextStyle(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: Responsive.responsiveIconSize(context),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surface,
+                    contentPadding: Responsive.responsivePadding(context),
+                  ),
                 ),
-                // Teams Grid
-                // Teams Grid
-                Expanded(
-                  child: FadeTransition(
+              ),
+            ),
+          ),
+          // Content
+          Expanded(
+            child: _isLoading
+                ? _buildSkeletonGrid()
+                : FadeTransition(
                     opacity: _fadeAnimation,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -360,9 +387,9 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                       },
                     ),
                   ),
-                ),
-              ],
-            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -388,42 +415,54 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
             Builder(
               builder: (context) => Container(
                 width: Responsive.isMobile(context)
-                    ? 80
+                    ? 60
                     : Responsive.isTablet(context)
-                    ? 80
-                    : 100,
+                    ? 60
+                    : 70,
                 height: Responsive.isMobile(context)
-                    ? 80
+                    ? 60
                     : Responsive.isTablet(context)
-                    ? 80
-                    : 100,
+                    ? 60
+                    : 70,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.shadow.withOpacity(0.1),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
                     width: Responsive.isMobile(context)
-                        ? 80
+                        ? 60
                         : Responsive.isTablet(context)
-                        ? 80
-                        : 100,
+                        ? 60
+                        : 70,
                     height: Responsive.isMobile(context)
-                        ? 80
+                        ? 60
                         : Responsive.isTablet(context)
-                        ? 80
-                        : 100,
+                        ? 60
+                        : 70,
                     team.fullLogoUrl,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Shimmer.fromColors(
+                        baseColor:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[800]!
+                            : Colors.grey[300]!,
+                        highlightColor:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[700]!
+                            : Colors.grey[100]!,
+                        child: Container(
+                          width: double.infinity,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      );
+                    },
                     errorBuilder: (context, error, stackTrace) => Container(
                       decoration: BoxDecoration(
                         color: Theme.of(context).brightness == Brightness.dark
@@ -497,6 +536,107 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkeletonGrid() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxContentWidth = Responsive.maxContentWidth(context);
+        final horizontalPadding = (constraints.maxWidth - maxContentWidth) > 0
+            ? (constraints.maxWidth - maxContentWidth) / 2
+            : 0.0;
+
+        final effectivePadding = EdgeInsets.symmetric(
+          horizontal: horizontalPadding + Responsive.responsiveSpacing(context),
+          vertical: Responsive.responsiveSpacing(context),
+        );
+
+        return GridView.builder(
+          padding: effectivePadding,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: Responsive.gridCrossAxisCount(
+              context,
+              mobile: 2,
+              tablet: 3,
+              desktop: 3,
+            ),
+            childAspectRatio: Responsive.isMobile(context)
+                ? 0.8
+                : Responsive.isTablet(context)
+                ? 0.75
+                : 0.85,
+            crossAxisSpacing: Responsive.responsiveSpacing(context) * 2,
+            mainAxisSpacing: Responsive.responsiveSpacing(context) * 2,
+          ),
+          itemCount: 6, // Show 6 skeleton cards
+          itemBuilder: (context, index) => _buildSkeletonCard(),
+        );
+      },
+    );
+  }
+
+  Widget _buildSkeletonCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Skeleton Logo
+          _buildShimmerBlock(
+            width: Responsive.isMobile(context)
+                ? 60
+                : Responsive.isTablet(context)
+                ? 60
+                : 70,
+            height: Responsive.isMobile(context)
+                ? 60
+                : Responsive.isTablet(context)
+                ? 60
+                : 70,
+            borderRadius: 12,
+          ),
+          SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
+          // Skeleton Name
+          _buildShimmerBlock(width: 100, height: 16, borderRadius: 4),
+          SizedBox(height: Responsive.responsiveSpacing(context)),
+          // Skeleton Info Tag
+          _buildShimmerBlock(width: 120, height: 24, borderRadius: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShimmerBlock({
+    required double width,
+    required double height,
+    required double borderRadius,
+  }) {
+    return Shimmer.fromColors(
+      baseColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[800]!
+          : Colors.grey[300]!,
+      highlightColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.grey[700]!
+          : Colors.grey[100]!,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),
     );

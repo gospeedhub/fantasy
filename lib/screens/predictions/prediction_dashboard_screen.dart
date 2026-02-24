@@ -52,14 +52,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       body: Obx(() {
         if (_dashboardController.isLoading.value ||
             _predictionController.isLoading.value) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: Responsive.maxContentWidth(context),
-              ),
-              child: const TeamListSkeleton(),
-            ),
-          );
+          return const PredictionDashboardSkeleton();
         }
 
         return RefreshIndicator(
@@ -132,7 +125,12 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       ),
       _StatItem('Accuracy', accuracy, Icons.track_changes, Colors.green),
       _StatItem('Points Earned', points, Icons.stars, Colors.amber),
-      _StatItem('Rank', 'N/A', Icons.emoji_events, Colors.orange),
+      _StatItem(
+        'Rank',
+        _dashboardController.userRank.value,
+        Icons.emoji_events,
+        Colors.orange,
+      ),
     ];
 
     return Column(
@@ -1126,7 +1124,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   }
 
   void _navigateToPredictions(int initialIndex) {
-    Get.to(() => const PredictionsScreen());
+    Get.to(() => PredictionsScreen(initialIndex: initialIndex));
   }
 
   void _navigateToPredictionResults() {

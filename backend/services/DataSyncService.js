@@ -40,9 +40,10 @@ class DataSyncService {
       console.log('📋 DataSync: Syncing teams...');
       await this.updateSyncStatus('teams', 'syncing');
 
-      // Free plan: Use 2023/24 season data
-      const season = '2023/24'; // Firestore format
-      const seasonYear = 2023; // API-Football numeric year
+      // Production: Use dynamic season data
+      const appConfig = require('../config/app_config');
+      const season = appConfig.getCurrentSeasonString(); // Firestore format (e.g., '2024/25')
+      const seasonYear = appConfig.getCurrentSeasonYear(); // API-Football numeric year (e.g., 2024)
 
       try {
         const teams = await this.apiService.getPremierLeagueTeams();
@@ -126,9 +127,10 @@ class DataSyncService {
     let totalPlayers = 0;
     let totalStats = 0;
 
-    // Free plan: Use 2023/24 season data
-    const season = '2023/24'; // Firestore format
-    const seasonYear = 2023; // API-Football numeric year
+    // Production: Use dynamic season data
+    const appConfig = require('../config/app_config');
+    const season = appConfig.getCurrentSeasonString(); // Firestore format
+    const seasonYear = appConfig.getCurrentSeasonYear(); // API-Football numeric year
 
     console.log(`👥 DataSync: Syncing players from ${teams.length} teams...`);
 
@@ -136,7 +138,7 @@ class DataSyncService {
       try {
         console.log(`📋 DataSync: Syncing players for ${team.name}...`);
 
-        // Get players from API (using 2023 season)
+        // Get players from API (using 2024 season)
         const players = await this.apiService.getTeamPlayers(team.id, seasonYear);
 
         // Update team information in player data
@@ -164,7 +166,7 @@ class DataSyncService {
           }
         }
 
-        // Save player statistics (using 2023/24 season format)
+        // Save player statistics (using 2024/25 season format)
         if (Object.keys(playerStats).length > 0) {
           await this.dbService.upsertPlayerStatistics(playerStats, season);
         }
@@ -245,11 +247,10 @@ class DataSyncService {
           return await this.dbService.getPlayerStatistics(filters.playerId);
 
         case 'standings':
-          return await this.dbService.getTeams(); // Teams with standings
+          return await this.dbService.getLeagueStandings();
 
         case 'fixtures':
-          // Fixtures are stored in Firestore but retrieval can be added if needed
-          return [];
+          return await this.dbService.getFixtures();
 
         default:
           throw new Error(`Unknown data type: ${dataType}`);
@@ -300,6 +301,21 @@ class DataSyncService {
    */
   async getData(dataType, filters = {}) {
     const apiUsage = await this.apiService.getApiUsageStats();
+
+    // Special handling for single player stats smart sync (granular)
+    if (dataType === 'player_stats' && filters.playerId) {
+      const stats = await this.getDataFromFirestore(dataType, filters);
+
+      // If no stats in Firestore, sync from API
+      if (!stats && apiUsage.canMakeRequest) {
+        console.log(`[REFRESHING] DataSync: Missing stats for player ${filters.playerId}, syncing from API...`);
+        await this.syncPlayerStatistics(filters.playerId);
+        return await this.getDataFromFirestore(dataType, filters);
+      }
+
+      return stats;
+    }
+
     const dataAvailable = await this.isDataAvailable(dataType);
 
     // If we have data in Firestore and API limit is reached, use Firestore
@@ -324,8 +340,62 @@ class DataSyncService {
       }
     }
 
+    // Special handling for single player stats smart sync
+    if (dataType === 'player_stats' && filters.playerId) {
+      const stats = await this.getDataFromFirestore(dataType, filters);
+
+      // If no stats in Firestore, or explicit refresh requested (not implemented yet, but good practice), sync
+      if (!stats && apiUsage.canMakeRequest) {
+        console.log(`[REFRESHING] DataSync: Missing stats for player ${filters.playerId}, syncing from API...`);
+        await this.syncPlayerStatistics(filters.playerId);
+        return await this.getDataFromFirestore(dataType, filters);
+      }
+
+      if (stats) return stats;
+    }
+
     // Use Firestore data
     return await this.getDataFromFirestore(dataType, filters);
+  }
+
+  /**
+   * Sync statistics for a single player
+   */
+  async syncPlayerStatistics(playerId) {
+    if (this.isSyncing) {
+      console.log(`[WARNING] DataSync: Sync already in progress, skipping player ${playerId} sync`);
+      return { success: false, reason: 'sync_in_progress' };
+    }
+
+    this.isSyncing = true;
+
+    // Production: Use dynamic season data
+    const appConfig = require('../config/app_config');
+    const season = appConfig.getCurrentSeasonString(); // Firestore format
+    const seasonYear = appConfig.getCurrentSeasonYear(); // API-Football numeric year
+
+    try {
+      console.log(`[REFRESHING] DataSync: Syncing statistics for player ${playerId}...`);
+
+      const stats = await this.apiService.getPlayerStatistics(playerId, seasonYear);
+
+      if (stats) {
+        const playerStats = {};
+        playerStats[playerId] = stats;
+
+        await this.dbService.upsertPlayerStatistics(playerStats, season);
+        console.log(`[SUCCESS] DataSync: Synced statistics for player ${playerId}`);
+        return { success: true };
+      } else {
+        console.warn(`[WARNING] DataSync: No statistics found for player ${playerId}`);
+        return { success: false, reason: 'no_data' };
+      }
+    } catch (error) {
+      console.error(`[ERROR] DataSync: Failed to sync player ${playerId} statistics:`, error.message);
+      return { success: false, error: error.message };
+    } finally {
+      this.isSyncing = false;
+    }
   }
 }
 

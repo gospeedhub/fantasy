@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/admin/awards_admin_service.dart';
+import '../../services/admin/admin_api_service.dart';
 import '../../models/admin/award_model.dart';
 import '../../services/toast_service.dart';
 import '../../constants/firestore_collections.dart';
@@ -8,22 +9,36 @@ import '../../constants/firestore_collections.dart';
 /// Controller for award management
 class AwardsManagementController extends GetxController {
   final AwardsAdminService _service = Get.find<AwardsAdminService>();
+  final AdminApiService _apiService = AdminApiService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   final RxList<AwardModel> awards = <AwardModel>[].obs;
   final RxBool isLoading = false.obs;
   String? selectedCategory; // 'weekly' or 'season'
-  
+
   // Winners data
-  final RxList<Map<String, dynamic>> weeklyWinners = <Map<String, dynamic>>[].obs;
-  final RxList<Map<String, dynamic>> seasonalWinners = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> weeklyWinners =
+      <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> seasonalWinners =
+      <Map<String, dynamic>>[].obs;
   final RxList<int> availableGameweeks = <int>[].obs;
   final RxInt selectedGameweek = 0.obs;
   final RxBool isLoadingWinners = false.obs;
+  final RxBool isTriggeringWinner = false.obs;
   final RxString winnersType = 'weekly'.obs; // 'weekly' or 'season'
   final RxBool isSeasonComplete = false.obs;
+  final RxBool isWinnerFinalized = false.obs;
   final RxInt currentGameweek = 1.obs;
   final RxInt totalGameweeks = 38.obs; // Premier League has 38 gameweeks
+
+  // Prediction winners data
+  final RxList<Map<String, dynamic>> predictionWinners =
+      <Map<String, dynamic>>[].obs;
+  final RxBool isLoadingPredictionWinner = false.obs;
+  final RxBool isTriggeringPredictionWinner = false.obs;
+  // Admin inputs the actual PL champion when finalizing prediction winner
+  final RxString actualChampionTeamId = ''.obs;
+  final RxString actualChampionTeamName = ''.obs;
 
   @override
   void onInit() {
@@ -36,7 +51,6 @@ class AwardsManagementController extends GetxController {
   /// Check if season is complete by comparing current gameweek with total gameweeks
   Future<void> _checkSeasonStatus() async {
     try {
-      // Get current gameweek from systemConfig
       final systemConfigDoc = await _firestore
           .collection(FirestoreCollections.systemConfig)
           .doc('gameweekConfig')
@@ -48,12 +62,12 @@ class AwardsManagementController extends GetxController {
         totalGameweeks.value = data?['totalGameweeks'] ?? 38;
       }
 
-      // Season is complete if current gameweek >= total gameweeks
-      // Also check if we're past the season end date if available
+      // If we've reached the last gameweek or past it, mark as complete
       isSeasonComplete.value = currentGameweek.value >= totalGameweeks.value;
     } catch (e) {
-      print('[ERROR] AwardsManagementController: Error checking season status: $e');
-      // Default to season ongoing if we can't determine
+      print(
+        '[ERROR] AwardsManagementController: Error checking season status: $e',
+      );
       isSeasonComplete.value = false;
     }
   }
@@ -70,15 +84,17 @@ class AwardsManagementController extends GetxController {
         final aCatOrder = _getCategoryOrder(a.category);
         final bCatOrder = _getCategoryOrder(b.category);
         if (aCatOrder != bCatOrder) {
-          return aCatOrder.compareTo(bCatOrder); // 0.compareTo(1) = -1, so Season first
+          return aCatOrder.compareTo(
+            bCatOrder,
+          ); // 0.compareTo(1) = -1, so Season first
         }
-        
+
         // Step 2: Sort by position - 1st comes before 2nd, 2nd before 3rd
         final aPos = a.position ?? 999; // Null positions go last
         final bPos = b.position ?? 999;
         return aPos.compareTo(bPos); // 1.compareTo(2) = -1, so 1st before 2nd
       });
-      
+
       awards.value = awardsList;
     } catch (e) {
       print('Error loading awards: $e');
@@ -93,19 +109,22 @@ class AwardsManagementController extends GetxController {
     final categoryLower = category.toLowerCase().trim();
     if (categoryLower == 'season') {
       return 0; // Season comes first
+    } else if (categoryLower == 'prediction') {
+      return 1; // Prediction comes second
     } else if (categoryLower == 'weekly') {
-      return 1; // Weekly comes second
+      return 2; // Weekly comes third
     } else {
-      return 2; // Unknown categories go last
+      return 3; // Unknown categories go last
     }
   }
 
   Future<void> createAward(AwardModel award) async {
     try {
       final createdAward = await _service.createAward(award);
-      
+
       // Add to local list immediately if it matches the current filter
-      if (selectedCategory == null || createdAward.category == selectedCategory) {
+      if (selectedCategory == null ||
+          createdAward.category == selectedCategory) {
         awards.add(createdAward);
         // Sort by category and position
         awards.sort((a, b) {
@@ -119,9 +138,9 @@ class AwardsManagementController extends GetxController {
           return aPosition.compareTo(bPosition);
         });
       }
-      
+
       ToastService.showSuccess('Award created successfully');
-      
+
       // Silently refresh in background to ensure consistency
       _silentRefresh();
     } catch (e) {
@@ -134,13 +153,16 @@ class AwardsManagementController extends GetxController {
     try {
       print('[INFO] AwardsManagementController: Updating award $awardId');
       final updatedAward = await _service.updateAward(awardId, award);
-      print('[SUCCESS] AwardsManagementController: Award updated: ${updatedAward.id}');
-      
+      print(
+        '[SUCCESS] AwardsManagementController: Award updated: ${updatedAward.id}',
+      );
+
       // Update local list immediately
       final index = awards.indexWhere((a) => a.id == awardId);
       if (index != -1) {
         // If award matches current filter, update it
-        if (selectedCategory == null || updatedAward.category == selectedCategory) {
+        if (selectedCategory == null ||
+            updatedAward.category == selectedCategory) {
           awards[index] = updatedAward;
           // Re-sort by category and position
           awards.sort((a, b) {
@@ -158,14 +180,14 @@ class AwardsManagementController extends GetxController {
           awards.removeAt(index);
         }
       }
-      
+
       ToastService.showSuccess('Award updated successfully');
-      
+
       // Silently refresh in background to ensure consistency
       _silentRefresh();
     } catch (e) {
       print('[ERROR] AwardsManagementController: Failed to update award: $e');
-      final errorMessage = e.toString().contains('HTTP') 
+      final errorMessage = e.toString().contains('HTTP')
           ? 'Failed to update award. Please check your connection and try again.'
           : 'Failed to update award: ${e.toString().replaceAll('Exception: ', '')}';
       ToastService.showError(errorMessage);
@@ -178,22 +200,26 @@ class AwardsManagementController extends GetxController {
       print('[INFO] AwardsManagementController: Deleting award $awardId');
       final success = await _service.deleteAward(awardId);
       if (success) {
-        print('[SUCCESS] AwardsManagementController: Award deleted successfully');
-        
+        print(
+          '[SUCCESS] AwardsManagementController: Award deleted successfully',
+        );
+
         // Remove from local list immediately
         awards.removeWhere((award) => award.id == awardId);
-        
+
         ToastService.showSuccess('Award deleted successfully');
-        
+
         // Silently refresh in background to ensure consistency
         _silentRefresh();
       } else {
-        print('[ERROR] AwardsManagementController: Delete operation returned false');
+        print(
+          '[ERROR] AwardsManagementController: Delete operation returned false',
+        );
         ToastService.showError('Failed to delete award. Please try again.');
       }
     } catch (e) {
       print('[ERROR] AwardsManagementController: Failed to delete award: $e');
-      final errorMessage = e.toString().contains('HTTP') 
+      final errorMessage = e.toString().contains('HTTP')
           ? 'Failed to delete award. Please check your connection and try again.'
           : 'Failed to delete award: ${e.toString().replaceAll('Exception: ', '')}';
       ToastService.showError(errorMessage);
@@ -208,7 +234,9 @@ class AwardsManagementController extends GetxController {
       awards.value = awardsList;
     } catch (e) {
       // Silently fail - don't show error for background refresh
-      print('[INFO] AwardsManagementController: Background refresh failed (non-critical): $e');
+      print(
+        '[INFO] AwardsManagementController: Background refresh failed (non-critical): $e',
+      );
     }
   }
 
@@ -220,7 +248,7 @@ class AwardsManagementController extends GetxController {
   Future<void> loadAvailableGameweeks({String season = '2025/26'}) async {
     try {
       final safeSeason = season.replaceAll('/', '-');
-      
+
       // Try to get from gameweekRankings collection
       final gameweekRankingsSnapshot = await _firestore
           .collection(FirestoreCollections.gameweekRankings)
@@ -236,10 +264,10 @@ class AwardsManagementController extends GetxController {
             .where((gw) => gw != null)
             .cast<int>()
             .toList();
-        
+
         gameweeks.sort();
         availableGameweeks.value = gameweeks;
-        
+
         // Set selected gameweek to the latest if available
         if (gameweeks.isNotEmpty && selectedGameweek.value == 0) {
           selectedGameweek.value = gameweeks.last;
@@ -257,8 +285,9 @@ class AwardsManagementController extends GetxController {
 
       for (final doc in userPointsSnapshot.docs) {
         final data = doc.data();
-        final gameweekBreakdown = data['gameweekBreakdown'] as Map<String, dynamic>?;
-        
+        final gameweekBreakdown =
+            data['gameweekBreakdown'] as Map<String, dynamic>?;
+
         if (gameweekBreakdown != null) {
           for (final key in gameweekBreakdown.keys) {
             final gameweek = int.tryParse(key);
@@ -271,156 +300,329 @@ class AwardsManagementController extends GetxController {
 
       final gameweeksList = gameweeks.toList()..sort();
       availableGameweeks.value = gameweeksList;
-      
+
       // Set selected gameweek to the latest if available
       if (gameweeksList.isNotEmpty && selectedGameweek.value == 0) {
         selectedGameweek.value = gameweeksList.last;
       }
     } catch (e) {
-      print('[ERROR] AwardsManagementController: Error loading available gameweeks: $e');
+      print(
+        '[ERROR] AwardsManagementController: Error loading available gameweeks: $e',
+      );
     }
   }
 
-  /// Load weekly winners for a specific gameweek
-  Future<void> loadWeeklyWinners({int? gameweek, String season = '2025/26'}) async {
+  /// Load the finalized weekly winner for the selected gameweek.
+  /// Reads from `weekly_winners` — written by WinnerSelectionService.
+  Future<void> loadWeeklyWinners({
+    int? gameweek,
+    String season = '2025/26',
+  }) async {
     try {
       isLoadingWinners.value = true;
       final targetGameweek = gameweek ?? selectedGameweek.value;
-      
+
       if (targetGameweek == 0) {
         weeklyWinners.clear();
         return;
       }
 
-      // Try to get from gameweekRankings collection first
       final safeSeason = season.replaceAll('/', '-');
-      final gameweekRankingsDoc = await _firestore
+      final docId = 'gw_${targetGameweek}_$safeSeason';
+
+      final doc = await _firestore
+          .collection(FirestoreCollections.weeklyWinners)
+          .doc(docId)
+          .get();
+
+      if (doc.exists) {
+        isWinnerFinalized.value = true;
+        final data = doc.data()!;
+        if (data.containsKey('winners')) {
+          final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+          weeklyWinners.value = winnersList.map((w) {
+            final winnerData = w as Map<String, dynamic>;
+            int pts = ((winnerData['totalPoints'] as num?) ?? 0).toInt();
+            return {
+              'userId': winnerData['userId'] ?? '',
+              'displayName': winnerData['displayName'] ?? 'Unknown User',
+              'teamName': winnerData['teamName'] ?? 'No Team',
+              'points': pts,
+              'rank': winnerData['rank'] ?? 1,
+              'gameweek': data['gameweek'] ?? targetGameweek,
+              'season': data['originalSeason'] ?? season,
+            };
+          }).toList();
+        } else {
+          // Fallback for old single-winner format
+          int pts =
+              ((data['trueTotalPoints'] ?? data['totalPoints']) as num? ?? 0)
+                  .toInt();
+          weeklyWinners.value = [
+            {
+              'userId': data['winnerUserId'] ?? '',
+              'displayName': data['winnerDisplayName'] ?? 'Unknown User',
+              'teamName': data['winnerTeamName'] ?? 'No Team',
+              'points': pts,
+              'rank': 1,
+              'gameweek': data['gameweek'] ?? targetGameweek,
+              'season': data['originalSeason'] ?? season,
+            },
+          ];
+        }
+        return;
+      }
+
+      // 2. If no finalized winner, mark as NOT finalized and load live rankings
+      isWinnerFinalized.value = false;
+      final rankingsDocId = '${targetGameweek}_$safeSeason';
+      final rankingsDoc = await _firestore
           .collection(FirestoreCollections.gameweekRankings)
-          .doc('${targetGameweek}_$safeSeason')
+          .doc(rankingsDocId)
           .get();
 
-      if (gameweekRankingsDoc.exists) {
-        final data = gameweekRankingsDoc.data();
-        final rankings = data?['rankings'] as List<dynamic>?;
-        
-        if (rankings != null && rankings.isNotEmpty) {
-          // Weekly: Show only top 1 winner
-          weeklyWinners.value = rankings
-              .take(1)
-              .map((r) => r as Map<String, dynamic>)
-              .toList();
-          return;
+      if (rankingsDoc.exists) {
+        final data = rankingsDoc.data()!;
+        final List<dynamic> standings =
+            data['standings'] ?? data['rankings'] ?? [];
+
+        // Take top 3 live contenders and ensure they are sorted by totalPoints
+        final contenders = standings.cast<Map<String, dynamic>>().toList();
+        contenders.sort((a, b) {
+          int ptsA = ((a['totalPoints'] ?? a['points']) as num? ?? 0).toInt();
+          int ptsB = ((b['totalPoints'] ?? b['points']) as num? ?? 0).toInt();
+          return ptsB.compareTo(ptsA);
+        });
+
+        final top3Raw = contenders.take(3).toList();
+        final List<Map<String, dynamic>> top3 = [];
+
+        for (int i = 0; i < top3Raw.length; i++) {
+          final r = top3Raw[i];
+          final uid = (r['userId'] as String? ?? '').trim();
+
+          // For live rankings, we might want to enrichment names/teams if missing in rankings doc
+          // (matching logic in loadSeasonalWinners)
+          top3.add({
+            'userId': uid,
+            'displayName':
+                r['userDisplayName'] ?? r['displayName'] ?? 'Unknown User',
+            'teamName': r['teamName'] ?? 'No Team',
+            'points': ((r['totalPoints'] ?? r['points']) as num? ?? 0).toInt(),
+            'rank': r['rank'] ?? (i + 1),
+            'gameweek': targetGameweek,
+            'season': season,
+            'isOngoing': true,
+          });
         }
+        weeklyWinners.value = top3;
+      } else {
+        weeklyWinners.clear();
       }
-
-      // Fallback: Query from userPoints collection gameweekBreakdown
-      final userPointsSnapshot = await _firestore
-          .collection(FirestoreCollections.userPoints)
-          .limit(1000)
-          .get();
-
-      final List<Map<String, dynamic>> gameweekUsers = [];
-
-      for (final doc in userPointsSnapshot.docs) {
-        final data = doc.data();
-        final gameweekBreakdown = data['gameweekBreakdown'] as Map<String, dynamic>?;
-        
-        if (gameweekBreakdown != null && gameweekBreakdown.containsKey(targetGameweek.toString())) {
-          final gameweekData = gameweekBreakdown[targetGameweek.toString()] as Map<String, dynamic>;
-          // gameweekBreakdown structure: { "total": 311, "teamPerformance": 311, "updatedAt": timestamp }
-          final points = gameweekData['total'] as int? ?? 
-                        gameweekData['points'] as int? ?? 
-                        gameweekData['teamPerformance'] as int? ?? 0;
-          
-          if (points > 0) {
-            gameweekUsers.add({
-              'userId': doc.id,
-              'displayName': data['displayName'] ?? 'Unknown User',
-              'teamName': data['teamName'] ?? 'Unknown Team',
-              'points': points,
-              'gameweek': targetGameweek,
-              'season': season,
-            });
-          }
-        }
-      }
-
-      // Sort by points descending
-      gameweekUsers.sort((a, b) => (b['points'] as int).compareTo(a['points'] as int));
-
-      // Assign ranks - Weekly: Show only top 1 winner
-      final topUsers = gameweekUsers.take(1).toList();
-      weeklyWinners.value = topUsers
-          .asMap()
-          .entries
-          .map((entry) {
-            final index = entry.key;
-            final user = Map<String, dynamic>.from(entry.value);
-            user['rank'] = index + 1;
-            return user;
-          })
-          .toList();
     } catch (e) {
-      print('[ERROR] AwardsManagementController: Error loading weekly winners: $e');
-      ToastService.showError('Failed to load weekly winners');
+      print(
+        '[ERROR] AwardsManagementController: Error loading weekly winner: $e',
+      );
+      ToastService.showError('Failed to load weekly winner');
+      weeklyWinners.clear();
     } finally {
       isLoadingWinners.value = false;
     }
   }
 
-  /// Load seasonal winners/leaders
-  /// Only uses seasonalRankings collection (no fallback)
-  /// Shows top 1 if season complete (Winner), top 3 if season ongoing (Contenders)
+  /// Load the finalized season winner or current top 3 leaders.
+  /// Reads from `season_winners` first, fallbacks to `seasonalRankings`.
   Future<void> loadSeasonalWinners({String season = '2025/26'}) async {
     try {
       isLoadingWinners.value = true;
       final safeSeason = season.replaceAll('/', '-');
+      final docId = 'season_$safeSeason';
 
-      // Check season status
-      await _checkSeasonStatus();
+      // 1. Try to load finalized winner
+      final finalizedDoc = await _firestore
+          .collection(FirestoreCollections.seasonWinners)
+          .doc(docId)
+          .get();
 
-      // Get from seasonalRankings collection only
-      final seasonalRankingsDoc = await _firestore
+      if (finalizedDoc.exists) {
+        final data = finalizedDoc.data()!;
+        if (data.containsKey('winners')) {
+          final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+          seasonalWinners.value = winnersList.map((w) {
+            final winnerData = w as Map<String, dynamic>;
+            int pts = ((winnerData['totalPoints'] as num?) ?? 0).toInt();
+            return {
+              'userId': winnerData['userId'] ?? '',
+              'displayName': winnerData['displayName'] ?? 'Unknown User',
+              'teamName': winnerData['teamName'] ?? 'No Team',
+              'points': pts,
+              'rank': winnerData['rank'] ?? 1,
+              'season': data['originalSeason'] ?? season,
+              'isOngoing': false,
+            };
+          }).toList();
+        } else {
+          // Fallback for old format
+          int pts(String key) => ((data[key] as num?) ?? 0).toInt();
+          seasonalWinners.value = [
+            {
+              'userId': data['winnerUserId'] ?? '',
+              'displayName': data['winnerDisplayName'] ?? 'Unknown User',
+              'teamName': data['winnerTeamName'] ?? 'No Team',
+              'rank': 1,
+              'points': pts('trueTotalPoints') > 0
+                  ? pts('trueTotalPoints')
+                  : pts('totalPoints'),
+              'totalPoints': pts('totalPoints'),
+              'trueTotalPoints': pts('trueTotalPoints'),
+              'tieBreakers': data['tieBreakers'] ?? {},
+              'season': data['originalSeason'] ?? season,
+              'isOngoing': false,
+            },
+          ];
+        }
+
+        isWinnerFinalized.value = true;
+        isSeasonComplete.value = true; // Always complete if finalized
+        return;
+      }
+
+      // 2. If no finalized winner, just like before, it's not finalized
+      isWinnerFinalized.value = false;
+
+      // 3. Load top 3 from seasonal rankings (Ongoing View)
+      final rankingsDoc = await _firestore
           .collection(FirestoreCollections.seasonalRankings)
           .doc(safeSeason)
           .get();
 
-      if (!seasonalRankingsDoc.exists) {
+      if (rankingsDoc.exists) {
+        final data = rankingsDoc.data()!;
+        final rankingsList = (data['rankings'] as List<dynamic>? ?? [])
+            .cast<Map<String, dynamic>>();
+
+        // Ensure they are sorted by points descending before taking top 3
+        final contenders = rankingsList.toList();
+        contenders.sort((a, b) {
+          int ptsA =
+              ((a['totalSeasonPoints'] ?? a['seasonPoints'] ?? a['points'])
+                          as num? ??
+                      0)
+                  .toInt();
+          int ptsB =
+              ((b['totalSeasonPoints'] ?? b['seasonPoints'] ?? b['points'])
+                          as num? ??
+                      0)
+                  .toInt();
+          return ptsB.compareTo(ptsA);
+        });
+
+        // Take top 3 to fetch their profiles
+        final top3Raw = contenders.take(3).toList();
+        final userIds = top3Raw
+            .map((r) => r['userId'] as String? ?? '')
+            .where((id) => id.isNotEmpty)
+            .toList();
+
+        // Batch fetch user profiles, team names, and draft teams
+        final userProfiles = <String, Map<String, dynamic>>{};
+        final teamProfiles = <String, Map<String, dynamic>>{};
+        final draftProfiles = <String, Map<String, dynamic>>{};
+
+        if (userIds.isNotEmpty) {
+          // 1. Fetch User Profiles
+          final userDocs = await Future.wait(
+            userIds.map(
+              (uid) => _firestore
+                  .collection(FirestoreCollections.users)
+                  .doc(uid.trim())
+                  .get(),
+            ),
+          );
+          for (final uDoc in userDocs) {
+            if (uDoc.exists) userProfiles[uDoc.id] = uDoc.data() ?? {};
+          }
+
+          // 2. Fetch from userTeams for finalized team names
+          final teamDocs = await Future.wait(
+            userIds.map(
+              (uid) => _firestore
+                  .collection(FirestoreCollections.userTeams)
+                  .doc(uid.trim())
+                  .get(),
+            ),
+          );
+          for (final tDoc in teamDocs) {
+            if (tDoc.exists) teamProfiles[tDoc.id] = tDoc.data() ?? {};
+          }
+
+          // 3. Fetch from draft_teams for users who haven't finalized (Final fallback)
+          final draftDocs = await Future.wait(
+            userIds.map(
+              (uid) =>
+                  _firestore.collection('draft_teams').doc(uid.trim()).get(),
+            ),
+          );
+          for (final dDoc in draftDocs) {
+            if (dDoc.exists) draftProfiles[dDoc.id] = dDoc.data() ?? {};
+          }
+        }
+
+        final List<Map<String, dynamic>> top3 = [];
+        for (int i = 0; i < top3Raw.length; i++) {
+          final r = top3Raw[i];
+          final uid = (r['userId'] as String? ?? '').trim();
+          final profile = userProfiles[uid] ?? {};
+          final tDoc = teamProfiles[uid];
+          final dDoc = draftProfiles[uid];
+
+          final hasTeamDoc = tDoc != null;
+          final teamDocName = tDoc != null
+              ? (tDoc['teamName'] as String?)
+              : null;
+          final draftName = dDoc != null ? (dDoc['teamName'] as String?) : null;
+
+          String finalTeamName;
+          if (profile['teamName'] != null &&
+              (profile['teamName'] as String).isNotEmpty) {
+            finalTeamName = profile['teamName'];
+          } else if (r['teamName'] != null &&
+              (r['teamName'] as String).isNotEmpty) {
+            finalTeamName = r['teamName'];
+          } else if (teamDocName != null && teamDocName.isNotEmpty) {
+            finalTeamName = teamDocName;
+          } else if (draftName != null && draftName.isNotEmpty) {
+            finalTeamName = draftName;
+          } else if (!hasTeamDoc) {
+            finalTeamName = 'No Team';
+          } else {
+            finalTeamName = 'Unnamed Team';
+          }
+
+          top3.add({
+            'userId': uid,
+            'displayName':
+                profile['displayName'] ?? r['displayName'] ?? 'Unknown User',
+            'teamName': finalTeamName,
+            'rank': r['rank'] ?? (i + 1),
+            'points':
+                (r['totalSeasonPoints'] as num? ??
+                        r['seasonPoints'] as num? ??
+                        r['points'] as num? ??
+                        0)
+                    .toInt(),
+            'isOngoing': true,
+          });
+        }
+        seasonalWinners.value = top3;
+      } else {
         seasonalWinners.clear();
-        ToastService.showError('Seasonal rankings not available yet');
-        return;
       }
-
-      final data = seasonalRankingsDoc.data();
-      final rankings = data?['rankings'] as List<dynamic>?;
-      
-      if (rankings == null || rankings.isEmpty) {
-        seasonalWinners.clear();
-        return;
-      }
-
-      // Determine how many to show based on season status
-      // Season complete: Show only top 1 (the Winner)
-      // Season ongoing: Show top 3 (the Contenders/Leaders)
-      final limit = isSeasonComplete.value ? 1 : 3;
-
-      seasonalWinners.value = rankings
-          .take(limit)
-          .map((r) {
-            final ranking = r as Map<String, dynamic>;
-            return {
-              'userId': ranking['userId'] ?? '',
-              'displayName': ranking['userDisplayName'] ?? ranking['displayName'] ?? 'Unknown User',
-              'teamName': ranking['teamName'] ?? 'Unknown Team',
-              'rank': ranking['rank'] ?? 0,
-              'points': ranking['totalSeasonPoints'] ?? ranking['totalPoints'] ?? 0,
-              'season': season,
-            };
-          })
-          .toList();
     } catch (e) {
-      print('[ERROR] AwardsManagementController: Error loading seasonal winners: $e');
-      ToastService.showError('Failed to load seasonal winners');
+      print(
+        '[ERROR] AwardsManagementController: Error loading season winner: $e',
+      );
+      ToastService.showError('Failed to load season winner');
       seasonalWinners.clear();
     } finally {
       isLoadingWinners.value = false;
@@ -442,19 +644,92 @@ class AwardsManagementController extends GetxController {
       loadWeeklyWinners();
     } else {
       loadSeasonalWinners();
+      loadPredictionWinner(); // also load prediction winner when viewing season tab
+    }
+  }
+
+  // ============================================================================
+  // WINNER FINALIZATION — calls backend WinnerSelectionService
+  // ============================================================================
+
+  /// Trigger the backend to calculate and permanently record the weekly winner.
+  /// This calls POST /api/admin/winners/weekly/:gameweek
+  Future<void> triggerWeeklyWinner({String season = '2025/26'}) async {
+    final gameweek = selectedGameweek.value;
+    if (gameweek == 0) {
+      ToastService.showError('Please select a gameweek first.');
+      return;
+    }
+    try {
+      isTriggeringWinner.value = true;
+      final result = await _apiService.post(
+        '/api/admin/winners/weekly/$gameweek',
+        {'season': season},
+      );
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final winnerName =
+            data?['winnerDisplayName'] ?? data?['winnerUserId'] ?? 'Unknown';
+        ToastService.showSuccess('✅ GW$gameweek winner saved: $winnerName');
+        // Refresh winners list
+        await loadWeeklyWinners(gameweek: gameweek, season: season);
+      } else {
+        ToastService.showError(
+          result['error']?.toString() ?? 'Failed to finalize winner.',
+        );
+      }
+    } catch (e) {
+      print('[ERROR] triggerWeeklyWinner: $e');
+      ToastService.showError(
+        'Error: ${e.toString().replaceAll('Exception: ', '')}',
+      );
+    } finally {
+      isTriggeringWinner.value = false;
+    }
+  }
+
+  /// Trigger the backend to calculate and permanently record the season winner.
+  /// This calls POST /api/admin/winners/season
+  Future<void> triggerSeasonWinner({String season = '2025/26'}) async {
+    try {
+      isTriggeringWinner.value = true;
+      final result = await _apiService.post('/api/admin/winners/season', {
+        'season': season,
+      });
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final winnerTeam =
+            data?['winnerTeamName'] ?? data?['winnerUserId'] ?? 'Unknown';
+        ToastService.showSuccess('🏆 Season winner saved: $winnerTeam');
+        // Refresh seasonal winners
+        await loadSeasonalWinners(season: season);
+      } else {
+        ToastService.showError(
+          result['error']?.toString() ?? 'Failed to finalize season winner.',
+        );
+      }
+    } catch (e) {
+      print('[ERROR] triggerSeasonWinner: $e');
+      ToastService.showError(
+        'Error: ${e.toString().replaceAll('Exception: ', '')}',
+      );
+    } finally {
+      isTriggeringWinner.value = false;
     }
   }
 
   /// Get award for a specific position and category
-  /// Returns the award that matches the rank position and category
   AwardModel? getAwardForPosition(int rank, String category) {
     try {
-      // Find award that matches position and category, and is active
       for (final award in awards) {
-        if (award.isActive &&
-            award.category == category &&
-            award.position == rank) {
-          return award;
+        if (award.isActive && award.category == category) {
+          // For prediction, we usually only have one award with position null
+          if (category == 'prediction') {
+            return award;
+          }
+          if (award.position == rank) {
+            return award;
+          }
         }
       }
       return null;
@@ -462,5 +737,101 @@ class AwardsManagementController extends GetxController {
       return null;
     }
   }
-}
 
+  // ============================================================================
+  // PREDICTION WINNER
+  // ============================================================================
+
+  /// Load the finalized seasonal prediction winner from `season_prediction_winners`.
+  Future<void> loadPredictionWinner({String season = '2025/26'}) async {
+    try {
+      isLoadingPredictionWinner.value = true;
+      final safeSeason = season.replaceAll('/', '-');
+      final docId = 'pred_$safeSeason';
+
+      final doc = await _firestore
+          .collection(FirestoreCollections.seasonPredictionWinners)
+          .doc(docId)
+          .get();
+
+      if (!doc.exists) {
+        predictionWinners.clear();
+        return;
+      }
+
+      final data = doc.data()!;
+      if (data.containsKey('winners')) {
+        final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+        predictionWinners.value = winnersList.map((w) {
+          final winnerData = w as Map<String, dynamic>;
+          return {
+            'winnerUserId': winnerData['userId'] ?? '',
+            'winnerDisplayName': winnerData['displayName'] ?? 'Unknown User',
+            'winnerTeamName': winnerData['teamName'] ?? 'No Team',
+            'winnerPredictedTeam': data['actualWinnerTeamName'] ?? '',
+            'rank': winnerData['rank'] ?? 1,
+            'totalCorrectPredictors': data['totalCorrectPredictors'] ?? 1,
+            'season': data['originalSeason'] ?? season,
+          };
+        }).toList();
+      } else {
+        // Fallback for old single winner format
+        predictionWinners.value = [
+          {
+            'winnerUserId': data['winnerUserId'] ?? '',
+            'winnerDisplayName': data['winnerDisplayName'] ?? 'Unknown User',
+            'winnerTeamName': data['winnerTeamName'] ?? 'No Team',
+            'winnerPredictedTeam': data['winnerPredictedTeam'] ?? '',
+            'actualWinnerTeamName': data['actualWinnerTeamName'] ?? '',
+            'totalCorrectPredictors': data['totalCorrectPredictors'] ?? 1,
+            'season': data['originalSeason'] ?? season,
+            'rank': 1,
+          },
+        ];
+      }
+    } catch (e) {
+      print(
+        '[ERROR] AwardsManagementController: Error loading prediction winner: $e',
+      );
+      ToastService.showError('Failed to load prediction winner');
+      predictionWinners.clear();
+    } finally {
+      isLoadingPredictionWinner.value = false;
+    }
+  }
+
+  /// Trigger the backend to finalize and record the seasonal prediction winner.
+  /// Calls POST /api/admin/winners/season-prediction
+  /// The backend auto-detects the PL champion from standings/{season}/teams (position=1).
+  Future<void> triggerPredictionWinner({String season = '2025/26'}) async {
+    try {
+      isTriggeringPredictionWinner.value = true;
+      final result = await _apiService.post(
+        '/api/admin/winners/season-prediction',
+        {'season': season},
+      );
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final winner =
+            data?['winnerDisplayName'] ?? data?['winnerUserId'] ?? 'Unknown';
+        final champion = data?['actualWinnerTeamName'] ?? '';
+        ToastService.showSuccess(
+          '🔮 Winner saved: $winner (predicted $champion)',
+        );
+        await loadPredictionWinner(season: season);
+      } else {
+        ToastService.showError(
+          result['error']?.toString() ??
+              'Failed to finalize prediction winner.',
+        );
+      }
+    } catch (e) {
+      print('[ERROR] triggerPredictionWinner: $e');
+      ToastService.showError(
+        'Error: ${e.toString().replaceAll('Exception: ', '')}',
+      );
+    } finally {
+      isTriggeringPredictionWinner.value = false;
+    }
+  }
+}

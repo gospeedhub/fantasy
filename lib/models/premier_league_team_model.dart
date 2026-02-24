@@ -101,18 +101,35 @@ class PremierLeagueTeam {
     final crestUrl = json['crestUrl'] as String? ?? badge;
 
     // Handle league stats (default to 0 if not available)
-    final leaguePosition = json['leaguePosition'] as int? ?? 0;
-    final points = json['points'] as int? ?? 0;
+    // Handle league stats (default to 0 if not available)
+    final leaguePosition = (json['leaguePosition'] as num?)?.toInt() ?? 0;
+    final points = (json['points'] as num?)?.toInt() ?? 0;
     final gamesPlayed =
-        json['gamesPlayed'] as int? ?? json['played'] as int? ?? 0;
-    final wins = json['wins'] as int? ?? json['won'] as int? ?? 0;
-    final draws = json['draws'] as int? ?? json['drawn'] as int? ?? 0;
-    final losses = json['losses'] as int? ?? json['lost'] as int? ?? 0;
-    final goalsFor = json['goalsFor'] as int? ?? json['gf'] as int? ?? 0;
+        (json['gamesPlayed'] as num?)?.toInt() ??
+        (json['played'] as num?)?.toInt() ??
+        0;
+    final wins =
+        (json['wins'] as num?)?.toInt() ?? (json['won'] as num?)?.toInt() ?? 0;
+    final draws =
+        (json['draws'] as num?)?.toInt() ??
+        (json['drawn'] as num?)?.toInt() ??
+        0;
+    final losses =
+        (json['losses'] as num?)?.toInt() ??
+        (json['lost'] as num?)?.toInt() ??
+        0;
+    final goalsFor =
+        (json['goalsFor'] as num?)?.toInt() ??
+        (json['gf'] as num?)?.toInt() ??
+        0;
     final goalsAgainst =
-        json['goalsAgainst'] as int? ?? json['ga'] as int? ?? 0;
+        (json['goalsAgainst'] as num?)?.toInt() ??
+        (json['ga'] as num?)?.toInt() ??
+        0;
     final goalDifference =
-        json['goalDifference'] as int? ?? json['gd'] as int? ?? 0;
+        (json['goalDifference'] as num?)?.toInt() ??
+        (json['gd'] as num?)?.toInt() ??
+        0;
 
     return PremierLeagueTeam(
       id: id,
@@ -220,7 +237,7 @@ class PremierLeagueTeam {
   // Helper methods
   String get formDisplay {
     final recentResults = [wins, draws, losses];
-    if (recentResults.every((r) => r == 0)) return 'N/A';
+    if (recentResults.every((r) => r == 0)) return '';
 
     final total = wins + draws + losses;
     final winRate = (wins / total * 100).round();

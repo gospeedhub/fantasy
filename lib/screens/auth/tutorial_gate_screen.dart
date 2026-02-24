@@ -37,6 +37,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
   bool _videoSetupFailed = false;
   bool _videoPlayerReady = false;
   bool _showPoorNetworkMessage = false;
+  bool _isLoading = false;
   bool _isUsingUploadedVideo = false;
   VideoModel? _uploadedVideo;
   Timer? _loadingTimer;
@@ -644,12 +645,30 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        if (widget.onVideoCompleted != null) {
-                          await widget.onVideoCompleted!();
-                        }
-                        Get.back(result: true);
-                      },
+                      onPressed: _isLoading
+                          ? null
+                          : () async {
+                              if (widget.onVideoCompleted != null) {
+                                if (mounted) {
+                                  setState(() {
+                                    _isLoading = true;
+                                  });
+                                }
+
+                                await widget.onVideoCompleted!();
+
+                                // If still mounted, it means navigation didn't happen (failure)
+                                // So we go back to register screen
+                                if (mounted) {
+                                  setState(() {
+                                    _isLoading = false;
+                                  });
+                                  Get.back();
+                                }
+                              } else {
+                                Get.back(result: true);
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accent,
                         foregroundColor: Colors.white,
@@ -658,18 +677,27 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(
-                        _videoWatched ? 'Continue' : 'Skip & Continue',
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 16,
-                            tablet: 17,
-                            desktop: 18,
-                          ),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              _videoWatched ? 'Continue' : 'Skip & Continue',
+                              style: GoogleFonts.poppins(
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 16,
+                                  tablet: 17,
+                                  desktop: 18,
+                                ),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ],

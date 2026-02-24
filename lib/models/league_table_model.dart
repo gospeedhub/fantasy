@@ -1,3 +1,5 @@
+import '../utils/network_config.dart';
+
 class LeagueTableEntry {
   final int position;
   final int teamId;
@@ -131,6 +133,13 @@ class LeagueTableEntry {
         teamName.hashCode ^
         points.hashCode;
   }
+
+  /// Get the full logo URL, handling both absolute and relative paths
+  String get fullLogoUrl {
+    if (teamLogoUrl.isEmpty) return '';
+    if (teamLogoUrl.startsWith('http')) return teamLogoUrl;
+    return '${NetworkConfig.backendUrl}$teamLogoUrl';
+  }
 }
 
 class LeagueTable {
@@ -147,13 +156,15 @@ class LeagueTable {
   });
 
   factory LeagueTable.fromJson(Map<String, dynamic> json) {
-    final entriesList = (json['entries'] as List?)
-        ?.map((entry) => LeagueTableEntry.fromJson(entry))
-        .toList() ?? [];
+    final entriesList =
+        (json['entries'] as List?)
+            ?.map((entry) => LeagueTableEntry.fromJson(entry))
+            .toList() ??
+        [];
 
     return LeagueTable(
       entries: entriesList,
-      lastUpdated: json['lastUpdated'] != null 
+      lastUpdated: json['lastUpdated'] != null
           ? DateTime.parse(json['lastUpdated'])
           : DateTime.now(),
       season: json['season'] ?? '2025/26',
@@ -195,8 +206,9 @@ class LeagueTable {
 
   // Get teams in specific range
   List<LeagueTableEntry> getTeamsInRange(int start, int end) {
-    return entries.where((entry) => 
-        entry.position >= start && entry.position <= end).toList();
+    return entries
+        .where((entry) => entry.position >= start && entry.position <= end)
+        .toList();
   }
 
   @override

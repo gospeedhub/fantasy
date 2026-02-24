@@ -39,17 +39,21 @@ class SeasonWinnerPrediction {
       actualTopScorer: json['actualTopScorer'] as String?,
       createdAt: json['createdAt'] != null
           ? (json['createdAt'] is Map<String, dynamic>
-              ? DateTime.fromMillisecondsSinceEpoch(
-                  (json['createdAt']['_seconds'] as int) * 1000 + 
-                  ((json['createdAt']['_nanoseconds'] as int) / 1000000).round())
-              : DateTime.parse(json['createdAt'] as String))
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    (json['createdAt']['_seconds'] as int) * 1000 +
+                        ((json['createdAt']['_nanoseconds'] as int) / 1000000)
+                            .round(),
+                  )
+                : DateTime.parse(json['createdAt'] as String))
           : DateTime.now(),
-      updatedAt: json['updatedAt'] != null 
+      updatedAt: json['updatedAt'] != null
           ? (json['updatedAt'] is Map<String, dynamic>
-              ? DateTime.fromMillisecondsSinceEpoch(
-                  (json['updatedAt']['_seconds'] as int) * 1000 + 
-                  ((json['updatedAt']['_nanoseconds'] as int) / 1000000).round())
-              : DateTime.parse(json['updatedAt'] as String))
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    (json['updatedAt']['_seconds'] as int) * 1000 +
+                        ((json['updatedAt']['_nanoseconds'] as int) / 1000000)
+                            .round(),
+                  )
+                : DateTime.parse(json['updatedAt'] as String))
           : null,
       isCorrect: json['isCorrect'] as bool? ?? false,
       pointsAwarded: json['pointsAwarded'] as int? ?? 0,
@@ -123,7 +127,7 @@ class WeeklyMatchPrediction {
   final String? actualResult;
   final int? actualHomeScore;
   final int? actualAwayScore;
-  
+
   // Advanced prediction fields
   final Map<String, dynamic>? advancedPredictions;
   final Map<String, double>? predictionOdds;
@@ -169,24 +173,31 @@ class WeeklyMatchPrediction {
       predictedAwayScore: json['predictedAwayScore'] as int?,
       matchKickoff: json['matchKickoff'] != null
           ? (json['matchKickoff'] is Map<String, dynamic>
-              ? DateTime.fromMillisecondsSinceEpoch(
-                  (json['matchKickoff']['_seconds'] as int) * 1000 + 
-                  ((json['matchKickoff']['_nanoseconds'] as int) / 1000000).round())
-              : DateTime.parse(json['matchKickoff'] as String))
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    (json['matchKickoff']['_seconds'] as int) * 1000 +
+                        ((json['matchKickoff']['_nanoseconds'] as int) /
+                                1000000)
+                            .round(),
+                  )
+                : DateTime.parse(json['matchKickoff'] as String))
           : DateTime.now(),
       createdAt: json['createdAt'] != null
           ? (json['createdAt'] is Map<String, dynamic>
-              ? DateTime.fromMillisecondsSinceEpoch(
-                  (json['createdAt']['_seconds'] as int) * 1000 + 
-                  ((json['createdAt']['_nanoseconds'] as int) / 1000000).round())
-              : DateTime.parse(json['createdAt'] as String))
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    (json['createdAt']['_seconds'] as int) * 1000 +
+                        ((json['createdAt']['_nanoseconds'] as int) / 1000000)
+                            .round(),
+                  )
+                : DateTime.parse(json['createdAt'] as String))
           : DateTime.now(),
-      updatedAt: json['updatedAt'] != null 
+      updatedAt: json['updatedAt'] != null
           ? (json['updatedAt'] is Map<String, dynamic>
-              ? DateTime.fromMillisecondsSinceEpoch(
-                  (json['updatedAt']['_seconds'] as int) * 1000 + 
-                  ((json['updatedAt']['_nanoseconds'] as int) / 1000000).round())
-              : DateTime.parse(json['updatedAt'] as String))
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    (json['updatedAt']['_seconds'] as int) * 1000 +
+                        ((json['updatedAt']['_nanoseconds'] as int) / 1000000)
+                            .round(),
+                  )
+                : DateTime.parse(json['updatedAt'] as String))
           : null,
       isCorrect: json['isCorrect'] as bool? ?? false,
       pointsAwarded: json['pointsAwarded'] as int? ?? 0,
@@ -194,11 +205,11 @@ class WeeklyMatchPrediction {
       actualHomeScore: json['actualHomeScore'] as int?,
       actualAwayScore: json['actualAwayScore'] as int?,
       advancedPredictions: json['advancedPredictions'] as Map<String, dynamic>?,
-      predictionOdds: json['predictionOdds'] != null 
-          ? Map<String, double>.from(json['predictionOdds']) 
+      predictionOdds: json['predictionOdds'] != null
+          ? Map<String, double>.from(json['predictionOdds'])
           : null,
-      predictionConfidence: json['predictionConfidence'] != null 
-          ? Map<String, int>.from(json['predictionConfidence']) 
+      predictionConfidence: json['predictionConfidence'] != null
+          ? Map<String, int>.from(json['predictionConfidence'])
           : null,
       predictionType: json['predictionType'] as String?,
     );
@@ -314,6 +325,7 @@ class PredictionStats {
   final int correctWeeklyPredictions;
   final int totalPointsEarned;
   final double accuracyPercentage;
+  final String rank;
 
   const PredictionStats({
     required this.userId,
@@ -324,6 +336,7 @@ class PredictionStats {
     required this.correctWeeklyPredictions,
     required this.totalPointsEarned,
     required this.accuracyPercentage,
+    required this.rank,
   });
 
   factory PredictionStats.fromJson(Map<String, dynamic> json) {
@@ -335,7 +348,9 @@ class PredictionStats {
       totalWeeklyPredictions: json['totalWeeklyPredictions'] as int? ?? 0,
       correctWeeklyPredictions: json['correctWeeklyPredictions'] as int? ?? 0,
       totalPointsEarned: json['totalPointsEarned'] as int? ?? 0,
-      accuracyPercentage: (json['accuracyPercentage'] as num?)?.toDouble() ?? 0.0,
+      accuracyPercentage:
+          (json['accuracyPercentage'] as num?)?.toDouble() ?? 0.0,
+      rank: json['rank'] != null ? json['rank'].toString() : 'Pending',
     );
   }
 
@@ -349,6 +364,7 @@ class PredictionStats {
       'correctWeeklyPredictions': correctWeeklyPredictions,
       'totalPointsEarned': totalPointsEarned,
       'accuracyPercentage': accuracyPercentage,
+      'rank': rank,
     };
   }
 }

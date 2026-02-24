@@ -7,7 +7,7 @@ class PremierLeagueService {
     // this.mockDataService = new MockDataService(); // COMMENTED OUT - Using Firestore instead
     this.apiFootballService = new ApiFootballService();
     this.db = admin.firestore();
-    
+
     // Team name to API-Football ID mapping for efficient player fetching
     this.teamNameToApiFootballId = {
       'Arsenal': 50,
@@ -51,7 +51,7 @@ class PremierLeagueService {
       // REAL DATA: Fetch from Firestore
       const teamsSnapshot = await this.db.collection('teams').get();
       const teams = [];
-      
+
       teamsSnapshot.forEach(doc => {
         const data = doc.data();
         teams.push({
@@ -88,6 +88,42 @@ class PremierLeagueService {
       });
 
       console.log(`[FIRESTORE] Fetched ${teams.length} teams from Firestore`);
+
+      // If no teams in Firestore, trigger a sync
+      if (teams.length === 0) {
+        console.log('[SMART LOAD] No teams found in Firestore, syncing from API...');
+        await this.syncAllTeamsToFirestore();
+        // Re-fetch after sync
+        const syncedSnapshot = await this.db.collection('teams').get();
+        syncedSnapshot.forEach(doc => {
+          const data = doc.data();
+          teams.push({
+            id: data.id || doc.id,
+            name: data.name,
+            shortName: data.shortName || data.short_name,
+            fullName: data.fullName || data.full_name || data.name,
+            city: data.city || '',
+            stadium: data.stadium || '',
+            capacity: data.capacity || 0,
+            founded: data.founded || 0,
+            logoUrl: data.logoUrl || data.logo_url || '',
+            primaryColor: data.primaryColor || data.primary_color || '#1e40af',
+            secondaryColor: data.secondaryColor || data.secondary_color || '#ffffff',
+            leaguePosition: data.leaguePosition || data.league_position || 0,
+            points: data.points || 0,
+            gamesPlayed: data.gamesPlayed || data.games_played || 0,
+            wins: data.wins || 0,
+            draws: data.draws || 0,
+            losses: data.losses || 0,
+            goalsFor: data.goalsFor || data.goals_for || 0,
+            goalsAgainst: data.goalsAgainst || data.goals_against || 0,
+            goalDifference: data.goalDifference || data.goal_difference || 0,
+            manager: data.manager || 'Unknown',
+            website: data.website || ''
+          });
+        });
+      }
+
       return teams;
 
       /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
@@ -137,14 +173,69 @@ class PremierLeagueService {
   }
 
   /**
+   * Get all Premier League teams merged with their current standings
+   * Efficiently performs both lookups and merges them on the backend
+   */
+  async getAllTeamsWithStandings() {
+    try {
+      // Parallel fetch for speed
+      const [teams, standings] = await Promise.all([
+        this.getAllTeams(),
+        this.getLeagueTable()
+      ]);
+
+      const standingsMap = {};
+      standings.forEach(s => {
+        standingsMap[s.teamId.toString()] = s;
+      });
+
+      const mergedTeams = teams.map(team => {
+        const stats = standingsMap[team.id.toString()];
+        if (stats) {
+          return {
+            ...team,
+            leaguePosition: stats.position || team.leaguePosition || 0,
+            points: stats.points || 0,
+            gamesPlayed: stats.gamesPlayed || 0,
+            wins: stats.wins || 0,
+            draws: stats.draws || 0,
+            losses: stats.losses || 0,
+            goalsFor: stats.goalsFor || 0,
+            goalsAgainst: stats.goalsAgainst || 0,
+            goalDifference: stats.goalDifference || 0
+          };
+        }
+        return team;
+      });
+
+      console.log(`[BACKEND MERGE] Merged standings for ${mergedTeams.length} teams`);
+      return mergedTeams;
+    } catch (error) {
+      console.error('[ERROR] Error in getAllTeamsWithStandings:', error);
+      // Fallback to just teams if standings fail
+      return this.getAllTeams();
+    }
+  }
+
+  /**
    * Get team by ID from Firestore
    * Expected Firestore structure: collection('teams').doc(teamId)
    */
   async getTeamById(teamId) {
     try {
-      // REAL DATA: Fetch from Firestore
-      const teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
-      
+      let teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
+
+      if (!teamDoc.exists || (teamDoc.exists && teamDoc.data().manager === 'Unknown')) {
+        console.log(`[SMART LOAD] Team ${teamId} needs sync (missing or unknown manager), syncing from API...`);
+        try {
+          await this.syncSpecificTeamToFirestore(teamId);
+          // Re-fetch after sync
+          teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
+        } catch (syncError) {
+          console.error(`[ERROR] Sync failed for team ${teamId}:`, syncError);
+        }
+      }
+
       if (!teamDoc.exists) {
         throw new Error('Team not found');
       }
@@ -160,6 +251,7 @@ class PremierLeagueService {
         capacity: data.capacity || 0,
         founded: data.founded || 0,
         logoUrl: data.logoUrl || data.logo_url || '',
+        crestUrl: data.crestUrl || data.logo_url || data.logoUrl || '',
         primaryColor: data.primaryColor || data.primary_color || '#1e40af',
         secondaryColor: data.secondaryColor || data.secondary_color || '#ffffff',
         leaguePosition: data.leaguePosition || data.league_position || 0,
@@ -177,49 +269,108 @@ class PremierLeagueService {
 
       console.log(`[FIRESTORE] Fetched team ${teamId} from Firestore: ${team.name}`);
       return team;
-
-      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
-      const team = await this.mockDataService.getTeam(teamId);
-      if (!team) {
-        throw new Error('Team not found');
-      }
-      
-      // Get team statistics
-      const standings = await this.mockDataService.getStandings();
-      const teamStats = standings.find(stat => stat.teamId === parseInt(teamId));
-      
-      if (teamStats) {
-        return {
-          ...team,
-          // Map standings data to team properties
-          leaguePosition: standings.findIndex(stat => stat.teamId === parseInt(teamId)) + 1,
-          points: teamStats.points || 0,
-          gamesPlayed: teamStats.played || 0,
-          wins: teamStats.won || 0,
-          draws: teamStats.drawn || 0,
-          losses: teamStats.lost || 0,
-          goalsFor: teamStats.gf || 0,
-          goalsAgainst: teamStats.ga || 0,
-          goalDifference: teamStats.gd || 0,
-        };
-      }
-      
-      return {
-        ...team,
-        leaguePosition: 0,
-        points: 0,
-        gamesPlayed: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        goalsFor: 0,
-        goalsAgainst: 0,
-        goalDifference: 0,
-      };
-      */
     } catch (error) {
       console.error('[ERROR] Error fetching team from Firestore:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Get multiple players by their IDs in a single batch
+   * @param {Array<String|Number>} playerIds - Array of player IDs
+   * @returns {Promise<Array>} Array of player objects
+   */
+  async getPlayersBatch(playerIds) {
+    if (!playerIds || playerIds.length === 0) return [];
+
+    try {
+      const uniqueIds = [...new Set(playerIds.map(id => id.toString()))];
+      const refs = uniqueIds.map(id => this.db.collection('players').doc(id));
+
+      const docs = await this.db.getAll(...refs);
+      const players = [];
+
+      docs.forEach(doc => {
+        if (doc.exists) {
+          const data = doc.data();
+          players.push({
+            ...data,
+            id: data.id || doc.id,
+            name: data.name || 'Unknown Player',
+            teamId: data.teamId || data.team_id || '',
+            teamName: data.teamName || data.team_name || '',
+            teamShortName: data.teamShortName || data.team_short_name || 'UNK',
+            position: data.position || 'MID',
+            photoUrl: data.photoUrl || data.imageUrl || '',
+            marketValue: data.marketValue || 0,
+            overallRating: data.overallRating || 70
+          });
+        }
+      });
+
+      console.log(`[BATCH] Fetched ${players.length} players from Firestore in one request`);
+      return players;
+    } catch (error) {
+      console.error('[ERROR] Error in getPlayersBatch:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get player statistics for multiple players in a single batch
+   * @param {Array<String|Number>} playerIds - Array of player IDs
+   * @param {String} season - Season identifier
+   * @returns {Promise<Map>} Map of playerId -> statistics
+   */
+  async getPlayersStatisticsBatch(playerIds, season = null) {
+    if (!playerIds || playerIds.length === 0) return new Map();
+
+    if (!season) {
+      season = require('../config/app_config').getCurrentSeasonString();
+    }
+
+    try {
+      const seasonId = this._sanitizeSeasonId(season);
+      const uniqueIds = [...new Set(playerIds.map(id => id.toString()))];
+
+      const refs = uniqueIds.map(id =>
+        this.db.collection('players').doc(id).collection('statistics').doc(seasonId)
+      );
+
+      const docs = await this.db.getAll(...refs);
+      const statsMap = new Map();
+
+      docs.forEach((doc, index) => {
+        const playerId = uniqueIds[index];
+        if (doc.exists) {
+          const data = doc.data();
+          statsMap.set(playerId, {
+            ...data,
+            goals: data.goals || 0,
+            assists: data.assists || 0,
+            appearances: data.appearances || 0,
+            minutesPlayed: data.minutesPlayed || data.minutes_played || 0,
+            shotsOnTarget: data.shotsOnTarget || 0,
+            keyPasses: data.keyPasses || 0,
+            cleanSheets: data.cleanSheets || 0,
+            tackles: data.tackles || 0,
+            blocks: data.blocks || 0,
+            interceptions: data.interceptions || 0,
+            clearances: data.clearances || 0,
+            saves: data.saves || 0,
+            penaltySaves: data.penaltySaves || 0,
+            goalsAgainst: data.goalsAgainst || 0,
+            yellowCards: data.yellowCards || 0,
+            redCards: data.redCards || 0
+          });
+        }
+      });
+
+      console.log(`[BATCH] Fetched statistics for ${statsMap.size} players in one request`);
+      return statsMap;
+    } catch (error) {
+      console.error('[ERROR] Error in getPlayersStatisticsBatch:', error);
+      return new Map();
     }
   }
 
@@ -229,31 +380,39 @@ class PremierLeagueService {
    * Player statistics: collection('players').doc(playerId).collection('statistics').doc(season)
    */
   async getTeamPlayers(teamId) {
+    if (!teamId) {
+      console.warn('[PREMIER LEAGUE] getTeamPlayers called with null teamId');
+      return [];
+    }
     try {
       // REAL DATA: Fetch players from Firestore
       let playersQuery = this.db.collection('players').where('teamId', '==', teamId.toString());
-      const playersSnapshot = await playersQuery.get();
-      
-      const players = [];
-      
-      for (const doc of playersSnapshot.docs) {
-        const playerData = doc.data();
-        
-        // Try to get player statistics from subcollection
-        let stats = null;
-        try {
-          // Try current season first (adjust season as needed)
-          const season = '2025/26'; // Current season format
-          const seasonId = this._sanitizeSeasonId(season);
-          const statsDoc = await doc.ref.collection('statistics').doc(seasonId).get();
-          if (statsDoc.exists) {
-            stats = statsDoc.data();
-          }
-        } catch (statsError) {
-          console.log(`[INFO] No statistics found for player ${doc.id}`);
-        }
+      let playersSnapshot = await playersQuery.get();
 
-        const player = {
+      if (playersSnapshot.empty) {
+        console.log(`[SMART LOAD] No players found for team ${teamId} in Firestore, syncing from API...`);
+        try {
+          await this.syncTeamPlayersToFirestore(teamId);
+          // Re-fetch after sync
+          playersSnapshot = await playersQuery.get();
+        } catch (syncError) {
+          console.error(`[ERROR] Sync failed for team ${teamId} players:`, syncError);
+        }
+      }
+
+      const playerDocs = playersSnapshot.docs;
+      const playerIds = playerDocs.map(doc => doc.id);
+
+      // Fetch all statistics in ONE batch request instead of a loop
+      const statsMap = await this.getPlayersStatisticsBatch(playerIds);
+
+      const players = playerDocs.map(doc => {
+        const playerData = doc.data();
+        const stats = statsMap.get(doc.id) || {
+          goals: 0, assists: 0, appearances: 0, minutesPlayed: 0
+        };
+
+        return {
           id: playerData.id || doc.id,
           name: playerData.name,
           teamId: playerData.teamId || playerData.team_id,
@@ -267,90 +426,134 @@ class PremierLeagueService {
           photoUrl: playerData.photoUrl || playerData.photo_url || playerData.imageUrl || playerData.image_url || '',
           pointsColor: playerData.pointsColor || playerData.points_color || '#008000',
           imageUrl: playerData.imageUrl || playerData.image_url || playerData.photoUrl || playerData.photo_url || '',
+          totalPoints: playerData.totalPoints || playerData.total_points || playerData.points || 0,
+          points: playerData.points || 0,
+          stats: stats
+        };
+      });
+
+      console.log(`[FIRESTORE] Fetched ${players.length} players for team ${teamId} from Firestore with batched stats`);
+      return players;
+    } catch (error) {
+      console.error('[ERROR] Error fetching team players from Firestore:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all players from Firestore with smart loading
+   */
+  async getAllPlayers(filters = {}) {
+    try {
+      let playersQuery = this.db.collection('players');
+
+      if (filters.teamId) {
+        playersQuery = playersQuery.where('teamId', '==', filters.teamId.toString());
+      }
+      if (filters.position) {
+        playersQuery = playersQuery.where('position', '==', filters.position);
+      }
+
+      let snapshot = await playersQuery.get();
+
+      // Smart Load: If empty and we have a teamId, sync that team.
+      if (snapshot.empty && filters.teamId) {
+        console.log(`[SMART LOAD] No players found for team ${filters.teamId} in Firestore, syncing...`);
+        try {
+          await this.syncTeamPlayersToFirestore(filters.teamId);
+          snapshot = await playersQuery.get();
+        } catch (syncError) {
+          console.error(`[ERROR] Sync failed for team ${filters.teamId} players:`, syncError);
+        }
+      }
+
+      const players = [];
+      const season = '2025/26'; 
+      const statsSeason = require('../config/app_config').getCurrentSeasonString(); // Use 2024/25 for real statistics
+      const seasonId = this._sanitizeSeasonId(season);
+      const statsSeasonId = this._sanitizeSeasonId(statsSeason);
+
+      // Extract player IDs for batch fetching
+      const playerIds = snapshot.docs.map(doc => doc.id);
+
+      // Fetch all statistics in ONE batch request
+      // This replaces the N+1 query loop that was causing 60s+ latency
+      let statsMap = new Map();
+      if (playerIds.length > 0) {
+        try {
+          statsMap = await this.getPlayersStatisticsBatch(playerIds, statsSeason);
+        } catch (e) {
+          console.error('[ERROR] Failed to batch fetch stats:', e);
+        }
+      }
+
+      for (const doc of snapshot.docs) {
+        const playerData = doc.data();
+        const stats = statsMap.get(doc.id);
+
+        players.push({
+          id: playerData.id || doc.id,
+          name: playerData.name,
+          teamId: playerData.teamId || playerData.team_id,
+          teamShortName: playerData.teamShortName || playerData.team_short_name || '',
+          teamName: playerData.teamName || playerData.team_name || '',
+          position: playerData.position || 'MID',
+          age: playerData.age || 0,
+          nationality: playerData.nationality || '',
+          overallRating: playerData.overallRating || playerData.overall_rating || 70,
+          marketValue: playerData.marketValue || playerData.market_value || 0,
+          photoUrl: playerData.photoUrl || playerData.photo_url || playerData.imageUrl || playerData.image_url || '',
+          imageUrl: playerData.imageUrl || playerData.image_url || playerData.photoUrl || playerData.photo_url || '',
+          totalPoints: playerData.totalPoints || playerData.total_points || playerData.points || 0,
           points: playerData.points || 0,
           stats: stats ? {
             goals: stats.goals || 0,
             assists: stats.assists || 0,
-            appearances: stats.appearances || 0,
             minutesPlayed: stats.minutesPlayed || stats.minutes_played || 0,
-            shotsOnTarget: stats.shotsOnTarget || stats.shots_on_target || 0,
-            keyPasses: stats.keyPasses || stats.key_passes || 0,
-            cleanSheets: stats.cleanSheets || stats.clean_sheets || 0,
+            shotsOnTarget: stats.shotsOnTarget || 0,
+            cleanSheets: stats.cleanSheets || 0,
+            yellowCards: stats.yellowCards || 0,
+            redCards: stats.redCards || 0,
             tackles: stats.tackles || 0,
             blocks: stats.blocks || 0,
             interceptions: stats.interceptions || 0,
             clearances: stats.clearances || 0,
             saves: stats.saves || 0,
-            penaltySaves: stats.penaltySaves || stats.penalty_saves || 0,
-            goalsAgainst: stats.goalsAgainst || stats.goals_against || 0,
-            yellowCards: stats.yellowCards || stats.yellow_cards || 0,
-            redCards: stats.redCards || stats.red_cards || 0,
+            penaltySaves: stats.penaltySaves || 0,
+            goalsAgainst: stats.goalsAgainst || 0
           } : {
             goals: 0,
             assists: 0,
-            appearances: 0,
             minutesPlayed: 0,
             shotsOnTarget: 0,
-            keyPasses: 0,
             cleanSheets: 0,
+            yellowCards: 0,
+            redCards: 0,
             tackles: 0,
             blocks: 0,
             interceptions: 0,
             clearances: 0,
             saves: 0,
             penaltySaves: 0,
-            goalsAgainst: 0,
-            yellowCards: 0,
-            redCards: 0,
+            goalsAgainst: 0
           }
-        };
-        
-        players.push(player);
+        });
       }
 
-      console.log(`[FIRESTORE] Fetched ${players.length} players for team ${teamId} from Firestore`);
-      return players;
+      // Apply search query if provided
+      let resultPlayers = players;
+      if (filters.q) {
+        const searchTerm = filters.q.toLowerCase();
+        resultPlayers = players.filter(p =>
+          (p.name && p.name.toLowerCase().includes(searchTerm)) ||
+          (p.teamName && p.teamName.toLowerCase().includes(searchTerm))
+        );
+      }
 
-      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
-      const players = await this.mockDataService.getPlayers({ teamId: parseInt(teamId) });
-      const playerStats = await this.mockDataService.getPlayerStatistics();
-      
-      // Enhance players with their statistics
-      const enhancedPlayers = players.map(player => {
-        // Handle both string and integer IDs for stats lookup
-        const numericId = parseInt(player.id);
-        const stats = playerStats[player.id] || playerStats[numericId] || playerStats[numericId.toString()];
-        if (stats) {
-          return {
-            ...player,
-            stats: {
-              ...player.stats,
-              goals: stats.goals || 0,
-              assists: stats.assists || 0,
-              appearances: stats.appearances || 0,
-              minutesPlayed: stats.minutesPlayed || 0,
-              shotsOnTarget: stats.shotsOnTarget || 0,
-              keyPasses: stats.keyPasses || 0,
-              cleanSheets: stats.cleanSheets || 0,
-              tackles: stats.tackles || 0,
-              blocks: stats.blocks || 0,
-              interceptions: stats.interceptions || 0,
-              clearances: stats.clearances || 0,
-              saves: stats.saves || 0,
-              penaltySaves: stats.penaltySaves || 0,
-              goalsAgainst: stats.goalsAgainst || 0,
-              yellowCards: stats.yellowCards || 0,
-              redCards: stats.redCards || 0,
-            }
-          };
-        }
-        return player;
-      });
-      
-      return enhancedPlayers;
-      */
+      console.log(`[FIRESTORE] Fetched ${resultPlayers.length} total players from Firestore`);
+      return resultPlayers;
     } catch (error) {
-      console.error('[ERROR] Error fetching team players from Firestore:', error);
+      console.error('[ERROR] Error fetching all players:', error);
       throw error;
     }
   }
@@ -362,7 +565,7 @@ class PremierLeagueService {
   async getTeamStats(teamId) {
     try {
       // REAL DATA: Fetch from Firestore
-      const season = '2025/26'; // Current season format
+      const season = require('../config/app_config').getCurrentSeasonString(); // Current season format
       const seasonId = this._sanitizeSeasonId(season);
       const standingDoc = await this.db
         .collection('standings')
@@ -379,14 +582,14 @@ class PremierLeagueService {
       const team = await this.getTeamById(teamId);
 
       // Calculate additional statistics
-      const winRate = standingData.gamesPlayed > 0 
-        ? ((standingData.wins / standingData.gamesPlayed) * 100).toFixed(1) 
+      const winRate = standingData.gamesPlayed > 0
+        ? ((standingData.wins / standingData.gamesPlayed) * 100).toFixed(1)
         : 0;
-      const goalsPerGame = standingData.gamesPlayed > 0 
-        ? (standingData.goalsFor / standingData.gamesPlayed).toFixed(2) 
+      const goalsPerGame = standingData.gamesPlayed > 0
+        ? (standingData.goalsFor / standingData.gamesPlayed).toFixed(2)
         : 0;
-      const goalsConcededPerGame = standingData.gamesPlayed > 0 
-        ? (standingData.goalsAgainst / standingData.gamesPlayed).toFixed(2) 
+      const goalsConcededPerGame = standingData.gamesPlayed > 0
+        ? (standingData.goalsAgainst / standingData.gamesPlayed).toFixed(2)
         : 0;
 
       return {
@@ -445,7 +648,7 @@ class PremierLeagueService {
   async getLeagueTable() {
     try {
       // REAL DATA: Fetch from Firestore
-      const season = '2025/26'; // Current season format
+      const season = require('../config/app_config').getCurrentSeasonString(); // Current season format
       const seasonId = this._sanitizeSeasonId(season);
       const standingsSnapshot = await this.db
         .collection('standings')
@@ -491,7 +694,7 @@ class PremierLeagueService {
   async getFixtures() {
     try {
       // REAL DATA: Fetch from Firestore
-      const season = '2025/26'; // Current season format
+      const season = require('../config/app_config').getCurrentSeasonString(); // Current season format
       const seasonId = this._sanitizeSeasonId(season);
       const fixturesSnapshot = await this.db
         .collection('fixtures')
@@ -505,7 +708,7 @@ class PremierLeagueService {
         // Flutter compatibility: ensure 'kickoff' field is available
         const kickoffValue = data.kickoff || data.date || '';
         const weekValue = data.week || data.gameweek || 0;
-        
+
         fixtures.push({
           id: data.id || doc.id,
           homeTeamId: data.homeTeamId || data.home_team_id,
@@ -547,8 +750,8 @@ class PremierLeagueService {
   async getPlayerStats(playerId) {
     try {
       // REAL DATA: Fetch from Firestore
-      const season = '2025/26'; // Current season format
-      
+      const season = require('../config/app_config').getCurrentSeasonString(); // Current season format
+
       // Get player basic info
       const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
       if (!playerDoc.exists) {
@@ -564,24 +767,42 @@ class PremierLeagueService {
         .get();
 
       if (!statsDoc.exists) {
-        throw new Error('Player stats not found');
+        console.log(`[SMART-SYNC] Stats missing for player ${playerId}. Attempting on-demand sync...`);
+        // Trigger sync for this player to populate stats
+        // We don't await this to keep the response fast, but it will populate for next time
+        this.syncPlayerToFirestore(playerId).catch(err =>
+          console.error(`[SMART-SYNC] Failed on-demand sync for ${playerId}:`, err)
+        );
+
+        throw new Error('Player stats not found. Syncing in progress, please refresh in 10 seconds.');
       }
 
       const playerData = playerDoc.data();
       const stats = statsDoc.data();
 
+      // Smart Sync: Check if stats are stale (older than 24 hours)
+      const lastUpdate = stats.updatedAt ? stats.updatedAt.toDate() : new Date(0);
+      const isStale = (Date.now() - lastUpdate.getTime()) > 24 * 60 * 60 * 1000;
+
+      if (isStale) {
+        console.log(`[SMART-SYNC] Stats stale for player ${playerId}. Triggering background refresh.`);
+        this.syncPlayerToFirestore(playerId).catch(err =>
+          console.error(`[SMART-SYNC] Failed background refresh for ${playerId}:`, err)
+        );
+      }
+
       // Calculate additional statistics
-      const goalsPerGame = stats.appearances > 0 
-        ? (stats.goals / stats.appearances).toFixed(2) 
+      const goalsPerGame = stats.appearances > 0
+        ? (stats.goals / stats.appearances).toFixed(2)
         : 0;
-      const assistsPerGame = stats.appearances > 0 
-        ? (stats.assists / stats.appearances).toFixed(2) 
+      const assistsPerGame = stats.appearances > 0
+        ? (stats.assists / stats.appearances).toFixed(2)
         : 0;
-      const minutesPerGame = stats.appearances > 0 
-        ? Math.round(stats.minutesPlayed / stats.appearances) 
+      const minutesPerGame = stats.appearances > 0
+        ? Math.round(stats.minutesPlayed / stats.appearances)
         : 0;
-      const shotsAccuracy = stats.shotsOnTarget > 0 
-        ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1) 
+      const shotsAccuracy = stats.shotsOnTarget > 0
+        ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1)
         : 0;
 
       return {
@@ -635,15 +856,15 @@ class PremierLeagueService {
   async getPlayerDetails(playerId, teamName = null) {
     try {
       console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}${teamName ? ` (Team: ${teamName})` : ''}`);
-      
+
       // REAL DATA: First try Firestore
       try {
         const playerDoc = await this.db.collection('players').doc(playerId.toString()).get();
         if (playerDoc.exists) {
           const playerData = playerDoc.data();
-          const season = '2025/26'; // Current season format
+          const season = require('../config/app_config').getCurrentSeasonString(); // Current season format
           const seasonId = this._sanitizeSeasonId(season);
-          
+
           // Get statistics
           let stats = null;
           try {
@@ -718,16 +939,17 @@ class PremierLeagueService {
         console.log(`[INFO] Player ${playerId} found in cache: ${cachedPlayer.name}`);
         return cachedPlayer;
       }
-      
+
       // Third try: API-Football fallback with team context
-      console.log(`[FALLBACK] Player ${playerId} not found in Firestore or cache, trying API-Football${teamName ? ` with team context: ${teamName}` : ''}`);
-      const apiPlayer = await this.fetchPlayerFromApiFootball(playerId, teamName);
-      
-      if (apiPlayer) {
-        console.log(`[SUCCESS] Player ${playerId} fetched from API-Football: ${apiPlayer.name}`);
-        return apiPlayer;
+      console.log(`[SMART LOAD] Player ${playerId} not found in Firestore or cache, syncing from API...`);
+      try {
+        await this.syncPlayerToFirestore(playerId, teamName);
+        // Recursively call to get the freshly synced data with all the Firestore mapping logic
+        return await this.getPlayerDetails(playerId, teamName);
+      } catch (syncError) {
+        console.error(`[ERROR] Sync failed for player ${playerId}:`, syncError);
       }
-      
+
       // If all methods fail, return a structured error response
       console.log(`[WARNING] Player ${playerId} not found in any data source`);
       return {
@@ -764,10 +986,10 @@ class PremierLeagueService {
         },
         error: `Player ${playerId} not found in Firestore or API-Football`
       };
-      
+
     } catch (error) {
       console.error(`[ERROR] Failed to fetch player ${playerId}:`, error);
-      
+
       // Return a structured error response instead of throwing
       return {
         id: playerId,
@@ -810,7 +1032,7 @@ class PremierLeagueService {
   async enrichPlayerWithStats(player) {
     try {
       // REAL DATA: Get stats from Firestore
-      const season = '2025/26'; // Current season format
+      const season = require('../config/app_config').getCurrentSeasonString();
       const seasonId = this._sanitizeSeasonId(season);
       const statsDoc = await this.db
         .collection('players')
@@ -821,21 +1043,21 @@ class PremierLeagueService {
 
       if (statsDoc.exists) {
         const stats = statsDoc.data();
-        
+
         // Calculate additional statistics
-        const goalsPerGame = stats.appearances > 0 
-          ? (stats.goals / stats.appearances).toFixed(2) 
+        const goalsPerGame = stats.appearances > 0
+          ? (stats.goals / stats.appearances).toFixed(2)
           : 0;
-        const assistsPerGame = stats.appearances > 0 
-          ? (stats.assists / stats.appearances).toFixed(2) 
+        const assistsPerGame = stats.appearances > 0
+          ? (stats.assists / stats.appearances).toFixed(2)
           : 0;
-        const minutesPerGame = stats.appearances > 0 
-          ? Math.round(stats.minutesPlayed / stats.appearances) 
+        const minutesPerGame = stats.appearances > 0
+          ? Math.round(stats.minutesPlayed / stats.appearances)
           : 0;
-        const shotsAccuracy = stats.shotsOnTarget > 0 
-          ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1) 
+        const shotsAccuracy = stats.shotsOnTarget > 0
+          ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1)
           : 0;
-        
+
         return {
           ...player,
           stats: {
@@ -865,7 +1087,7 @@ class PremierLeagueService {
           }
         };
       }
-      
+
       return player;
 
       /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
@@ -922,7 +1144,7 @@ class PremierLeagueService {
   async fetchPlayerFromApiFootball(playerId, teamName = null) {
     try {
       let teamId = null;
-      
+
       // If teamName is provided, use it to get API-Football team ID
       if (teamName && this.teamNameToApiFootballId[teamName]) {
         teamId = this.teamNameToApiFootballId[teamName];
@@ -942,7 +1164,7 @@ class PremierLeagueService {
           // Continue to fallback
         }
       }
-      
+
       if (!teamId) {
         // If we don't know the team, try to fetch individual player statistics
         console.log(`[API-FOOTBALL] Fetching individual player statistics for ${playerId}`);
@@ -960,7 +1182,7 @@ class PremierLeagueService {
         console.log(`[API-FOOTBALL] Fetching team ${teamId} players for player ${playerId}`);
         const teamPlayers = await this.fetchTeamPlayersFromApiFootball(teamId);
         const player = teamPlayers.find(p => p.id.toString() === playerId.toString());
-        
+
         if (player) {
           console.log(`[SUCCESS] Found player ${playerId} in team ${teamId} roster`);
           return await this.enrichApiFootballPlayer(player);
@@ -977,10 +1199,302 @@ class PremierLeagueService {
           }
         }
       }
-      
+
       throw new Error(`Player ${playerId} not found in API-Football`);
     } catch (error) {
       console.error(`[ERROR] Failed to fetch player ${playerId} from API-Football:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sync a player from API-Football to the primary 'players' collection
+   * @param {string|number} playerId The API-Football player ID
+   * @param {string} teamName Optional team name for optimization
+   */
+  async syncPlayerToFirestore(playerId, teamName = null) {
+    try {
+      console.log(`[SYNC] Triggering real-time sync for player ${playerId}${teamName ? ` (Team: ${teamName})` : ''}`);
+
+      // 1. Fetch from API
+      const apiPlayer = await this.fetchPlayerFromApiFootball(playerId, teamName);
+
+      if (apiPlayer) {
+        // 2. Persist to 'players' collection using FirestoreSyncService
+        const FirestoreSyncService = require('./FirestoreSyncService');
+        const firestoreSyncService = new FirestoreSyncService();
+
+        // Ensure player object has necessary fields for upsertPlayers
+        // upsertPlayers expects an array of players
+        await firestoreSyncService.upsertPlayers([apiPlayer]);
+
+        console.log(`[SYNC] Successfully synced player ${playerId} (${apiPlayer.name}) to Firestore players collection`);
+        return apiPlayer;
+      }
+      return null;
+    } catch (error) {
+      console.error(`[SYNC] Failed to sync player ${playerId}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Ensure a list of players exist in Firestore. Syncs missing ones.
+   * This is a critical safety net for the team save flow.
+   * @param {Array<String|Number>} playerIds - Array of player IDs
+   */
+  async ensurePlayersExist(playerIds) {
+    if (!playerIds || playerIds.length === 0) return;
+
+    try {
+      const uniqueIds = [...new Set(playerIds.map(id => id.toString()))];
+      const refs = uniqueIds.map(id => this.db.collection('players').doc(id));
+      const docs = await this.db.getAll(...refs);
+
+      const missingIds = [];
+      docs.forEach((doc, index) => {
+        const data = doc.exists ? doc.data() : null;
+        if (!doc.exists || !data || !data.name || data.name === 'Unknown Player') {
+          missingIds.push(uniqueIds[index]);
+        }
+      });
+
+      if (missingIds.length > 0) {
+        console.log(`[ENSURE] Found ${missingIds.length} missing players: ${missingIds.join(', ')}. Triggering sync...`);
+
+        // Sync each missing player
+        // For efficiency, we process them one by one but fetchPlayerFromApiFootball 
+        // will attempt to sync the whole team if it can find the teamId
+        for (const pid of missingIds) {
+          try {
+            await this.syncPlayerToFirestore(pid);
+          } catch (e) {
+            console.log(`[WARNING] Failed to sync missing player ${pid}: ${e.message}`);
+          }
+        }
+      } else {
+        console.log(`[ENSURE] All ${uniqueIds.length} players verified in Firestore.`);
+      }
+    } catch (error) {
+      console.error('[ERROR] Error in ensurePlayersExist:', error);
+    }
+  }
+
+  /**
+   * Sync all Premier League teams and their current standings to Firestore
+   */
+  async syncAllTeamsToFirestore() {
+    try {
+      console.log('[SYNC] Triggering full sync for all Premier League teams...');
+
+      // 1 & 2. Fetch teams and standings from API in parallel
+      const [apiTeams, apiStandings] = await Promise.all([
+        this.apiFootballService.getPremierLeagueTeams(),
+        this.apiFootballService.getPremierLeagueStandings()
+      ]);
+
+      // 3. Fetch managers for teams and merge standings data
+      console.log('[SYNC] Fetching managers for all teams...');
+      const enrichedTeams = await Promise.all(apiTeams.map(async (team) => {
+        // Try to get coach for this team
+        let managerName = 'Unknown';
+        try {
+          const coachData = await this.apiFootballService.getCoachByTeamId(team.id);
+          if (coachData && coachData.name) {
+            managerName = coachData.name;
+          }
+        } catch (coachError) {
+          console.warn(`[SYNC] Failed to fetch coach for team ${team.id}:`, coachError.message);
+        }
+
+        const standing = apiStandings.find(s => s.teamId.toString() === team.id.toString());
+        const baseTeam = {
+          ...team,
+          manager: managerName
+        };
+
+        if (standing) {
+          return {
+            ...baseTeam,
+            leaguePosition: standing.position,
+            points: standing.points,
+            gamesPlayed: standing.gamesPlayed,
+            wins: standing.wins,
+            draws: standing.draws,
+            losses: standing.losses,
+            goalsFor: standing.goalsFor,
+            goalsAgainst: standing.goalsAgainst,
+            goalDifference: standing.goalDifference
+          };
+        }
+        return baseTeam;
+      }));
+
+      // 4. Persist to Firestore
+      const FirestoreSyncService = require('./FirestoreSyncService');
+      const firestoreSyncService = new FirestoreSyncService();
+      await firestoreSyncService.upsertTeams(enrichedTeams);
+
+      // 5. Also sync standings specifically to the standings collection
+      if (apiStandings.length > 0) {
+        await firestoreSyncService.upsertLeagueStandings(apiStandings);
+      }
+
+      console.log(`[SYNC] Successfully synced ${enrichedTeams.length} teams to Firestore`);
+      return enrichedTeams;
+    } catch (error) {
+      console.error('[SYNC] Failed to sync all teams:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sync seasonal statistics for the entire league
+   * Uses a rate-limited sequential loop to avoid bot detection and rate limits
+   */
+  async syncLeagueStatistics(season = require('../config/app_config').getCurrentSeasonString()) {
+    try {
+      console.log(`[SYNC] Starting full league statistics sync for season ${season}...`);
+
+      // 1. Get all teams
+      const teams = await this.getAllTeams();
+      console.log(`[SYNC] Found ${teams.length} teams to sync.`);
+
+      const results = {
+        totalTeams: teams.length,
+        syncedTeams: 0,
+        failedTeams: 0,
+        errors: []
+      };
+
+      // 2. Iterate through teams with random delays
+      for (const team of teams) {
+        try {
+          console.log(`[SYNC] Syncing statistics for team: ${team.name} (${team.id})`);
+          await this.syncTeamPlayersToFirestore(team.id);
+          results.syncedTeams++;
+
+          // Rate limiting & Bot prevention: Wait 10-15 seconds between teams
+          // Free plan is 10 requests per minute. Each team sync is at least 1 request.
+          const delay = 10000 + Math.random() * 5000;
+          if (results.syncedTeams < teams.length) {
+            console.log(`[SYNC] Rate limiting: Waiting ${Math.round(delay / 1000)}s before next team...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        } catch (error) {
+          console.error(`[SYNC] Error syncing team ${team.name}:`, error.message);
+          results.failedTeams++;
+          results.errors.push({ team: team.name, error: error.message });
+        }
+      }
+
+      console.log(`[SYNC] Full league sync completed. Synced: ${results.syncedTeams}, Failed: ${results.failedTeams}`);
+      return results;
+    } catch (error) {
+      console.error('[SYNC] Critical failure in league statistics sync:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sync a specific team's details to Firestore
+   */
+  async syncSpecificTeamToFirestore(teamId) {
+    try {
+      console.log(`[SYNC] Triggering efficient sync for team ID: ${teamId}`);
+
+      // 1. Fetch team, standings, and coach in parallel for this specific team
+      const [apiTeams, apiStandings] = await Promise.all([
+        this.apiFootballService.apiClient.get('/teams', { params: { id: teamId } }),
+        this.apiFootballService.getPremierLeagueStandings()
+      ]);
+
+      if (!apiTeams.data || !apiTeams.data.response || apiTeams.data.response.length === 0) {
+        throw new Error(`Team ${teamId} not found in API`);
+      }
+
+      const rawTeam = apiTeams.data.response[0];
+      const team = {
+        id: rawTeam.team.id,
+        name: rawTeam.team.name,
+        shortName: rawTeam.team.code || rawTeam.team.name.substring(0, 3).toUpperCase(),
+        fullName: rawTeam.team.name,
+        city: rawTeam.venue.city,
+        stadium: rawTeam.venue.name,
+        capacity: rawTeam.venue.capacity,
+        founded: rawTeam.team.founded,
+        logoUrl: rawTeam.team.logo,
+        crestUrl: rawTeam.team.logo,
+        primaryColor: '#1e40af',
+        secondaryColor: '#ffffff',
+        website: rawTeam.team.website || ''
+      };
+
+      // 2. Try to get coach
+      let managerName = 'Unknown';
+      try {
+        const coachData = await this.apiFootballService.getCoachByTeamId(teamId);
+        if (coachData && coachData.name) {
+          managerName = coachData.name;
+        }
+      } catch (coachError) {
+        console.warn(`[SYNC] Failed to fetch coach for team ${teamId}:`, coachError.message);
+      }
+
+      // 3. Merge standing
+      const standing = apiStandings.find(s => s.teamId.toString() === teamId.toString());
+      const enrichedTeam = {
+        ...team,
+        manager: managerName,
+        leaguePosition: standing ? standing.position : 0,
+        points: standing ? standing.points : 0,
+        gamesPlayed: standing ? standing.gamesPlayed : 0,
+        wins: standing ? standing.wins : 0,
+        draws: standing ? standing.draws : 0,
+        losses: standing ? standing.losses : 0,
+        goalsFor: standing ? standing.goalsFor : 0,
+        goalsAgainst: standing ? standing.goalsAgainst : 0,
+        goalDifference: standing ? standing.goalDifference : 0
+      };
+
+      // 4. Persist
+      const FirestoreSyncService = require('./FirestoreSyncService');
+      const firestoreSyncService = new FirestoreSyncService();
+      await firestoreSyncService.upsertTeams([enrichedTeam]);
+
+      console.log(`[SYNC] Successfully synced specific team: ${enrichedTeam.name}`);
+      return enrichedTeam;
+    } catch (error) {
+      console.error(`[SYNC] Failed to sync team ${teamId}:`, error);
+      // Fallback to the slow way if efficient sync fails
+      console.log('[SYNC] Falling back to syncAllTeamsToFirestore...');
+      const allTeams = await this.syncAllTeamsToFirestore();
+      return allTeams.find(t => t.id.toString() === teamId.toString());
+    }
+  }
+
+  /**
+   * Sync all players for a specific team to Firestore
+   */
+  async syncTeamPlayersToFirestore(teamId) {
+    try {
+      console.log(`[SYNC] Triggering player sync for team ID: ${teamId}`);
+
+      // 1. Fetch players from API
+      const apiPlayers = await this.apiFootballService.getTeamPlayers(teamId);
+
+      if (apiPlayers && apiPlayers.length > 0) {
+        // 2. Persist to Firestore
+        const FirestoreSyncService = require('./FirestoreSyncService');
+        const firestoreSyncService = new FirestoreSyncService();
+        await firestoreSyncService.upsertPlayers(apiPlayers);
+
+        console.log(`[SYNC] Successfully synced ${apiPlayers.length} players for team ${teamId}`);
+        return apiPlayers;
+      }
+      return [];
+    } catch (error) {
+      console.error(`[SYNC] Failed to sync players for team ${teamId}:`, error);
       throw error;
     }
   }
@@ -996,13 +1510,13 @@ class PremierLeagueService {
           return (playerData.teamId || playerData.team_id).toString();
         }
       }
-      
+
       // Try cache
       const cachedPlayer = await this.getCachedPlayer(playerId);
       if (cachedPlayer && cachedPlayer.teamId) {
         return cachedPlayer.teamId.toString();
       }
-      
+
       return null;
 
       /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
@@ -1031,17 +1545,17 @@ class PremierLeagueService {
     try {
       console.log(`[API-FOOTBALL] Resolving team ID for: ${teamName}`);
       const teams = await this.apiFootballService.getPremierLeagueTeams();
-      const team = teams.find(t => 
+      const team = teams.find(t =>
         t.name.toLowerCase().includes(teamName.toLowerCase()) ||
         t.shortName.toLowerCase().includes(teamName.toLowerCase()) ||
         t.fullName.toLowerCase().includes(teamName.toLowerCase())
       );
-      
+
       if (team) {
         console.log(`[SUCCESS] Found team ID ${team.id} for ${teamName}`);
         return team.id;
       }
-      
+
       console.log(`[WARNING] No team found for ${teamName}`);
       return null;
     } catch (error) {
@@ -1056,7 +1570,7 @@ class PremierLeagueService {
       // Try to get team information from the stats or resolve it
       let teamId = null;
       let teamName = 'Unknown Team';
-      
+
       // If stats contain team information, use it
       if (stats.teamId) {
         teamId = stats.teamId;
@@ -1066,7 +1580,7 @@ class PremierLeagueService {
         teamId = await this.resolveTeamIdFromName(stats.teamName);
         teamName = stats.teamName;
       }
-      
+
       const player = {
         id: playerId,
         name: stats.name || 'Unknown Player',
@@ -1100,7 +1614,7 @@ class PremierLeagueService {
           redCards: stats.redCards || 0
         }
       };
-      
+
       console.log(`[SUCCESS] Created player object for ${playerId}: ${player.name} (${teamName})`);
       return player;
     } catch (error) {
@@ -1114,13 +1628,13 @@ class PremierLeagueService {
     try {
       console.log(`[API-FOOTBALL] Fetching all players for team ${teamId}`);
       const players = await this.apiFootballService.getTeamPlayers(teamId);
-      
+
       if (players && players.length > 0) {
         // Cache all team players to reduce future API calls
         await this.cacheTeamPlayers(teamId, players);
         console.log(`[CACHE] Cached ${players.length} players for team ${teamId}`);
       }
-      
+
       return players || [];
     } catch (error) {
       console.error(`[ERROR] Failed to fetch team ${teamId} players from API-Football:`, error);
@@ -1188,13 +1702,13 @@ class PremierLeagueService {
     try {
       // Get player statistics from API-Football
       const stats = await this.apiFootballService.getPlayerStatistics(player.id);
-      
+
       if (stats) {
         // Calculate additional statistics
         const goalsPerGame = stats.appearances > 0 ? (stats.goals / stats.appearances).toFixed(2) : 0;
         const assistsPerGame = stats.appearances > 0 ? (stats.assists / stats.appearances).toFixed(2) : 0;
         const minutesPerGame = stats.appearances > 0 ? Math.round(stats.minutesPlayed / stats.appearances) : 0;
-        
+
         return {
           ...player,
           stats: {
@@ -1225,7 +1739,7 @@ class PremierLeagueService {
           source: 'api-football'
         };
       }
-      
+
       return {
         ...player,
         source: 'api-football'

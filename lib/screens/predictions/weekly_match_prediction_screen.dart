@@ -81,8 +81,7 @@ class _WeeklyMatchPredictionScreenState
 
   Future<void> _loadData() async {
     try {
-      await _predictionController.getUpcomingMatchesForPrediction();
-      await _predictionController.getWeeklyMatchPredictionsByLeague();
+      await _predictionController.loadAllPredictionData();
     } catch (e) {
       debugPrint('[ERROR] Error loading data: $e');
       if (mounted) {
@@ -357,12 +356,12 @@ class _WeeklyMatchPredictionScreenState
         .map((prediction) => prediction.matchId)
         .toSet();
 
-    final filteredMatches = _predictionController.upcomingMatches.where((
-      match,
-    ) {
-      final matchId = (match['matchId'] ?? '').toString();
-      return !predictedMatchIds.contains(matchId);
-    }).toList();
+    final filteredMatches = _predictionController.filteredMatchesForPrediction
+        .where((match) {
+          final matchId = (match['matchId'] ?? '').toString();
+          return !predictedMatchIds.contains(matchId);
+        })
+        .toList();
 
     final groupedMatches = _groupMatchesByDate(filteredMatches);
 

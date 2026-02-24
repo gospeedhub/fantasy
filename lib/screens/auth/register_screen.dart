@@ -11,6 +11,7 @@ import '../../widgets/custom_textfield.dart';
 import '../../widgets/otp_countdown_timer.dart';
 import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
+import '../../utils/validators.dart';
 import 'tutorial_gate_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -41,6 +42,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true; // Password visibility toggle
   bool _obscureConfirmPassword = true; // Confirm password visibility toggle
 
+  // Validation state variables
+  String? _nameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmPasswordError;
+  String? _otpError;
+
   @override
   void initState() {
     super.initState();
@@ -52,7 +60,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // This should not happen if properly initialized in main.dart
     }
   }
-
 
   void _startResendCooldown() {
     _canResend = false;
@@ -81,59 +88,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   bool _validateFields() {
+    bool isValid = true;
+
+    // Name validation
     if (nameController.text.trim().isEmpty) {
-      ToastService.showError('Please enter your name.');
-      return false;
+      setState(() => _nameError = 'Please enter your name.');
+      isValid = false;
+    } else {
+      setState(() => _nameError = null);
     }
 
-    if (emailController.text.trim().isEmpty) {
-      ToastService.showError('Please enter your email address.');
-      return false;
+    // Email validation
+    final emailError = Validators.validateEmail(emailController.text.trim());
+    if (emailError != null) {
+      setState(() => _emailError = emailError);
+      isValid = false;
+    } else {
+      setState(() => _emailError = null);
     }
 
     if (!useOtp) {
-      if (passwordController.text.isEmpty) {
-        ToastService.showError('Please enter your password.');
-        return false;
+      // Password validation
+      final passwordError = Validators.validatePassword(
+        passwordController.text,
+      );
+      if (passwordError != null) {
+        setState(() => _passwordError = passwordError);
+        isValid = false;
+      } else {
+        setState(() => _passwordError = null);
       }
 
+      // Confirm Password validation
       if (confirmPasswordController.text.isEmpty) {
-        ToastService.showError('Please confirm your password.');
-        return false;
-      }
-
-      if (passwordController.text != confirmPasswordController.text) {
-        ToastService.showError('Passwords do not match.');
-        return false;
-      }
-
-      if (passwordController.text.length < 6) {
-        ToastService.showError('Password must be at least 6 characters long.');
-        return false;
+        setState(() => _confirmPasswordError = 'Please confirm your password.');
+        isValid = false;
+      } else if (passwordController.text != confirmPasswordController.text) {
+        setState(() => _confirmPasswordError = 'Passwords do not match.');
+        isValid = false;
+      } else {
+        setState(() => _confirmPasswordError = null);
       }
     } else {
+      // OTP validation
       if (otpController.text.trim().isEmpty) {
-        ToastService.showError('Please enter the verification code.');
-        return false;
-      }
-
-      if (otpController.text.trim().length != 6) {
-        ToastService.showError('Please enter the complete 6-digit code.');
-        return false;
-      }
-
-      if (!RegExp(r'^[0-9]{6}$').hasMatch(otpController.text.trim())) {
-        ToastService.showError('Code must contain only numbers.');
-        return false;
+        setState(() => _otpError = 'Please enter the verification code.');
+        isValid = false;
+      } else if (otpController.text.trim().length != 6) {
+        setState(() => _otpError = 'Please enter the complete 6-digit code.');
+        isValid = false;
+      } else if (!RegExp(r'^[0-9]{6}$').hasMatch(otpController.text.trim())) {
+        setState(() => _otpError = 'Code must contain only numbers.');
+        isValid = false;
+      } else {
+        setState(() => _otpError = null);
       }
     }
 
     if (!is18) {
       ToastService.showError('You must be 18 years or older to register.');
-      return false;
+      isValid = false;
     }
 
-    return true;
+    return isValid;
   }
 
   @override
@@ -150,413 +167,431 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 maxWidth: Responsive.isMobile(context)
                     ? double.infinity
                     : Responsive.isTablet(context)
-                        ? 600
-                        : 500,
+                    ? 600
+                    : 500,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // App Logo
                   Container(
-                    width: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
-                    height: Responsive.isMobile(context) ? 120 : Responsive.isTablet(context) ? 140 : 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withOpacity(0.3),
-                        blurRadius: 30,
-                        spreadRadius: 5,
-                        offset: const Offset(0, 0),
+                    width: Responsive.isMobile(context)
+                        ? 120
+                        : Responsive.isTablet(context)
+                        ? 140
+                        : 120,
+                    height: Responsive.isMobile(context)
+                        ? 120
+                        : Responsive.isTablet(context)
+                        ? 140
+                        : 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withOpacity(0.3),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                          offset: const Offset(0, 0),
+                        ),
+                        BoxShadow(
+                          color: accent.withOpacity(0.2),
+                          blurRadius: 20,
+                          spreadRadius: 2,
+                          offset: const Offset(0, 0),
+                        ),
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 15,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'lib/assets/applogo/icon.png',
+                        fit: BoxFit.cover,
                       ),
-                      BoxShadow(
-                        color: accent.withOpacity(0.2),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 0),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 15,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'lib/assets/applogo/icon.png',
-                      fit: BoxFit.cover,
                     ),
                   ),
-                ),
-                SizedBox(height: Responsive.responsiveSpacing(context) * 2),
-                Text(
-                  'Create Account',
-                  style: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 28,
-                      tablet: 32,
-                      desktop: 36,
-                    ),
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                SizedBox(height: Responsive.responsiveSpacing(context)),
-                Text(
-                  'Join the global GoSpeed Hub!',
-                  style: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 16,
-                      tablet: 18,
-                      desktop: 20,
-                    ),
-                    fontWeight: FontWeight.w400,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: Responsive.responsiveSpacing(context) * 3),
-                Padding(
-                  padding: const EdgeInsets.all(5.0),
-                  child: Column(
-                    children: [
-                      CustomTextField(
-                        controller: nameController,
-                        label: 'Name',
-                        icon: Icons.person,
-                        keyboardType: TextInputType.name,
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 2),
+                  Text(
+                    'Create Account',
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 28,
+                        tablet: 32,
+                        desktop: 36,
                       ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        controller: emailController,
-                        label: 'Email',
-                        icon: Icons.email,
-                        keyboardType: TextInputType.emailAddress,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  SizedBox(height: Responsive.responsiveSpacing(context)),
+                  Text(
+                    'Join the global GoSpeed Hub!',
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 18,
+                        desktop: 20,
                       ),
-                      const SizedBox(height: 16),
-                      if (!useOtp) ...[
+                      fontWeight: FontWeight.w400,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+                  Padding(
+                    padding: const EdgeInsets.all(5.0),
+                    child: Column(
+                      children: [
                         CustomTextField(
-                          controller: passwordController,
-                          label: 'Password',
-                          icon: Icons.lock,
-                          obscureText: _obscurePassword,
-                          keyboardType: TextInputType.visiblePassword,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                              color: Colors.grey[600],
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                          ),
+                          controller: nameController,
+                          label: 'Name',
+                          icon: Icons.person,
+                          keyboardType: TextInputType.name,
+                          errorText: _nameError,
+                          onChanged: (_) {
+                            if (_nameError != null)
+                              setState(() => _nameError = null);
+                          },
                         ),
                         const SizedBox(height: 16),
                         CustomTextField(
-                          controller: confirmPasswordController,
-                          label: 'Confirm Password',
-                          icon: Icons.lock_outline,
-                          obscureText: _obscureConfirmPassword,
-                          keyboardType: TextInputType.visiblePassword,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureConfirmPassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                              color: Colors.grey[600],
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscureConfirmPassword =
-                                    !_obscureConfirmPassword;
-                              });
-                            },
-                          ),
+                          controller: emailController,
+                          label: 'Email',
+                          icon: Icons.email,
+                          keyboardType: TextInputType.emailAddress,
+                          errorText: _emailError,
+                          onChanged: (_) {
+                            if (_emailError != null)
+                              setState(() => _emailError = null);
+                          },
                         ),
-                      ] else ...[
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CustomTextField(
-                                    controller: otpController,
-                                    label: '6-digit code',
-                                    icon: Icons.pin,
-                                    keyboardType: TextInputType.number,
-                                    maxLength: 6,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                ElevatedButton(
-                                  onPressed: (_isLoading || !_canResend)
-                                      ? null
-                                      : () async {
-                                          if (_isLoading || !_canResend) return;
-                                          if (emailController.text
-                                              .trim()
-                                              .isEmpty) {
-                                            ToastService.showError('Please enter your email first.');
-                                            return;
-                                          }
-                                          if (nameController.text
-                                              .trim()
-                                              .isEmpty) {
-                                            ToastService.showError('Please enter your name first.');
-                                            return;
-                                          }
-
-                                          // Check if email already exists
-                                          final emailExists = await _authService
-                                              .checkEmailExists(
-                                                emailController.text.trim(),
-                                              );
-                                          if (emailExists) {
-                                            ToastService.showError('An account with this email already exists. Please sign in instead.');
-                                            return;
-                                          }
-
-                                          setState(() {
-                                            _isLoading = true;
-                                          });
-                                          try {
-                                            final ok = await _authService
-                                                .requestEmailOtp(
-                                                  email: emailController.text
-                                                      .trim(),
-                                                );
-                                            if (ok) {
-                                              // Only start timer and cooldown on successful OTP sending
-                                              print(
-                                                'RegisterScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter',
-                                              );
-                                              setState(() {
-                                                _otpSent = true;
-                                                _timerResetCounter++; // Force new timer instance for initial OTP
-                                              });
-                                              print(
-                                                'RegisterScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP',
-                                              );
-                                              _startResendCooldown();
-                                            } else {
-                                              // Don't start timer if there was an error (auth service returned false)
-                                              print('OTP sending failed');
-                                            }
-                                          } catch (e) {
-                                            // Don't set _otpSent to true if there was an error
-                                            // Don't start resend cooldown if there was an error
-                                            print('Error sending OTP: $e');
-                                          } finally {
-                                            if (mounted) {
-                                              setState(() {
-                                                _isLoading = false;
-                                              });
-                                            }
-                                          }
-                                        },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _canResend
-                                        ? accent
-                                        : Colors.grey[400],
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  child: _isLoading
-                                      ? const SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                  Colors.white,
-                                                ),
-                                          ),
-                                        )
-                                      : _otpSent
-                                      ? (_canResend
-                                            ? const Text('Resend')
-                                            : Text(
-                                                'Resend in ${_resendCooldown}s',
-                                              ))
-                                      : const Text('Send Code'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            // OTP validation and help text
-                            Builder(
-                              builder: (context) {
-                                final otpLength = otpController.text.length;
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (otpLength > 0 && otpLength < 6)
-                                      Text(
-                                        'Enter ${6 - otpLength} more digit${6 - otpLength == 1 ? '' : 's'}',
-                                        style: TextStyle(
-                                          color: Colors.orange[700],
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    if (otpLength == 6)
-                                      Text(
-                                        '✓ Code complete',
-                                        style: TextStyle(
-                                          color: Colors.green[700],
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    // if (email.isNotEmpty && !_otpSent)
-                                    //   Text(
-                                    //     'Code will be sent to: $email',
-                                    //     style: TextStyle(
-                                    //       color: Colors.grey[600],
-                                    //       fontSize: 11,
-                                    //     ),
-                                    //   ),
-                                  ],
-                                );
+                        const SizedBox(height: 16),
+                        if (!useOtp) ...[
+                          CustomTextField(
+                            controller: passwordController,
+                            label: 'Password',
+                            icon: Icons.lock,
+                            obscureText: _obscurePassword,
+                            keyboardType: TextInputType.visiblePassword,
+                            errorText: _passwordError,
+                            onChanged: (_) {
+                              if (_passwordError != null)
+                                setState(() => _passwordError = null);
+                            },
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                                color: Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
                               },
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          CustomTextField(
+                            controller: confirmPasswordController,
+                            label: 'Confirm Password',
+                            icon: Icons.lock_outline,
+                            obscureText: _obscureConfirmPassword,
+                            keyboardType: TextInputType.visiblePassword,
+                            errorText: _confirmPasswordError,
+                            onChanged: (_) {
+                              if (_confirmPasswordError != null)
+                                setState(() => _confirmPasswordError = null);
+                            },
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirmPassword
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                                color: Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscureConfirmPassword =
+                                      !_obscureConfirmPassword;
+                                });
+                              },
+                            ),
+                          ),
+                        ] else ...[
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: CustomTextField(
+                                      controller: otpController,
+                                      label: '6-digit code',
+                                      icon: Icons.pin,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      errorText: _otpError,
+                                      onChanged: (_) {
+                                        if (_otpError != null)
+                                          setState(() => _otpError = null);
+                                      },
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  ElevatedButton(
+                                    onPressed: (_isLoading || !_canResend)
+                                        ? null
+                                        : () async {
+                                            if (_isLoading || !_canResend)
+                                              return;
+                                            if (emailController.text
+                                                .trim()
+                                                .isEmpty) {
+                                              ToastService.showError(
+                                                'Please enter your email first.',
+                                              );
+                                              return;
+                                            }
+                                            if (nameController.text
+                                                .trim()
+                                                .isEmpty) {
+                                              ToastService.showError(
+                                                'Please enter your name first.',
+                                              );
+                                              return;
+                                            }
 
-                            // Countdown timer
-                            if (_otpSent) ...[
-                              const SizedBox(height: 12),
-                              OtpCountdownTimer(
-                                durationInSeconds: 10 * 60, // 10 minutes
-                                isActive: _otpSent,
-                                resetTrigger: _timerResetCounter,
-                                onExpired: () {
-                                  setState(() {
-                                    _otpSent = false;
-                                  });
+                                            // Check if email already exists
+                                            final emailExists =
+                                                await _authService
+                                                    .checkEmailExists(
+                                                      emailController.text
+                                                          .trim(),
+                                                    );
+                                            if (emailExists) {
+                                              ToastService.showError(
+                                                'An account with this email already exists. Please sign in instead.',
+                                              );
+                                              return;
+                                            }
+
+                                            setState(() {
+                                              _isLoading = true;
+                                            });
+                                            try {
+                                              final ok = await _authService
+                                                  .requestEmailOtp(
+                                                    email: emailController.text
+                                                        .trim(),
+                                                  );
+                                              if (ok) {
+                                                // Only start timer and cooldown on successful OTP sending
+                                                print(
+                                                  'RegisterScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter',
+                                                );
+                                                setState(() {
+                                                  _otpSent = true;
+                                                  _timerResetCounter++; // Force new timer instance for initial OTP
+                                                });
+                                                print(
+                                                  'RegisterScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP',
+                                                );
+                                                _startResendCooldown();
+                                              } else {
+                                                // Don't start timer if there was an error (auth service returned false)
+                                                print('OTP sending failed');
+                                              }
+                                            } catch (e) {
+                                              // Don't set _otpSent to true if there was an error
+                                              // Don't start resend cooldown if there was an error
+                                              print('Error sending OTP: $e');
+                                            } finally {
+                                              if (mounted) {
+                                                setState(() {
+                                                  _isLoading = false;
+                                                });
+                                              }
+                                            }
+                                          },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _canResend
+                                          ? accent
+                                          : Colors.grey[400],
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    Colors.white,
+                                                  ),
+                                            ),
+                                          )
+                                        : _otpSent
+                                        ? (_canResend
+                                              ? const Text('Resend')
+                                              : Text(
+                                                  'Resend in ${_resendCooldown}s',
+                                                ))
+                                        : const Text('Send Code'),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              // OTP validation and help text
+                              Builder(
+                                builder: (context) {
+                                  final otpLength = otpController.text.length;
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (otpLength > 0 && otpLength < 6)
+                                        Text(
+                                          'Enter ${6 - otpLength} more digit${6 - otpLength == 1 ? '' : 's'}',
+                                          style: TextStyle(
+                                            color: Colors.orange[700],
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      if (otpLength == 6)
+                                        Text(
+                                          '✓ Code complete',
+                                          style: TextStyle(
+                                            color: Colors.green[700],
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      // if (email.isNotEmpty && !_otpSent)
+                                      //   Text(
+                                      //     'Code will be sent to: $email',
+                                      //     style: TextStyle(
+                                      //       color: Colors.grey[600],
+                                      //       fontSize: 11,
+                                      //     ),
+                                      //   ),
+                                    ],
+                                  );
                                 },
-                                onResend: () async {
-                                  if (emailController.text.trim().isEmpty) {
-                                    ToastService.showError('Please enter your email first.');
-                                    return;
-                                  }
-                                  if (nameController.text.trim().isEmpty) {
-                                    ToastService.showError('Please enter your name first.');
-                                    return;
-                                  }
-                                  if (!_canResend) {
-                                    ToastService.showWarning('Please wait before resending.');
-                                    return;
-                                  }
+                              ),
 
-                                  // Check if email already exists
-                                  final emailExists = await _authService
-                                      .checkEmailExists(
-                                        emailController.text.trim(),
+                              // Countdown timer
+                              if (_otpSent) ...[
+                                const SizedBox(height: 12),
+                                OtpCountdownTimer(
+                                  durationInSeconds: 10 * 60, // 10 minutes
+                                  isActive: _otpSent,
+                                  resetTrigger: _timerResetCounter,
+                                  onExpired: () {
+                                    setState(() {
+                                      _otpSent = false;
+                                    });
+                                  },
+                                  onResend: () async {
+                                    if (emailController.text.trim().isEmpty) {
+                                      ToastService.showError(
+                                        'Please enter your email first.',
                                       );
-                                  if (emailExists) {
-                                    ToastService.showError('An account with this email already exists. Please sign in instead.');
-                                    return;
-                                  }
-
-                                  try {
-                                    final ok = await _authService
-                                        .requestEmailOtp(
-                                          email: emailController.text.trim(),
-                                        );
-                                    if (ok) {
-                                      // Reset timer on successful resend by incrementing counter
-                                      setState(() {
-                                        _timerResetCounter++; // Force new timer instance
-                                      });
-                                      _startResendCooldown();
-                                    } else {
-                                      // Don't reset timer if there was an error (auth service returned false)
-                                      print('OTP resending failed');
-                                      ToastService.showError('Failed to send new verification code. Please try again.');
+                                      return;
                                     }
-                                  } catch (e) {
-                                    // Don't reset timer if there was an error
-                                    print('Error resending OTP: $e');
-                                    ToastService.showError('Failed to send new verification code. Please try again.');
-                                  }
-                                },
-                              ),
+                                    if (nameController.text.trim().isEmpty) {
+                                      ToastService.showError(
+                                        'Please enter your name first.',
+                                      );
+                                      return;
+                                    }
+                                    if (!_canResend) {
+                                      ToastService.showWarning(
+                                        'Please wait before resending.',
+                                      );
+                                      return;
+                                    }
+
+                                    // Check if email already exists
+                                    final emailExists = await _authService
+                                        .checkEmailExists(
+                                          emailController.text.trim(),
+                                        );
+                                    if (emailExists) {
+                                      ToastService.showError(
+                                        'An account with this email already exists. Please sign in instead.',
+                                      );
+                                      return;
+                                    }
+
+                                    try {
+                                      final ok = await _authService
+                                          .requestEmailOtp(
+                                            email: emailController.text.trim(),
+                                          );
+                                      if (ok) {
+                                        // Reset timer on successful resend by incrementing counter
+                                        setState(() {
+                                          _timerResetCounter++; // Force new timer instance
+                                        });
+                                        _startResendCooldown();
+                                      } else {
+                                        // Don't reset timer if there was an error (auth service returned false)
+                                        print('OTP resending failed');
+                                        ToastService.showError(
+                                          'Failed to send new verification code. Please try again.',
+                                        );
+                                      }
+                                    } catch (e) {
+                                      // Don't reset timer if there was an error
+                                      print('Error resending OTP: $e');
+                                      ToastService.showError(
+                                        'Failed to send new verification code. Please try again.',
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+
+                              // No expiry info shown before code is sent
                             ],
-
-                            // No expiry info shown before code is sent
-                          ],
-                        ),
-                      ],
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {
-                            setState(() {
-                              useOtp = !useOtp;
-                              // Reset OTP state when switching modes
-                              if (useOtp) {
-                                _otpSent = false;
-                                _canResend = true;
-                                _resendCooldown = 0;
-                                _timerResetCounter = 0; // Reset timer counter
-                              }
-                            });
-                          },
-                          child: Text(
-                            useOtp ? 'Use password instead' : 'Use OTP instead',
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 14,
-                                tablet: 15,
-                                desktop: 16,
-                              ),
-                              fontWeight: FontWeight.w600,
-                              color: accent,
-                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Referral Code Section
-                      Row(
-                        children: [
-                          Icon(Icons.card_giftcard, color: accent, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Have a referral code?',
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 16,
-                                tablet: 17,
-                                desktop: 18,
-                              ),
-                              color: accent,
-                            ),
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: () => setState(
-                              () => showReferralField = !showReferralField,
-                            ),
+                        ],
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () {
+                              setState(() {
+                                useOtp = !useOtp;
+                                // Reset OTP state when switching modes
+                                if (useOtp) {
+                                  _otpSent = false;
+                                  _canResend = true;
+                                  _resendCooldown = 0;
+                                  _timerResetCounter = 0; // Reset timer counter
+                                }
+                              });
+                            },
                             child: Text(
-                              showReferralField ? 'Hide' : 'Enter Code',
+                              useOtp
+                                  ? 'Use password instead'
+                                  : 'Use OTP instead',
                               style: GoogleFonts.poppins(
                                 fontSize: Responsive.responsiveFontSize(
                                   context,
@@ -569,162 +604,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ),
                           ),
-                        ],
-                      ),
-
-                      if (showReferralField) ...[
+                        ),
                         const SizedBox(height: 16),
+
+                        // Referral Code Section
                         Row(
                           children: [
-                            Expanded(
-                              child: CustomTextField(
-                                controller: referralCodeController,
-                                label: 'Referral Code (Optional)',
-                                icon: Icons.redeem,
-                                keyboardType: TextInputType.text,
-                                textCapitalization:
-                                    TextCapitalization.characters,
-                                maxLength: 8,
-                                onChanged: (value) {
-                                  if (value.length == 8) {
-                                    _validateReferralCode(value);
-                                  } else {
-                                    try {
-                                      _referralController
-                                          .clearValidationResult();
-                                    } catch (e) {
-                                      print(
-                                        'Error clearing validation result: $e',
-                                      );
-                                    }
-                                  }
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Builder(
-                              builder: (context) {
-                                try {
-                                  if (_referralController
-                                      .isValidatingCode
-                                      .value) {
-                                    return const SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    );
-                                  }
-
-                                  final result = _referralController
-                                      .codeValidationResult
-                                      .value;
-                                  if (result != null) {
-                                    return Icon(
-                                      result['valid'] == true
-                                          ? Icons.check_circle
-                                          : Icons.error,
-                                      color: result['valid'] == true
-                                          ? Colors.green
-                                          : Colors.red,
-                                      size: 24,
-                                    );
-                                  }
-
-                                  return const SizedBox(width: 24);
-                                } catch (e) {
-                                  print(
-                                    'Error accessing referral controller: $e',
-                                  );
-                                  return const SizedBox(width: 24);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-
-                        // Show referrer info when code is valid
-                        Builder(
-                          builder: (context) {
-                            try {
-                              final result = _referralController
-                                  .codeValidationResult
-                                  .value;
-                              if (result != null &&
-                                  result['valid'] == true &&
-                                  result['referrer'] != null) {
-                                final referrer = result['referrer'];
-                                return Container(
-                                  margin: const EdgeInsets.only(top: 12),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: Colors.green.withOpacity(0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 16,
-                                        backgroundImage:
-                                            referrer['photoURL'] != null
-                                            ? NetworkImage(referrer['photoURL'])
-                                            : null,
-                                        child: referrer['photoURL'] == null
-                                            ? Icon(
-                                                Icons.person,
-                                                size: 16,
-                                                color: Colors.green,
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          'Invited by ${referrer['displayName']}',
-                                          style: const TextStyle(
-                                            color: Colors.green,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                      Icon(
-                                        Icons.verified,
-                                        color: Colors.green,
-                                        size: 16,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            } catch (e) {
-                              print('Error accessing referral controller: $e');
-                              return const SizedBox.shrink();
-                            }
-                          },
-                        ),
-                      ],
-
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: is18,
-                            onChanged: (val) =>
-                                setState(() => is18 = val ?? false),
-                            activeColor: Colors.green,
-                            checkColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              'I am 18 years or above',
+                            Icon(Icons.card_giftcard, color: accent, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Have a referral code?',
                               style: GoogleFonts.poppins(
                                 fontSize: Responsive.responsiveFontSize(
                                   context,
@@ -732,126 +621,292 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   tablet: 17,
                                   desktop: 18,
                                 ),
-                                fontWeight: FontWeight.w500,
-                                color: Theme.of(context).colorScheme.onSurface,
+                                color: accent,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () => setState(
+                                () => showReferralField = !showReferralField,
+                              ),
+                              child: Text(
+                                showReferralField ? 'Hide' : 'Enter Code',
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 14,
+                                    tablet: 15,
+                                    desktop: 16,
+                                  ),
+                                  fontWeight: FontWeight.w600,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        if (showReferralField) ...[
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: CustomTextField(
+                                  controller: referralCodeController,
+                                  label: 'Referral Code (Optional)',
+                                  icon: Icons.redeem,
+                                  keyboardType: TextInputType.text,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  maxLength: 8,
+                                  onChanged: (value) {
+                                    if (value.length == 8) {
+                                      _validateReferralCode(value);
+                                    } else {
+                                      try {
+                                        _referralController
+                                            .clearValidationResult();
+                                      } catch (e) {
+                                        print(
+                                          'Error clearing validation result: $e',
+                                        );
+                                      }
+                                    }
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Builder(
+                                builder: (context) {
+                                  try {
+                                    if (_referralController
+                                        .isValidatingCode
+                                        .value) {
+                                      return const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      );
+                                    }
+
+                                    final result = _referralController
+                                        .codeValidationResult
+                                        .value;
+                                    if (result != null) {
+                                      return Icon(
+                                        result['valid'] == true
+                                            ? Icons.check_circle
+                                            : Icons.error,
+                                        color: result['valid'] == true
+                                            ? Colors.green
+                                            : Colors.red,
+                                        size: 24,
+                                      );
+                                    }
+
+                                    return const SizedBox(width: 24);
+                                  } catch (e) {
+                                    print(
+                                      'Error accessing referral controller: $e',
+                                    );
+                                    return const SizedBox(width: 24);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+
+                          // Show referrer info when code is valid
+                          Builder(
+                            builder: (context) {
+                              try {
+                                final result = _referralController
+                                    .codeValidationResult
+                                    .value;
+                                if (result != null &&
+                                    result['valid'] == true &&
+                                    result['referrer'] != null) {
+                                  final referrer = result['referrer'];
+                                  return Container(
+                                    margin: const EdgeInsets.only(top: 12),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.green.withOpacity(0.3),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 16,
+                                          backgroundImage:
+                                              referrer['photoURL'] != null
+                                              ? NetworkImage(
+                                                  referrer['photoURL'],
+                                                )
+                                              : null,
+                                          child: referrer['photoURL'] == null
+                                              ? Icon(
+                                                  Icons.person,
+                                                  size: 16,
+                                                  color: Colors.green,
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Invited by ${referrer['displayName']}',
+                                            style: const TextStyle(
+                                              color: Colors.green,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.verified,
+                                          color: Colors.green,
+                                          size: 16,
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+                                return const SizedBox.shrink();
+                              } catch (e) {
+                                print(
+                                  'Error accessing referral controller: $e',
+                                );
+                                return const SizedBox.shrink();
+                              }
+                            },
+                          ),
+                        ],
+
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Checkbox(
+                              value: is18,
+                              onChanged: (val) =>
+                                  setState(() => is18 = val ?? false),
+                              activeColor: Colors.green,
+                              checkColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'I am 18 years or above',
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 16,
+                                    tablet: 17,
+                                    desktop: 18,
+                                  ),
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        CustomButton(
+                          text: useOtp ? 'Sign up with OTP' : 'Sign up',
+                          backgroundColor: accent,
+                          textColor: Colors.white,
+                          onPressed: !canAttemptSignup
+                              ? null
+                              : () async {
+                                  if (_isLoading) return;
+
+                                  // Validate all fields first
+                                  if (!_validateFields()) {
+                                    return;
+                                  }
+
+                                  // Check if email already exists BEFORE navigating to tutorial
+                                  setState(() {
+                                    _isLoading = true;
+                                  });
+
+                                  try {
+                                    final emailExists = await _authService
+                                        .checkEmailExists(
+                                          emailController.text.trim(),
+                                        );
+
+                                    if (emailExists) {
+                                      ToastService.showError(
+                                        'An account already exists for this email. Please sign in instead.',
+                                      );
+                                      return;
+                                    }
+                                  } catch (e) {
+                                    print('Error checking email existence: $e');
+                                    // If check fails, we'll still try to sign up and let Firebase handle the error
+                                    // But show a warning
+                                    ToastService.showWarning(
+                                      'Could not verify email availability. Proceeding with registration...',
+                                    );
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() {
+                                        _isLoading = false;
+                                      });
+                                    }
+                                  }
+
+                                  // Navigate to tutorial gate screen only if email doesn't exist
+                                  Get.to(
+                                    () => TutorialGateScreen(
+                                      title: 'Watch Tutorial Video',
+                                      description:
+                                          'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+                                      onVideoCompleted: () async {
+                                        if (useOtp) {
+                                          await _handleOtpSignUp();
+                                        } else {
+                                          await _handleSignUp();
+                                        }
+                                      },
+                                    ),
+                                  );
+                                },
+                        ),
+                        if (showSignupReminder)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              _getSignupRequirementMessage(),
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      CustomButton(
-                        text: useOtp ? 'Sign up with OTP' : 'Sign up',
-                        backgroundColor: accent,
-                        textColor: Colors.white,
-                        onPressed: !canAttemptSignup
-                            ? null
-                              : () async {
-                                if (_isLoading) return;
-
-                                // Validate all fields first
-                                if (!_validateFields()) {
-                                  return;
-                                }
-
-                                // Check if email already exists BEFORE navigating to tutorial
-                                setState(() {
-                                  _isLoading = true;
-                                });
-
-                                try {
-                                  final emailExists = await _authService.checkEmailExists(
-                                    emailController.text.trim(),
-                                  );
-
-                                  if (emailExists) {
-                                    ToastService.showError('An account already exists for this email. Please sign in instead.');
-                                    return;
-                                  }
-                                } catch (e) {
-                                  print('Error checking email existence: $e');
-                                  // If check fails, we'll still try to sign up and let Firebase handle the error
-                                  // But show a warning
-                                  ToastService.showWarning('Could not verify email availability. Proceeding with registration...');
-                                } finally {
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoading = false;
-                                    });
-                                  }
-                                }
-
-                                // Navigate to tutorial gate screen only if email doesn't exist
-                                final tutorialWatched = await Get.to<bool>(
-                                  () => TutorialGateScreen(
-                                    title: 'Watch Tutorial Video',
-                                    description:
-                                        'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-                                  ),
-                                );
-
-                                // Only proceed with sign up if tutorial was watched
-                                if (tutorialWatched != true) {
-                                  ToastService.showWarning('Please watch the tutorial video to complete registration.');
-                                  return;
-                                }
-
-                                setState(() {
-                                  _isLoading = true;
-                                });
-
-                                try {
-                                  if (useOtp) {
-                                    await _handleOtpSignUp();
-                                  } else {
-                                    await _handleSignUp();
-                                  }
-                                } finally {
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoading = false;
-                                    });
-                                  }
-                                }
-                              },
-                      ),
-                      if (showSignupReminder)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(
-                            _getSignupRequirementMessage(),
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account?',
-                      style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 14,
-                          tablet: 15,
-                          desktop: 16,
-                        ),
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      ],
                     ),
-                    TextButton(
-                      onPressed: () => Get.toNamed('/login'),
-                      child: Text(
-                        'Sign in',
+                  ),
+
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Already have an account?',
                         style: GoogleFonts.poppins(
                           fontSize: Responsive.responsiveFontSize(
                             context,
@@ -859,15 +914,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             tablet: 15,
                             desktop: 16,
                           ),
-                          fontWeight: FontWeight.w600,
-                          color: accent,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                      TextButton(
+                        onPressed: () => Get.toNamed('/login'),
+                        child: Text(
+                          'Sign in',
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                            fontWeight: FontWeight.w600,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -875,7 +944,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Future<void> _handleSignUp() async {
+  Future<bool> _handleSignUp() async {
     // Validation is done before tutorial, so we can proceed directly
 
     // Validate referral code if provided
@@ -885,8 +954,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         referralCode,
       );
       if (!isValid) {
-        ToastService.showError('Invalid referral code. Please check and try again.');
-        return;
+        ToastService.showError(
+          'Invalid referral code. Please check and try again.',
+        );
+        return false;
       }
     }
 
@@ -905,15 +976,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (referralSuccess) {
-        ToastService.showSuccess('Account created successfully! You are now logged in.');
+        // ToastService.showSuccess(
+        //   'Account created successfully! You are now logged in.',
+        // );
         // Navigation is handled automatically by AuthWrapper listening to user state changes
       } else {
-        ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
+        ToastService.showInfo(
+          'Your account was created but there was an issue with the referral system. You can still use the app normally.',
+        );
       }
+      return true;
     }
+    return false;
   }
 
-  Future<void> _handleOtpSignUp() async {
+  Future<bool> _handleOtpSignUp() async {
     // Validation is done before tutorial, so we can proceed directly
     print(
       'RegisterScreen: Starting OTP sign up for email: ${emailController.text.trim()}',
@@ -927,8 +1004,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           referralCode,
         );
         if (!isValid) {
-          ToastService.showError('Please check your referral code and try again.');
-          return;
+          ToastService.showError(
+            'Please check your referral code and try again.',
+          );
+          return false;
         }
         print(
           'RegisterScreen: Referral code validated successfully: $referralCode',
@@ -937,8 +1016,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         print(
           'RegisterScreen: Referral code validation error: $e',
         ); // Debug print
-        ToastService.showError('Failed to validate referral code. Please try again.');
-        return;
+        ToastService.showError(
+          'Failed to validate referral code. Please try again.',
+        );
+        return false;
       }
     }
 
@@ -965,12 +1046,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
 
           if (referralSuccess) {
-            ToastService.showSuccess('Account created successfully!');
+            // ToastService.showSuccess('Account created successfully!');
             print(
               'RegisterScreen: Referral registration successful',
             ); // Debug print
           } else {
-            ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
+            ToastService.showInfo(
+              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
+            );
             print(
               'RegisterScreen: Referral registration failed',
             ); // Debug print
@@ -979,7 +1062,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           print(
             'RegisterScreen: Referral registration error: $e',
           ); // Debug print
-          ToastService.showInfo('Your account was created but there was an issue with the referral system. You can still use the app normally.');
+          ToastService.showInfo(
+            'Your account was created but there was an issue with the referral system. You can still use the app normally.',
+          );
         }
 
         // Navigation is handled automatically by AuthWrapper listening to user state changes
@@ -996,15 +1081,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // to ensure bottom navigation bar is visible
           Get.offAllNamed('/main');
         }
+        return true;
       } else {
         print(
           'RegisterScreen: OTP sign up failed - no result returned',
         ); // Debug print
-        ToastService.showError('Account creation failed. Please check your code and try again.');
+        ToastService.showError(
+          'Account creation failed. Please check your code and try again.',
+        );
+        return false;
       }
     } catch (e) {
       print('RegisterScreen: OTP sign up error: $e'); // Debug print
       ToastService.showError('Account creation failed. Please try again.');
+      return false;
     }
   }
 

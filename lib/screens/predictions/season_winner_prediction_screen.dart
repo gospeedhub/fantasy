@@ -273,15 +273,18 @@ class _SeasonWinnerPredictionScreenState
                                   tablet: 13,
                                   desktop: 14,
                                 ),
+                                color: Colors.white, // Explicitly white
                               ),
                             ),
                             style: TextButton.styleFrom(
                               backgroundColor: _isEditing
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant
+                                  ? Colors.black87
                                   : Colors.blue,
                               foregroundColor: Colors.white,
+                              disabledForegroundColor:
+                                  Colors.white, // Ensure white when disabled
+                              disabledBackgroundColor:
+                                  Colors.black87, // Keep the black color
                               padding: EdgeInsets.symmetric(
                                 horizontal: Responsive.isMobile(context)
                                     ? 8.0
@@ -672,164 +675,168 @@ class _SeasonWinnerPredictionScreenState
                         .where((t) => t['id'] != null)
                         .toList();
 
-                    return DropdownButtonFormField<String>(
-                      isExpanded: true, // field can use full width safely
-                      value: _selectedTeamId,
-                      decoration: InputDecoration(
-                        labelText: 'Choose Team',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: Responsive.isMobile(context)
-                              ? 16.0
-                              : Responsive.isTablet(context)
-                              ? 20.0
-                              : 24.0,
-                          vertical: Responsive.isMobile(context)
-                              ? 12.0
-                              : Responsive.isTablet(context)
-                              ? 14.0
-                              : 16.0,
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: IntrinsicWidth(
+                        child: DropdownButtonFormField<String>(
+                          isExpanded:
+                              false, // Menu width will match content size
+                          value: _selectedTeamId,
+                          decoration: InputDecoration(
+                            labelText: 'Choose Team',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: Responsive.isMobile(context)
+                                  ? 16.0
+                                  : Responsive.isTablet(context)
+                                  ? 20.0
+                                  : 24.0,
+                              vertical: Responsive.isMobile(context)
+                                  ? 12.0
+                                  : Responsive.isTablet(context)
+                                  ? 14.0
+                                  : 16.0,
+                            ),
+                          ),
+
+                          // MENU ITEMS: compact widgets (NO Expanded/Flexible)
+                          items: validTeams.map((team) {
+                            final id = team['id'].toString();
+                            final name =
+                                team['name']?.toString() ?? 'Unknown Team';
+                            final logo = team['logoUrl']?.toString();
+
+                            return DropdownMenuItem<String>(
+                              value: id,
+                              child: Row(
+                                mainAxisSize: MainAxisSize
+                                    .min, // important: compact for unbounded width pass
+                                children: [
+                                  if (logo != null && logo.isNotEmpty)
+                                    Image.network(
+                                      logo,
+                                      width: Responsive.isMobile(context)
+                                          ? 24.0
+                                          : Responsive.isTablet(context)
+                                          ? 28.0
+                                          : 32.0,
+                                      height: Responsive.isMobile(context)
+                                          ? 24.0
+                                          : Responsive.isTablet(context)
+                                          ? 28.0
+                                          : 32.0,
+                                      errorBuilder:
+                                          (context, error, stackTrace) => Icon(
+                                            Icons.sports_soccer,
+                                            size: Responsive.isMobile(context)
+                                                ? 20.0
+                                                : Responsive.isTablet(context)
+                                                ? 24.0
+                                                : 28.0,
+                                          ),
+                                    ),
+                                  if (logo != null && logo.isNotEmpty)
+                                    SizedBox(
+                                      width: Responsive.isMobile(context)
+                                          ? 8.0
+                                          : Responsive.isTablet(context)
+                                          ? 10.0
+                                          : 12.0,
+                                    ),
+                                  // plain Text is fine here; no Expanded/Flexible
+                                  // plain Text is fine here
+                                  Text(
+                                    name,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 14,
+                                        tablet: 15,
+                                        desktop: 16,
+                                      ),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+
+                          // SELECTED DISPLAY: can be richer (field width is bounded)
+                          selectedItemBuilder: (context) {
+                            return validTeams.map((team) {
+                              final name =
+                                  team['name']?.toString() ?? 'Unknown Team';
+                              final logo = team['logoUrl']?.toString();
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (logo != null && logo.isNotEmpty)
+                                    Image.network(
+                                      logo,
+                                      width: Responsive.isMobile(context)
+                                          ? 22.0
+                                          : Responsive.isTablet(context)
+                                          ? 26.0
+                                          : 30.0,
+                                      height: Responsive.isMobile(context)
+                                          ? 22.0
+                                          : Responsive.isTablet(context)
+                                          ? 26.0
+                                          : 30.0,
+                                      errorBuilder:
+                                          (context, error, stackTrace) => Icon(
+                                            Icons.sports_soccer,
+                                            size: Responsive.isMobile(context)
+                                                ? 20.0
+                                                : Responsive.isTablet(context)
+                                                ? 24.0
+                                                : 28.0,
+                                          ),
+                                    ),
+                                  if (logo != null && logo.isNotEmpty)
+                                    SizedBox(
+                                      width: Responsive.isMobile(context)
+                                          ? 8.0
+                                          : Responsive.isTablet(context)
+                                          ? 10.0
+                                          : 12.0,
+                                    ),
+                                  Text(
+                                    name,
+                                    maxLines: 2,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 14,
+                                        tablet: 15,
+                                        desktop: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList();
+                          },
+
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedTeamId = value;
+                              final found = validTeams.firstWhereOrNull(
+                                (team) => team['id']?.toString() == value,
+                              );
+                              _selectedTeamName = found?['name']?.toString();
+                            });
+                          },
+                          validator: (value) {
+                            if (value == null || value.isEmpty)
+                              return 'Please select a team';
+                            return null;
+                          },
                         ),
                       ),
-
-                      // MENU ITEMS: compact widgets (NO Expanded/Flexible)
-                      items: validTeams.map((team) {
-                        final id = team['id'].toString();
-                        final name = team['name']?.toString() ?? 'Unknown Team';
-                        final logo = team['logoUrl']?.toString();
-
-                        return DropdownMenuItem<String>(
-                          value: id,
-                          child: Row(
-                            mainAxisSize: MainAxisSize
-                                .min, // important: compact for unbounded width pass
-                            children: [
-                              if (logo != null && logo.isNotEmpty)
-                                Image.network(
-                                  logo,
-                                  width: Responsive.isMobile(context)
-                                      ? 24.0
-                                      : Responsive.isTablet(context)
-                                      ? 28.0
-                                      : 32.0,
-                                  height: Responsive.isMobile(context)
-                                      ? 24.0
-                                      : Responsive.isTablet(context)
-                                      ? 28.0
-                                      : 32.0,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Icon(
-                                        Icons.sports_soccer,
-                                        size: Responsive.isMobile(context)
-                                            ? 20.0
-                                            : Responsive.isTablet(context)
-                                            ? 24.0
-                                            : 28.0,
-                                      ),
-                                ),
-                              if (logo != null && logo.isNotEmpty)
-                                SizedBox(
-                                  width: Responsive.isMobile(context)
-                                      ? 8.0
-                                      : Responsive.isTablet(context)
-                                      ? 10.0
-                                      : 12.0,
-                                ),
-                              // plain Text is fine here; no Expanded/Flexible
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: Responsive.responsiveFontSize(
-                                      context,
-                                      mobile: 14,
-                                      tablet: 15,
-                                      desktop: 16,
-                                    ),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-
-                      // SELECTED DISPLAY: can be richer (field width is bounded)
-                      selectedItemBuilder: (context) {
-                        return validTeams.map((team) {
-                          final name =
-                              team['name']?.toString() ?? 'Unknown Team';
-                          final logo = team['logoUrl']?.toString();
-                          return Row(
-                            children: [
-                              if (logo != null && logo.isNotEmpty)
-                                Image.network(
-                                  logo,
-                                  width: Responsive.isMobile(context)
-                                      ? 22.0
-                                      : Responsive.isTablet(context)
-                                      ? 26.0
-                                      : 30.0,
-                                  height: Responsive.isMobile(context)
-                                      ? 22.0
-                                      : Responsive.isTablet(context)
-                                      ? 26.0
-                                      : 30.0,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Icon(
-                                        Icons.sports_soccer,
-                                        size: Responsive.isMobile(context)
-                                            ? 20.0
-                                            : Responsive.isTablet(context)
-                                            ? 24.0
-                                            : 28.0,
-                                      ),
-                                ),
-                              if (logo != null && logo.isNotEmpty)
-                                SizedBox(
-                                  width: Responsive.isMobile(context)
-                                      ? 8.0
-                                      : Responsive.isTablet(context)
-                                      ? 10.0
-                                      : 12.0,
-                                ),
-                              Expanded(
-                                // safe here (bounded by field width)
-                                child: Text(
-                                  name,
-                                  maxLines: 2,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: Responsive.responsiveFontSize(
-                                      context,
-                                      mobile: 14,
-                                      tablet: 15,
-                                      desktop: 16,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        }).toList();
-                      },
-
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedTeamId = value;
-                          final found = validTeams.firstWhereOrNull(
-                            (team) => team['id']?.toString() == value,
-                          );
-                          _selectedTeamName = found?['name']?.toString();
-                        });
-                      },
-                      validator: (value) {
-                        if (value == null || value.isEmpty)
-                          return 'Please select a team';
-                        return null;
-                      },
                     );
                   }),
 

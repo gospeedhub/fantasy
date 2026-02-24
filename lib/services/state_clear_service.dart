@@ -18,6 +18,7 @@ import '../services/app_launch_service.dart';
 import '../services/notification_service.dart';
 import '../controllers/firebase_fantasy_rankings_controller.dart';
 import '../controllers/firebase_standings_controller.dart';
+import '../services/unified_points_service.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
 class StateClearService {
@@ -56,7 +57,7 @@ class StateClearService {
       // Reinitialize TeamController
       if (Get.isRegistered<TeamController>()) {
         final teamController = Get.find<TeamController>();
-        teamController.reinitializeForNewUser();
+        await teamController.reinitializeForNewUser();
         print('[SUCCESS] TeamController reinitialized for new user');
       }
 
@@ -261,6 +262,13 @@ class StateClearService {
         final notificationService = Get.find<NotificationService>();
         await notificationService.clearAllNotifications();
         print('[SUCCESS] NotificationService cleared');
+      }
+
+      // Clear UnifiedPointsService (CRITICAL FIX)
+      if (Get.isRegistered<UnifiedPointsService>()) {
+        final unifiedPointsService = Get.find<UnifiedPointsService>();
+        unifiedPointsService.clearData();
+        print('[SUCCESS] UnifiedPointsService cleared');
       }
     } catch (e) {
       print('[ERROR] StateClearService: Error clearing services: $e');

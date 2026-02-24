@@ -13,9 +13,13 @@ class PredictionService {
 
   /// Get Premier League teams
   Future<List<PremierLeagueTeam>> getPremierLeagueTeams() async {
-    debugPrint('[REFRESHING] PredictionService: Calling ApiService.getPremierLeagueTeams()...');
+    debugPrint(
+      '[REFRESHING] PredictionService: Calling ApiService.getPremierLeagueTeams()...',
+    );
     final result = await _apiService.getPremierLeagueTeams();
-    debugPrint('[SUCCESS] PredictionService: Received ${result.length} teams from ApiService');
+    debugPrint(
+      '[SUCCESS] PredictionService: Received ${result.length} teams from ApiService',
+    );
     return result;
   }
 
@@ -38,11 +42,14 @@ class PredictionService {
   /// Get season winner prediction
   Future<SeasonWinnerPrediction?> getSeasonWinnerPrediction() async {
     final data = await _apiService.getSeasonWinnerPrediction();
+    if (data == null) return null;
     return SeasonWinnerPrediction.fromJson(data);
   }
 
   /// Get league season winner predictions
-  Future<List<SeasonWinnerPrediction>> getLeagueSeasonWinnerPredictions(String leagueId) async {
+  Future<List<SeasonWinnerPrediction>> getLeagueSeasonWinnerPredictions(
+    String leagueId,
+  ) async {
     final data = await _apiService.getLeagueSeasonWinnerPredictions(leagueId);
     return data.map((item) => SeasonWinnerPrediction.fromJson(item)).toList();
   }
@@ -74,7 +81,9 @@ class PredictionService {
   }
 
   /// Get weekly match prediction
-  Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(String matchId) async {
+  Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(
+    String matchId,
+  ) async {
     final data = await _apiService.getWeeklyMatchPrediction(matchId);
     return WeeklyMatchPrediction.fromJson(data);
   }
@@ -101,8 +110,12 @@ class PredictionService {
   /// Get upcoming matches for predictions
   /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
   ///                      if false, returns all upcoming matches (for banner countdown)
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions({bool filterWithin24Hours = true}) async {
-    return await _apiService.getUpcomingMatchesForPredictions(filterWithin24Hours: filterWithin24Hours);
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPredictions({
+    bool filterWithin24Hours = true,
+  }) async {
+    return await _apiService.getUpcomingMatchesForPredictions(
+      filterWithin24Hours: filterWithin24Hours,
+    );
   }
 
   /// Get prediction statistics
@@ -118,19 +131,28 @@ class PredictionService {
   }
 
   /// Get season winner predictions by league (alias for getLeagueSeasonWinnerPredictions)
-  Future<List<SeasonWinnerPrediction>> getSeasonWinnerPredictionsByLeague(String leagueId) async {
+  Future<List<SeasonWinnerPrediction>> getSeasonWinnerPredictionsByLeague(
+    String leagueId,
+  ) async {
     return await getLeagueSeasonWinnerPredictions(leagueId);
   }
 
   /// Get upcoming matches for prediction (alias for getUpcomingMatchesForPredictions)
   /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
   ///                      if false, returns all upcoming matches (for banner countdown)
-  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction({bool filterWithin24Hours = true}) async {
-    return await getUpcomingMatchesForPredictions(filterWithin24Hours: filterWithin24Hours);
+  Future<List<Map<String, dynamic>>> getUpcomingMatchesForPrediction({
+    bool filterWithin24Hours = true,
+  }) async {
+    return await getUpcomingMatchesForPredictions(
+      filterWithin24Hours: filterWithin24Hours,
+    );
   }
 
   /// Get fixtures with prediction status
-  Future<List<Map<String, dynamic>>> getFixturesWithPredictionStatus(String leagueId, {String? gameweek}) async {
+  Future<List<Map<String, dynamic>>> getFixturesWithPredictionStatus(
+    String leagueId, {
+    String? gameweek,
+  }) async {
     // For now, return empty list - will be implemented when backend is ready
     return [];
   }
@@ -139,10 +161,12 @@ class PredictionService {
   Future<List<Map<String, dynamic>>> getLiveMatchUpdates() async {
     try {
       debugPrint('[REFRESHING] PredictionService: Getting live match updates');
-      
+
       final liveMatches = await _apiService.getLiveMatchUpdates();
-      
-      debugPrint('[SUCCESS] PredictionService: Retrieved ${liveMatches.length} live matches');
+
+      debugPrint(
+        '[SUCCESS] PredictionService: Retrieved ${liveMatches.length} live matches',
+      );
       return liveMatches;
     } catch (e) {
       debugPrint('[ERROR] PredictionService: Error getting live matches: $e');
@@ -157,32 +181,41 @@ class PredictionService {
       try {
         final gameweekService = Get.find<GameweekFirestoreService>();
         final firestoreGameweek = await gameweekService.loadCurrentGameweek();
-        
+
         if (firestoreGameweek > 0) {
-          print('[SUCCESS] PredictionService: Current gameweek loaded from Firestore: $firestoreGameweek');
+          print(
+            '[SUCCESS] PredictionService: Current gameweek loaded from Firestore: $firestoreGameweek',
+          );
           return firestoreGameweek;
         }
       } catch (e) {
-        print('[WARNING] PredictionService: GameweekFirestoreService failed: $e');
+        print(
+          '[WARNING] PredictionService: GameweekFirestoreService failed: $e',
+        );
       }
-      
+
       // Fallback: Try WeeklyPerformanceController
       try {
         final weeklyController = Get.find<WeeklyPerformanceController>();
         if (weeklyController.currentGameweek.value > 0) {
-          print('[SUCCESS] PredictionService: Using gameweek from WeeklyPerformanceController: ${weeklyController.currentGameweek.value}');
+          print(
+            '[SUCCESS] PredictionService: Using gameweek from WeeklyPerformanceController: ${weeklyController.currentGameweek.value}',
+          );
           return weeklyController.currentGameweek.value;
         }
       } catch (e) {
-        print('[WARNING] PredictionService: WeeklyPerformanceController not available: $e');
+        print(
+          '[WARNING] PredictionService: WeeklyPerformanceController not available: $e',
+        );
       }
-      
+
       // Ultimate fallback
       print('[WARNING] PredictionService: Using fallback gameweek: 7');
       return 7;
-      
     } catch (error) {
-      print('[ERROR] PredictionService: Error getting current gameweek: $error');
+      print(
+        '[ERROR] PredictionService: Error getting current gameweek: $error',
+      );
       return 7; // Default fallback
     }
   }

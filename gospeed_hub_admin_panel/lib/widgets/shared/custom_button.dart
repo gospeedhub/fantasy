@@ -13,6 +13,7 @@ class CustomButton extends StatelessWidget {
   final Color? textColor;
   final double? width;
   final bool isLoading;
+  final bool showLoadingWithText;
 
   const CustomButton({
     super.key,
@@ -26,6 +27,7 @@ class CustomButton extends StatelessWidget {
     this.textColor,
     this.width,
     this.isLoading = false,
+    this.showLoadingWithText = false,
   });
 
   @override
@@ -62,7 +64,7 @@ class CustomButton extends StatelessWidget {
             foregroundColor: Colors.white,
           );
 
-    final widget = isLoading
+    final widget = (isLoading && !showLoadingWithText)
         ? SizedBox(
             height: 20,
             width: 20,
@@ -75,7 +77,17 @@ class CustomButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (leading != null) ...[
+              if (isLoading && showLoadingWithText) ...[
+                SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ] else if (leading != null) ...[
                 leading!,
                 const SizedBox(width: 8),
               ] else if (icon != null) ...[

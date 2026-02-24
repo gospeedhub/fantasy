@@ -3,20 +3,24 @@ import '../models/prediction_model.dart';
 import '../services/prediction_dashboard_service.dart';
 
 class PredictionDashboardController extends GetxController {
-  final PredictionDashboardService _dashboardService = PredictionDashboardService();
+  final PredictionDashboardService _dashboardService =
+      PredictionDashboardService();
 
   // Observable variables
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
 
   // Season Winner Prediction
-  final Rx<SeasonWinnerPrediction?> currentSeasonPrediction = Rx<SeasonWinnerPrediction?>(null);
+  final Rx<SeasonWinnerPrediction?> currentSeasonPrediction =
+      Rx<SeasonWinnerPrediction?>(null);
 
   // Weekly Match Predictions (for performance overview)
-  final RxList<WeeklyMatchPrediction> weeklyPredictions = <WeeklyMatchPrediction>[].obs;
+  final RxList<WeeklyMatchPrediction> weeklyPredictions =
+      <WeeklyMatchPrediction>[].obs;
 
   // Prediction Stats
   final Rx<PredictionStats?> predictionStats = Rx<PredictionStats?>(null);
+  final RxString userRank = 'Pending'.obs;
 
   @override
   void onInit() {
@@ -46,18 +50,29 @@ class PredictionDashboardController extends GetxController {
         _dashboardService.getPredictionStats(),
       ]);
 
-      // Assign results (no upcoming matches - those come from backend API)
+      // Assign results
       currentSeasonPrediction.value = results[0] as SeasonWinnerPrediction?;
       weeklyPredictions.assignAll(results[1] as List<WeeklyMatchPrediction>);
-      predictionStats.value = results[2] as PredictionStats;
+      final stats = results[2] as PredictionStats;
+      predictionStats.value = stats;
+      userRank.value = stats.rank;
 
-      print('[PredictionDashboardController] Performance data loaded successfully');
-      print('[PredictionDashboardController] - Season prediction: ${currentSeasonPrediction.value != null ? 'exists' : 'none'}');
-      print('[PredictionDashboardController] - Weekly predictions: ${weeklyPredictions.length}');
-      print('[PredictionDashboardController] - Stats: ${predictionStats.value != null ? 'loaded' : 'none'}');
-
+      print(
+        '[PredictionDashboardController] Performance data loaded successfully',
+      );
+      print(
+        '[PredictionDashboardController] - Season prediction: ${currentSeasonPrediction.value != null ? 'exists' : 'none'}',
+      );
+      print(
+        '[PredictionDashboardController] - Weekly predictions: ${weeklyPredictions.length}',
+      );
+      print(
+        '[PredictionDashboardController] - Stats: ${predictionStats.value != null ? 'loaded' : 'none'}',
+      );
     } catch (e) {
-      print('[ERROR] PredictionDashboardController: Error loading performance data: $e');
+      print(
+        '[ERROR] PredictionDashboardController: Error loading performance data: $e',
+      );
       errorMessage.value = 'Failed to load performance data: $e';
     } finally {
       isLoading.value = false;
@@ -78,10 +93,13 @@ class PredictionDashboardController extends GetxController {
       final prediction = await _dashboardService.getSeasonWinnerPrediction();
       currentSeasonPrediction.value = prediction;
 
-      print('[PredictionDashboardController] Season winner prediction loaded: ${prediction != null ? 'exists' : 'none'}');
-
+      print(
+        '[PredictionDashboardController] Season winner prediction loaded: ${prediction != null ? 'exists' : 'none'}',
+      );
     } catch (e) {
-      print('[ERROR] PredictionDashboardController: Error loading season prediction: $e');
+      print(
+        '[ERROR] PredictionDashboardController: Error loading season prediction: $e',
+      );
       errorMessage.value = 'Failed to load season prediction: $e';
     } finally {
       isLoading.value = false;
@@ -97,16 +115,18 @@ class PredictionDashboardController extends GetxController {
       final predictions = await _dashboardService.getWeeklyMatchPredictions();
       weeklyPredictions.assignAll(predictions);
 
-      print('[PredictionDashboardController] Weekly predictions loaded: ${predictions.length}');
-
+      print(
+        '[PredictionDashboardController] Weekly predictions loaded: ${predictions.length}',
+      );
     } catch (e) {
-      print('[ERROR] PredictionDashboardController: Error loading weekly predictions: $e');
+      print(
+        '[ERROR] PredictionDashboardController: Error loading weekly predictions: $e',
+      );
       errorMessage.value = 'Failed to load weekly predictions: $e';
     } finally {
       isLoading.value = false;
     }
   }
-
 
   /// Get prediction stats
   Future<void> getPredictionStats() async {
@@ -116,11 +136,15 @@ class PredictionDashboardController extends GetxController {
 
       final stats = await _dashboardService.getPredictionStats();
       predictionStats.value = stats;
+      userRank.value = stats.rank;
 
-      print('[PredictionDashboardController] Prediction stats loaded');
-
+      print(
+        '[PredictionDashboardController] Prediction stats loaded: Rank ${stats.rank}',
+      );
     } catch (e) {
-      print('[ERROR] PredictionDashboardController: Error loading prediction stats: $e');
+      print(
+        '[ERROR] PredictionDashboardController: Error loading prediction stats: $e',
+      );
       errorMessage.value = 'Failed to load prediction stats: $e';
     } finally {
       isLoading.value = false;
@@ -132,16 +156,8 @@ class PredictionDashboardController extends GetxController {
     errorMessage.value = '';
   }
 
-  /// Get prediction accuracy percentage
   double get accuracyPercentage {
-    final stats = predictionStats.value;
-    if (stats == null) return 0.0;
-    
-    final totalPredictions = stats.totalSeasonPredictions + stats.totalWeeklyPredictions;
-    if (totalPredictions == 0) return 0.0;
-    
-    final correctPredictions = stats.correctSeasonPredictions + stats.correctWeeklyPredictions;
-    return (correctPredictions / totalPredictions) * 100;
+    return predictionStats.value?.accuracyPercentage ?? 0.0;
   }
 
   /// Get total points earned
@@ -166,16 +182,22 @@ class PredictionDashboardController extends GetxController {
   /// Clear all data (used when user logs out)
   void clearAllData() {
     try {
-      print('[INFO] PredictionDashboardController: Clearing all dashboard data...');
-      
+      print(
+        '[INFO] PredictionDashboardController: Clearing all dashboard data...',
+      );
+
       currentSeasonPrediction.value = null;
       weeklyPredictions.clear();
       predictionStats.value = null;
       clearError();
-      
-      print('[SUCCESS] PredictionDashboardController: All dashboard data cleared');
+
+      print(
+        '[SUCCESS] PredictionDashboardController: All dashboard data cleared',
+      );
     } catch (e) {
-      print('[ERROR] PredictionDashboardController: Error clearing dashboard data: $e');
+      print(
+        '[ERROR] PredictionDashboardController: Error clearing dashboard data: $e',
+      );
     }
   }
 }

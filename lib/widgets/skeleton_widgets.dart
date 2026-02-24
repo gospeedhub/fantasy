@@ -200,108 +200,252 @@ class PredictionDashboardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          // Header skeleton
-          CardSkeleton(
-            height: 100,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SkeletonWidget(
-                  height: 24,
-                  width: 200,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                const SizedBox(height: 8),
-                SkeletonWidget(
-                  height: 16,
-                  width: 150,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ],
-            ),
+      padding: Responsive.responsivePadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: Responsive.maxContentWidth(context),
           ),
-
-          const SizedBox(height: 16),
-
-          // Stats cards skeleton
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: CardSkeleton(
-                  height: 80,
-                  child: Column(
-                    children: [
-                      SkeletonWidget(
-                        height: 20,
-                        width: 40,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      const SizedBox(height: 8),
-                      SkeletonWidget(
-                        height: 16,
-                        width: 80,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
+              // Stats Header
+              SkeletonWidget(
+                height: 24,
+                width: 200,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              SizedBox(height: Responsive.isMobile(context) ? 12.0 : 16.0),
+
+              // Stats Grid
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: Responsive.gridCrossAxisCount(
+                    context,
+                    mobile: 2,
+                    tablet: 2,
+                    desktop: 4,
                   ),
+                  mainAxisExtent: Responsive.isMobile(context) ? 140.0 : 170.0,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                ),
+                itemCount: 4,
+                itemBuilder: (context, index) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                        width: 1,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SkeletonWidget(
+                            width: 48, // Icon background size
+                            height: 48,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          const SizedBox(height: 10),
+                          SkeletonWidget(
+                            height: 20,
+                            width: 60,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          const SizedBox(height: 6),
+                          SkeletonWidget(
+                            height: 12,
+                            width: 80,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              SizedBox(height: Responsive.isMobile(context) ? 24.0 : 32.0),
+
+              // Season Winner Section
+              Container(
+                width: double.infinity,
+                padding: Responsive.responsivePadding(context),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        SkeletonWidget(
+                          width: 40,
+                          height: 40,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        const SizedBox(width: 12),
+                        SkeletonWidget(
+                          height: 20,
+                          width: 140,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Inner Box
+                    Container(
+                      padding: Responsive.responsivePadding(context),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey.withOpacity(0.1)
+                            : Colors.grey.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.outline.withOpacity(0.2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              SkeletonWidget(
+                                width: 24,
+                                height: 24,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              const SizedBox(width: 10),
+                              SkeletonWidget(
+                                width: 120,
+                                height: 18,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SkeletonWidget(
+                            width: 100,
+                            height: 12,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          const SizedBox(height: 6),
+                          SkeletonWidget(
+                            width: 120,
+                            height: 12,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CardSkeleton(
-                  height: 80,
-                  child: Column(
-                    children: [
-                      SkeletonWidget(
-                        height: 20,
-                        width: 40,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      const SizedBox(height: 8),
-                      SkeletonWidget(
-                        height: 16,
-                        width: 80,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
+
+              SizedBox(height: Responsive.isMobile(context) ? 24.0 : 32.0),
+
+              // Weekly Matches Section
+              Container(
+                width: double.infinity,
+                padding: Responsive.responsivePadding(context),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                    width: 1,
                   ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        SkeletonWidget(
+                          width: 40,
+                          height: 40,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        const SizedBox(width: 12),
+                        SkeletonWidget(
+                          height: 20,
+                          width: 140,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        const Spacer(),
+                        SkeletonWidget(
+                          height: 24,
+                          width: 80,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // List of Matches
+                    ...List.generate(
+                      3,
+                      (index) => Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: Responsive.responsivePadding(context),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey.withOpacity(0.1)
+                              : Colors.grey.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.outline.withOpacity(0.2),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SkeletonWidget(
+                                height: 16,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            SkeletonWidget(
+                              width: 60,
+                              height: 24,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: SkeletonWidget(
+                                height: 16,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 16),
-
-          // Action buttons skeleton
-          CardSkeleton(
-            height: 60,
-            child: Row(
-              children: [
-                Expanded(
-                  child: SkeletonWidget(
-                    height: 40,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SkeletonWidget(
-                    height: 40,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // List items skeleton
-          ...List.generate(3, (index) => const ListItemSkeleton()),
-        ],
+        ),
       ),
     );
   }
@@ -315,7 +459,9 @@ class TeamListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: Responsive.maxContentWidth(context)),
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
         child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: 10,
@@ -624,6 +770,179 @@ class PlayerDetailsSkeleton extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Skeleton for prediction results
+class PredictionResultSkeleton extends StatelessWidget {
+  const PredictionResultSkeleton({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: ListView.builder(
+          padding: Responsive.responsivePadding(context),
+          itemCount: 6,
+          itemBuilder: (context, index) {
+            return Container(
+              margin: EdgeInsets.only(
+                bottom: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
+              ),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                  width: 1,
+                ),
+              ),
+              child: Padding(
+                padding: Responsive.responsivePadding(context),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header Row (Icon + Title/Subtitle)
+                    Row(
+                      children: [
+                        SkeletonWidget(
+                          width: 40,
+                          height: 40,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonWidget(
+                                height: 18,
+                                width: 140,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              const SizedBox(height: 6),
+                              SkeletonWidget(
+                                height: 14,
+                                width: 100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Match Result / Prediction Details Box
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey.withOpacity(0.1)
+                            : Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        children: [
+                          // Row 1: Match Result
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SkeletonWidget(
+                                      height: 12,
+                                      width: 80,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    SkeletonWidget(
+                                      height: 16,
+                                      width: 100,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              // Status Icon
+                              SkeletonWidget(
+                                width: 24,
+                                height: 24,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          // Row 2: Correct Score (Simulated)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SkeletonWidget(
+                                      height: 12,
+                                      width: 90,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    SkeletonWidget(
+                                      height: 16,
+                                      width: 60,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              SkeletonWidget(
+                                width: 24,
+                                height: 24,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Footer Row (Points + Date)
+                    Row(
+                      children: [
+                        SkeletonWidget(
+                          height: 24,
+                          width: 80,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        const SizedBox(width: 12),
+                        Spacer(),
+                        SkeletonWidget(
+                          height: 14,
+                          width: 100,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

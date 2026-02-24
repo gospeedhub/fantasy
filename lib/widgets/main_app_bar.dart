@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shimmer/shimmer.dart';
 import '../theme/theme.dart';
 import '../utils/responsive.dart';
 import '../controllers/home_controller.dart';
@@ -16,7 +17,11 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showStats;
   final bool showProfile;
   final bool isHome;
+  final bool isProfile;
   final bool showLeading;
+  final bool hideProfileOption;
+  final bool hideSettingsOption;
+  final bool useProfileAsBack;
   final PreferredSizeWidget? bottom;
 
   const MainAppBar({
@@ -28,7 +33,11 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showStats = true,
     this.showProfile = true,
     this.isHome = false,
+    this.isProfile = false,
     this.showLeading = true,
+    this.hideProfileOption = false,
+    this.hideSettingsOption = false,
+    this.useProfileAsBack = false,
     this.bottom,
   });
 
@@ -144,7 +153,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     final bool showText = !iconOnly && (!isMobile || isHome);
 
     return InkWell(
-      onTap: () => Get.offAllNamed('/home'),
+      onTap: isHome ? null : () => Get.offAllNamed('/home'),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -202,6 +211,23 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _buildCenterStats(BuildContext context, HomeController controller) {
     return Obx(() {
+      final isLoading = controller.isPointsLoading.value;
+      if (isLoading) {
+        return Shimmer.fromColors(
+          baseColor: Colors.white.withOpacity(0.4),
+          highlightColor: Colors.white.withOpacity(0.8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildShimmerStatItem(),
+              _buildDivider(context),
+              _buildShimmerStatItem(),
+              _buildDivider(context),
+              _buildShimmerStatItem(),
+            ],
+          ),
+        );
+      }
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -228,6 +254,35 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       );
     });
+  }
+
+  Widget _buildShimmerStatItem() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min, // Ensure min size for AppBar
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 14,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            width: 30,
+            height: 10,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildStatItem(
@@ -327,9 +382,18 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (value == 'logout') {
                 _showLogoutDialog(context, authService);
               } else if (value == 'profile') {
-                Get.toNamed('/profile');
+                if (useProfileAsBack) {
+                  Get.back();
+                } else {
+                  Get.toNamed('/profile');
+                }
               } else if (value == 'settings') {
-                Get.toNamed('/settings');
+                final isFromProfile =
+                    Get.currentRoute == '/profile' || isProfile;
+                Get.toNamed(
+                  '/settings',
+                  arguments: {'fromProfile': isFromProfile},
+                );
               } else if (value == 'admin') {
                 final url = Uri.parse(NetworkConfig.adminPanelUrl);
                 if (await canLaunchUrl(url)) {
@@ -389,14 +453,15 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               ],
             ),
             itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'profile',
-                child: _buildPopupItem(
-                  context,
-                  Icons.person_outline,
-                  'My Profile',
+              if (!hideProfileOption)
+                PopupMenuItem(
+                  value: 'profile',
+                  child: _buildPopupItem(
+                    context,
+                    Icons.person_outline,
+                    'My Profile',
+                  ),
                 ),
-              ),
               if (authService.isAdmin.value)
                 PopupMenuItem(
                   value: 'admin',
@@ -406,14 +471,15 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                     'Admin Panel',
                   ),
                 ),
-              PopupMenuItem(
-                value: 'settings',
-                child: _buildPopupItem(
-                  context,
-                  Icons.settings_outlined,
-                  'Settings',
+              if (!hideSettingsOption)
+                PopupMenuItem(
+                  value: 'settings',
+                  child: _buildPopupItem(
+                    context,
+                    Icons.settings_outlined,
+                    'Settings',
+                  ),
                 ),
-              ),
               const PopupMenuDivider(),
               PopupMenuItem(
                 value: 'logout',

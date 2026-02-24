@@ -22,24 +22,24 @@ class PointsBreakdown {
   factory PointsBreakdown.fromMap(Map<String, dynamic> map) {
     // First try to get from pointsBreakdown field
     final breakdown = map['pointsBreakdown'] as Map<String, dynamic>?;
-    
+
     if (breakdown != null) {
       // Use the structured breakdown data
       return PointsBreakdown(
-        teamPerformance: breakdown['teamPerformance'] ?? 0,
-        signupBonus: breakdown['signupBonus'] ?? 0,
-        draftBonus: breakdown['draftBonus'] ?? 0,
-        referralPoints: breakdown['referralPoints'] ?? 0,
-        predictionPoints: breakdown['predictionPoints'] ?? 0,
+        teamPerformance: (breakdown['teamPerformance'] as num?)?.toInt() ?? 0,
+        signupBonus: (breakdown['signupBonus'] as num?)?.toInt() ?? 0,
+        draftBonus: (breakdown['draftBonus'] as num?)?.toInt() ?? 0,
+        referralPoints: (breakdown['referralPoints'] as num?)?.toInt() ?? 0,
+        predictionPoints: (breakdown['predictionPoints'] as num?)?.toInt() ?? 0,
       );
     } else {
       // Fallback: try to get from top-level fields (legacy format)
       return PointsBreakdown(
-        teamPerformance: map['teamPerformance'] ?? 0,
-        signupBonus: map['signupBonus'] ?? 0,
-        draftBonus: map['draftBonus'] ?? 0,
-        referralPoints: map['referralPoints'] ?? 0,
-        predictionPoints: map['predictionPoints'] ?? 0,
+        teamPerformance: (map['teamPerformance'] as num?)?.toInt() ?? 0,
+        signupBonus: (map['signupBonus'] as num?)?.toInt() ?? 0,
+        draftBonus: (map['draftBonus'] as num?)?.toInt() ?? 0,
+        referralPoints: (map['referralPoints'] as num?)?.toInt() ?? 0,
+        predictionPoints: (map['predictionPoints'] as num?)?.toInt() ?? 0,
       );
     }
   }
@@ -55,7 +55,12 @@ class PointsBreakdown {
   }
 
   /// Get total points from all sources
-  int get total => teamPerformance + signupBonus + draftBonus + referralPoints + predictionPoints;
+  int get total =>
+      teamPerformance +
+      signupBonus +
+      draftBonus +
+      referralPoints +
+      predictionPoints;
 }
 
 /// Gameweek-specific points data
@@ -84,13 +89,14 @@ class GameweekData {
 
   factory GameweekData.fromMap(Map<String, dynamic> map) {
     return GameweekData(
-      teamPerformance: map['teamPerformance'] ?? 0,
-      signupBonus: map['signupBonus'] ?? 0,
-      draftBonus: map['draftBonus'] ?? 0,
-      referralPoints: map['referralPoints'] ?? 0,
-      predictionPoints: map['predictionPoints'] ?? 0,
-      rank: map['rank'],
-      points: map['points'] ?? map['total'] ?? 0, // Fallback to 'total' for backward compatibility
+      teamPerformance: (map['teamPerformance'] as num?)?.toInt() ?? 0,
+      signupBonus: (map['signupBonus'] as num?)?.toInt() ?? 0,
+      draftBonus: (map['draftBonus'] as num?)?.toInt() ?? 0,
+      referralPoints: (map['referralPoints'] as num?)?.toInt() ?? 0,
+      predictionPoints: (map['predictionPoints'] as num?)?.toInt() ?? 0,
+      rank: (map['rank'] as num?)?.toInt(),
+      points: (map['points'] as num? ?? map['total'] as num? ?? 0)
+          .toInt(), // Fallback to 'total' for backward compatibility
       season: map['season'],
       updatedAt: _parseDateTime(map['updatedAt']) ?? DateTime.now(),
     );
@@ -125,7 +131,6 @@ class GameweekData {
   }
 }
 
-
 /// Main unified user points model
 class UnifiedUserPoints {
   final String userId;
@@ -153,24 +158,28 @@ class UnifiedUserPoints {
   factory UnifiedUserPoints.fromMap(Map<String, dynamic> map) {
     // Parse gameweek breakdown
     final gameweekBreakdownMap = <String, GameweekData>{};
-    final gameweekData = map['gameweekBreakdown'] as Map<String, dynamic>? ?? {};
-    
+    final gameweekData =
+        map['gameweekBreakdown'] as Map<String, dynamic>? ?? {};
+
     for (final entry in gameweekData.entries) {
       if (entry.value is Map<String, dynamic>) {
-        gameweekBreakdownMap[entry.key] = GameweekData.fromMap(entry.value as Map<String, dynamic>);
+        gameweekBreakdownMap[entry.key] = GameweekData.fromMap(
+          entry.value as Map<String, dynamic>,
+        );
       }
     }
 
     return UnifiedUserPoints(
       userId: map['userId'] ?? '', // Will be set by the service if empty
-      totalPoints: map['totalPoints'] ?? 0,
-      rank: map['rank'] ?? 0,
-      percentile: (map['percentile'] ?? 0.0).toDouble(),
+      totalPoints: (map['totalPoints'] as num?)?.toInt() ?? 0,
+      rank: (map['rank'] as num?)?.toInt() ?? 0,
+      percentile: (map['percentile'] as num? ?? 0.0).toDouble(),
       breakdown: PointsBreakdown.fromMap(map),
       gameweekBreakdown: gameweekBreakdownMap,
       lastUpdated: _parseDateTime(map['lastUpdated']) ?? DateTime.now(),
-      rankingUpdatedAt: _parseDateTime(map['rankingUpdatedAt']) ?? DateTime.now(),
-      version: map['_version'] ?? 0,
+      rankingUpdatedAt:
+          _parseDateTime(map['rankingUpdatedAt']) ?? DateTime.now(),
+      version: (map['_version'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -233,9 +242,9 @@ class SeasonalRanking {
       userId: map['userId'] ?? '',
       displayName: map['displayName'] ?? 'Unknown User',
       teamName: map['teamName'] ?? 'Unknown Team',
-      totalPoints: map['totalPoints'] ?? 0,
-      rank: map['rank'] ?? 0,
-      percentile: (map['percentile'] ?? 0.0).toDouble(),
+      totalPoints: (map['totalPoints'] as num?)?.toInt() ?? 0,
+      rank: (map['rank'] as num?)?.toInt() ?? 0,
+      percentile: (map['percentile'] as num? ?? 0.0).toDouble(),
       createdAt: _parseDateTime(map['createdAt']) ?? DateTime.now(),
     );
   }
@@ -294,11 +303,13 @@ class GameweekRanking {
       userId: map['userId'] ?? '',
       displayName: map['displayName'] ?? 'Unknown User',
       teamName: map['teamName'] ?? 'Unknown Team',
-      gameweekPoints: map['gameweekPoints'] ?? 0,
-      gameweek: map['gameweek'] ?? 0,
+      gameweekPoints: (map['gameweekPoints'] as num?)?.toInt() ?? 0,
+      gameweek: (map['gameweek'] as num?)?.toInt() ?? 0,
       season: map['season'] ?? '',
-      rank: map['rank'] ?? 0,
-      gameweekBreakdown: PointsBreakdown.fromMap(map['gameweekBreakdown'] ?? {}),
+      rank: (map['rank'] as num?)?.toInt() ?? 0,
+      gameweekBreakdown: PointsBreakdown.fromMap(
+        map['gameweekBreakdown'] ?? {},
+      ),
     );
   }
 
@@ -339,7 +350,7 @@ class UnifiedPointsTransaction {
       id: map['id'] ?? '',
       userId: map['userId'] ?? '',
       source: map['source'] ?? '',
-      points: map['points'] ?? 0,
+      points: (map['points'] as num?)?.toInt() ?? 0,
       metadata: map['metadata'] as Map<String, dynamic>? ?? {},
       createdAt: _parseDateTime(map['createdAt']) ?? DateTime.now(),
     );

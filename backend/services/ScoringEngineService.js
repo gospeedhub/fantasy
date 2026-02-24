@@ -2,14 +2,12 @@ const admin = require('firebase-admin');
 const PlayerMatchStats = require('../models/PlayerMatchStats');
 const PlayerMatchPoints = require('../models/PlayerMatchPoints');
 const ScoringRuleset = require('../models/ScoringRuleset');
-const MockDataService = require('./MockDataService');
 const PremierLeagueService = require('./PremierLeagueService');
 const appConfig = require('../config/app_config');
 
 class ScoringEngineService {
   constructor() {
     this.db = admin.firestore();
-    this.mockDataService = new MockDataService();
     this.premierLeagueService = new PremierLeagueService();
     this.rulesetCache = new Map();
     this.cacheTimeout = 60000; // 60 seconds
@@ -397,54 +395,46 @@ class ScoringEngineService {
    */
   async getPlayerStatistics(playerId, season = '2025/26') {
     try {
-      // First priority: Use enhanced mock data service
-      let playerWithStats = await this.mockDataService.getPlayerWithStats(playerId);
+      // Use real data from PremierLeagueService
+      const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);
 
-      // Second priority: If not in mock data, try real data from PremierLeagueService
-      if (!playerWithStats) {
-        console.log(`[SCORING] Player ${playerId} not found in mock data, trying PremierLeagueService...`);
-        const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);
-
-        if (realPlayer && realPlayer.name !== 'Player Not Found') {
-          // Transform real player data into the structure expected by the engine
-          playerWithStats = {
-            id: realPlayer.id,
-            name: realPlayer.name,
-            position: realPlayer.position,
-            teamShortName: realPlayer.teamShortName,
-            photoUrl: realPlayer.photoUrl,
-            stats: realPlayer.stats,
-            seasonStats: realPlayer.stats // Map to same stats for consistency
-          };
-        }
-      }
-
-      if (!playerWithStats) {
+      if (!realPlayer || realPlayer.name === 'Player Not Found') {
         return {
           success: false,
-          error: 'Player statistics not found in any source'
+          error: 'Player statistics not found in Firestore or API'
         };
       }
 
-      // Convert mock data to PlayerMatchStats format for scoring
+      // Transform real player data into the structure expected by the engine
+      const playerWithStats = {
+        id: realPlayer.id,
+        name: realPlayer.name,
+        position: realPlayer.position,
+        teamShortName: realPlayer.teamShortName,
+        photoUrl: realPlayer.photoUrl,
+        stats: realPlayer.stats,
+        seasonStats: realPlayer.stats // Map to same stats for consistency
+      };
+
+      // Convert to PlayerMatchStats format for scoring
       const stats = new PlayerMatchStats({
         playerId: playerId,
-        matchId: 'mock_match',
-        minutes: playerWithStats.stats.minutes,
-        goals: playerWithStats.stats.goals,
-        assists: playerWithStats.stats.assists,
-        shotsOnTarget: playerWithStats.stats.shotsOnTarget,
-        keyPasses: playerWithStats.stats.keyPasses,
-        cleanSheet: playerWithStats.stats.cleanSheet,
-        tackles: playerWithStats.stats.tackles,
-        blocks: playerWithStats.stats.blocks,
-        interceptions: playerWithStats.stats.interceptions,
-        clearances: playerWithStats.stats.clearances,
-        saves: playerWithStats.stats.saves,
-        penaltySaves: playerWithStats.stats.penaltySaves,
-        goalsAgainst: playerWithStats.stats.goalsAgainst,
-        yellowCards: playerWithStats.stats.yellowCards,
-        redCards: playerWithStats.stats.redCards
+        matchId: 'mock_match_season',
+        minutes: playerWithStats.stats.minutesPlayed || playerWithStats.stats.minutes || 0,
+        goals: playerWithStats.stats.goals || 0,
+        assists: playerWithStats.stats.assists || 0,
+        shotsOnTarget: playerWithStats.stats.shotsOnTarget || 0,
+        keyPasses: playerWithStats.stats.keyPasses || 0,
+        cleanSheet: playerWithStats.stats.cleanSheets > 0 || playerWithStats.stats.cleanSheet === true,
+        tackles: playerWithStats.stats.tackles || 0,
+        blocks: playerWithStats.stats.blocks || 0,
+        interceptions: playerWithStats.stats.interceptions || 0,
+        clearances: playerWithStats.stats.clearances || 0,
+        saves: playerWithStats.stats.saves || 0,
+        penaltySaves: playerWithStats.stats.penaltySaves || 0,
+        goalsAgainst: playerWithStats.stats.goalsAgainst || 0,
+        yellowCards: playerWithStats.stats.yellowCards || 0,
+        redCards: playerWithStats.stats.redCards || 0
       });
 
       const ruleset = await this.getActiveRuleset(season);
@@ -485,39 +475,97 @@ class ScoringEngineService {
     }
   }
 
-  /**
-   * Get all players with fantasy points
-   * @param {Object} filters - Optional filters (teamId, position, q)
-   * @param {String} season - Season identifier
-   * @returns {Object} All players with fantasy points
-   */
-  async getAllPlayersWithPoints(filters = {}, season = '2025/26') {
+  async getAllPlayersWithPoints(filters = {}, season = '2024/25', gameweek = null) {
     try {
-      // Get all players with stats from mock data service
-      const playersWithStats = await this.mockDataService.getAllPlayersWithStats(filters);
+      // Use real data from PremierLeagueService (Firestore-first)
+      const playersWithStats = await this.premierLeagueService.getAllPlayers(filters);
       const ruleset = await this.getActiveRuleset(season);
+
+      let gameweekStatsMap = new Map();
+
+      // If gameweek is specified, we need to fetch stats for that specific week
+      if (gameweek) {
+        console.log(`[SCORING] Fetching stats for gameweek: ${gameweek}`);
+        const gwInt = parseInt(gameweek);
+
+        // 1. Find all matches for this gameweek
+        const fixtures = await this.premierLeagueService.getFixtures();
+        const matchIds = fixtures
+          .filter(f => f.gameweek === gwInt || f.week === gwInt)
+          .map(f => f.id.toString());
+
+        if (matchIds.length > 0) {
+          // 2. Fetch all player stats for these matches
+          // Since Firestore 'where-in' limit is 30, we might need multiple queries if many matches
+          for (let i = 0; i < matchIds.length; i += 30) {
+            const batchIds = matchIds.slice(i, i + 30);
+            const statsSnapshot = await this.db
+              .collection('player_match_stats')
+              .where('matchId', 'in', batchIds)
+              .get();
+
+            statsSnapshot.forEach(doc => {
+              const data = doc.data();
+              const pId = data.playerId.toString();
+
+              if (!gameweekStatsMap.has(pId)) {
+                gameweekStatsMap.set(pId, {
+                  goals: 0, assists: 0, minutesPlayed: 0, shotsOnTarget: 0,
+                  cleanSheet: false, yellowCards: 0, redCards: 0,
+                  tackles: 0, blocks: 0, interceptions: 0, clearances: 0,
+                  saves: 0, penaltySaves: 0, goalsAgainst: 0
+                });
+              }
+
+              const current = gameweekStatsMap.get(pId);
+              current.goals += (data.goals || 0);
+              current.assists += (data.assists || 0);
+              current.minutesPlayed += (data.minutes || data.minutesPlayed || 0);
+              current.shotsOnTarget += (data.shotsOnTarget || data.sot || 0);
+              current.cleanSheet = current.cleanSheet || data.cleanSheet === true;
+              current.yellowCards += (data.yellowCards || 0);
+              current.redCards += (data.redCards || 0);
+              current.tackles += (data.tackles || 0);
+              current.blocks += (data.blocks || 0);
+              current.interceptions += (data.interceptions || 0);
+              current.clearances += (data.clearances || 0);
+              current.saves += (data.saves || 0);
+              current.penaltySaves += (data.penaltySaves || 0);
+              current.goalsAgainst += (data.goalsAgainst || 0);
+            });
+          }
+        }
+      }
 
       // Calculate fantasy points for each player
       const playersWithPoints = playersWithStats.map(player => {
-        // Convert to PlayerMatchStats format
+        // Use gameweek stats if available, otherwise use player's season stats
+        const playerStats = gameweek ? (gameweekStatsMap.get(player.id.toString()) || {
+          goals: 0, assists: 0, minutesPlayed: 0, shotsOnTarget: 0,
+          cleanSheet: false, yellowCards: 0, redCards: 0,
+          tackles: 0, blocks: 0, interceptions: 0, clearances: 0,
+          saves: 0, penaltySaves: 0, goalsAgainst: 0
+        }) : player.stats;
+
+        // Convert to PlayerMatchStats format for scoring
         const stats = new PlayerMatchStats({
           playerId: player.id,
-          matchId: 'mock_match',
-          minutes: player.stats.minutes,
-          goals: player.stats.goals,
-          assists: player.stats.assists,
-          shotsOnTarget: player.stats.shotsOnTarget,
-          keyPasses: player.stats.keyPasses,
-          cleanSheet: player.stats.cleanSheet,
-          tackles: player.stats.tackles,
-          blocks: player.stats.blocks,
-          interceptions: player.stats.interceptions,
-          clearances: player.stats.clearances,
-          saves: player.stats.saves,
-          penaltySaves: player.stats.penaltySaves,
-          goalsAgainst: player.stats.goalsAgainst,
-          yellowCards: player.stats.yellowCards,
-          redCards: player.stats.redCards
+          matchId: gameweek ? `gw_${gameweek}` : 'season_total',
+          minutes: playerStats.minutesPlayed || playerStats.minutes || 0,
+          goals: playerStats.goals || 0,
+          assists: playerStats.assists || 0,
+          shotsOnTarget: playerStats.shotsOnTarget || 0,
+          keyPasses: playerStats.keyPasses || 0,
+          cleanSheet: playerStats.cleanSheets > 0 || playerStats.cleanSheet === true,
+          tackles: playerStats.tackles || 0,
+          blocks: playerStats.blocks || 0,
+          interceptions: playerStats.interceptions || 0,
+          clearances: playerStats.clearances || 0,
+          saves: playerStats.saves || 0,
+          penaltySaves: playerStats.penaltySaves || 0,
+          goalsAgainst: playerStats.goalsAgainst || 0,
+          yellowCards: playerStats.yellowCards || 0,
+          redCards: playerStats.redCards || 0
         });
 
         // Calculate fantasy points
@@ -528,13 +576,12 @@ class ScoringEngineService {
         );
 
         // Convert photoUrl to full URL for proper image loading
-        console.log(`[SCORING] Converting photoUrl for ${player.name}: ${player.photoUrl}`);
         const fullPhotoUrl = this.convertToFullPhotoUrl(player.photoUrl);
-        console.log(`[SCORING] Converted to: ${fullPhotoUrl}`);
 
         return {
           ...player,
           photoUrl: fullPhotoUrl, // Replace with full URL
+          stats: playerStats, // Pass the relevant stats back to the frontend
           fantasy: {
             rulesetId: ruleset.id,
             pointsTotal,
@@ -549,7 +596,7 @@ class ScoringEngineService {
         data: {
           players: playersWithPoints,
           total: playersWithPoints.length,
-          filters,
+          filters: { ...filters, gameweek },
           season
         }
       };

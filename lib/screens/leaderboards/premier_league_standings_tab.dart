@@ -173,32 +173,31 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   }
 
   Widget _buildLeaguePositions() {
-    return Center(
+    return Align(
+      alignment: Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: Responsive.maxContentWidth(context),
         ),
         child: Container(
           margin: EdgeInsets.symmetric(
-            horizontal: Responsive.isMobile(context) ? 8.0 : 16.0,
+            horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
             vertical: 8.0,
           ),
           padding: EdgeInsets.only(
             bottom: Responsive.responsiveSpacing(context) * 2,
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildPositionChip('Champions League', Colors.blue, '1-4'),
-                SizedBox(width: Responsive.responsiveSpacing(context)),
-                _buildPositionChip('Europa League', Colors.purple, '5-6'),
-                SizedBox(width: Responsive.responsiveSpacing(context)),
-                _buildPositionChip('Conference League', Colors.teal, '7'),
-                SizedBox(width: Responsive.responsiveSpacing(context)),
-                _buildPositionChip('Relegation', Colors.red, '18-20'),
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildPositionChip('Champions League', Colors.blue, '1-4'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Europa League', Colors.purple, '5-6'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Conference League', Colors.teal, '7'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Relegation', Colors.red, '18-20'),
+            ],
           ),
         ),
       ),
@@ -212,11 +211,6 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
           horizontal: Responsive.responsiveSpacing(context),
           vertical: Responsive.responsiveSpacing(context) * 0.5,
         ),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -229,7 +223,9 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
             Text(
               '$label ($positions)',
               style: TextStyle(
-                color: color,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black,
                 fontSize: Responsive.responsiveFontSize(
                   context,
                   mobile: 10,

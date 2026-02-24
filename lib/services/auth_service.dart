@@ -15,6 +15,7 @@ import 'activity_tracking_service.dart'; // Added for activity tracking
 import 'session_tracking_service.dart';
 import 'usage_logging_service.dart';
 import 'toast_service.dart';
+import 'presence_service.dart';
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -284,13 +285,17 @@ class AuthService extends GetxController {
   Future<bool> requestEmailOtp({required String email}) async {
     // Input validation
     if (email.trim().isEmpty) {
-      ToastService.showError('Email cannot be empty.');
-      return false;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Email cannot be empty.',
+      );
     }
 
     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
-      ToastService.showError('Please enter a valid email address.');
-      return false;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Please enter a valid email address.',
+      );
     }
 
     try {
@@ -299,14 +304,9 @@ class AuthService extends GetxController {
       await callable.call(<String, dynamic>{'email': email.trim()});
       ToastService.showSuccess('We sent a verification code to your email.');
       return true;
-    } on FirebaseFunctionsException catch (e) {
-      ToastService.showError(
-        e.message ?? 'Unable to send OTP. Please try again.',
-      );
-      return false;
     } catch (e) {
-      ToastService.showError('An unexpected error occurred. Please try again.');
-      return false;
+      // Propagate error to UI for inline display
+      rethrow;
     } finally {
       isLoading.value = false;
     }
@@ -322,23 +322,31 @@ class AuthService extends GetxController {
   }) async {
     // Input validation
     if (email.trim().isEmpty) {
-      ToastService.showError('Email cannot be empty.');
-      return null;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Email cannot be empty.',
+      );
     }
 
     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email.trim())) {
-      ToastService.showError('Please enter a valid email address.');
-      return null;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Please enter a valid email address.',
+      );
     }
 
     if (code.trim().isEmpty) {
-      ToastService.showError('Verification code cannot be empty.');
-      return null;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Verification code cannot be empty.',
+      );
     }
 
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code.trim())) {
-      ToastService.showError('Verification code must be 6 digits.');
-      return null;
+      throw FirebaseFunctionsException(
+        code: 'invalid-argument',
+        message: 'Verification code must be 6 digits.',
+      );
     }
 
     try {
@@ -378,14 +386,9 @@ class AuthService extends GetxController {
       }
 
       return cred;
-    } on FirebaseFunctionsException catch (e) {
-      ToastService.showError(
-        e.message ?? 'Invalid or expired code. Please try again.',
-      );
-      return null;
     } catch (e) {
-      ToastService.showError('An unexpected error occurred. Please try again.');
-      return null;
+      // Propagate error to UI for inline display
+      rethrow;
     } finally {
       isLoading.value = false;
     }
@@ -527,38 +530,9 @@ class AuthService extends GetxController {
       }
 
       return credential;
-    } on FirebaseAuthException catch (e) {
-      print(
-        'AuthService: Sign in failed with Firebase error: ${e.code}',
-      ); // Debug print
-      String message = 'An error occurred during sign in';
-
-      switch (e.code) {
-        case 'user-not-found':
-          message = 'No user found for that email.';
-          break;
-        case 'wrong-password':
-          message = 'Wrong password provided.';
-          break;
-        case 'invalid-email':
-          message = 'Please provide a valid email address.';
-          break;
-        case 'user-disabled':
-          message = 'This account has been disabled.';
-          break;
-        case 'too-many-requests':
-          message = 'Too many attempts. Please try again later.';
-          break;
-      }
-
-      ToastService.showError(message);
-      return null;
     } catch (e) {
-      print(
-        'AuthService: Sign in failed with unexpected error: $e',
-      ); // Debug print
-      ToastService.showError('An unexpected error occurred. Please try again.');
-      return null;
+      // Propagate error to UI for inline display
+      rethrow;
     } finally {
       isLoading.value = false;
     }
@@ -859,6 +833,19 @@ class AuthService extends GetxController {
       print('[INFO] AuthService: Clearing state progressively...');
       Future.microtask(() async {
         try {
+          // 0. Explicitly mark presence as offline BEFORE signing out
+          // This ensures the update is sent while the user is still authenticated
+          try {
+            if (Get.isRegistered<PresenceService>()) {
+              print(
+                '[INFO] AuthService: Calling PresenceService.manualDisconnect()',
+              );
+              await Get.find<PresenceService>().manualDisconnect();
+            }
+          } catch (e) {
+            print('[WARNING] AuthService: Failed to disconnect presence: $e');
+          }
+
           // Clear all user state including FCM tokens
           await StateClearService.clearAllUserState();
 
@@ -1006,22 +993,18 @@ class AuthService extends GetxController {
   }
 
   // Change password for logged-in email/password users
-  Future<bool> updatePasswordWithReauth({
+  Future<String?> updatePasswordWithReauth({
     required String currentPassword,
     required String newPassword,
   }) async {
     try {
       final u = _auth.currentUser;
       if (u == null) {
-        ToastService.showError('You are not signed in.');
-        return false;
+        return 'You are not signed in.';
       }
       final email = u.email;
       if (email == null) {
-        ToastService.showError(
-          'Your account does not support password changes.',
-        );
-        return false;
+        return 'Your account does not support password changes.';
       }
 
       // Reauthenticate
@@ -1034,29 +1017,24 @@ class AuthService extends GetxController {
       // Update password
       await u.updatePassword(newPassword);
       ToastService.showSuccess('Password updated successfully.');
-      return true;
+      return null; // Success
     } on FirebaseAuthException catch (e) {
       String message = 'Unable to update password.';
       switch (e.code) {
         case 'wrong-password':
-          message = 'Current password is incorrect.';
-          break;
+        case 'invalid-credential':
+          return 'Current password is incorrect.';
         case 'weak-password':
-          message = 'The new password is too weak.';
-          break;
+          return 'The new password is too weak.';
         case 'requires-recent-login':
-          message = 'Please reauthenticate and try again.';
-          break;
+          return 'Please reauthenticate and try again.';
         case 'user-mismatch':
         case 'user-not-found':
-          message = 'Account issue detected. Please sign in again.';
-          break;
+          return 'Account issue detected. Please sign in again.';
       }
-      ToastService.showError(message);
-      return false;
+      return e.message ?? message;
     } catch (e) {
-      ToastService.showError('An unexpected error occurred. Please try again.');
-      return false;
+      return 'An unexpected error occurred. Please try again.';
     }
   }
 

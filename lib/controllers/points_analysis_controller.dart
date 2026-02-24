@@ -9,9 +9,10 @@ class PointsAnalysisController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
   PointsAnalysisService? _pointsService;
   UnifiedPointsController? _unifiedPointsController;
-  
+
   // Observable state
-  final Rx<analysis.PointsAnalysisModel?> pointsAnalysis = Rx<analysis.PointsAnalysisModel?>(null);
+  final Rx<analysis.PointsAnalysisModel?> pointsAnalysis =
+      Rx<analysis.PointsAnalysisModel?>(null);
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
   final RxInt selectedTabIndex = 0.obs;
@@ -33,30 +34,49 @@ class PointsAnalysisController extends GetxController {
   void _initializeFirebaseService() {
     try {
       _pointsService = Get.put(PointsAnalysisService());
-      debugPrint('[INFO] PointsAnalysisController: PointsAnalysisService initialized successfully');
+      debugPrint(
+        '[INFO] PointsAnalysisController: PointsAnalysisService initialized successfully',
+      );
     } catch (e) {
-      debugPrint('[ERROR] PointsAnalysisController: PointsAnalysisService initialization failed - $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: PointsAnalysisService initialization failed - $e',
+      );
       // Try to get existing instance
       try {
         _pointsService = Get.find<PointsAnalysisService>();
-        debugPrint('[INFO] PointsAnalysisController: Using existing PointsAnalysisService instance');
+        debugPrint(
+          '[INFO] PointsAnalysisController: Using existing PointsAnalysisService instance',
+        );
       } catch (findError) {
-        debugPrint('[ERROR] PointsAnalysisController: Failed to find existing PointsAnalysisService - $findError');
+        debugPrint(
+          '[ERROR] PointsAnalysisController: Failed to find existing PointsAnalysisService - $findError',
+        );
       }
     }
 
     // Initialize unified points controller
     try {
-      _unifiedPointsController = Get.put(UnifiedPointsController(), permanent: true);
-      debugPrint('[INFO] PointsAnalysisController: UnifiedPointsController initialized successfully');
+      _unifiedPointsController = Get.put(
+        UnifiedPointsController(),
+        permanent: true,
+      );
+      debugPrint(
+        '[INFO] PointsAnalysisController: UnifiedPointsController initialized successfully',
+      );
     } catch (e) {
-      debugPrint('[ERROR] PointsAnalysisController: UnifiedPointsController initialization failed - $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: UnifiedPointsController initialization failed - $e',
+      );
       // Try to get existing instance
       try {
         _unifiedPointsController = Get.find<UnifiedPointsController>();
-        debugPrint('[INFO] PointsAnalysisController: Using existing UnifiedPointsController instance');
+        debugPrint(
+          '[INFO] PointsAnalysisController: Using existing UnifiedPointsController instance',
+        );
       } catch (findError) {
-        debugPrint('[ERROR] PointsAnalysisController: Failed to find existing UnifiedPointsController - $findError');
+        debugPrint(
+          '[ERROR] PointsAnalysisController: Failed to find existing UnifiedPointsController - $findError',
+        );
       }
     }
   }
@@ -71,7 +91,9 @@ class PointsAnalysisController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
 
-      debugPrint('[INFO] PointsAnalysisController: Starting to load points analysis...');
+      debugPrint(
+        '[INFO] PointsAnalysisController: Starting to load points analysis...',
+      );
 
       // Get current user
       final user = _authService.currentUser;
@@ -80,28 +102,37 @@ class PointsAnalysisController extends GetxController {
         throw Exception('User not authenticated');
       }
 
-      debugPrint('[INFO] PointsAnalysisController: User authenticated: ${user.uid}');
+      debugPrint(
+        '[INFO] PointsAnalysisController: User authenticated: ${user.uid}',
+      );
 
       analysis.PointsAnalysisModel? analysisData;
-      
+
       // Try unified system first if available and enabled
       if (useUnifiedSystem.value && _unifiedPointsController != null) {
-        debugPrint('[INFO] PointsAnalysisController: Using unified points system');
+        debugPrint(
+          '[INFO] PointsAnalysisController: Using unified points system',
+        );
         analysisData = await _fetchUnifiedPointsAnalysis();
       }
-      
+
       // Fallback to legacy system if unified system fails or is disabled
       if (analysisData == null) {
-        debugPrint('[INFO] PointsAnalysisController: Using legacy points analysis system');
+        debugPrint(
+          '[INFO] PointsAnalysisController: Using legacy points analysis system',
+        );
         analysisData = await _fetchLegacyPointsAnalysis(user.uid);
       }
 
       pointsAnalysis.value = analysisData;
-      debugPrint('[INFO] PointsAnalysisController: Points analysis loaded successfully. Total points: ${analysisData.totalPoints}');
-
+      debugPrint(
+        '[INFO] PointsAnalysisController: Points analysis loaded successfully. Total points: ${analysisData.totalPoints}',
+      );
     } catch (e) {
       errorMessage.value = 'Failed to load points analysis: ${e.toString()}';
-      debugPrint('[ERROR] PointsAnalysisController: Failed to load points analysis - $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: Failed to load points analysis - $e',
+      );
     } finally {
       isLoading.value = false;
     }
@@ -114,33 +145,47 @@ class PointsAnalysisController extends GetxController {
         return null;
       }
 
-      debugPrint('[INFO] PointsAnalysisController: Fetching unified points analysis...');
+      debugPrint(
+        '[INFO] PointsAnalysisController: Fetching unified points analysis...',
+      );
       final analysis = await _pointsService!.getUnifiedPointsAnalysis();
-      
+
       if (analysis != null) {
-        debugPrint('[SUCCESS] PointsAnalysisController: Unified points analysis loaded successfully');
+        debugPrint(
+          '[SUCCESS] PointsAnalysisController: Unified points analysis loaded successfully',
+        );
       } else {
-        debugPrint('[WARNING] PointsAnalysisController: No unified points data available');
+        debugPrint(
+          '[WARNING] PointsAnalysisController: No unified points data available',
+        );
       }
-      
+
       return analysis;
     } catch (e) {
-      debugPrint('[ERROR] PointsAnalysisController: Failed to fetch unified points analysis: $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: Failed to fetch unified points analysis: $e',
+      );
       return null;
     }
   }
 
   /// Fetch points analysis using legacy system
-  Future<analysis.PointsAnalysisModel> _fetchLegacyPointsAnalysis(String userId) async {
+  Future<analysis.PointsAnalysisModel> _fetchLegacyPointsAnalysis(
+    String userId,
+  ) async {
     if (_pointsService == null) {
       throw Exception('PointsAnalysisService not initialized');
     }
 
-    debugPrint('[INFO] PointsAnalysisController: Fetching legacy points analysis...');
+    debugPrint(
+      '[INFO] PointsAnalysisController: Fetching legacy points analysis...',
+    );
     return await _fetchPointsAnalysis(userId);
   }
 
-  Future<analysis.PointsAnalysisModel> _fetchPointsAnalysis(String userId) async {
+  Future<analysis.PointsAnalysisModel> _fetchPointsAnalysis(
+    String userId,
+  ) async {
     if (_pointsService == null) {
       throw Exception('PointsAnalysisService not initialized');
     }
@@ -149,8 +194,10 @@ class PointsAnalysisController extends GetxController {
 
     // Get comprehensive points breakdown from Firebase
     final breakdownData = await _pointsService!.getPointsBreakdown();
-    debugPrint('[INFO] PointsAnalysisController: Breakdown data: $breakdownData');
-    
+    debugPrint(
+      '[INFO] PointsAnalysisController: Breakdown data: $breakdownData',
+    );
+
     final breakdown = analysis.PointsBreakdown(
       teamPoints: breakdownData['teamPoints'] ?? 0,
       signupBonus: breakdownData['signupBonus'] ?? 0,
@@ -159,21 +206,29 @@ class PointsAnalysisController extends GetxController {
       predictionPoints: breakdownData['predictionPoints'] ?? 0,
       otherPoints: breakdownData['otherPoints'] ?? 0,
     );
-    
-    debugPrint('[INFO] PointsAnalysisController: Breakdown created - Team: ${breakdown.teamPoints}, Signup: ${breakdown.signupBonus}, Draft: ${breakdown.draftBonus}');
-    
+
+    debugPrint(
+      '[INFO] PointsAnalysisController: Breakdown created - Team: ${breakdown.teamPoints}, Signup: ${breakdown.signupBonus}, Draft: ${breakdown.draftBonus}',
+    );
+
     // Get real transaction history from Firebase
     final transactions = await _getRealTransactions();
-    debugPrint('[INFO] PointsAnalysisController: Transactions loaded: ${transactions.length}');
-    
+    debugPrint(
+      '[INFO] PointsAnalysisController: Transactions loaded: ${transactions.length}',
+    );
+
     // Get weekly performance data
     final weeklyPerformance = await _getWeeklyPerformance();
-    debugPrint('[INFO] PointsAnalysisController: Weekly performance loaded: ${weeklyPerformance.length}');
-    
+    debugPrint(
+      '[INFO] PointsAnalysisController: Weekly performance loaded: ${weeklyPerformance.length}',
+    );
+
     // Get real comparison data from Firebase
     final comparisonData = await _pointsService!.getUserRanking();
-    debugPrint('[INFO] PointsAnalysisController: Comparison data: $comparisonData');
-    
+    debugPrint(
+      '[INFO] PointsAnalysisController: Comparison data: $comparisonData',
+    );
+
     final comparison = analysis.PointsComparison(
       userRank: comparisonData['userRank'] ?? 0,
       totalUsers: comparisonData['totalUsers'] ?? 0,
@@ -190,7 +245,9 @@ class PointsAnalysisController extends GetxController {
       comparison: comparison,
     );
 
-    debugPrint('[INFO] PointsAnalysisController: Final result - Total points: ${result.totalPoints}');
+    debugPrint(
+      '[INFO] PointsAnalysisController: Final result - Total points: ${result.totalPoints}',
+    );
     return result;
   }
 
@@ -198,22 +255,32 @@ class PointsAnalysisController extends GetxController {
   Future<List<analysis.PointsTransaction>> _getRealTransactions() async {
     try {
       if (_pointsService == null) {
-        debugPrint('[WARNING] PointsAnalysisController: PointsAnalysisService not available for transactions');
+        debugPrint(
+          '[WARNING] PointsAnalysisController: PointsAnalysisService not available for transactions',
+        );
         return [];
       }
-      
+
       final transactions = await _pointsService!.getPointsTransactions();
-      return transactions.map((transaction) => analysis.PointsTransaction(
-        id: transaction.id,
-        date: transaction.createdAt,
-        type: _mapTransactionType(transaction.type),
-        points: transaction.points,
-        description: transaction.description,
-        runningTotal: 0, // This would need to be calculated
-        metadata: transaction.referralId != null ? {'referralId': transaction.referralId} : null,
-      )).toList();
+      return transactions
+          .map(
+            (transaction) => analysis.PointsTransaction(
+              id: transaction.id,
+              date: transaction.createdAt,
+              type: _mapTransactionType(transaction.type),
+              points: transaction.points,
+              description: transaction.description,
+              runningTotal: 0, // This would need to be calculated
+              metadata: transaction.referralId != null
+                  ? {'referralId': transaction.referralId}
+                  : null,
+            ),
+          )
+          .toList();
     } catch (e) {
-      debugPrint('[ERROR] PointsAnalysisController: Failed to get real transactions - $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: Failed to get real transactions - $e',
+      );
       return [];
     }
   }
@@ -222,19 +289,27 @@ class PointsAnalysisController extends GetxController {
   Future<List<analysis.WeeklyPerformance>> _getWeeklyPerformance() async {
     try {
       if (_pointsService == null) {
-        debugPrint('[WARNING] PointsAnalysisController: PointsAnalysisService not available for weekly performance');
+        debugPrint(
+          '[WARNING] PointsAnalysisController: PointsAnalysisService not available for weekly performance',
+        );
         return [];
       }
-      
-      debugPrint('[INFO] PointsAnalysisController: Fetching weekly performance data...');
+
+      debugPrint(
+        '[INFO] PointsAnalysisController: Fetching weekly performance data...',
+      );
       final performanceData = await _pointsService!.getWeeklyPerformance();
-      debugPrint('[INFO] PointsAnalysisController: Received ${performanceData.length} weekly performance records');
-      
+      debugPrint(
+        '[INFO] PointsAnalysisController: Received ${performanceData.length} weekly performance records',
+      );
+
       if (performanceData.isEmpty) {
-        debugPrint('[WARNING] PointsAnalysisController: No weekly performance data received');
+        debugPrint(
+          '[WARNING] PointsAnalysisController: No weekly performance data received',
+        );
         return [];
       }
-      
+
       final weeklyPerformance = performanceData.map((data) {
         debugPrint('[DEBUG] PointsAnalysisController: Processing data: $data');
         return analysis.WeeklyPerformance(
@@ -245,11 +320,15 @@ class PointsAnalysisController extends GetxController {
           totalUsers: data['totalUsers'] ?? 0,
         );
       }).toList();
-      
-      debugPrint('[SUCCESS] PointsAnalysisController: Created ${weeklyPerformance.length} WeeklyPerformance objects');
+
+      debugPrint(
+        '[SUCCESS] PointsAnalysisController: Created ${weeklyPerformance.length} WeeklyPerformance objects',
+      );
       return weeklyPerformance;
     } catch (e) {
-      debugPrint('[ERROR] PointsAnalysisController: Failed to get weekly performance - $e');
+      debugPrint(
+        '[ERROR] PointsAnalysisController: Failed to get weekly performance - $e',
+      );
       return [];
     }
   }
@@ -273,7 +352,6 @@ class PointsAnalysisController extends GetxController {
         return analysis.TransactionType.other;
     }
   }
-
 
   void changeTab(int index) {
     selectedTabIndex.value = index;
@@ -334,10 +412,14 @@ class PointsAnalysisController extends GetxController {
   String getRankSuffix(int rank) {
     if (rank >= 11 && rank <= 13) return 'th';
     switch (rank % 10) {
-      case 1: return 'st';
-      case 2: return 'nd';
-      case 3: return 'rd';
-      default: return 'th';
+      case 1:
+        return 'st';
+      case 2:
+        return 'nd';
+      case 3:
+        return 'rd';
+      default:
+        return 'th';
     }
   }
 

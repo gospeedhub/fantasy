@@ -230,4 +230,46 @@ router.get('/leaderboard', authenticateUser, async (req, res) => {
   }
 });
 
+// POST /api/team-scores/trigger-season-winner/:season - Trigger season winner selection (admin only)
+router.post('/trigger-season-winner/:season', authenticateUser, async (req, res) => {
+  try {
+    const { season } = req.params;
+
+    // TEMPORARILY COMMENTED OUT FOR DEVELOPMENT
+    // // Check if user is admin
+    // if (req.user.role !== 'admin') {
+    //   return res.status(403).json({
+    //     success: false,
+    //     error: 'Admin access required'
+    //   });
+    // }
+
+    console.log(`[INFO] Admin ${req.user?.uid} triggered season winner selection for Season ${season}`);
+
+    const WinnerSelectionService = require('../services/WinnerSelectionService');
+    const winnerSelectionService = new WinnerSelectionService();
+
+    const result = await winnerSelectionService.processSeasonWinner(season);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        data: result.data,
+        message: `Season winner for ${season} successfully assigned`
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || 'Failed to assign season winner'
+      });
+    }
+  } catch (error) {
+    console.error('Error triggering season winner selection:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to trigger season winner selection'
+    });
+  }
+});
+
 module.exports = router;

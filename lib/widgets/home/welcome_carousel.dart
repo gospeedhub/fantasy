@@ -177,7 +177,7 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
                 'lib/assets/images/Onscreen/premmier.jpg',
             title: cardData['title']?.toString() ?? 'Welcome',
             subtitle: cardData['subtitle']?.toString() ?? 'Get started',
-            location: cardData['location']?.toString() ?? 'Fantasy League',
+            location: cardData['location']?.toString() ?? 'GoSpeed Hub',
             dateRange: cardData['dateRange']?.toString() ?? 'Season 2025/26',
             accentColor: Color((cardData['accentColor'] as int?) ?? 0xFFFFD700),
             buttonText: cardData['buttonText']?.toString(),

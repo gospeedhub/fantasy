@@ -5,15 +5,23 @@ class ScoringSystem {
   // Budget allocation
   static const int leagueBudget = 50; // Budget for team drafting
   static const int maxTeamSize = 11; // Maximum players in starting lineup
-  static const int maxSubstitutes = 3; // Maximum substitute players
-  static const int totalMaxTeamSize = maxTeamSize + maxSubstitutes; // Total team size including substitutes
-  
+  static const int maxSubstitutes =
+      5; // Maximum substitute players (Updated to 5)
+  static const int totalMaxTeamSize =
+      maxTeamSize + maxSubstitutes; // Total team size (16)
+
+  // Position limits for full squad (16 players)
+  static const int maxGK = 2;
+  static const int maxDEF = 5;
+  static const int maxMID = 5;
+  static const int maxFWD = 4;
+
   // Position-based point costs for league system
   static const Map<String, int> positionCosts = {
-    'GK': 1,    // Goalkeepers: 1 point
-    'DEF': 2,   // Defenders: 2 points
-    'MID': 3,   // Midfielders: 3 points
-    'FWD': 5,   // Forwards: 5 points
+    'GK': 1, // Goalkeepers: 1 point
+    'DEF': 2, // Defenders: 2 points
+    'MID': 3, // Midfielders: 3 points
+    'FWD': 5, // Forwards: 5 points
   };
 
   /// Get cost for player position in league system
@@ -39,9 +47,11 @@ class ScoringSystem {
     required dynamic newPlayer,
     required int remainingBudget,
   }) {
-    final newPlayerCost = getPlayerCost(newPlayer is Map<String, dynamic> 
-        ? (newPlayer['position'] as String? ?? 'GK')
-        : (newPlayer.position ?? 'GK'));
+    final newPlayerCost = getPlayerCost(
+      newPlayer is Map<String, dynamic>
+          ? (newPlayer['position'] as String? ?? 'GK')
+          : (newPlayer.position ?? 'GK'),
+    );
     return remainingBudget >= newPlayerCost;
   }
 
@@ -50,24 +60,31 @@ class ScoringSystem {
     required int currentBudget,
     required dynamic player,
   }) {
-    final playerCost = getPlayerCost(player is Map<String, dynamic> 
-        ? (player['position'] as String? ?? 'GK')
-        : (player.position ?? 'GK'));
+    final playerCost = getPlayerCost(
+      player is Map<String, dynamic>
+          ? (player['position'] as String? ?? 'GK')
+          : (player.position ?? 'GK'),
+    );
     return currentBudget - playerCost;
   }
 
   /// Check if team formation is valid
+  // Note: formation validation is for Starting XI (11 players)
   static bool isValidFormation({
     required int goalkeeperCount,
     required int defenderCount,
     required int midfielderCount,
     required int forwardCount,
   }) {
-    return goalkeeperCount == 1 && 
-           defenderCount >= 3 && defenderCount <= 5 &&
-           midfielderCount >= 3 && midfielderCount <= 6 &&
-           forwardCount >= 1 && forwardCount <= 3 &&
-           (goalkeeperCount + defenderCount + midfielderCount + forwardCount) == maxTeamSize;
+    return goalkeeperCount == 1 &&
+        defenderCount >= 3 &&
+        defenderCount <= 5 &&
+        midfielderCount >= 3 &&
+        midfielderCount <= 5 &&
+        forwardCount >= 1 &&
+        forwardCount <= 3 &&
+        (goalkeeperCount + defenderCount + midfielderCount + forwardCount) ==
+            maxTeamSize;
   }
 
   /// Get formation display string
@@ -79,26 +96,54 @@ class ScoringSystem {
     return '$defenderCount-$midfielderCount-$forwardCount';
   }
 
-  /// Validate team formation with new league cost system
+  /// Validate FULL team composition (16 players)
+  static bool isValidTeamComposition({
+    required List<dynamic> allPlayers, // Starters + Subs
+  }) {
+    if (allPlayers.length != totalMaxTeamSize) return false;
+
+    int gk = 0, def = 0, mid = 0, fwd = 0;
+
+    for (final player in allPlayers) {
+      final position = player is Map<String, dynamic>
+          ? (player['position'] as String? ?? 'GK')
+          : (player.position ?? 'GK');
+
+      switch (position) {
+        case 'GK':
+          gk++;
+          break;
+        case 'DEF':
+          def++;
+          break;
+        case 'MID':
+          mid++;
+          break;
+        case 'FWD':
+          fwd++;
+          break;
+      }
+    }
+
+    return gk == maxGK && def == maxDEF && mid == maxMID && fwd == maxFWD;
+  }
+
+  /// Validate team formation with new league cost system (Starting XI)
   static bool isValidTeamFormation({
-    required List<dynamic> selectedPlayers,
+    required List<dynamic> selectedPlayers, // Only Starting XI
     required int remainingBudget,
   }) {
     // Check if we have exactly 11 players
     if (selectedPlayers.length != maxTeamSize) return false;
-    
-    // Check if budget is sufficient
-    final totalCost = calculateTeamCost(selectedPlayers);
-    if (totalCost > leagueBudget) return false;
-    
+
     // Check formation validity
     int gkCount = 0, defCount = 0, midCount = 0, fwdCount = 0;
-    
+
     for (final player in selectedPlayers) {
-      final position = player is Map<String, dynamic> 
+      final position = player is Map<String, dynamic>
           ? (player['position'] as String? ?? 'GK')
           : (player.position ?? 'GK');
-      
+
       switch (position) {
         case 'GK':
           gkCount++;
@@ -114,7 +159,7 @@ class ScoringSystem {
           break;
       }
     }
-    
+
     return isValidFormation(
       goalkeeperCount: gkCount,
       defenderCount: defCount,
@@ -130,7 +175,7 @@ class ScoringSystem {
   }) {
     final totalCost = calculateTeamCost(selectedPlayers);
     final usedBudget = leagueBudget - remainingBudget;
-    
+
     return {
       'totalBudget': leagueBudget,
       'usedBudget': usedBudget,
@@ -163,10 +208,15 @@ class UserBudget {
     required List<String> playerPositions,
     List<String> selectedPlayers = const [],
   }) {
-    final usedBudget = playerPositions.fold(0, (sum, position) => 
-        sum + ScoringSystem.getPlayerCost(position));
-    final remainingBudget = (ScoringSystem.leagueBudget - usedBudget).clamp(0, ScoringSystem.leagueBudget);
-    
+    final usedBudget = playerPositions.fold(
+      0,
+      (sum, position) => sum + ScoringSystem.getPlayerCost(position),
+    );
+    final remainingBudget = (ScoringSystem.leagueBudget - usedBudget).clamp(
+      0,
+      ScoringSystem.leagueBudget,
+    );
+
     return UserBudget(
       totalBudget: ScoringSystem.leagueBudget,
       usedBudget: usedBudget,
@@ -178,8 +228,8 @@ class UserBudget {
   /// Check if can add player with given position
   bool canAddPlayer(String position) {
     final playerCost = ScoringSystem.getPlayerCost(position);
-    return remainingBudget >= playerCost && 
-           selectedPlayers.length < maxTeamSize;
+    return remainingBudget >= playerCost &&
+        selectedPlayers.length < maxTeamSize;
   }
 
   /// Get budget usage percentage

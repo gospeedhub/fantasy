@@ -1,7 +1,6 @@
 import '../models/premier_league_team_model.dart';
 import '../models/premier_league_player_model.dart';
 import '../models/formation_model.dart';
-import '../models/coach_model.dart';
 import '../services/api_service.dart';
 import 'api_football_config_service.dart';
 
@@ -146,7 +145,8 @@ class PremierLeagueService {
         final player = data['player'];
         final statistics =
             data['statistics'] != null &&
-                (data['statistics'] as List).isNotEmpty
+                (data['statistics'] as List).isNotEmpty &&
+                data['statistics'][0] != null
             ? data['statistics'][0]
             : null;
 
@@ -157,11 +157,15 @@ class PremierLeagueService {
           teamId: statistics?['team']?['id']?.toString() ?? '0',
           teamName: statistics?['team']?['name'] ?? 'Unknown',
           teamShortName:
-              statistics?['team']?['name']?.substring(0, 3).toUpperCase() ??
-              'TBD',
+              statistics?['team']?['name']?.substring(0, 3).toUpperCase() ?? '',
           nationality: player['nationality'] ?? '',
           age: player['age'] ?? 0,
-          price: _estimateMarketValue(statistics).toDouble() / 1000000.0,
+          price:
+              (data['statistics'] != null &&
+                  (data['statistics'] as List).isNotEmpty)
+              ? _estimateMarketValue(data['statistics'][0]).toDouble() /
+                    1000000.0
+              : 0.0,
           points: 50,
           imageUrl: player['photo'] ?? '',
           photoUrl: player['photo'] ?? '',
@@ -286,20 +290,57 @@ class PremierLeagueService {
       }
     }
 
-    // Fetch uncached players in parallel
+    // Fetch uncached players in parallel with error handling and timeouts
     if (uncachedIds.isNotEmpty) {
       print('[BATCH LOAD] Fetching ${uncachedIds.length} uncached players');
 
-      final futures = uncachedIds.map((id) => getPlayerDetails(id));
-      final uncachedPlayers = await Future.wait(futures);
+      final futures = uncachedIds.map((id) async {
+        try {
+          // Apply a 10-second timeout to each individual player fetch
+          return await getPlayerDetails(id).timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('[TIMEOUT] Failed to fetch player $id within 10 seconds');
+              return _createPlaceholderPlayer(id);
+            },
+          );
+        } catch (e) {
+          print('[ERROR] Failed to fetch player $id in batch: $e');
+          return _createPlaceholderPlayer(id);
+        }
+      });
 
-      players.addAll(uncachedPlayers);
+      final results = await Future.wait(futures);
+      final validPlayers = results.cast<PremierLeaguePlayer>().toList();
+      players.addAll(validPlayers);
     }
 
     // Return players in original order
-    return playerIds
-        .map((id) => players.firstWhere((p) => p.id == id))
-        .toList();
+    return playerIds.map((id) {
+      return players.firstWhere(
+        (p) => p.id == id,
+        orElse: () => _createPlaceholderPlayer(id),
+      );
+    }).toList();
+  }
+
+  /// Create a placeholder player for failed loads
+  PremierLeaguePlayer _createPlaceholderPlayer(String id) {
+    return PremierLeaguePlayer(
+      id: id,
+      name: 'Unknown Player',
+      teamId: '',
+      teamShortName: 'UNK',
+      position: 'MID', // Default to MID to avoid layout issues
+      age: 0,
+      nationality: '',
+      price: 0,
+      photoUrl: '',
+      teamName: 'Unknown',
+      imageUrl: '',
+      points: 0,
+      stats: {},
+    );
   }
 
   // Cache management methods
@@ -342,17 +383,6 @@ class PremierLeagueService {
           ? (_cacheHits / total * 100).toStringAsFixed(1) + '%'
           : '0%',
     };
-  }
-
-  // Get coaches
-  Future<List<Coach>> getCoaches() async {
-    try {
-      final data = await _apiService.getMockCoaches();
-      return data.map((coach) => Coach.fromJson(coach)).toList();
-    } catch (e) {
-      print('[ERROR] PremierLeagueService: Failed to fetch coaches: $e');
-      throw Exception('Failed to fetch coaches: $e');
-    }
   }
 
   // Get completed matches
