@@ -343,183 +343,23 @@ class UsersAdminService extends GetxController {
     required String userId,
     bool isAdmin = false,
   }) async {
-    const batchSize = 500;
-    final collectionsToDelete = [
-      {'collection': 'userTeams', 'field': 'userId'},
-      {'collection': 'draft_teams', 'field': 'userId'},
-      {'collection': 'userPoints', 'field': 'userId'},
-      {'collection': 'userPointsTransactions', 'field': 'userId'},
-      {'collection': 'pointsTransactions', 'field': 'userId'},
-      {'collection': 'teamScores', 'field': 'userId'},
-      {'collection': 'teamManagementStats', 'field': 'userId'},
-      {'collection': 'seasonWinnerPredictions', 'field': 'userId'},
-      {'collection': 'weeklyMatchPredictions', 'field': 'userId'},
-      {'collection': 'inviteCodes', 'field': 'userId'},
-      {'collection': 'usageLogs', 'field': 'userId'},
-      {'collection': 'userSessions', 'field': 'userId'},
-      {'collection': 'cronJobLogs', 'field': 'userId'},
-      {'collection': 'leagueMembers', 'field': 'userId'},
-      {'collection': 'userWeeklyPerformance', 'field': 'userId'},
-      {'collection': 'user_season_totals', 'field': 'userId'},
-      {'collection': 'teamPerformanceHistory', 'field': 'userId'},
-    ];
-
-    for (final config in collectionsToDelete) {
-      await _deleteFromCollection(
-        config['collection']!,
-        config['field']!,
-        userId,
-        batchSize,
-      );
-    }
-
-    await _deleteFromCollection('referrals', 'referrerId', userId, batchSize);
-    await _deleteFromCollection(
-      'referrals',
-      'referredUserId',
-      userId,
-      batchSize,
-    );
-    await _deleteFromCollection('leagues', 'createdBy', userId, batchSize);
-
-    final userDocRef = _firestore.collection('users').doc(userId);
-    final userDoc = await userDocRef.get();
-    if (userDoc.exists) {
-      await userDocRef.delete();
-      print('[UsersAdminService] deleteUser: deleted users/$userId document');
-    }
-
-    if (isAdmin) {
-      final adminDocRef = _firestore.collection('adminUsers').doc(userId);
-      final adminDoc = await adminDocRef.get();
-      if (adminDoc.exists) {
-        await adminDocRef.delete();
-        print(
-          '[UsersAdminService] deleteUser: deleted adminUsers/$userId document',
-        );
-      }
-    }
-
-    final hierarchyRef = _firestore.collection('referralHierarchy').doc(userId);
-    final hierarchyDoc = await hierarchyRef.get();
-    if (hierarchyDoc.exists) {
-      await hierarchyRef.delete();
-      print(
-        '[UsersAdminService] deleteUser: deleted referralHierarchy/$userId document',
-      );
-    }
-
-    final rankingCollections = [
-      'gameweekRankings',
-      'gameweekStandings',
-      'seasonalRankings',
-    ];
-    for (final collectionName in rankingCollections) {
-      await _removeUserFromRankings(collectionName, userId);
-    }
-    print('[UsersAdminService] deleteUser: completed cleanup for user $userId');
-  }
-
-  Future<void> _deleteFromCollection(
-    String collectionName,
-    String fieldName,
-    String userId,
-    int batchSize,
-  ) async {
-    WriteBatch batch = _firestore.batch();
-    int count = 0;
-
-    var snapshot = await _firestore
-        .collection(collectionName)
-        .where(fieldName, isEqualTo: userId)
-        .limit(batchSize)
-        .get();
-
-    while (snapshot.docs.isNotEmpty) {
-      for (var doc in snapshot.docs) {
-        batch.delete(doc.reference);
-        count++;
-
-        if (count >= batchSize) {
-          await batch.commit();
-          batch = _firestore.batch();
-          count = 0;
-        }
-      }
-
-      if (snapshot.docs.length < batchSize) {
-        break;
-      }
-
-      final lastDoc = snapshot.docs.last;
-      snapshot = await _firestore
-          .collection(collectionName)
-          .where(fieldName, isEqualTo: userId)
-          .startAfterDocument(lastDoc)
-          .limit(batchSize)
-          .get();
-    }
-
-    if (count > 0) {
-      await batch.commit();
-    }
-  }
-
-  Future<void> _removeUserFromRankings(
-    String collectionName,
-    String userId,
-  ) async {
     try {
-      const batchSize = 500;
-      final snapshot = await _firestore.collection(collectionName).get();
-      WriteBatch batch = _firestore.batch();
-      int count = 0;
+      print('[UsersAdminService] deleteUser: starting deletion for $userId');
 
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
-        final updateData = <String, dynamic>{};
+      // Call the backend API for comprehensive deletion
+      // This handles Firebase Auth, Firestore, and Storage
+      final response = await _apiService.delete('/api/admin/users/$userId');
 
-        if (data['rankings'] is List) {
-          final rankings = List<Map<String, dynamic>>.from(
-            data['rankings'] ?? [],
-          );
-          final filtered = rankings
-              .where((r) => r['userId'] != userId)
-              .toList();
-          if (filtered.length != rankings.length) {
-            updateData['rankings'] = filtered;
-          }
-        }
-
-        if (data['standings'] is List) {
-          final standings = List<Map<String, dynamic>>.from(
-            data['standings'] ?? [],
-          );
-          final filtered = standings
-              .where((s) => s['userId'] != userId)
-              .toList();
-          if (filtered.length != standings.length) {
-            updateData['standings'] = filtered;
-          }
-        }
-
-        if (updateData.isNotEmpty) {
-          batch.update(doc.reference, updateData);
-          count++;
-
-          if (count >= batchSize) {
-            await batch.commit();
-            batch = _firestore.batch();
-            count = 0;
-          }
-        }
-      }
-
-      if (count > 0) {
-        await batch.commit();
+      if (response['success'] == true) {
+        print(
+          '[UsersAdminService] deleteUser: successfully deleted user $userId via backend',
+        );
+      } else {
+        throw Exception(response['error'] ?? 'Failed to delete user');
       }
     } catch (e) {
-      // Continue even if ranking cleanup fails
+      print('[UsersAdminService] Error deleting user: $e');
+      rethrow;
     }
   }
 

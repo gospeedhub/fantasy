@@ -22,10 +22,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
       appBar: AppBar(
         title: const Text(
           'Weekly Endpoints',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         backgroundColor: AppTheme.primaryColor,
         elevation: 0,
@@ -40,7 +37,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             // Header Card
             _buildHeaderCard(),
             const SizedBox(height: 16),
-            
+
             // Weekly Points Assignment Section
             _buildSectionCard(
               'Weekly Points Assignment',
@@ -78,9 +75,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Standings Section
             _buildSectionCard(
               'Standings Management',
@@ -100,9 +97,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Team Scores Section
             _buildSectionCard(
               'Team Scores Management',
@@ -152,11 +149,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.admin_panel_settings,
-                color: Colors.white,
-                size: 24,
-              ),
+              Icon(Icons.admin_panel_settings, color: Colors.white, size: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -172,9 +165,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           const SizedBox(height: 8),
           Text(
             'Manage weekly points assignment and standings calculation',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.white70,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
           ),
           const SizedBox(height: 12),
           Container(
@@ -190,9 +183,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
                 Expanded(
                   child: Text(
                     'All endpoints require week number input for operation',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.white70,
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.white70),
                   ),
                 ),
               ],
@@ -203,7 +196,12 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
     );
   }
 
-  Widget _buildSectionCard(String title, IconData icon, Color color, List<Widget> children) {
+  Widget _buildSectionCard(
+    String title,
+    IconData icon,
+    Color color,
+    List<Widget> children,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -279,7 +277,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
   /// Show week input dialog for weekly endpoints
   void _showWeekInputDialog(String title, Function(int) onConfirm) {
     final TextEditingController weekController = TextEditingController();
-    
+
     Get.dialog(
       AlertDialog(
         title: Row(
@@ -321,10 +319,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
               final weekText = weekController.text.trim();
@@ -332,13 +327,15 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
                 ToastService.showError('Please enter a week number.');
                 return;
               }
-              
+
               final week = int.tryParse(weekText);
               if (week == null || week < 1 || week > 38) {
-                ToastService.showError('Please enter a valid week number (1-38).');
+                ToastService.showError(
+                  'Please enter a valid week number (1-38).',
+                );
                 return;
               }
-              
+
               Get.back(); // Close dialog
               onConfirm(week); // Execute the callback with the week number
             },
@@ -367,12 +364,14 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         final user = FirebaseAuth.instance.currentUser;
         if (user == null) {
           Get.back(); // Close loading dialog
-          ToastService.showError('User not authenticated. Please sign in again.');
+          ToastService.showError(
+            'User not authenticated. Please sign in again.',
+          );
           return;
         }
 
         final token = await user.getIdToken();
-        
+
         // Test the endpoint
         final baseUrl = NetworkConfig.backendUrl;
         final response = await http.post(
@@ -381,9 +380,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({
-            'season': '2025/26',
-          }),
+          body: jsonEncode({'season': '2025/26'}),
         );
 
         Get.back(); // Close loading dialog
@@ -393,18 +390,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             ToastService.showSuccess(
-              'Weekly points assigned for Week $week! Players: ${result['totalPlayers']}, Successful: ${result['successful']}, Errors: ${result['errors']}.'
+              'Weekly points assigned for Week $week! Players: ${result['totalPlayers']}, Successful: ${result['successful']}, Errors: ${result['errors']}.',
             );
           } else {
             ToastService.showError('Failed: ${data['error']}');
           }
         } else {
           final error = jsonDecode(response.body);
-          ToastService.showError('HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}');
+          ToastService.showError(
+            'HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}',
+          );
         }
       } catch (e) {
         Get.back(); // Close loading dialog
-        ToastService.showError('Network error. Please check your connection and try again.');
+        ToastService.showError(
+          'Network error. Please check your connection and try again.',
+        );
       }
     });
   }
@@ -421,7 +422,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         final user = FirebaseAuth.instance.currentUser;
         if (user == null) {
           Get.back();
-          ToastService.showError('User not authenticated. Please sign in again.');
+          ToastService.showError(
+            'User not authenticated. Please sign in again.',
+          );
           return;
         }
 
@@ -434,9 +437,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({
-            'season': '2025/26',
-          }),
+          body: jsonEncode({'season': '2025/26'}),
         );
 
         Get.back();
@@ -446,18 +447,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             ToastService.showSuccess(
-              'Real standings calculated for Week $week! Teams: ${result['totalParticipants']}, Average Points: ${result['averagePoints'].toStringAsFixed(1)}, Processed: ${result['processedCount']}.'
+              'Real standings calculated for Week $week! Teams: ${result['totalParticipants']}, Average Points: ${result['averagePoints'].toStringAsFixed(1)}, Processed: ${result['processedCount']}.',
             );
           } else {
             ToastService.showError('Failed: ${data['error']}');
           }
         } else {
           final error = jsonDecode(response.body);
-          ToastService.showError('HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}');
+          ToastService.showError(
+            'HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}',
+          );
         }
       } catch (e) {
         Get.back();
-        ToastService.showError('Network error. Please check your connection and try again.');
+        ToastService.showError(
+          'Network error. Please check your connection and try again.',
+        );
       }
     });
   }
@@ -474,7 +479,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         final user = FirebaseAuth.instance.currentUser;
         if (user == null) {
           Get.back();
-          ToastService.showError('User not authenticated. Please sign in again.');
+          ToastService.showError(
+            'User not authenticated. Please sign in again.',
+          );
           return;
         }
 
@@ -487,9 +494,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({
-            'season': '2025/26',
-          }),
+          body: jsonEncode({'season': '2025/26'}),
         );
 
         Get.back();
@@ -499,18 +504,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
           if (data['success'] == true) {
             final result = data['data'];
             ToastService.showSuccess(
-              'Mock standings generated for Week $week! Teams: ${result['totalParticipants']}, Average Points: ${result['averagePoints'].toStringAsFixed(1)}.'
+              'Mock standings generated for Week $week! Teams: ${result['totalParticipants']}, Average Points: ${result['averagePoints'].toStringAsFixed(1)}.',
             );
           } else {
             ToastService.showError('Failed: ${data['error']}');
           }
         } else {
           final error = jsonDecode(response.body);
-          ToastService.showError('HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}');
+          ToastService.showError(
+            'HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}',
+          );
         }
       } catch (e) {
         Get.back();
-        ToastService.showError('Network error. Please check your connection and try again.');
+        ToastService.showError(
+          'Network error. Please check your connection and try again.',
+        );
       }
     });
   }
@@ -546,7 +555,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         ToastService.showError('HTTP ${response.statusCode}');
       }
     } catch (e) {
-      ToastService.showError('Network error. Please check your connection and try again.');
+      ToastService.showError(
+        'Network error. Please check your connection and try again.',
+      );
     }
   }
 
@@ -580,7 +591,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         ToastService.showError('HTTP ${response.statusCode}');
       }
     } catch (e) {
-      ToastService.showError('Network error. Please check your connection and try again.');
+      ToastService.showError(
+        'Network error. Please check your connection and try again.',
+      );
     }
   }
 
@@ -614,7 +627,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         ToastService.showError('HTTP ${response.statusCode}');
       }
     } catch (e) {
-      ToastService.showError('Network error. Please check your connection and try again.');
+      ToastService.showError(
+        'Network error. Please check your connection and try again.',
+      );
     }
   }
 
@@ -631,16 +646,15 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
       final baseUrl = NetworkConfig.backendUrl;
       final response = await http.get(
         Uri.parse('$baseUrl/api/weekly/assignment-status'),
-        headers: {
-          'Authorization': 'Bearer $token',
-        },
+        headers: {'Authorization': 'Bearer $token'},
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
           final status = data['data'];
-          String statusText = 'Status: ${status['isRunning'] ? 'Running' : 'Stopped'}\n';
+          String statusText =
+              'Status: ${status['isRunning'] ? 'Running' : 'Stopped'}\n';
           if (status['isPaused']) {
             statusText += 'Paused: ${status['pauseReason']}\n';
           }
@@ -650,7 +664,7 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             statusText += 'Season: ${process['season']}\n';
             statusText += 'Status: ${process['status']}';
           }
-          
+
           ToastService.showInfo(statusText);
         } else {
           ToastService.showError('Failed: ${data['error']}');
@@ -659,7 +673,9 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         ToastService.showError('HTTP ${response.statusCode}');
       }
     } catch (e) {
-      ToastService.showError('Network error. Please check your connection and try again.');
+      ToastService.showError(
+        'Network error. Please check your connection and try again.',
+      );
     }
   }
 
@@ -675,23 +691,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         final user = FirebaseAuth.instance.currentUser;
         if (user == null) {
           Get.back();
-          ToastService.showError('User not authenticated. Please sign in again.');
+          ToastService.showError(
+            'User not authenticated. Please sign in again.',
+          );
           return;
         }
 
         final token = await user.getIdToken();
         final baseUrl = NetworkConfig.backendUrl;
-        
+
         final response = await http.post(
           Uri.parse('$baseUrl/api/team-scores/${user.uid}/calculate'),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({
-            'gameweek': week,
-            'season': '2025-26',
-          }),
+          body: jsonEncode({'gameweek': week, 'season': '2025-26'}),
         );
 
         Get.back();
@@ -702,18 +717,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             final result = data['data'];
             final teamScore = result['teamScore'];
             ToastService.showSuccess(
-              'Team score calculated for Week $week! Total Score: ${teamScore['totalScore']}, Starting XI: ${teamScore['startingXIPoints']}, Bench: ${teamScore['benchPoints']}.'
+              'Team score calculated for Week $week! Total Score: ${teamScore['totalScore']}, Starting XI: ${teamScore['startingXIPoints']}, Bench: ${teamScore['benchPoints']}.',
             );
           } else {
             ToastService.showError('Failed: ${data['error']}');
           }
         } else {
           final error = jsonDecode(response.body);
-          ToastService.showError('HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}');
+          ToastService.showError(
+            'HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}',
+          );
         }
       } catch (e) {
         Get.back();
-        ToastService.showError('Network error. Please check your connection and try again.');
+        ToastService.showError(
+          'Network error. Please check your connection and try again.',
+        );
       }
     });
   }
@@ -730,23 +749,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
         final user = FirebaseAuth.instance.currentUser;
         if (user == null) {
           Get.back();
-          ToastService.showError('User not authenticated. Please sign in again.');
+          ToastService.showError(
+            'User not authenticated. Please sign in again.',
+          );
           return;
         }
 
         final token = await user.getIdToken();
         final baseUrl = NetworkConfig.backendUrl;
-        
+
         final response = await http.post(
           Uri.parse('$baseUrl/api/team-scores/calculate-all'),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({
-            'gameweek': week,
-            'season': '2025-26',
-          }),
+          body: jsonEncode({'gameweek': week, 'season': '2025-26'}),
         );
 
         Get.back();
@@ -757,18 +775,22 @@ class _WeeklyEndpointsScreenState extends State<WeeklyEndpointsScreen> {
             final result = data['data'];
             final summary = result['summary'];
             ToastService.showSuccess(
-              'All team scores calculated for Week $week! Total Teams: ${summary['totalTeams']}, Successful: ${summary['successful']}, Errors: ${summary['errors']}.'
+              'All team scores calculated for Week $week! Total Teams: ${summary['totalTeams']}, Successful: ${summary['successful']}, Errors: ${summary['errors']}.',
             );
           } else {
             ToastService.showError('Failed: ${data['error']}');
           }
         } else {
           final error = jsonDecode(response.body);
-          ToastService.showError('HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}');
+          ToastService.showError(
+            'HTTP ${response.statusCode}: ${error['error'] ?? 'Unknown error'}',
+          );
         }
       } catch (e) {
         Get.back();
-        ToastService.showError('Network error. Please check your connection and try again.');
+        ToastService.showError(
+          'Network error. Please check your connection and try again.',
+        );
       }
     });
   }

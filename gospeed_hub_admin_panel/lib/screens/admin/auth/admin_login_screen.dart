@@ -158,7 +158,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 TextFormField(
                   controller: emailController,
                   decoration: InputDecoration(
-                    labelText: 'Email Address',
+                    labelText: 'Email Address *',
                     hintText: 'admin@example.com',
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
@@ -302,8 +302,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      labelText: 'Email',
+                      labelText: 'Email *',
                       hintText: 'Enter your admin email',
                       prefixIcon: const Icon(Icons.email_outlined),
                       border: OutlineInputBorder(
@@ -326,8 +327,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _handleLogin(),
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: 'Password *',
                       hintText: 'Enter your password',
                       prefixIcon: const Icon(Icons.lock_outlined),
                       suffixIcon: IconButton(
@@ -380,7 +383,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   // Login button
                   CustomButton(
                     text: 'Login',
-                    onPressed: _isLoading ? null : _handleLogin,
+                    isLoading: _isLoading,
+                    showLoadingWithText: true,
+                    onPressed: _handleLogin,
                   ),
                   const SizedBox(height: 16),
 

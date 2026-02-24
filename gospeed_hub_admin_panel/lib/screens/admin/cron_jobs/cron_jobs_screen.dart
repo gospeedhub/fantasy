@@ -16,7 +16,8 @@ class CronJobsScreen extends StatefulWidget {
   State<CronJobsScreen> createState() => _CronJobsScreenState();
 }
 
-class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStateMixin {
+class _CronJobsScreenState extends State<CronJobsScreen>
+    with TickerProviderStateMixin {
   final CronJobsService _service = Get.find<CronJobsService>();
   List<CronJob> _allJobs = [];
   List<CronJob> _filteredJobs = [];
@@ -30,7 +31,7 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
   // Real-time updates via Firestore snapshots (no polling needed)
   StreamSubscription<List<CronJob>>? _jobsSubscription;
   late final AnimationController _animationController;
-  
+
   // Track previous running state to detect when jobs finish
   final Map<String, bool> _previousRunningState = {};
   final Map<String, String?> _previousLastStatus = {};
@@ -39,7 +40,15 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
   final Set<String> _pendingTriggeredJobs = {};
 
   // Status options for filtering
-  final List<String> _statusOptions = ['All', 'active', 'paused', 'running', 'success', 'failed', 'pending'];
+  final List<String> _statusOptions = [
+    'All',
+    'active',
+    'paused',
+    'running',
+    'success',
+    'failed',
+    'pending',
+  ];
 
   @override
   void initState() {
@@ -54,7 +63,7 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
 
     // Load initial data
     _loadJobs();
-    
+
     // Start listening to Firestore snapshots for real-time updates (no polling)
     _setupFirestoreListener();
   }
@@ -92,7 +101,7 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
     for (final job in jobs) {
       final wasRunning = _previousRunningState[job.jobId] ?? false;
       final isRunning = job.isCurrentlyRunning;
-      
+
       // Job finished running
       if (wasRunning && !isRunning) {
         if (_pendingTriggeredJobs.contains(job.jobId)) {
@@ -100,17 +109,19 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
           if (job.lastStatus == 'success') {
             ToastService.showSuccess('${job.jobName} completed successfully');
           } else if (job.hasError) {
-            ToastService.showError('${job.jobName} failed: ${job.lastErrorMessage ?? "Unknown error"}');
+            ToastService.showError(
+              '${job.jobName} failed: ${job.lastErrorMessage ?? "Unknown error"}',
+            );
           }
         }
       }
-      
+
       // Update previous state
       _previousRunningState[job.jobId] = isRunning;
       _previousLastStatus[job.jobId] = job.lastStatus;
       _previousLastExecutionTime[job.jobId] = job.lastExecutionTime;
     }
-    
+
     setState(() {
       _allJobs = jobs;
       _filterJobs(resetPage: false); // Don't reset page on automatic updates
@@ -122,12 +133,14 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
       _filteredJobs = _allJobs.where((job) {
         // Search filter
         final searchQuery = _searchController.text.toLowerCase();
-        final matchesSearch = searchQuery.isEmpty ||
+        final matchesSearch =
+            searchQuery.isEmpty ||
             job.jobName.toLowerCase().contains(searchQuery) ||
             job.description.toLowerCase().contains(searchQuery);
 
         // Status filter
-        final matchesStatus = _selectedStatusFilter == null ||
+        final matchesStatus =
+            _selectedStatusFilter == null ||
             _selectedStatusFilter == 'All' ||
             _getJobStatus(job) == _selectedStatusFilter;
 
@@ -197,7 +210,6 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
     }
   }
 
-
   Future<void> _toggleJob(String jobId, bool isActive) async {
     try {
       if (isActive) {
@@ -212,59 +224,166 @@ class _CronJobsScreenState extends State<CronJobsScreen> with TickerProviderStat
     }
   }
 
+  Future<void> _updateNextRunTime(
+    String jobId,
+    DateTime? currentNextRun,
+  ) async {
+    final now = DateTime.now();
+    // Backend sends nextExecutionTime as UTC ISO string, which is parsed as UTC DateTime
+    // Convert to local time for the date/time pickers so users see times in their timezone
+    final baseDateTime = (currentNextRun ?? now.add(const Duration(hours: 1)))
+        .toLocal();
 
-Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
-  final now = DateTime.now();
-  // Backend sends nextExecutionTime as UTC ISO string, which is parsed as UTC DateTime
-  // Convert to local time for the date/time pickers so users see times in their timezone
-  final baseDateTime = (currentNextRun ?? now.add(const Duration(hours: 1))).toLocal();
-
-  // Pick date
-  final pickedDate = await showDatePicker(
-    context: context,
-    initialDate: baseDateTime,
-    firstDate: now,
-    lastDate: now.add(const Duration(days: 365)),
-  );
-  if (pickedDate == null) return;
-
-  // Pick time
-  final pickedTime = await showTimePicker(
-    context: context,
-    initialTime: TimeOfDay.fromDateTime(baseDateTime.toLocal()),
-  );
-  if (pickedTime == null) return;
-
-  // Combine picked local date & time
-  // DateTime constructor with just components creates a local DateTime (not UTC)
-  // This represents the user's local time selection
-  final localDateTime = DateTime(
-    pickedDate.year,
-    pickedDate.month,
-    pickedDate.day,
-    pickedTime.hour,
-    pickedTime.minute,
-  );
-
-  try {
-    // Service converts local DateTime to UTC before sending to backend
-    // Backend stores and schedules in UTC, then frontend converts back to local for display
-    await _service.updateCronJobSchedule(jobId, localDateTime);
-    ToastService.showSuccess(
-      'Cron job scheduled successfully for ${DateFormat('MMM d, y HH:mm').format(localDateTime)}',
+    // Pick date
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: baseDateTime,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
     );
-    // Firestore snapshot will automatically update, no manual refresh needed
-  } catch (e) {
-    AdminErrorHandler.handleError(e, context: 'update schedule');
+    if (pickedDate == null) return;
+
+    // Pick time
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(baseDateTime.toLocal()),
+    );
+    if (pickedTime == null) return;
+
+    // Combine picked local date & time
+    // DateTime constructor with just components creates a local DateTime (not UTC)
+    // This represents the user's local time selection
+    final localDateTime = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+
+    try {
+      // Service converts local DateTime to UTC before sending to backend
+      // Backend stores and schedules in UTC, then frontend converts back to local for display
+      await _service.updateCronJobSchedule(jobId, localDateTime);
+      ToastService.showSuccess(
+        'Cron job scheduled successfully for ${DateFormat('MMM d, y HH:mm').format(localDateTime)}',
+      );
+      // Firestore snapshot will automatically update, no manual refresh needed
+    } catch (e) {
+      AdminErrorHandler.handleError(e, context: 'update schedule');
+    }
   }
-}
 
+  Future<void> _showManualTriggerDialog() async {
+    final TextEditingController weekController = TextEditingController();
+    String selectedAction = 'weekly'; // 'weekly' or 'complete'
 
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('Manual Trigger'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Select Action:'),
+                  RadioListTile<String>(
+                    title: const Text('Calculate Weekly Points'),
+                    subtitle: const Text(
+                      'Triggers points calculation for specific gameweek',
+                    ),
+                    value: 'weekly',
+                    groupValue: selectedAction,
+                    onChanged: (value) =>
+                        setState(() => selectedAction = value!),
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('Complete Recalculation'),
+                    subtitle: const Text(
+                      'Full pipeline: Points -> Teams -> Standings',
+                    ),
+                    value: 'complete',
+                    groupValue: selectedAction,
+                    onChanged: (value) =>
+                        setState(() => selectedAction = value!),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: weekController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Gameweek',
+                      hintText: 'Enter gameweek number (e.g. 1)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final weekText = weekController.text.trim();
+                    final week = int.tryParse(weekText);
 
+                    if (week == null || week < 1 || week > 38) {
+                      ToastService.showError(
+                        'Please enter a valid gameweek (1-38)',
+                      );
+                      return;
+                    }
+
+                    Navigator.pop(context); // Close dialog
+
+                    try {
+                      // Show loading
+                      ToastService.showInfo(
+                        'Triggering ${selectedAction == 'weekly' ? 'weekly calculation' : 'complete recalculation'} for GW$week...',
+                      );
+
+                      bool success = false;
+                      if (selectedAction == 'weekly') {
+                        success = await _service.triggerWeeklyCalculation(week);
+                      } else {
+                        success = await _service.triggerCompleteRecalculation(
+                          week,
+                        );
+                      }
+
+                      if (success) {
+                        ToastService.showSuccess(
+                          'Triggered successfully! Check logs for progress.',
+                        );
+                      }
+                    } catch (e) {
+                      AdminErrorHandler.handleError(
+                        e,
+                        context: 'manual trigger',
+                      );
+                    }
+                  },
+                  child: const Text('Trigger'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 
   List<CronJob> get _paginatedJobs {
     final startIndex = _currentPage * _itemsPerPage;
-    final endIndex = (startIndex + _itemsPerPage).clamp(0, _filteredJobs.length);
+    final endIndex = (startIndex + _itemsPerPage).clamp(
+      0,
+      _filteredJobs.length,
+    );
     return _filteredJobs.sublist(startIndex, endIndex);
   }
 
@@ -283,13 +402,34 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Cron Jobs',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black87,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Cron Jobs',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _showManualTriggerDialog,
+                        icon: const Icon(Icons.build_circle, size: 18),
+                        label: const Text('Manual Actions'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue[600],
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   // Search bar
@@ -299,10 +439,16 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                     decoration: InputDecoration(
                       hintText: 'Search cron jobs...',
                       hintStyle: TextStyle(color: Colors.grey[600]),
-                      prefixIcon: const Icon(Icons.search, color: Colors.black54),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: Colors.black54,
+                      ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, color: Colors.black54),
+                              icon: const Icon(
+                                Icons.clear,
+                                color: Colors.black54,
+                              ),
                               onPressed: () {
                                 _searchController.clear();
                               },
@@ -351,7 +497,10 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                           child: DropdownButton<String>(
                             value: _selectedStatusFilter ?? 'All',
                             isDense: true,
-                            icon: const Icon(Icons.arrow_drop_down, color: Colors.black87),
+                            icon: const Icon(
+                              Icons.arrow_drop_down,
+                              color: Colors.black87,
+                            ),
                             style: const TextStyle(
                               color: Colors.black87,
                               fontSize: 14,
@@ -363,14 +512,22 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                               return DropdownMenuItem(
                                 value: status,
                                 child: Text(
-                                  status == 'All' ? 'All' : status[0].toUpperCase() + status.substring(1),
-                                  style: const TextStyle(color: Colors.black87, fontSize: 14),
+                                  status == 'All'
+                                      ? 'All'
+                                      : status[0].toUpperCase() +
+                                            status.substring(1),
+                                  style: const TextStyle(
+                                    color: Colors.black87,
+                                    fontSize: 14,
+                                  ),
                                 ),
                               );
                             }).toList(),
                             onChanged: (value) {
                               setState(() {
-                                _selectedStatusFilter = value == 'All' ? null : value;
+                                _selectedStatusFilter = value == 'All'
+                                    ? null
+                                    : value;
                                 _currentPage = 0;
                               });
                               _filterJobs();
@@ -424,80 +581,89 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
             // Jobs list with pagination
             Expanded(
               child: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: CircularProgressIndicator())
                   : _filteredJobs.isEmpty
-              ? Center(
-                  child: Text(
-                    'No cron jobs found',
-                    style: TextStyle(
-                      fontSize: Responsive.responsiveFontSize(context),
-                              color: Colors.black87,
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadJobs,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: ListView.builder(
-            padding: Responsive.responsivePadding(context),
-                                  itemCount: _paginatedJobs.length,
-                                  itemBuilder: (context, index) {
-                                    final job = _paginatedJobs[index];
-                                    return _buildCronJobCard(context, job);
-                                  },
+                  ? Center(
+                      child: Text(
+                        'No cron jobs found',
+                        style: TextStyle(
+                          fontSize: Responsive.responsiveFontSize(context),
+                          color: Colors.black87,
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadJobs,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: ListView.builder(
+                              padding: Responsive.responsivePadding(context),
+                              itemCount: _paginatedJobs.length,
+                              itemBuilder: (context, index) {
+                                final job = _paginatedJobs[index];
+                                return _buildCronJobCard(context, job);
+                              },
+                            ),
+                          ),
+                          // Pagination controls
+                          if (_totalPages > 1)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                border: Border(
+                                  top: BorderSide(color: Colors.grey[200]!),
                                 ),
                               ),
-                              // Pagination controls
-                              if (_totalPages > 1)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    border: Border(
-                                      top: BorderSide(color: Colors.grey[200]!),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.chevron_left,
+                                      color: Colors.black87,
+                                    ),
+                                    onPressed: _currentPage > 0
+                                        ? () {
+                                            setState(() {
+                                              _currentPage--;
+                                            });
+                                          }
+                                        : null,
+                                  ),
+                                  Text(
+                                    'Page ${_currentPage + 1} of $_totalPages',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black87,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                                      IconButton(
-                                        icon: const Icon(Icons.chevron_left, color: Colors.black87),
-                                        onPressed: _currentPage > 0
-                                            ? () {
-                                                setState(() {
-                                                  _currentPage--;
-                                                });
-                                              }
-                                            : null,
-                                      ),
-                Text(
-                                        'Page ${_currentPage + 1} of $_totalPages',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                    color: Colors.black87,
-                  ),
-                ),
-                                      IconButton(
-                                        icon: const Icon(Icons.chevron_right, color: Colors.black87),
-                                        onPressed: _currentPage < _totalPages - 1
-                                            ? () {
-                                                setState(() {
-                                                  _currentPage++;
-                                                });
-                                              }
-                                            : null,
-                                      ),
-                                    ],
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.chevron_right,
+                                      color: Colors.black87,
+                                    ),
+                                    onPressed: _currentPage < _totalPages - 1
+                                        ? () {
+                                            setState(() {
+                                              _currentPage++;
+                                            });
+                                          }
+                                        : null,
                                   ),
-                                ),
-                            ],
-                          ),
-                        ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
             ),
           ],
-                  ),
+        ),
       ),
     );
   }
@@ -553,7 +719,10 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                         // Running status badge
                         if (isRunning)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.blue[50],
                               borderRadius: BorderRadius.circular(12),
@@ -640,14 +809,14 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                                 status == 'success'
                                     ? Icons.check_circle
                                     : status == 'failed'
-                                        ? Icons.error
-                                        : Icons.info,
+                                    ? Icons.error
+                                    : Icons.info,
                                 size: 14,
                                 color: status == 'success'
                                     ? Colors.green
                                     : status == 'failed'
-                                        ? Colors.red
-                                        : Colors.grey,
+                                    ? Colors.red
+                                    : Colors.grey,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -657,7 +826,8 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                                   color: Colors.grey[700],
                                 ),
                               ),
-                              if (job.lastDuration != null && job.lastDuration! > 0) ...[
+                              if (job.lastDuration != null &&
+                                  job.lastDuration! > 0) ...[
                                 const SizedBox(width: 4),
                                 Text(
                                   '(${_formatDuration(job.lastDuration!)})',
@@ -720,9 +890,15 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                     if (job.nextExecutionTime != null && !isRunning) ...[
                       const SizedBox(height: 6),
                       InkWell(
-                        onTap: () => _updateNextRunTime(job.jobId, job.nextExecutionTime),
+                        onTap: () => _updateNextRunTime(
+                          job.jobId,
+                          job.nextExecutionTime,
+                        ),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.blue[50],
                             borderRadius: BorderRadius.circular(6),
@@ -774,11 +950,7 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
                                 size: 24,
                               ),
                             )
-                          : Icon(
-                              statusIcon,
-                              color: statusColor,
-                              size: 24,
-                            ),
+                          : Icon(statusIcon, color: statusColor, size: 24),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -884,12 +1056,15 @@ Future<void> _updateNextRunTime(String jobId, DateTime? currentNextRun) async {
     } else if (seconds < 3600) {
       final minutes = seconds ~/ 60;
       final remainingSeconds = seconds % 60;
-      return remainingSeconds > 0 ? '${minutes}m ${remainingSeconds}s' : '${minutes}m';
+      return remainingSeconds > 0
+          ? '${minutes}m ${remainingSeconds}s'
+          : '${minutes}m';
     } else {
       final hours = seconds ~/ 3600;
       final remainingMinutes = (seconds % 3600) ~/ 60;
-      return remainingMinutes > 0 ? '${hours}h ${remainingMinutes}m' : '${hours}h';
+      return remainingMinutes > 0
+          ? '${hours}h ${remainingMinutes}m'
+          : '${hours}h';
     }
   }
 }
-

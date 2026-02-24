@@ -6,6 +6,16 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class NetworkConfig {
   // Helper to safely get env variable
   static String? _getEnv(String key) {
+    // Check if there's a compile-time override first
+    if (const bool.fromEnvironment('USE_HOSTED_SERVER') &&
+        key == 'USE_HOSTED_SERVER') {
+      return 'true';
+    }
+    if (const String.fromEnvironment('BACKEND_URL').isNotEmpty &&
+        key == 'BACKEND_URL') {
+      return const String.fromEnvironment('BACKEND_URL');
+    }
+
     try {
       if (!dotenv.isInitialized) return null;
       return dotenv.env[key];
@@ -26,11 +36,15 @@ class NetworkConfig {
 
   // Hosted backend URL - loaded from .env file (fallback)
   static String get _hostedURL =>
-      _getEnv('BACKEND_URL') ?? _productionBackendUrl;
+      const String.fromEnvironment('BACKEND_URL', defaultValue: '') != ''
+      ? const String.fromEnvironment('BACKEND_URL')
+      : _getEnv('BACKEND_URL') ?? _productionBackendUrl;
 
   // Server preference - loaded from .env file (default to local)
   static String get _serverPreference =>
-      _getEnv('USE_HOSTED_SERVER') ?? 'false';
+      const bool.fromEnvironment('USE_HOSTED_SERVER')
+      ? 'true'
+      : _getEnv('USE_HOSTED_SERVER') ?? 'false';
 
   // Get the backend URL based on server preference
   static String get backendUrl {
