@@ -77,8 +77,7 @@ service cloud.firestore {
       allow write: if false; // Only backend can update team scores
     }
     
-    // Standings - allow read for all authenticated users (needed for league table)
-    match /standings/{teamId} {
+    match /standings/{document=**} {
       allow read: if request.auth != null;
       allow write: if false; // Only backend can update standings
     }
@@ -129,6 +128,19 @@ service cloud.firestore {
     match /players/{playerId} {
       allow read: if request.auth != null;
       allow write: if false; // Only backend can update players
+    }
+
+    // Teams collection - allow read for all authenticated users (needed for team builder)
+    match /teams/{teamId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update teams
+    }
+
+    // Formations - allow read for all, create for seeding
+    match /formations/{formationId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null; // Allow seeding
+      allow update, delete: if false;
     }
     
     // Draft teams - users can read and write their own draft teams
@@ -204,6 +216,15 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow write: if request.auth != null && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+
+    // ============================================================================
+    // COLLECTION: predictionStats (see lib/constants/firestore_collections.dart)
+    // ============================================================================
+    // Prediction stats - allow read for all authenticated users (needed for dashboard and leaderboards)
+    match /predictionStats/{statId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only backend can update prediction stats
     }
     
     // ============================================================================
@@ -342,6 +363,28 @@ service cloud.firestore {
     
     // Allow collection-level queries for awards
     match /awards/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // ============================================================================
+    // WINNERS COLLECTIONS (Permanent Awards Records)
+    // ============================================================================
+    
+    // Weekly winners - allow read for all authenticated users
+    match /weekly_winners/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    
+    // Season winners - allow read for all authenticated users
+    match /season_winners/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    
+    // Season prediction winners - allow read for all authenticated users
+    match /season_prediction_winners/{docId} {
       allow read: if request.auth != null;
       allow write: if isAdmin();
     }

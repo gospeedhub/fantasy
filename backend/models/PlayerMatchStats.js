@@ -62,9 +62,26 @@ class PlayerMatchStats {
   // Create from Firestore document
   static fromFirestore(doc) {
     const data = doc.data();
+    // Prefer data fields, fallback to ID parsing (assuming matchId_playerId format)
+    let pId = data.playerId;
+    let mId = data.matchId;
+
+    if (!mId || !pId) {
+      const parts = doc.id.split('_');
+      // If simple matchId_playerId (e.g. 123456_player123)
+      if (parts.length === 2) {
+        mId = mId || parts[0];
+        pId = pId || parts[1];
+      } else if (parts.length > 2) {
+        // Handle complex IDs if possible, but data fields should exist
+        mId = mId || parts[0];
+        pId = pId || parts.slice(1).join('_');
+      }
+    }
+
     return new PlayerMatchStats({
-      playerId: doc.id.split('_')[0],
-      matchId: doc.id.split('_')[1],
+      playerId: pId,
+      matchId: mId,
       minutes: data.minutes,
       goals: data.goals,
       assists: data.assists,
@@ -95,7 +112,7 @@ class PlayerMatchStats {
   // Validate stats
   validate() {
     const errors = [];
-    
+
     if (!this.playerId) errors.push('Player ID is required');
     if (!this.matchId) errors.push('Match ID is required');
     if (this.minutes < 0 || this.minutes > 120) errors.push('Minutes must be between 0 and 120');
@@ -103,7 +120,7 @@ class PlayerMatchStats {
     if (this.assists < 0) errors.push('Assists cannot be negative');
     if (this.yellowCards < 0) errors.push('Yellow cards cannot be negative');
     if (this.redCards < 0) errors.push('Red cards cannot be negative');
-    
+
     return errors;
   }
 

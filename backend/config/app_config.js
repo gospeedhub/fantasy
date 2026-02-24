@@ -15,26 +15,26 @@ class AppConfig {
     // Server configuration
     this.port = process.env.PORT || 5001;
     this.nodeEnv = process.env.NODE_ENV || 'development';
-    
+
     // Base URL configuration
     console.log('🔧 AppConfig: Loading environment variables...');
     console.log('🔧 AppConfig: APP_BASE_URL from env:', process.env.APP_BASE_URL);
     this.appBaseUrl = process.env.APP_BASE_URL;
     console.log('🔧 AppConfig: Final appBaseUrl:', this.appBaseUrl);
-    
+
     // Firebase configuration
     this.firebaseProjectId = process.env.FIREBASE_PROJECT_ID;
     this.googleApplicationCredentials = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-    
+
     // API configuration
     this.premierLeagueApiKey = process.env.PREMIER_LEAGUE_API_KEY;
     this.premierLeagueApiBaseUrl = process.env.PREMIER_LEAGUE_API_BASE_URL || 'https://api.football-data.org/v4';
-    
+
     // Security configuration
     this.jwtSecret = process.env.JWT_SECRET || 'default-jwt-secret';
     this.rateLimitWindowMs = parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 300000; // 5 minutes (reduced for testing)
     this.rateLimitMaxRequests = parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 500; // increased for testing
-    
+
     // CORS configuration
     this.allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
       'http://localhost:3000',
@@ -43,8 +43,27 @@ class AppConfig {
       'https://*.ngrok-free.app',
       '*'
     ];
-    
+
+    // Season configuration
+    this.currentSeasonYear = 2024;
+
     this.validateConfiguration();
+  }
+
+  /**
+   * Get the current season year (e.g., 2024)
+   * @returns {number} Season year
+   */
+  getCurrentSeasonYear() {
+    return this.currentSeasonYear;
+  }
+
+  /**
+   * Get the current season string (e.g., '2024/25')
+   * @returns {string} Season string
+   */
+  getCurrentSeasonString() {
+    return `${this.currentSeasonYear}/${(this.currentSeasonYear + 1).toString().slice(-2)}`;
   }
 
   /**
@@ -57,7 +76,7 @@ class AppConfig {
     ];
 
     const missing = required.filter(key => !this[key]);
-    
+
     if (missing.length > 0) {
       console.warn(`⚠️ Missing required environment variables: ${missing.join(', ')}`);
       console.warn('Some features may not work correctly without these variables.');
@@ -110,37 +129,26 @@ class AppConfig {
    * @returns {string} Full image URL
    */
   convertToFullImageUrl(imageUrl) {
-    console.log('🖼️ AppConfig: Converting image URL:', imageUrl);
-    console.log('🖼️ AppConfig: Current appBaseUrl:', this.appBaseUrl);
-    
     if (!imageUrl) return '';
-    
+
     if (imageUrl.startsWith('http')) {
-      console.log('🖼️ AppConfig: Already a full URL, returning as is');
       return imageUrl;
     }
-    
+
     if (imageUrl.startsWith('images/')) {
       const parts = imageUrl.split('/');
       if (parts.length >= 3) {
         const type = parts[1]; // 'badges' or 'players'
         const filename = parts[2]; // filename
-        const fullUrl = `${this.getMockImagesApiUrl()}/${type}/${filename}`;
-        console.log('🖼️ AppConfig: Converted to:', fullUrl);
-        return fullUrl;
+        return `${this.getMockImagesApiUrl()}/${type}/${filename}`;
       }
-      const fallbackUrl = `${this.getStaticFilesUrl()}/${imageUrl}`;
-      console.log('🖼️ AppConfig: Using fallback URL:', fallbackUrl);
-      return fallbackUrl;
+      return `${this.getStaticFilesUrl()}/${imageUrl}`;
     }
-    
+
     if (imageUrl.startsWith('/static/')) {
-      const staticUrl = `${this.getBaseUrl()}${imageUrl}`;
-      console.log('🖼️ AppConfig: Using static URL:', staticUrl);
-      return staticUrl;
+      return `${this.getBaseUrl()}${imageUrl}`;
     }
-    
-    console.log('🖼️ AppConfig: Returning original URL:', imageUrl);
+
     return imageUrl;
   }
 
@@ -166,8 +174,8 @@ class AppConfig {
    */
   getCorsConfig() {
     return {
-      origin: this.isDevelopment() 
-        ? true 
+      origin: this.isDevelopment()
+        ? true
         : this.allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
