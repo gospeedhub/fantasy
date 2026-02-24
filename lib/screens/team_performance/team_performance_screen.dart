@@ -592,7 +592,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
                           ),
                         ),
                         Text(
-                          'GW ${bestWeek?['gameweek'] ?? 'N/A'}',
+                          'GW ${bestWeek?['gameweek'] ?? 'Not available'}',
                           style: GoogleFonts.poppins(
                             fontSize: Responsive.responsiveFontSize(
                               context,
@@ -666,7 +666,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
                           ),
                         ),
                         Text(
-                          'GW ${worstWeek?['gameweek'] ?? 'N/A'}',
+                          'GW ${worstWeek?['gameweek'] ?? 'Not available'}',
                           style: GoogleFonts.poppins(
                             fontSize: Responsive.responsiveFontSize(
                               context,

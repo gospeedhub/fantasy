@@ -104,10 +104,7 @@ class ScoringResult {
   final int pointsTotal;
   final Map<String, int> breakdown;
 
-  const ScoringResult({
-    required this.pointsTotal,
-    required this.breakdown,
-  });
+  const ScoringResult({required this.pointsTotal, required this.breakdown});
 
   factory ScoringResult.fromJson(Map<String, dynamic> json) {
     return ScoringResult(
@@ -117,10 +114,7 @@ class ScoringResult {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'pointsTotal': pointsTotal,
-      'breakdown': breakdown,
-    };
+    return {'pointsTotal': pointsTotal, 'breakdown': breakdown};
   }
 
   /// Get breakdown as formatted string
@@ -128,7 +122,9 @@ class ScoringResult {
     final breakdown = <String>[];
     for (final entry in this.breakdown.entries) {
       if (entry.value != 0) {
-        breakdown.add('${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}');
+        breakdown.add(
+          '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}',
+        );
       }
     }
     return breakdown.join(', ');
@@ -136,10 +132,9 @@ class ScoringResult {
 
   /// Get top contributing factors
   List<MapEntry<String, int>> get topContributors {
-    final contributors = breakdown.entries
-        .where((entry) => entry.value != 0)
-        .toList()
-      ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
+    final contributors =
+        breakdown.entries.where((entry) => entry.value != 0).toList()
+          ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
     return contributors.take(3).toList();
   }
 
@@ -148,8 +143,12 @@ class ScoringResult {
 
   /// Get summary
   Map<String, int> get summary {
-    final positive = breakdown.values.where((v) => v > 0).fold(0, (sum, v) => sum + v);
-    final negative = breakdown.values.where((v) => v < 0).fold(0, (sum, v) => sum + v);
+    final positive = breakdown.values
+        .where((v) => v > 0)
+        .fold(0, (sum, v) => sum + v);
+    final negative = breakdown.values
+        .where((v) => v < 0)
+        .fold(0, (sum, v) => sum + v);
     return {
       'total': pointsTotal,
       'positive': positive,
@@ -176,14 +175,9 @@ class ScoringSystem {
       "penaltySave": 5,
       "yellow": -1,
       "red": -3,
-      "minutes": {"under60": 1, "overEqual60": 2}
+      "minutes": {"under60": 1, "overEqual60": 2},
     },
-    "optional": {
-      "tackle": 1,
-      "block": 1,
-      "interception": 1,
-      "clearance": 1
-    }
+    "optional": {"tackle": 1, "block": 1, "interception": 1, "clearance": 1},
   };
 
   /// Score a player's performance based on stats and ruleset
@@ -196,7 +190,9 @@ class ScoringSystem {
     final breakdown = <String, int>{};
 
     // Goals & assists
-    final goalPoints = ((points['goal'] as Map<String, dynamic>)[position] as int) * stats.goals;
+    final goalPoints =
+        ((points['goal'] as Map<String, dynamic>)[position] as int) *
+        stats.goals;
     breakdown['goals'] = goalPoints;
 
     final assistPoints = (points['assist'] as int) * stats.assists;
@@ -227,13 +223,15 @@ class ScoringSystem {
 
     // Conceded goals (for DEF/GK)
     if (position == 'DEF' || position == 'GK') {
-      breakdown['goalsAgainst'] = (stats.goalsAgainst ~/ 2) * (points['gcPerTwo'] as int);
+      breakdown['goalsAgainst'] =
+          (stats.goalsAgainst ~/ 2) * (points['gcPerTwo'] as int);
     }
 
     // Goalkeeper extras
     if (position == 'GK') {
       breakdown['saves'] = (stats.saves ~/ 3) * (points['savePerThree'] as int);
-      breakdown['penaltySaves'] = stats.penaltySaves * (points['penaltySave'] as int);
+      breakdown['penaltySaves'] =
+          stats.penaltySaves * (points['penaltySave'] as int);
     }
 
     // Cards
@@ -249,10 +247,10 @@ class ScoringSystem {
           final value = stat == 'tackle'
               ? stats.tackles
               : stat == 'block'
-                  ? stats.blocks
-                  : stat == 'interception'
-                      ? stats.interceptions
-                      : stats.clearances;
+              ? stats.blocks
+              : stat == 'interception'
+              ? stats.interceptions
+              : stats.clearances;
           breakdown[stat] = value * (optional[stat] as int);
         }
       }
@@ -261,10 +259,7 @@ class ScoringSystem {
     // Calculate total
     final pointsTotal = breakdown.values.fold(0, (sum, value) => sum + value);
 
-    return ScoringResult(
-      pointsTotal: pointsTotal,
-      breakdown: breakdown,
-    );
+    return ScoringResult(pointsTotal: pointsTotal, breakdown: breakdown);
   }
 
   /// Project points for a player (client-side calculation)

@@ -70,7 +70,7 @@ class SettingsController extends GetxController {
       // Apply theme change without rebuilding the whole GetMaterialApp
       Get.changeThemeMode(mode == 'dark' ? ThemeMode.dark : ThemeMode.light);
 
-      ToastService.showSuccess('Theme changed to $mode.');
+      // ToastService.showSuccess('Theme changed to $mode.');
     } catch (e) {
       print('[ERROR] Error in SettingsController.setThemeMode: $e');
       ToastService.showError('Failed to change theme. Please try again.');

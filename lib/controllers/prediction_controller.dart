@@ -15,32 +15,39 @@ class PredictionController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxBool isCreatingPrediction = false.obs;
   final RxList<Map<String, dynamic>> teams = <Map<String, dynamic>>[].obs;
-  
+
   // New reactive variables for enhanced features
-  final RxList<Map<String, dynamic>> fixturesWithStatus = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> fixturesWithStatus =
+      <Map<String, dynamic>>[].obs;
   final RxList<Map<String, dynamic>> liveMatches = <Map<String, dynamic>>[].obs;
   final RxBool isLiveMode = false.obs;
   final RxString selectedGameweek = ''.obs;
-  
+
   // Timer for live updates
   Timer? _liveUpdateTimer;
-  
+
   // Season Winner Predictions
-  final Rx<SeasonWinnerPrediction?> currentSeasonPrediction = Rx<SeasonWinnerPrediction?>(null);
-  final RxList<SeasonWinnerPrediction> seasonPredictions = <SeasonWinnerPrediction>[].obs;
-  
+  final Rx<SeasonWinnerPrediction?> currentSeasonPrediction =
+      Rx<SeasonWinnerPrediction?>(null);
+  final RxList<SeasonWinnerPrediction> seasonPredictions =
+      <SeasonWinnerPrediction>[].obs;
+
   // Weekly Match Predictions
-  final RxList<WeeklyMatchPrediction> weeklyPredictions = <WeeklyMatchPrediction>[].obs;
-  final RxList<Map<String, dynamic>> upcomingMatches = <Map<String, dynamic>>[].obs;
-  
+  final RxList<WeeklyMatchPrediction> weeklyPredictions =
+      <WeeklyMatchPrediction>[].obs;
+  final RxList<Map<String, dynamic>> upcomingMatches =
+      <Map<String, dynamic>>[].obs;
+
   // --- New reactive countdown state ---
   final RxMap<String, Duration> countdowns = <String, Duration>{}.obs;
+  // Observable for matches specifically within the 24h prediction window
+  final RxList<Map<String, dynamic>> filteredMatchesForPrediction =
+      <Map<String, dynamic>>[].obs;
   final Duration _lockDelta = const Duration(minutes: 5);
-  
+
   Timer? _ticker;
   Worker? _upcomingWatcher;
-  
-  
+
   // Prediction Stats
   final Rx<PredictionStats?> predictionStats = Rx<PredictionStats?>(null);
   final RxList<PredictionStats> predictionLeaderboard = <PredictionStats>[].obs;
@@ -57,20 +64,23 @@ class PredictionController extends GetxController {
     // 1. Manual refresh (pull-to-refresh)
     // 2. When user navigates to live matches screen
     // 3. When user explicitly calls updateLiveMatches()
-    
+
     // --- Countdown setup ---
     // recompute once on start
     _recomputeCountdowns();
 
     // 1-second ticker to update countdowns (UI only, no API calls)
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _recomputeCountdowns());
+    _ticker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _recomputeCountdowns(),
+    );
 
     // Recompute whenever upcomingMatches changes (fetch completes, etc.)
     _upcomingWatcher = ever<List<Map<String, dynamic>>>(upcomingMatches, (_) {
       _recomputeCountdowns();
     });
   }
-  
+
   @override
   void onClose() {
     _liveUpdateTimer?.cancel();
@@ -78,7 +88,7 @@ class PredictionController extends GetxController {
     _upcomingWatcher?.dispose();
     super.onClose();
   }
-  
+
   // REMOVED: Periodic live updates timer
   // Live matches are now updated only via manual refresh to reduce Firestore reads
   // This eliminates ~2.88B reads/month = $1,728/month in costs
@@ -88,7 +98,7 @@ class PredictionController extends GetxController {
   }
 
   // --- Countdown Methods ---
-  
+
   // Computes time until lock for a match
   Duration timeUntilLock(Map<String, dynamic> match) {
     try {
@@ -113,13 +123,17 @@ class PredictionController extends GetxController {
   /// Returns null if no matches available
   Map<String, dynamic>? getFirstUpcomingMatch() {
     if (upcomingMatches.isEmpty) return null;
-    
+
     try {
       final sortedMatches = List<Map<String, dynamic>>.from(upcomingMatches);
       sortedMatches.sort((a, b) {
         try {
-          final aKickoff = DateTime.parse(a['kickoff']?.toString() ?? a['date']?.toString() ?? '');
-          final bKickoff = DateTime.parse(b['kickoff']?.toString() ?? b['date']?.toString() ?? '');
+          final aKickoff = DateTime.parse(
+            a['kickoff']?.toString() ?? a['date']?.toString() ?? '',
+          );
+          final bKickoff = DateTime.parse(
+            b['kickoff']?.toString() ?? b['date']?.toString() ?? '',
+          );
           return aKickoff.compareTo(bKickoff);
         } catch (_) {
           return 0;
@@ -138,9 +152,10 @@ class PredictionController extends GetxController {
   DateTime? getFirstMatchKickoff() {
     final firstMatch = getFirstUpcomingMatch();
     if (firstMatch == null) return null;
-    
+
     try {
-      final kickoffStr = firstMatch['kickoff']?.toString() ?? firstMatch['date']?.toString();
+      final kickoffStr =
+          firstMatch['kickoff']?.toString() ?? firstMatch['date']?.toString();
       if (kickoffStr == null) return null;
       return DateTime.parse(kickoffStr);
     } catch (e) {
@@ -154,7 +169,7 @@ class PredictionController extends GetxController {
   Duration? getTimeUntilPredictionWindowOpens() {
     final kickoff = getFirstMatchKickoff();
     if (kickoff == null) return null;
-    
+
     try {
       final now = DateTime.now();
       // Prediction window opens 24 hours before kickoff
@@ -162,7 +177,9 @@ class PredictionController extends GetxController {
       final duration = predictionOpenTime.difference(now);
       return duration.isNegative ? Duration.zero : duration;
     } catch (e) {
-      print('[ERROR] PredictionController: Error calculating time until window opens: $e');
+      print(
+        '[ERROR] PredictionController: Error calculating time until window opens: $e',
+      );
       return null;
     }
   }
@@ -171,14 +188,14 @@ class PredictionController extends GetxController {
   /// Includes days, hours, minutes, and seconds
   String formatCountdown(Duration duration) {
     if (duration.isNegative) return '0s';
-    
+
     final days = duration.inDays;
     final hours = duration.inHours.remainder(24);
     final minutes = duration.inMinutes.remainder(60);
     final seconds = duration.inSeconds.remainder(60);
-    
+
     if (days > 0) {
-      return days == 1 
+      return days == 1
           ? '1 day${hours > 0 ? ' ${hours}h' : ''}${minutes > 0 ? ' ${minutes}m' : ''}${seconds > 0 ? ' ${seconds}s' : ''}'
           : '$days days${hours > 0 ? ' ${hours}h' : ''}${minutes > 0 ? ' ${minutes}m' : ''}${seconds > 0 ? ' ${seconds}s' : ''}';
     } else if (hours > 0) {
@@ -195,15 +212,15 @@ class PredictionController extends GetxController {
   bool isPredictionWindowOpen() {
     final duration = getTimeUntilPredictionWindowOpens();
     if (duration == null) return false;
-    
+
     // Window is open if we're within 24 hours of kickoff (time until window opens is <= 0)
     // But also check that match hasn't started
     final kickoff = getFirstMatchKickoff();
     if (kickoff == null) return false;
-    
+
     final now = DateTime.now();
     final timeUntilKickoff = kickoff.difference(now);
-    
+
     // Window opens 24 hours before kickoff, so if time until kickoff is <= 24 hours and > 0, window is open
     return !timeUntilKickoff.isNegative && timeUntilKickoff.inHours <= 24;
   }
@@ -221,23 +238,36 @@ class PredictionController extends GetxController {
   /// Get Premier League teams
   Future<void> getPremierLeagueTeams() async {
     try {
-      debugPrint('[REFRESHING] PredictionController: Starting to load Premier League teams...');
+      debugPrint(
+        '[REFRESHING] PredictionController: Starting to load Premier League teams...',
+      );
       isLoading.value = true;
-      
+
       // Add timeout to prevent infinite loading
-      final teamsData = await _predictionService.getPremierLeagueTeams()
+      final teamsData = await _predictionService
+          .getPremierLeagueTeams()
           .timeout(const Duration(seconds: 30));
-      
-      debugPrint('[SUCCESS] PredictionController: Loaded ${teamsData.length} teams');
-      teams.assignAll(teamsData.map((team) => {
-        'id': team.id,
-        'name': team.name,
-        'logo': team.logoUrl,
-        'shortName': team.shortName,
-      }));
-      debugPrint('[SUCCESS] PredictionController: Teams assigned to observable list');
+
+      debugPrint(
+        '[SUCCESS] PredictionController: Loaded ${teamsData.length} teams',
+      );
+      teams.assignAll(
+        teamsData.map(
+          (team) => {
+            'id': team.id,
+            'name': team.name,
+            'logo': team.logoUrl,
+            'shortName': team.shortName,
+          },
+        ),
+      );
+      debugPrint(
+        '[SUCCESS] PredictionController: Teams assigned to observable list',
+      );
     } catch (e) {
-      debugPrint('[ERROR] PredictionController: Error getting Premier League teams: $e');
+      debugPrint(
+        '[ERROR] PredictionController: Error getting Premier League teams: $e',
+      );
       // Clear teams on error to show retry option
       teams.clear();
     } finally {
@@ -247,32 +277,40 @@ class PredictionController extends GetxController {
   }
 
   /// Get fixtures with prediction status
-  Future<void> getFixturesWithPredictionStatus(String leagueId, {String? gameweek}) async {
+  Future<void> getFixturesWithPredictionStatus(
+    String leagueId, {
+    String? gameweek,
+  }) async {
     try {
       isLoading.value = true;
       clearError();
-      
-      final fixtures = await _predictionService.getFixturesWithPredictionStatus(leagueId, gameweek: gameweek);
+
+      final fixtures = await _predictionService.getFixturesWithPredictionStatus(
+        leagueId,
+        gameweek: gameweek,
+      );
       fixturesWithStatus.assignAll(fixtures);
-      
+
       // Check if any matches are live
       final liveMatches = fixtures.where((f) => f['status'] == 'live').toList();
       isLiveMode.value = liveMatches.isNotEmpty;
-      
     } catch (e) {
       errorMessage.value = e.toString();
     } finally {
       isLoading.value = false;
     }
   }
-  
+
   /// Update live matches
   Future<void> updateLiveMatches() async {
     try {
+      isLoading.value = true;
       final liveMatches = await _predictionService.getLiveMatchUpdates();
       this.liveMatches.assignAll(liveMatches);
     } catch (e) {
       print('Error updating live matches: $e');
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -317,9 +355,11 @@ class PredictionController extends GetxController {
       );
 
       currentSeasonPrediction.value = prediction;
-      
+
       // Update the list if it exists
-      final existingIndex = seasonPredictions.indexWhere((p) => p.id == prediction.id);
+      final existingIndex = seasonPredictions.indexWhere(
+        (p) => p.id == prediction.id,
+      );
       if (existingIndex >= 0) {
         seasonPredictions[existingIndex] = prediction;
       } else {
@@ -353,22 +393,26 @@ class PredictionController extends GetxController {
   }
 
   /// Get user's season winner prediction for a league
-  Future<void> getSeasonWinnerPrediction() async {
+  Future<void> getSeasonWinnerPrediction({bool silent = false}) async {
     try {
-      isLoading.value = true;
+      if (!silent) isLoading.value = true;
       clearError();
-      
+
       print('🔮 PredictionController: Getting season winner prediction');
 
       final prediction = await _predictionService.getSeasonWinnerPrediction();
-      print('🔮 PredictionController: Retrieved season winner prediction: ${prediction != null ? 'exists' : 'null'}');
-      
+      print(
+        '🔮 PredictionController: Retrieved season winner prediction: ${prediction != null ? 'exists' : 'null'}',
+      );
+
       currentSeasonPrediction.value = prediction;
     } catch (e) {
-      print('[ERROR] PredictionController: Error getting season winner prediction: $e');
+      print(
+        '[ERROR] PredictionController: Error getting season winner prediction: $e',
+      );
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
+      if (!silent) isLoading.value = false;
     }
   }
 
@@ -378,7 +422,8 @@ class PredictionController extends GetxController {
       isLoading.value = true;
       clearError();
 
-      final predictions = await _predictionService.getSeasonWinnerPredictionsByLeague(leagueId);
+      final predictions = await _predictionService
+          .getSeasonWinnerPredictionsByLeague(leagueId);
       seasonPredictions.assignAll(predictions);
     } catch (e) {
       errorMessage.value = e.toString();
@@ -418,7 +463,9 @@ class PredictionController extends GetxController {
       );
 
       // Update the list
-      final existingIndex = weeklyPredictions.indexWhere((p) => p.id == prediction.id);
+      final existingIndex = weeklyPredictions.indexWhere(
+        (p) => p.id == prediction.id,
+      );
       if (existingIndex >= 0) {
         weeklyPredictions[existingIndex] = prediction;
       } else {
@@ -436,7 +483,8 @@ class PredictionController extends GetxController {
             'homeTeam': homeTeamName,
             'awayTeam': awayTeamName,
             'predictedResult': predictedResult,
-            'hasScore': predictedHomeScore != null && predictedAwayScore != null,
+            'hasScore':
+                predictedHomeScore != null && predictedAwayScore != null,
           },
         );
       } catch (e) {
@@ -453,15 +501,21 @@ class PredictionController extends GetxController {
   }
 
   /// Get user's weekly match prediction for a specific match
-  Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(String matchId) async {
+  Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(
+    String matchId,
+  ) async {
     try {
       clearError();
 
-      final prediction = await _predictionService.getWeeklyMatchPrediction(matchId);
-      
+      final prediction = await _predictionService.getWeeklyMatchPrediction(
+        matchId,
+      );
+
       // Update the list if prediction exists
       if (prediction != null) {
-        final existingIndex = weeklyPredictions.indexWhere((p) => p.id == prediction.id);
+        final existingIndex = weeklyPredictions.indexWhere(
+          (p) => p.id == prediction.id,
+        );
         if (existingIndex >= 0) {
           weeklyPredictions[existingIndex] = prediction;
         } else {
@@ -477,67 +531,127 @@ class PredictionController extends GetxController {
   }
 
   /// Get all weekly match predictions for a league
-  Future<void> getWeeklyMatchPredictionsByLeague() async {
+  Future<void> getWeeklyMatchPredictionsByLeague({bool silent = false}) async {
     try {
-      isLoading.value = true;
+      if (!silent) isLoading.value = true;
       clearError();
-      
+
       print('🔮 PredictionController: Getting weekly predictions');
 
-      final predictions = await _predictionService.getLeagueWeeklyMatchPredictions();
-      print('🔮 PredictionController: Retrieved ${predictions.length} weekly predictions');
-      
+      final predictions = await _predictionService
+          .getLeagueWeeklyMatchPredictions();
+      print(
+        '🔮 PredictionController: Retrieved ${predictions.length} weekly predictions',
+      );
+
       weeklyPredictions.assignAll(predictions);
     } catch (e) {
-      print('[ERROR] PredictionController: Error getting weekly predictions: $e');
+      print(
+        '[ERROR] PredictionController: Error getting weekly predictions: $e',
+      );
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
+      if (!silent) isLoading.value = false;
     }
   }
 
   /// Get upcoming matches for prediction
-  /// filterWithin24Hours: if true (default), only returns matches within 24 hours (for making predictions)
-  ///                      if false, returns all upcoming matches (for banner countdown)
-  Future<void> getUpcomingMatchesForPrediction({int limit = 10, bool filterWithin24Hours = true}) async {
-    try {
-      isLoading.value = true;
-      clearError();
-      
-      print('🔮 PredictionController: Getting upcoming matches (filterWithin24Hours: $filterWithin24Hours)');
+  /// Centralized method to fetch upcoming matches and update state
+  Future<void> getUpcomingMatchesForPrediction({
+    int limit = 10,
+    bool forceRefresh = false,
+    bool filterWithin24Hours =
+        false, // We'll fetch all and filter locally for robustness
+    bool silent = false,
+  }) async {
+    // If already loading, wait for it or return
+    if (isLoading.value && !forceRefresh && !silent) return;
 
-      final matches = await _predictionService.getUpcomingMatchesForPrediction(filterWithin24Hours: filterWithin24Hours);
-      print('🔮 PredictionController: Retrieved ${matches.length} upcoming matches');
-      
-      if (matches.isEmpty && filterWithin24Hours) {
-        print('[WARNING] PredictionController: No matches found within 24 hours. This might indicate:');
-        print('  - No matches scheduled in the next 24 hours');
-        print('  - All matches are more than 24 hours away');
-        print('  - Backend filter might be too strict');
-      }
-      
+    try {
+      if (!silent) isLoading.value = true;
+      clearError();
+
+      print(
+        '🔮 PredictionController: Centralized fetching upcoming matches...',
+      );
+
+      // We fetch ALL upcoming matches (filterWithin24Hours: false) to satisfy both banner and screen
+      final matches = await _predictionService.getUpcomingMatchesForPrediction(
+        filterWithin24Hours: false,
+      );
+
+      print(
+        '🔮 PredictionController: Retrieved ${matches.length} total upcoming matches',
+      );
+
+      // Update the main list
       upcomingMatches.assignAll(matches);
+
+      // Update the filtered list for the predictions screen (within 24h)
+      _updateFilteredMatches();
+
+      _recomputeCountdowns();
     } catch (e) {
       print('[ERROR] PredictionController: Error getting upcoming matches: $e');
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
-      _recomputeCountdowns(); // Recompute countdowns after fetch
+      if (!silent) isLoading.value = false;
     }
+  }
+
+  void _updateFilteredMatches() {
+    final now = DateTime.now();
+    final windowEnd = now.add(const Duration(hours: 24));
+
+    final filtered = upcomingMatches.where((match) {
+      try {
+        final kickoff = DateTime.parse(match['kickoff'].toString());
+        // Match must be in the future and within 24 hours
+        return kickoff.isAfter(now) && kickoff.isBefore(windowEnd);
+      } catch (_) {
+        return false;
+      }
+    }).toList();
+
+    filteredMatchesForPrediction.assignAll(filtered);
   }
 
   // Prediction Stats Methods
 
   /// Get user's prediction stats
-  Future<void> getPredictionStats() async {
+  Future<void> getPredictionStats({bool silent = false}) async {
     try {
-      isLoading.value = true;
+      if (!silent) isLoading.value = true;
       clearError();
 
       final stats = await _predictionService.getPredictionStats();
       predictionStats.value = stats;
     } catch (e) {
-      errorMessage.value = e.toString();
+      print('Error getting prediction stats: $e');
+    } finally {
+      if (!silent) isLoading.value = false;
+    }
+  }
+
+  /// Load all prediction data at once (prevents UI flickering)
+  Future<void> loadAllPredictionData({bool forceRefresh = false}) async {
+    try {
+      isLoading.value = true;
+      clearError();
+
+      print('🔮 PredictionController: Loading all prediction data...');
+
+      await Future.wait([
+        getUpcomingMatchesForPrediction(
+          silent: true,
+          forceRefresh: forceRefresh,
+        ),
+        getWeeklyMatchPredictionsByLeague(silent: true),
+        getSeasonWinnerPrediction(silent: true),
+        getPredictionStats(silent: true),
+      ]);
+    } catch (e) {
+      print('[ERROR] PredictionController: Error in loadAllPredictionData: $e');
     } finally {
       isLoading.value = false;
     }
@@ -549,7 +663,8 @@ class PredictionController extends GetxController {
       isLoading.value = true;
       clearError();
 
-      final leaderboard = await _predictionService.getLeaguePredictionLeaderboard();
+      final leaderboard = await _predictionService
+          .getLeaguePredictionLeaderboard();
       predictionLeaderboard.assignAll(leaderboard);
     } catch (e) {
       errorMessage.value = e.toString();
@@ -568,7 +683,9 @@ class PredictionController extends GetxController {
   /// Get user's prediction for a specific match
   WeeklyMatchPrediction? getPredictionForMatch(String matchId) {
     try {
-      return weeklyPredictions.firstWhere((prediction) => prediction.matchId == matchId);
+      return weeklyPredictions.firstWhere(
+        (prediction) => prediction.matchId == matchId,
+      );
     } catch (e) {
       return null;
     }
@@ -589,7 +706,6 @@ class PredictionController extends GetxController {
     }).toList();
   }
 
-
   /// Refresh all data
   Future<void> refreshLeagueData() async {
     await Future.wait([
@@ -605,7 +721,7 @@ class PredictionController extends GetxController {
   void clearAllData() {
     try {
       print('[INFO] PredictionController: Clearing all prediction data...');
-      
+
       // Clear all reactive variables
       isLoading.value = false;
       isCreatingPrediction.value = false;
@@ -616,7 +732,7 @@ class PredictionController extends GetxController {
       predictionStats.value = null;
       predictionLeaderboard.clear();
       errorMessage.value = '';
-      
+
       print('[SUCCESS] PredictionController: All prediction data cleared');
     } catch (e) {
       print('[ERROR] PredictionController: Error clearing data: $e');
@@ -640,8 +756,10 @@ class PredictionController extends GetxController {
     try {
       isCreatingPrediction.value = true;
       clearError();
-      
-      print('🔮 PredictionController: Creating advanced prediction for match $matchId');
+
+      print(
+        '🔮 PredictionController: Creating advanced prediction for match $matchId',
+      );
 
       final prediction = await _predictionService.createAdvancedPrediction(
         matchId: matchId,
@@ -656,17 +774,21 @@ class PredictionController extends GetxController {
         advancedPredictions: advancedPredictions,
         confidence: confidence,
       );
-      
-      print('🔮 PredictionController: Advanced prediction created successfully: ${prediction.id}');
-      
+
+      print(
+        '🔮 PredictionController: Advanced prediction created successfully: ${prediction.id}',
+      );
+
       // Update the list locally instead of full refresh
-      final existingIndex = weeklyPredictions.indexWhere((p) => p.id == prediction.id);
+      final existingIndex = weeklyPredictions.indexWhere(
+        (p) => p.id == prediction.id,
+      );
       if (existingIndex >= 0) {
         weeklyPredictions[existingIndex] = prediction;
       } else {
         weeklyPredictions.add(prediction);
       }
-      
+
       // Log to usage logs for admin panel
       try {
         final usageLogging = Get.find<UsageLoggingService>();
@@ -678,21 +800,26 @@ class PredictionController extends GetxController {
             'homeTeam': homeTeamName,
             'awayTeam': awayTeamName,
             'predictedResult': predictedResult,
-            'hasScore': predictedHomeScore != null && predictedAwayScore != null,
+            'hasScore':
+                predictedHomeScore != null && predictedAwayScore != null,
             'advancedOptions': advancedPredictions.keys.toList(),
           },
         );
       } catch (e) {
         print('[WARNING] Failed to log advanced prediction to usage logs: $e');
       }
-      
+
       ToastService.showSuccess('Advanced prediction created successfully!');
-      
+
       return true;
     } catch (e) {
-      print('[ERROR] PredictionController: Error creating advanced prediction: $e');
+      print(
+        '[ERROR] PredictionController: Error creating advanced prediction: $e',
+      );
       errorMessage.value = e.toString();
-      ToastService.showError('Failed to create advanced prediction. Please try again.');
+      ToastService.showError(
+        'Failed to create advanced prediction. Please try again.',
+      );
       return false;
     } finally {
       isCreatingPrediction.value = false;
@@ -704,15 +831,21 @@ class PredictionController extends GetxController {
     try {
       isLoading.value = true;
       clearError();
-      
-      print('🔮 PredictionController: Getting prediction options for match $matchId');
-      
+
+      print(
+        '🔮 PredictionController: Getting prediction options for match $matchId',
+      );
+
       final options = await _predictionService.getPredictionOptions(matchId);
-      
-      print('🔮 PredictionController: Retrieved prediction options successfully');
+
+      print(
+        '🔮 PredictionController: Retrieved prediction options successfully',
+      );
       return options;
     } catch (e) {
-      print('[ERROR] PredictionController: Error getting prediction options: $e');
+      print(
+        '[ERROR] PredictionController: Error getting prediction options: $e',
+      );
       errorMessage.value = e.toString();
       return null;
     } finally {

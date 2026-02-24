@@ -182,4 +182,54 @@ class CronJobsService extends GetxService {
       throw Exception('Failed to update cron job schedule: $e');
     }
   }
+
+  /// Trigger weekly points calculation via API
+  Future<bool> triggerWeeklyCalculation(int gameweek) async {
+    try {
+      // Logic from WeeklyEndpointsScreen transferred here, but using AdminApiService
+      // Note: The original code used direct http calls with user token.
+      // AdminApiService handles auth headers automatically.
+
+      final response = await _apiService.post(
+        '/api/weekly/calculate/$gameweek',
+        {'season': '2025/26'},
+      );
+
+      if (response['success'] == true) {
+        return true;
+      }
+
+      throw Exception(
+        response['error'] ??
+            response['message'] ??
+            'Failed to trigger weekly calculation',
+      );
+    } catch (e) {
+      print('Error triggering weekly calculation: $e');
+      rethrow;
+    }
+  }
+
+  /// Trigger complete weekly recalculation via API
+  Future<bool> triggerCompleteRecalculation(int gameweek) async {
+    try {
+      final response = await _apiService.post(
+        '/api/weekly/trigger-complete-calculation/$gameweek',
+        {'season': '2025/26'},
+      );
+
+      if (response['success'] == true) {
+        return true;
+      }
+
+      throw Exception(
+        response['error'] ??
+            response['message'] ??
+            'Failed to trigger complete recalculation',
+      );
+    } catch (e) {
+      print('Error triggering complete recalculation: $e');
+      rethrow;
+    }
+  }
 }

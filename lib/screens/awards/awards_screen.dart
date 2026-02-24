@@ -8,11 +8,8 @@ import '../../services/awards_service.dart';
 import '../../models/award_model.dart';
 
 /// Fantasy League – Awards screen (Weekly & Season)
-/// Beautiful, modern awards screen with realistic fantasy sports prizes
-/// - Tab 1 (Weekly): Weekly gameweek awards with real prizes
-/// - Tab 2 (Season): End-of-season grand prizes and achievements
-/// Connected to home screen "Real Prizes Await" card
-/// Auto-refreshes every 30 seconds and when app resumes
+/// - Tab 1 (Weekly): Weekly prize definitions + recent GW winners
+/// - Tab 2 (Season): Season + Prediction prize cards + finalized winners
 
 class AwardsScreen extends StatefulWidget {
   const AwardsScreen({super.key});
@@ -28,25 +25,28 @@ class _AwardsScreenState extends State<AwardsScreen>
 
   List<_Award> _weeklyAwards = [];
   List<_Award> _seasonAwards = [];
+  List<_Award> _predictionAwards = [];
+
+  List<WinnerRecord> _allWeeklyWinners = [];
+  List<int> _availableWeeks = [];
+  int? _selectedWeek;
+  List<WinnerRecord> _seasonWinners = [];
+  List<WinnerRecord> _predictionWinners = [];
+
   bool _isLoading = true;
   String? _errorMessage;
-
-  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addObserver(this);
-    _loadAwards();
-    // REMOVED: _startAutoRefresh() - No periodic refresh to reduce Firestore reads
-    // Awards are now updated only via pull-to-refresh
+    _loadAll();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
-    _autoRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -54,34 +54,52 @@ class _AwardsScreenState extends State<AwardsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed) {
-      // Refresh when app comes to foreground (one-time, not periodic)
-      _loadAwards();
-    }
+    if (state == AppLifecycleState.resumed) _loadAll(silent: true);
   }
 
-  // REMOVED: _startAutoRefresh() - No periodic refresh timer
-  // Awards are now updated only via pull-to-refresh to reduce Firestore reads
-  // This eliminates ~30M reads/month = $18/month in costs
-
-  /// Load awards from backend
-  /// [silent] - if true, won't show loading indicator (for auto-refresh)
-  Future<void> _loadAwards({bool silent = false}) async {
+  Future<void> _loadAll({bool silent = false}) async {
     if (!silent) {
       setState(() {
         _isLoading = true;
         _errorMessage = null;
       });
     }
-
     try {
-      final weekly = await _awardsService.getWeeklyAwards();
-      final season = await _awardsService.getSeasonAwards();
+      final results = await Future.wait([
+        _awardsService.getWeeklyAwards(),
+        _awardsService.getSeasonAwards(),
+        _awardsService.getPredictionAwards(),
+        _awardsService.getAllWeeklyWinners(),
+        _awardsService.getSeasonWinners(),
+        _awardsService.getPredictionWinners(),
+      ]);
 
       if (mounted) {
         setState(() {
-          _weeklyAwards = weekly.map((a) => _convertToAward(a)).toList();
-          _seasonAwards = season.map((a) => _convertToAward(a)).toList();
+          _weeklyAwards = (results[0] as List<AwardModel>)
+              .map(_toAward)
+              .toList();
+          _seasonAwards = (results[1] as List<AwardModel>)
+              .map(_toAward)
+              .toList();
+          _predictionAwards = (results[2] as List<AwardModel>)
+              .map(_toAward)
+              .toList();
+
+          _allWeeklyWinners = results[3] as List<WinnerRecord>;
+          _availableWeeks = _allWeeklyWinners
+              .map((w) => w.gameweek ?? 0)
+              .where((gw) => gw > 0)
+              .toSet()
+              .toList();
+          _availableWeeks.sort((a, b) => b.compareTo(a)); // Descending
+
+          if (_selectedWeek == null && _availableWeeks.isNotEmpty) {
+            _selectedWeek = _availableWeeks.first;
+          }
+
+          _seasonWinners = results[4] as List<WinnerRecord>;
+          _predictionWinners = results[5] as List<WinnerRecord>;
           _isLoading = false;
         });
       }
@@ -89,32 +107,23 @@ class _AwardsScreenState extends State<AwardsScreen>
       print('Error loading awards: $e');
       if (mounted) {
         setState(() {
-          // Only show error on manual refresh, not auto-refresh
-          if (!silent) {
-            _errorMessage = 'Failed to load awards. Please try again later.';
-          }
+          if (!silent)
+            _errorMessage = 'Failed to load awards. Please try again.';
           _isLoading = false;
-          // Keep existing awards on auto-refresh failure
-          if (silent && _weeklyAwards.isEmpty && _seasonAwards.isEmpty) {
-            _weeklyAwards = [];
-            _seasonAwards = [];
-          }
         });
       }
     }
   }
 
-  _Award _convertToAward(AwardModel model) {
-    return _Award(
-      id: model.id,
-      title: model.title,
-      subtitle: model.subtitle,
-      icon: model.icon,
-      prize: model.prize,
-      rules: model.rules,
-      notes: model.notes,
-    );
-  }
+  _Award _toAward(AwardModel m) => _Award(
+    id: m.id,
+    title: m.title,
+    subtitle: m.subtitle,
+    icon: m.icon,
+    prize: m.prize,
+    rules: m.rules,
+    notes: m.notes,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +132,7 @@ class _AwardsScreenState extends State<AwardsScreen>
       appBar: const MainAppBar(title: 'Fantasy Awards', showSearch: false),
       body: Column(
         children: [
-          // Custom TabBar with white background (constrained to responsive width)
+          // TabBar
           Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -165,23 +174,19 @@ class _AwardsScreenState extends State<AwardsScreen>
                       controller: _tabController,
                       indicatorWeight: 3,
                       tabs: [
-                        Builder(
-                          builder: (context) => Tab(
-                            icon: Icon(
-                              Icons.calendar_today,
-                              size: Responsive.responsiveIconSize(context),
-                            ),
-                            text: 'Weekly Prizes',
+                        Tab(
+                          icon: Icon(
+                            Icons.calendar_today,
+                            size: Responsive.responsiveIconSize(context),
                           ),
+                          text: 'Weekly Prizes',
                         ),
-                        Builder(
-                          builder: (context) => Tab(
-                            icon: Icon(
-                              Icons.emoji_events,
-                              size: Responsive.responsiveIconSize(context),
-                            ),
-                            text: 'Season Awards',
+                        Tab(
+                          icon: Icon(
+                            Icons.emoji_events,
+                            size: Responsive.responsiveIconSize(context),
                           ),
+                          text: 'Season Awards',
                         ),
                       ],
                     ),
@@ -190,16 +195,10 @@ class _AwardsScreenState extends State<AwardsScreen>
               ),
             ),
           ),
-          // Tab Content
+          // Tab content
           Expanded(
             child: _isLoading && _weeklyAwards.isEmpty && _seasonAwards.isEmpty
-                ? SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.5,
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                  )
+                ? const Center(child: CircularProgressIndicator())
                 : _errorMessage != null &&
                       _weeklyAwards.isEmpty &&
                       _seasonAwards.isEmpty
@@ -212,11 +211,20 @@ class _AwardsScreenState extends State<AwardsScreen>
                     children: [
                       _WeeklyTab(
                         awards: _weeklyAwards,
-                        onRefresh: () => _loadAwards(silent: true),
+                        allWinners: _allWeeklyWinners,
+                        availableWeeks: _availableWeeks,
+                        selectedWeek: _selectedWeek,
+                        onWeekChanged: (week) {
+                          setState(() => _selectedWeek = week);
+                        },
+                        onRefresh: () => _loadAll(silent: true),
                       ),
                       _SeasonTab(
                         awards: _seasonAwards,
-                        onRefresh: () => _loadAwards(silent: true),
+                        predictionAwards: _predictionAwards,
+                        seasonWinners: _seasonWinners,
+                        predictionWinners: _predictionWinners,
+                        onRefresh: () => _loadAll(silent: true),
                       ),
                     ],
                   ),
@@ -230,50 +238,928 @@ class _AwardsScreenState extends State<AwardsScreen>
     return Center(
       child: Padding(
         padding: Responsive.responsivePadding(context),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: Responsive.isMobile(context)
-                ? double.infinity
-                : Responsive.isTablet(context)
-                ? 600
-                : 500,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: Responsive.isMobile(context)
-                    ? 64
-                    : Responsive.isTablet(context)
-                    ? 72
-                    : 64,
-                color: Colors.grey[400],
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage ?? 'Failed to load awards',
+              style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600]),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _loadAll,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
               ),
-              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Weekly Tab
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _WeeklyTab extends StatelessWidget {
+  final List<_Award> awards;
+  final List<WinnerRecord> allWinners;
+  final List<int> availableWeeks;
+  final int? selectedWeek;
+  final ValueChanged<int?> onWeekChanged;
+  final VoidCallback? onRefresh;
+
+  const _WeeklyTab({
+    required this.awards,
+    required this.allWinners,
+    required this.availableWeeks,
+    this.selectedWeek,
+    required this.onWeekChanged,
+    this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hPad = Responsive.responsiveHorizontalPadding(context);
+    final sp = Responsive.responsiveSpacing(context);
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        onRefresh?.call();
+        await Future.delayed(const Duration(milliseconds: 500));
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // Banner
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2.5, hPad.right, sp),
+              child: _BannerHeader(
+                title: 'Weekly Prizes',
+                subtitle:
+                    'Compete every week for real cash prizes and exclusive badges.',
+                icon: Icons.calendar_today,
+              ),
+            ),
+          ),
+
+          // ── Weekly Winners selection ───────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SectionHeader(
+                      title: 'Weekly Winners',
+                      icon: Icons.emoji_events,
+                      color: Colors.amber[700]!,
+                    ),
+                  ),
+                  if (availableWeeks.isNotEmpty) _buildWeekSelector(context),
+                ],
+              ),
+            ),
+          ),
+
+          _buildWinnerList(context, sp, hPad),
+
+          // ── Prize card section ──────────────────────────────────────────
+          if (awards.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'Prize Breakdown',
+                  icon: Icons.card_giftcard,
+                  color: AppTheme.accentColor,
+                ),
+              ),
+            ),
+            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
+                    crossAxisSpacing: sp * 2,
+                    mainAxisSpacing: sp * 2,
+                  ),
+                  itemCount: awards.length,
+                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverList.separated(
+                  itemCount: awards.length,
+                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                ),
+              ),
+          ] else ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyAwardsPlaceholder(
+                title: 'No Weekly Awards',
+                message:
+                    'Weekly prize definitions will appear here once added.',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeekSelector(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300,
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: selectedWeek,
+          icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          onChanged: onWeekChanged,
+          items: availableWeeks.map((int week) {
+            return DropdownMenuItem<int>(
+              value: week,
+              child: Text('Week $week'),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWinnerList(BuildContext context, double sp, EdgeInsets hPad) {
+    final winnersForWeek = allWinners
+        .where((w) => w.gameweek == selectedWeek)
+        .toList();
+
+    if (winnersForWeek.isNotEmpty) {
+      return SliverPadding(
+        padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+        sliver: SliverList.separated(
+          itemCount: winnersForWeek.length,
+          separatorBuilder: (_, __) => SizedBox(height: sp),
+          itemBuilder: (_, i) => _WinnerTile(winner: winnersForWeek[i]),
+        ),
+      );
+    } else {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+          child: _EmptyWinnerPlaceholder(
+            message:
+                'Winners will be displayed here as each Week is finalized.',
+          ),
+        ),
+      );
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Season Tab
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _SeasonTab extends StatelessWidget {
+  final List<_Award> awards;
+  final List<_Award> predictionAwards;
+  final List<WinnerRecord> seasonWinners;
+  final List<WinnerRecord> predictionWinners;
+  final VoidCallback? onRefresh;
+
+  const _SeasonTab({
+    required this.awards,
+    required this.predictionAwards,
+    required this.seasonWinners,
+    required this.predictionWinners,
+    this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hPad = Responsive.responsiveHorizontalPadding(context);
+    final sp = Responsive.responsiveSpacing(context);
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        onRefresh?.call();
+        await Future.delayed(const Duration(milliseconds: 500));
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // Banner
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2.5, hPad.right, sp),
+              child: _BannerHeader(
+                title: 'Season Grand Prizes',
+                subtitle:
+                    'Compete for the ultimate fantasy football glory and life-changing prizes.',
+                icon: Icons.emoji_events,
+              ),
+            ),
+          ),
+
+          // ── Season winner ───────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
+              child: _SectionHeader(
+                title: 'Season Champion',
+                subtitle:
+                    'The ultimate winner of the GoSpeedHub Fantasy League.',
+                icon: Icons.workspace_premium,
+                color: Colors.amber[700]!,
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+            sliver: SliverToBoxAdapter(
+              child: seasonWinners.isNotEmpty
+                  ? Column(
+                      children: seasonWinners
+                          .map(
+                            (w) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _WinnerTile(
+                                winner: w,
+                                prominent: w.rank == 1,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    )
+                  : _EmptyWinnerPlaceholder(
+                      message:
+                          'The Season Champion will be crowned at the end of the competition!',
+                    ),
+            ),
+          ),
+
+          // ── Prediction winner ───────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+              child: _SectionHeader(
+                title: 'Crystal Ball Award Winner',
+                subtitle:
+                    'Recognizing the earliest and most accurate champion prediction.',
+                icon: Icons.psychology,
+                color: Colors.purple[600]!,
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+            sliver: SliverToBoxAdapter(
+              child: predictionWinners.isNotEmpty
+                  ? Column(
+                      children: predictionWinners
+                          .map(
+                            (w) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _PredictionWinnerTile(winner: w),
+                            ),
+                          )
+                          .toList(),
+                    )
+                  : _EmptyWinnerPlaceholder(
+                      message:
+                          'Prize for the user who predicted the champion earliest and correctly.',
+                    ),
+            ),
+          ),
+
+          // ── Season Standing Prizes ──────────────────────────────────────
+          if (awards.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'Season Standing Prizes',
+                  icon: Icons.military_tech,
+                  color: AppTheme.accentColor,
+                ),
+              ),
+            ),
+            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
+                    crossAxisSpacing: sp * 2,
+                    mainAxisSpacing: sp * 2,
+                  ),
+                  itemCount: awards.length,
+                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverList.separated(
+                  itemCount: awards.length,
+                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                ),
+              ),
+          ],
+
+          // ── Prediction Prizes ───────────────────────────────────────────
+          if (predictionAwards.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'Seasonal Prediction Prizes',
+                  icon: Icons.psychology_outlined,
+                  color: Colors.purple[600]!,
+                ),
+              ),
+            ),
+            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
+                    crossAxisSpacing: sp * 2,
+                    mainAxisSpacing: sp * 2,
+                  ),
+                  itemCount: predictionAwards.length,
+                  itemBuilder: (_, i) => _AwardCard(award: predictionAwards[i]),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
+                sliver: SliverList.separated(
+                  itemCount: predictionAwards.length,
+                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                  itemBuilder: (_, i) => _AwardCard(award: predictionAwards[i]),
+                ),
+              ),
+          ],
+
+          if (awards.isEmpty &&
+              predictionAwards.isEmpty &&
+              seasonWinners.isEmpty &&
+              predictionWinners.isEmpty) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyAwardsPlaceholder(
+                title: 'No Season Awards Yet',
+                message:
+                    'Season prizes and winners will appear here once finalized.',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Winner Tile (weekly & season)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _WinnerTile extends StatelessWidget {
+  final WinnerRecord winner;
+  final bool prominent;
+  const _WinnerTile({required this.winner, this.prominent = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = Responsive.responsiveSpacing(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = prominent
+        ? (isDark
+              ? Colors.amber.shade900.withOpacity(0.25)
+              : Colors.amber.shade50)
+        : (isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade50);
+    final border = prominent ? Colors.amber.shade400 : Colors.grey.shade300;
+
+    final label = winner.winnerType == 'weekly' && winner.gameweek != null
+        ? 'Week ${winner.gameweek}'
+        : winner.season ?? '';
+
+    return Container(
+      padding: EdgeInsets.all(sp * 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border, width: prominent ? 1.5 : 1),
+      ),
+      child: Row(
+        children: [
+          // Rank Badge
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: winner.rank == 1
+                  ? Colors.amber[100]
+                  : winner.rank == 2
+                  ? Colors.grey[200]
+                  : Colors.brown[100],
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: winner.rank == 1
+                    ? Colors.amber.shade300
+                    : winner.rank == 2
+                    ? Colors.grey.shade400
+                    : Colors.brown.shade300,
+                width: 1,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                '#${winner.rank ?? 1}',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: winner.rank == 1
+                      ? Colors.amber[900]
+                      : winner.rank == 2
+                      ? Colors.grey[800]
+                      : Colors.brown[900],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: sp * 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  winner.displayName,
+                  style: GoogleFonts.poppins(
+                    fontSize: prominent ? 16 : 15,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                Text(
+                  winner.teamName,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (winner.points != null)
+                Text(
+                  '${winner.points} pts',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.accentColor,
+                  ),
+                ),
+              if (label.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    label,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.accentColor,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Prediction Winner Tile
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _PredictionWinnerTile extends StatelessWidget {
+  final WinnerRecord winner;
+  const _PredictionWinnerTile({required this.winner});
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = Responsive.responsiveSpacing(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: EdgeInsets.all(sp * 2),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.purple.shade900.withOpacity(0.25)
+            : Colors.purple.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.purple.shade300, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          // Rank Badge
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: winner.rank == 1
+                  ? Colors.amber[100]
+                  : winner.rank == 2
+                  ? Colors.grey[200]
+                  : Colors.brown[100],
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: winner.rank == 1
+                    ? Colors.amber.shade300
+                    : winner.rank == 2
+                    ? Colors.grey.shade400
+                    : Colors.brown.shade300,
+                width: 1,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                '#${winner.rank ?? 1}',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: winner.rank == 1
+                      ? Colors.amber[900]
+                      : winner.rank == 2
+                      ? Colors.grey[800]
+                      : Colors.brown[900],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: sp * 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  winner.displayName,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                if (winner.predictedTeam != null)
+                  Text(
+                    'Predicted: ${winner.predictedTeam}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: Colors.purple[600],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                if (winner.actualChampion != null)
+                  Text(
+                    'Champion: ${winner.actualChampion}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.purple.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '🔮 Correct!',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Colors.purple[700],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section Header
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final Color color;
+  const _SectionHeader({
+    required this.title,
+    this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Award Card
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _AwardCard extends StatelessWidget {
+  final _Award award;
+  const _AwardCard({required this.award});
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = Responsive.responsiveSpacing(context);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            // ignore: deprecated_member_use
+            color: Colors.black.withOpacity(
+              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.08,
+            ),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {},
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            // ignore: deprecated_member_use
+            border: Border.all(
+              color: AppTheme.accentColor.withOpacity(0.2),
+              width: 1.5,
+            ),
+          ),
+          padding: Responsive.responsivePadding(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header row
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _IconBadge(icon: award.icon),
+                  SizedBox(width: sp * 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          award.title,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 18,
+                              tablet: 20,
+                              desktop: 22,
+                            ),
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accentColor,
+                            height: 1.2,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: sp * 0.75),
+                        Text(
+                          award.subtitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: sp * 2),
+
+              // Prize chip
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(
+                  horizontal: sp * 1.5,
+                  vertical: sp * 1.5,
+                ),
+                decoration: BoxDecoration(
+                  // ignore: deprecated_member_use
+                  color: AppTheme.accentColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  // ignore: deprecated_member_use
+                  border: Border.all(
+                    color: AppTheme.accentColor.withOpacity(0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.card_giftcard,
+                      color: AppTheme.accentColor,
+                      size: Responsive.responsiveIconSize(context),
+                    ),
+                    SizedBox(width: sp),
+                    Expanded(
+                      child: Text(
+                        award.prize,
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.accentColor,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(height: sp * 2),
+
+              // Rules
               Text(
-                _errorMessage ?? 'Failed to load awards',
+                'How to Win:',
                 style: GoogleFonts.poppins(
                   fontSize: Responsive.responsiveFontSize(
                     context,
-                    mobile: 16,
-                    tablet: 18,
-                    desktop: 20,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
                   ),
-                  color: Colors.grey[600],
-                ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: Responsive.responsiveSpacing(context) * 3),
-              ElevatedButton.icon(
-                onPressed: _loadAwards,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
+              SizedBox(height: sp),
+              _RuleList(rules: award.rules),
+
+              if (award.notes != null) ...[
+                SizedBox(height: sp * 1.5),
+                Container(
+                  padding: EdgeInsets.all(sp * 1.25),
+                  decoration: BoxDecoration(
+                    // ignore: deprecated_member_use
+                    color: Theme.of(context).brightness == Brightness.dark
+                        // ignore: deprecated_member_use
+                        ? Colors.grey.withOpacity(0.1)
+                        : Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          Icons.info_outline,
+                          size: Responsive.responsiveIconSize(context) * 0.8,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      SizedBox(width: sp),
+                      Expanded(
+                        child: Text(
+                          award.notes!,
+                          style: GoogleFonts.poppins(
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 12,
+                              tablet: 13,
+                              desktop: 14,
+                            ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -282,451 +1168,13 @@ class _AwardsScreenState extends State<AwardsScreen>
   }
 }
 
-/// --------------------------- Weekly Tab ---------------------------
-
-class _WeeklyTab extends StatelessWidget {
-  final List<_Award> awards;
-  final VoidCallback? onRefresh;
-
-  const _WeeklyTab({required this.awards, this.onRefresh});
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        if (onRefresh != null) {
-          onRefresh!();
-          // Wait a bit for the refresh to complete
-          await Future.delayed(const Duration(milliseconds: 500));
-        }
-      },
-      child: awards.isEmpty
-          ? _EmptyAwardsState(
-              bannerTitle: 'Weekly Prizes',
-              bannerSubtitle:
-                  'Compete every gameweek for real cash prizes and exclusive badges.',
-              bannerIcon: Icons.calendar_today,
-              emptyTitle: 'No Weekly Awards',
-              emptyMessage:
-                  'Weekly awards will be displayed here once they are added.',
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final isDesktop = Responsive.isDesktop(context);
-                final isTablet = Responsive.isTablet(context);
-
-                if (isDesktop || isTablet) {
-                  // Grid layout for tablet and desktop
-                  return CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).left,
-                            Responsive.responsiveSpacing(context) * 2.5,
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).right,
-                            Responsive.responsiveSpacing(context),
-                          ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: Responsive.maxContentWidth(context),
-                              ),
-                              child: _BannerHeader(
-                                title: 'Weekly Prizes',
-                                subtitle:
-                                    'Compete every gameweek for real cash prizes and exclusive badges.',
-                                icon: Icons.calendar_today,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: Responsive.maxContentWidth(context),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal:
-                                    Responsive.responsiveHorizontalPadding(
-                                      context,
-                                    ).left,
-                                vertical: Responsive.responsiveSpacing(context),
-                              ),
-                              child: GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: isDesktop ? 2 : 2,
-                                      mainAxisExtent:
-                                          Responsive.isMobile(context)
-                                          ? 420.0
-                                          : Responsive.isTablet(context)
-                                          ? 450.0
-                                          : 480.0,
-                                      crossAxisSpacing:
-                                          Responsive.responsiveSpacing(
-                                            context,
-                                          ) *
-                                          2,
-                                      mainAxisSpacing:
-                                          Responsive.responsiveSpacing(
-                                            context,
-                                          ) *
-                                          2,
-                                    ),
-                                itemBuilder: (context, index) =>
-                                    _AwardCard(award: awards[index]),
-                                itemCount: awards.length,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: Responsive.responsiveSpacing(context) * 3,
-                        ),
-                      ),
-                    ],
-                  );
-                } else {
-                  // List layout for mobile
-                  return CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).left,
-                            Responsive.responsiveSpacing(context) * 2.5,
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).right,
-                            Responsive.responsiveSpacing(context),
-                          ),
-                          child: _BannerHeader(
-                            title: 'Weekly Prizes',
-                            subtitle:
-                                'Compete every gameweek for real cash prizes and exclusive badges.',
-                            icon: Icons.calendar_today,
-                          ),
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          Responsive.responsiveHorizontalPadding(context).left,
-                          Responsive.responsiveSpacing(context),
-                          Responsive.responsiveHorizontalPadding(context).right,
-                          Responsive.responsiveSpacing(context) * 3,
-                        ),
-                        sliver: SliverList.separated(
-                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
-                          separatorBuilder: (_, __) => SizedBox(
-                            height: Responsive.responsiveSpacing(context) * 2,
-                          ),
-                          itemCount: awards.length,
-                        ),
-                      ),
-                    ],
-                  );
-                }
-              },
-            ),
-    );
-  }
-}
-
-/// --------------------------- Season Tab ---------------------------
-
-class _SeasonTab extends StatelessWidget {
-  final List<_Award> awards;
-  final VoidCallback? onRefresh;
-
-  const _SeasonTab({required this.awards, this.onRefresh});
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        if (onRefresh != null) {
-          onRefresh!();
-          // Wait a bit for the refresh to complete
-          await Future.delayed(const Duration(milliseconds: 500));
-        }
-      },
-      child: awards.isEmpty
-          ? _EmptyAwardsState(
-              bannerTitle: 'Season Grand Prizes',
-              bannerSubtitle:
-                  'Compete for the ultimate fantasy football glory and life-changing prizes.',
-              bannerIcon: Icons.emoji_events,
-              emptyTitle: 'No Season Awards',
-              emptyMessage:
-                  'Season awards will be displayed here once they are added.',
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final isDesktop = Responsive.isDesktop(context);
-                final isTablet = Responsive.isTablet(context);
-
-                if (isDesktop || isTablet) {
-                  // Grid layout for tablet and desktop
-                  return CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).left,
-                            Responsive.responsiveSpacing(context) * 2.5,
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).right,
-                            Responsive.responsiveSpacing(context),
-                          ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: Responsive.maxContentWidth(context),
-                              ),
-                              child: _BannerHeader(
-                                title: 'Season Grand Prizes',
-                                subtitle:
-                                    'Compete for the ultimate fantasy football glory and life-changing prizes.',
-                                icon: Icons.emoji_events,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: Responsive.maxContentWidth(context),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal:
-                                    Responsive.responsiveHorizontalPadding(
-                                      context,
-                                    ).left,
-                                vertical: Responsive.responsiveSpacing(context),
-                              ),
-                              child: GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: isDesktop ? 2 : 2,
-                                      mainAxisExtent:
-                                          Responsive.isMobile(context)
-                                          ? 420.0
-                                          : Responsive.isTablet(context)
-                                          ? 450.0
-                                          : 480.0,
-                                      crossAxisSpacing:
-                                          Responsive.responsiveSpacing(
-                                            context,
-                                          ) *
-                                          2,
-                                      mainAxisSpacing:
-                                          Responsive.responsiveSpacing(
-                                            context,
-                                          ) *
-                                          2,
-                                    ),
-                                itemBuilder: (context, index) =>
-                                    _AwardCard(award: awards[index]),
-                                itemCount: awards.length,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: Responsive.responsiveSpacing(context) * 3,
-                        ),
-                      ),
-                    ],
-                  );
-                } else {
-                  // List layout for mobile
-                  return CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).left,
-                            Responsive.responsiveSpacing(context) * 2.5,
-                            Responsive.responsiveHorizontalPadding(
-                              context,
-                            ).right,
-                            Responsive.responsiveSpacing(context),
-                          ),
-                          child: _BannerHeader(
-                            title: 'Season Grand Prizes',
-                            subtitle:
-                                'Compete for the ultimate fantasy football glory and life-changing prizes.',
-                            icon: Icons.emoji_events,
-                          ),
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          Responsive.responsiveHorizontalPadding(context).left,
-                          Responsive.responsiveSpacing(context),
-                          Responsive.responsiveHorizontalPadding(context).right,
-                          Responsive.responsiveSpacing(context) * 3,
-                        ),
-                        sliver: SliverList.separated(
-                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
-                          separatorBuilder: (_, __) => SizedBox(
-                            height: Responsive.responsiveSpacing(context) * 2,
-                          ),
-                          itemCount: awards.length,
-                        ),
-                      ),
-                    ],
-                  );
-                }
-              },
-            ),
-    );
-  }
-}
-
-/// --------------------------- Reusable UI ---------------------------
-
-class _EmptyAwardsState extends StatelessWidget {
-  final String bannerTitle;
-  final String bannerSubtitle;
-  final IconData bannerIcon;
-  final String emptyTitle;
-  final String emptyMessage;
-
-  const _EmptyAwardsState({
-    required this.bannerTitle,
-    required this.bannerSubtitle,
-    required this.bannerIcon,
-    required this.emptyTitle,
-    required this.emptyMessage,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              Responsive.responsiveHorizontalPadding(context).left,
-              Responsive.responsiveSpacing(context) * 2.5,
-              Responsive.responsiveHorizontalPadding(context).right,
-              Responsive.responsiveSpacing(context),
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: Responsive.isMobile(context)
-                      ? double.infinity
-                      : Responsive.maxContentWidth(context),
-                ),
-                child: _BannerHeader(
-                  title: bannerTitle,
-                  subtitle: bannerSubtitle,
-                  icon: bannerIcon,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Padding(
-              padding: Responsive.responsivePadding(context),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: Responsive.isMobile(context)
-                      ? double.infinity
-                      : Responsive.isTablet(context)
-                      ? 600
-                      : 500,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.emoji_events_outlined,
-                      size: Responsive.isMobile(context)
-                          ? 64
-                          : Responsive.isTablet(context)
-                          ? 72
-                          : 64,
-                      color: Colors.grey[400],
-                    ),
-                    SizedBox(height: Responsive.responsiveSpacing(context) * 2),
-                    Text(
-                      emptyTitle,
-                      style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 20,
-                          tablet: 22,
-                          desktop: 24,
-                        ),
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: Responsive.responsiveSpacing(context)),
-                    Text(
-                      emptyMessage,
-                      style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 14,
-                          tablet: 16,
-                          desktop: 18,
-                        ),
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _BannerHeader extends StatelessWidget {
-  final String title;
-  final String subtitle;
+  final String title, subtitle;
   final IconData icon;
-
   const _BannerHeader({
     required this.title,
     required this.subtitle,
@@ -772,12 +1220,10 @@ class _BannerHeader extends StatelessWidget {
                       tablet: 16,
                       desktop: 18,
                     ),
-                    fontWeight: FontWeight.w400,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                   maxLines: 3,
-                  overflow: TextOverflow.visible,
                 ),
               ],
             ),
@@ -788,217 +1234,42 @@ class _BannerHeader extends StatelessWidget {
   }
 }
 
-class _AwardCard extends StatelessWidget {
-  final _Award award;
-  const _AwardCard({required this.award});
+class _EmptyAwardsPlaceholder extends StatelessWidget {
+  final String title, message;
+  const _EmptyAwardsPlaceholder({required this.title, required this.message});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.black.withOpacity(0.08),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {}, // Reserved for future: details / winners history
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppTheme.accentColor.withOpacity(0.2),
-              width: 1.5,
+    return Center(
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.emoji_events_outlined,
+              size: 64,
+              color: Colors.grey[400],
             ),
-          ),
-          padding: Responsive.responsivePadding(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header Row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _IconBadge(icon: award.icon),
-                  SizedBox(width: Responsive.responsiveSpacing(context) * 2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          award.title,
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 18,
-                              tablet: 20,
-                              desktop: 22,
-                            ),
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.accentColor,
-                            height: 1.2,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(
-                          height: Responsive.responsiveSpacing(context) * 0.75,
-                        ),
-                        Text(
-                          award.subtitle,
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 14,
-                              tablet: 15,
-                              desktop: 16,
-                            ),
-                            fontWeight: FontWeight.w500,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                            height: 1.4,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
-
-              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
-
-              // Prize Highlight
-              Container(
-                width: double.infinity,
-                padding: Responsive.responsivePadding(context).copyWith(
-                  left: Responsive.responsiveSpacing(context) * 1.5,
-                  right: Responsive.responsiveSpacing(context) * 1.5,
-                  top: Responsive.responsiveSpacing(context) * 1.5,
-                  bottom: Responsive.responsiveSpacing(context) * 1.5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppTheme.accentColor.withOpacity(0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.card_giftcard,
-                      color: AppTheme.accentColor,
-                      size: Responsive.responsiveIconSize(context),
-                    ),
-                    SizedBox(width: Responsive.responsiveSpacing(context)),
-                    Expanded(
-                      child: Text(
-                        award.prize,
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 14,
-                            tablet: 15,
-                            desktop: 16,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.accentColor,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-
-              SizedBox(height: Responsive.responsiveSpacing(context) * 2),
-
-              // Rules Section
-              Text(
-                'How to Win:',
-                style: GoogleFonts.poppins(
-                  fontSize: Responsive.responsiveFontSize(
-                    context,
-                    mobile: 14,
-                    tablet: 15,
-                    desktop: 16,
-                  ),
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              SizedBox(height: Responsive.responsiveSpacing(context)),
-              _RuleList(rules: award.rules),
-
-              if (award.notes != null) ...[
-                SizedBox(height: Responsive.responsiveSpacing(context) * 1.5),
-                Container(
-                  padding: EdgeInsets.all(
-                    Responsive.responsiveSpacing(context) * 1.25,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.grey.withOpacity(0.1)
-                        : Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: 2),
-                        child: Icon(
-                          Icons.info_outline,
-                          size: Responsive.responsiveIconSize(context) * 0.8,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      SizedBox(width: Responsive.responsiveSpacing(context)),
-                      Expanded(
-                        child: Text(
-                          award.notes!,
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 12,
-                              tablet: 13,
-                              desktop: 14,
-                            ),
-                            fontWeight: FontWeight.w400,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
@@ -1016,18 +1287,16 @@ class _IconBadge extends StatelessWidget {
         : Responsive.isTablet(context)
         ? 56.0
         : 52.0;
-    final iconSize = Responsive.isMobile(context)
-        ? 24.0
-        : Responsive.isTablet(context)
-        ? 28.0
-        : 26.0;
+    final iconSize = Responsive.isMobile(context) ? 24.0 : 28.0;
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
+        // ignore: deprecated_member_use
         color: AppTheme.accentColor.withOpacity(0.15),
         borderRadius: BorderRadius.circular(15),
+        // ignore: deprecated_member_use
         border: Border.all(
           color: AppTheme.accentColor.withOpacity(0.3),
           width: 1.5,
@@ -1044,74 +1313,57 @@ class _RuleList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Limit rules display to prevent overflow - show max 3 rules with ellipsis if more
-    final displayRules = rules.length > 3 ? rules.take(3).toList() : rules;
-    final hasMoreRules = rules.length > 3;
+    final display = rules.length > 3 ? rules.take(3).toList() : rules;
+    final more = rules.length > 3;
+    final sp = Responsive.responsiveSpacing(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ...displayRules
-            .map(
-              (r) => Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: Responsive.responsiveSpacing(context) * 0.5,
+        ...display.map(
+          (r) => Padding(
+            padding: EdgeInsets.symmetric(vertical: sp * 0.5),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: EdgeInsets.only(top: sp * 0.5),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: Responsive.isMobile(context) ? 6 : 7,
-                      height: Responsive.isMobile(context) ? 6 : 7,
-                      margin: EdgeInsets.only(
-                        top: Responsive.responsiveSpacing(context) * 0.5,
+                SizedBox(width: sp * 1.5),
+                Expanded(
+                  child: Text(
+                    r,
+                    style: GoogleFonts.poppins(
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 13,
+                        tablet: 14,
+                        desktop: 15,
                       ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
+                      color: Theme.of(context).colorScheme.onSurface,
+                      height: 1.4,
                     ),
-                    SizedBox(
-                      width: Responsive.responsiveSpacing(context) * 1.5,
-                    ),
-                    Expanded(
-                      child: Text(
-                        r,
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 13,
-                            tablet: 14,
-                            desktop: 15,
-                          ),
-                          fontWeight: FontWeight.w400,
-                          color: Theme.of(context).colorScheme.onSurface,
-                          height: 1.4,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            )
-            .toList(),
-        if (hasMoreRules)
-          Padding(
-            padding: EdgeInsets.only(
-              top: Responsive.responsiveSpacing(context) * 0.5,
+              ],
             ),
+          ),
+        ),
+        if (more)
+          Padding(
+            padding: EdgeInsets.only(top: sp * 0.5),
             child: Text(
               '${rules.length - 3} more rules...',
               style: GoogleFonts.poppins(
-                fontSize: Responsive.responsiveFontSize(
-                  context,
-                  mobile: 12,
-                  tablet: 13,
-                  desktop: 14,
-                ),
-                fontWeight: FontWeight.w400,
+                fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontStyle: FontStyle.italic,
               ),
@@ -1122,14 +1374,56 @@ class _RuleList extends StatelessWidget {
   }
 }
 
-/// --------------------------- Models ---------------------------
+// ─────────────────────────────────────────────────────────────────────────────
+// Empty Winner Placeholder
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _EmptyWinnerPlaceholder extends StatelessWidget {
+  final String message;
+  const _EmptyWinnerPlaceholder({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = Responsive.responsiveSpacing(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: EdgeInsets.all(sp * 2),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.03) : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade200,
+          style: BorderStyle.none,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_clock_outlined, color: Colors.grey[400], size: 20),
+          SizedBox(width: sp),
+          Expanded(
+            child: Text(
+              message,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: Colors.grey[500],
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Internal model
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _Award {
-  final String id;
-  final String title;
-  final String subtitle;
+  final String id, title, subtitle, prize;
   final IconData icon;
-  final String prize;
   final List<String> rules;
   final String? notes;
 

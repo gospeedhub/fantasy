@@ -7,7 +7,7 @@ import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/referral_widget.dart';
-import '../settings/settings_screen.dart';
+
 import '../../controllers/profile_controller.dart';
 import '../../controllers/unified_points_controller.dart';
 import '../../controllers/weekly_performance_controller.dart';
@@ -16,9 +16,14 @@ import '../../utils/responsive.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
+import '../../widgets/main_app_bar.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// Controls whether to show the internal AppBar.
+  /// Set to [false] when this screen is embedded as a tab in [MainScreen]
+  /// to avoid duplicate AppBars.
+  final bool showAppBar;
+  const ProfileScreen({super.key, this.showAppBar = true});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -76,9 +81,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         gameweekValue = weeklyController.currentGameweek.value;
         if (gameweekValue > 0) {
-          // Ensure ProfileController has the gameweek and games played
+          // Ensure ProfileController has the gameweek
           controller.currentGameweek.value = gameweekValue;
-          controller.gamesPlayed.value = gameweekValue.clamp(0, 38);
+          // controller.gamesPlayed.value = gameweekValue.clamp(0, 38); // REMOVED: Incorrectly assumes user played all gameweeks
           print(
             '[SUCCESS] ProfileScreen: Gameweek loaded: ${controller.currentGameweek.value}, Games Played: ${controller.gamesPlayed.value}',
           );
@@ -91,23 +96,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
         print('[ERROR] ProfileScreen: Error loading gameweek: $e');
       }
 
-      // Load points from UnifiedPointsController if available
-      if (controller.totalPoints.value == 0 &&
-          Get.isRegistered<UnifiedPointsController>()) {
+      // Load points and games played from UnifiedPointsController if available
+      if (Get.isRegistered<UnifiedPointsController>()) {
         try {
           final unifiedController = Get.find<UnifiedPointsController>();
+
+          // Wait briefly for unified data to be ready if needed
+          if (!unifiedController.isInitialized.value) {
+            await Future.delayed(const Duration(milliseconds: 500));
+          }
+
           if (unifiedController.hasUserPoints) {
             final userPoints = unifiedController.currentUserPoints;
-            if (userPoints != null && userPoints.totalPoints > 0) {
-              controller.totalPoints.value = userPoints.totalPoints;
-              print(
-                '[INFO] ProfileScreen: Loaded points directly: ${userPoints.totalPoints}',
-              );
+            if (userPoints != null) {
+              // Points
+              if (userPoints.totalPoints > 0 ||
+                  controller.totalPoints.value == 0) {
+                controller.totalPoints.value = userPoints.totalPoints;
+                print(
+                  '[INFO] ProfileScreen: Loaded points from Unified: ${userPoints.totalPoints}',
+                );
+              }
+
+              // Games Played (Count of gameweeks with TEAM PERFORMANCE)
+              // We filter out gameweeks where the user only got login/referral bonuses but didn't play.
+              final playedCount = userPoints.gameweekBreakdown.values
+                  .where((gw) => gw.teamPerformance != 0)
+                  .length;
+
+              if (playedCount > 0) {
+                controller.gamesPlayed.value = playedCount;
+                print(
+                  '[INFO] ProfileScreen: Loaded Games Played from Unified (Team Perf != 0): $playedCount',
+                );
+              } else {
+                // Explicitly set to 0 if they haven't played, overriding any default
+                controller.gamesPlayed.value = 0;
+              }
             }
           }
         } catch (e) {
           print(
-            '[DEBUG] ProfileScreen: Could not get points from UnifiedPointsController: $e',
+            '[DEBUG] ProfileScreen: Could not get data from UnifiedPointsController: $e',
           );
         }
       }
@@ -147,14 +177,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!_isDataReady) {
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        // appBar: const MainAppBar(),
+        appBar: widget.showAppBar
+            ? const MainAppBar(
+                title: 'My Profile',
+                showLeading: true,
+                hideProfileOption: true,
+                isProfile: true, // Explicitly mark as profile screen
+              )
+            : null,
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      // appBar: const MainAppBar(),
+      appBar: widget.showAppBar
+          ? const MainAppBar(
+              title: 'My Profile',
+              showLeading: true,
+              hideProfileOption: true,
+              isProfile: true, // Explicitly mark as profile screen
+            )
+          : null,
       body: CustomScrollView(
         slivers: [
           // Content
@@ -530,31 +574,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
 
-                    Container(
-                      height: Responsive.isMobile(context)
-                          ? 40.0
-                          : Responsive.isTablet(context)
-                          ? 50.0
-                          : 60.0,
-                      width: 1,
-                      color: Theme.of(context).colorScheme.outline,
-                      margin: EdgeInsets.symmetric(
-                        horizontal: Responsive.isMobile(context)
-                            ? 4.0
-                            : Responsive.isTablet(context)
-                            ? 8.0
-                            : 12.0,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildStatCard(
-                        context,
-                        title: 'Win Rate',
-                        value: controller.formattedWinRate,
-                        icon: Icons.trending_up,
-                        color: Colors.green,
-                      ),
-                    ),
+                    // Container(
+                    //   height: Responsive.isMobile(context)
+                    //       ? 40.0
+                    //       : Responsive.isTablet(context)
+                    //       ? 50.0
+                    //       : 60.0,
+                    //   width: 1,
+                    //   color: Theme.of(context).colorScheme.outline,
+                    //   margin: EdgeInsets.symmetric(
+                    //     horizontal: Responsive.isMobile(context)
+                    //         ? 4.0
+                    //         : Responsive.isTablet(context)
+                    //         ? 8.0
+                    //         : 12.0,
+                    //   ),
+                    // ),
+                    // Expanded(
+                    //   child: _buildStatCard(
+                    //     context,
+                    //     title: 'Win Rate',
+                    //     value: controller.formattedWinRate,
+                    //     icon: Icons.trending_up,
+                    //     color: Colors.green,
+                    //   ),
+                    // ),
                     Container(
                       height: Responsive.isMobile(context)
                           ? 40.0
@@ -837,77 +881,112 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final controller = TextEditingController(text: currentName);
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('profile_edit_name'.tr, style: GoogleFonts.poppins()),
-        content: TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.words,
-          style: GoogleFonts.poppins(),
-          decoration: InputDecoration(
-            hintText: 'profile_name_hint'.tr,
-            hintStyle: GoogleFonts.poppins(),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('cancel'.tr, style: GoogleFonts.poppins()),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      builder: (ctx) {
+        String? errorText;
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(20),
               ),
-            ),
-            onPressed: () async {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                try {
-                  // Update Firebase Auth display name
-                  await authService.currentUser?.updateDisplayName(text);
-
-                  // Update Firestore display name via API
-                  final response = await http.put(
-                    Uri.parse(
-                      '${NetworkConfig.backendUrl}/api/auth/update-display-name',
-                    ),
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'Authorization':
-                          'Bearer ${await authService.currentUser?.getIdToken()}',
-                    },
-                    body: jsonEncode({'displayName': text}),
-                  );
-
-                  if (response.statusCode == 200) {
-                    await authService.refreshCurrentUser();
-                    Navigator.of(ctx).pop();
-                    ToastService.showSuccess('profile_name_updated'.tr);
-                  } else {
-                    throw Exception(
-                      'Failed to update display name in database',
-                    );
+              title: Text('profile_edit_name'.tr, style: GoogleFonts.poppins()),
+              content: TextField(
+                controller: controller,
+                textCapitalization: TextCapitalization.words,
+                style: GoogleFonts.poppins(),
+                onChanged: (_) {
+                  if (errorText != null) {
+                    setState(() => errorText = null);
                   }
-                } catch (e) {
-                  Navigator.of(ctx).pop();
-                  ToastService.showError(
-                    'Failed to update display name. Please try again.',
-                  );
-                }
-              }
-            },
-            child: Text('save'.tr, style: GoogleFonts.poppins()),
-          ),
-        ],
-      ),
+                },
+                decoration: InputDecoration(
+                  hintText: 'profile_name_hint'.tr,
+                  hintStyle: GoogleFonts.poppins(),
+                  errorText: errorText,
+                  errorStyle: GoogleFonts.poppins(fontSize: 12),
+                  errorMaxLines: 2, // Ensure error message is not trimmed
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: AppTheme.accentColor,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text('cancel'.tr, style: GoogleFonts.poppins()),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accentColor,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final text = controller.text.trim();
+                    if (text.isEmpty) {
+                      setState(() {
+                        errorText = 'Name cannot be empty';
+                      });
+                      return;
+                    }
+
+                    if (text == currentName) {
+                      setState(() {
+                        errorText = 'Please enter a new display name.';
+                      });
+                      return;
+                    }
+
+                    // Close dialog immediately to prevent double-clicks and provide instant feedback
+                    Navigator.of(ctx).pop();
+
+                    try {
+                      // Update Firebase Auth display name
+                      await authService.currentUser?.updateDisplayName(text);
+
+                      // Update Firestore display name via API
+                      final response = await http.put(
+                        Uri.parse(
+                          '${NetworkConfig.backendUrl}/api/auth/update-display-name',
+                        ),
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization':
+                              'Bearer ${await authService.currentUser?.getIdToken()}',
+                        },
+                        body: jsonEncode({'displayName': text}),
+                      );
+
+                      if (response.statusCode == 200) {
+                        await authService.refreshCurrentUser();
+                        ToastService.showSuccess('profile_name_updated'.tr);
+                      } else {
+                        throw Exception(
+                          'Failed to update display name in database',
+                        );
+                      }
+                    } catch (e) {
+                      ToastService.showError(
+                        'Failed to update display name. Please try again.',
+                      );
+                    }
+                  },
+                  child: Text('save'.tr, style: GoogleFonts.poppins()),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1299,9 +1378,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _navigateToSettings(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (context) => const SettingsScreen()));
+    Get.toNamed('/settings', arguments: {'fromProfile': true});
   }
 }
 
@@ -1322,6 +1399,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   bool obscureNew = true;
   bool obscureConfirm = true;
 
+  // Error states
+  String? _currentPasswordError;
+  String? _newPasswordError;
+  String? _confirmPasswordError;
+  String? _generalError;
+
+  bool _isLoading = false;
+
   @override
   void dispose() {
     currentController.dispose();
@@ -1330,39 +1415,74 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     super.dispose();
   }
 
+  void _clearErrors() {
+    setState(() {
+      _currentPasswordError = null;
+      _newPasswordError = null;
+      _confirmPasswordError = null;
+      _generalError = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('profile_change_password'.tr, style: GoogleFonts.poppins()),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildPasswordField(
-            controller: currentController,
-            label: 'current_password'.tr,
-            obscure: obscureCurrent,
-            onToggle: () => setState(() => obscureCurrent = !obscureCurrent),
-          ),
-          const SizedBox(height: 16),
-          _buildPasswordField(
-            controller: newController,
-            label: 'new_password'.tr,
-            obscure: obscureNew,
-            onToggle: () => setState(() => obscureNew = !obscureNew),
-          ),
-          const SizedBox(height: 16),
-          _buildPasswordField(
-            controller: confirmController,
-            label: 'confirm_password'.tr,
-            obscure: obscureConfirm,
-            onToggle: () => setState(() => obscureConfirm = !obscureConfirm),
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_generalError != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _generalError!,
+                  style: GoogleFonts.poppins(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            _buildPasswordField(
+              controller: currentController,
+              label: 'current_password'.tr,
+              obscure: obscureCurrent,
+              errorText: _currentPasswordError,
+              onToggle: () => setState(() => obscureCurrent = !obscureCurrent),
+              onChanged: (_) => _clearErrors(),
+            ),
+            const SizedBox(height: 16),
+            _buildPasswordField(
+              controller: newController,
+              label: 'new_password'.tr,
+              obscure: obscureNew,
+              errorText: _newPasswordError,
+              onToggle: () => setState(() => obscureNew = !obscureNew),
+              onChanged: (_) => _clearErrors(),
+            ),
+            const SizedBox(height: 16),
+            _buildPasswordField(
+              controller: confirmController,
+              label: 'confirm_password'.tr,
+              obscure: obscureConfirm,
+              errorText: _confirmPasswordError,
+              onToggle: () => setState(() => obscureConfirm = !obscureConfirm),
+              onChanged: (_) => _clearErrors(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
           child: Text('cancel'.tr, style: GoogleFonts.poppins()),
         ),
         ElevatedButton(
@@ -1373,25 +1493,80 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          onPressed: () async {
-            final current = currentController.text;
-            final newP = newController.text;
-            final confirm = confirmController.text;
-            if (current.isEmpty || newP.isEmpty || confirm.isEmpty) {
-              ToastService.showError('please_fill_fields'.tr);
-              return;
-            }
-            if (newP != confirm) {
-              ToastService.showError('passwords_do_not_match'.tr);
-              return;
-            }
-            final ok = await authService.updatePasswordWithReauth(
-              currentPassword: current,
-              newPassword: newP,
-            );
-            if (ok && context.mounted) Navigator.of(context).pop();
-          },
-          child: Text('save'.tr, style: GoogleFonts.poppins()),
+          onPressed: _isLoading
+              ? null
+              : () async {
+                  _clearErrors();
+                  final current = currentController.text;
+                  final newP = newController.text;
+                  final confirm = confirmController.text;
+
+                  // Local validation
+                  bool hasError = false;
+                  if (current.isEmpty) {
+                    setState(
+                      () => _currentPasswordError =
+                          'Current password is required',
+                    );
+                    hasError = true;
+                  }
+                  if (newP.isEmpty) {
+                    setState(
+                      () => _newPasswordError = 'New password is required',
+                    );
+                    hasError = true;
+                  }
+                  if (confirm.isEmpty) {
+                    setState(
+                      () => _confirmPasswordError =
+                          'Please confirm your password',
+                    );
+                    hasError = true;
+                  }
+
+                  if (!hasError && newP != confirm) {
+                    setState(
+                      () => _confirmPasswordError = 'passwords_do_not_match'.tr,
+                    );
+                    hasError = true;
+                  }
+
+                  if (hasError) return;
+
+                  setState(() => _isLoading = true);
+
+                  final error = await authService.updatePasswordWithReauth(
+                    currentPassword: current,
+                    newPassword: newP,
+                  );
+
+                  if (mounted) {
+                    setState(() => _isLoading = false);
+                    if (error == null) {
+                      // Success
+                      Navigator.of(context).pop();
+                    } else {
+                      // Handle specific errors
+                      if (error.contains('Current password')) {
+                        setState(() => _currentPasswordError = error);
+                      } else if (error.contains('weak')) {
+                        setState(() => _newPasswordError = error);
+                      } else {
+                        setState(() => _generalError = error);
+                      }
+                    }
+                  }
+                },
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text('save'.tr, style: GoogleFonts.poppins()),
         ),
       ],
     );
@@ -1402,14 +1577,20 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     required String label,
     required bool obscure,
     required VoidCallback onToggle,
+    String? errorText,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      onChanged: onChanged,
       style: GoogleFonts.poppins(),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: GoogleFonts.poppins(),
+        errorText: errorText,
+        errorStyle: GoogleFonts.poppins(fontSize: 12),
+        errorMaxLines: 2,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

@@ -1,29 +1,50 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'api_service.dart';
+import 'dart:async'; // Import for StreamSubscription
 import '../models/unified_points_model.dart';
+import '../constants/firestore_collections.dart';
 
-/// Unified Points Service with API-based data fetching
-/// Data is loaded on-demand and refreshed via pull-to-refresh (no real-time listeners)
+/// Unified Points Service with Firestore-based data fetching
+/// Data is loaded instantly via real-time listeners
 class UnifiedPointsService extends GetxService {
-  final ApiService _apiService = ApiService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Observable data with real-time updates
+  // Observables
   final Rx<UnifiedUserPoints?> currentUserPoints = Rx<UnifiedUserPoints?>(null);
   final RxList<SeasonalRanking> seasonalRankings = <SeasonalRanking>[].obs;
   final RxList<GameweekRanking> gameweekRankings = <GameweekRanking>[].obs;
-  final RxList<UnifiedPointsTransaction> userTransactions = <UnifiedPointsTransaction>[].obs;
-  
+  final RxList<UnifiedPointsTransaction> userTransactions =
+      <UnifiedPointsTransaction>[].obs;
+
   // State management
-  final RxBool isLoading = false.obs;
-  final RxBool isConnected = true.obs;
+  final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
   final RxInt currentGameweek = 1.obs;
   final RxString currentSeason = '2025/26'.obs;
 
-  // No real-time listeners - all data loaded via API on demand
+  // Connection & Updates
+  final RxBool isConnected = true.obs;
+  final RxString lastUpdateTime = ''.obs;
+  final RxInt totalUpdates = 0.obs;
+
+  void _updateConnectionStatus() {
+    isConnected.value = true;
+    // simple time format
+    final now = DateTime.now();
+    lastUpdateTime.value =
+        "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
+    totalUpdates.value++;
+  }
+
+  // Firestore streams
+  StreamSubscription<DocumentSnapshot>? _userPointsStream;
+  StreamSubscription<QuerySnapshot>? _seasonalRankingsStream;
+  StreamSubscription<DocumentSnapshot>? _gameweekConfigStream;
+  StreamSubscription<QuerySnapshot>?
+  _transactionsStream; // ADDED: Transaction stream
 
   /// Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
@@ -31,12 +52,28 @@ class UnifiedPointsService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    debugPrint('[INFO] UnifiedPointsService: Initializing - no real-time listeners, data loads on demand');
-    
-    // Clear data when user signs out
+    debugPrint(
+      '[INFO] UnifiedPointsService: Initializing with Firestore real-time listeners',
+    );
+
+    // Setup global listeners (Gameweek Config)
+    _setupGameweekListener();
+
+    // CRITICAL: Fetch gameweek config directly on init to avoid "Week 1" delay
+    _fetchGameweekConfigDirectly();
+
+    // Set up listeners based on auth state
     _auth.authStateChanges().listen((User? user) {
-      if (user == null) {
-        debugPrint('[INFO] UnifiedPointsService: User signed out, clearing data');
+      if (user != null) {
+        debugPrint(
+          '[INFO] UnifiedPointsService: User signed in, setting up Firestore listeners',
+        );
+        _setupRealtimeListeners(user.uid);
+      } else {
+        debugPrint(
+          '[INFO] UnifiedPointsService: User signed out, clearing data and listeners',
+        );
+        _cleanupUserListeners();
         _clearAllData();
       }
     });
@@ -44,149 +81,298 @@ class UnifiedPointsService extends GetxService {
 
   @override
   void onClose() {
+    _cleanupUserListeners();
+    _gameweekConfigStream?.cancel();
     _clearAllData();
     super.onClose();
   }
 
-  /// Load user points from API
-  Future<void> loadUserPoints() async {
-    final userId = currentUserId;
-    if (userId == null) {
-      debugPrint('[WARNING] UnifiedPointsService: No user ID available');
-      return;
-    }
-
+  /// Set up listener for system gameweek configuration
+  void _setupGameweekListener() {
     try {
-      isLoading.value = true;
-      errorMessage.value = '';
-      debugPrint('[INFO] UnifiedPointsService: Loading user points from API for: $userId');
+      _gameweekConfigStream = _firestore
+          .collection('systemConfig')
+          .doc('gameweekConfig')
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (snapshot.exists) {
+                final data = snapshot.data();
+                debugPrint('[DEBUG] Gameweek Listener: Doc data: $data');
+                if (data != null) {
+                  final newGameweek =
+                      (data['currentGameweek'] as num?)?.toInt() ?? 1;
+                  final newSeason = data['season'] as String? ?? '2025/26';
 
-      final response = await _apiService.get('/api/user-points/user/$userId');
-      
-      if (response.success && response.data != null) {
-        // Backend returns: { success: true, data: userPoints, message: ... }
-        // ApiService.get() wraps this in ApiResponse, so response.data is the full JSON object
-        final responseData = response.data as Map<String, dynamic>;
-        
-        // Extract the actual user points data from the nested 'data' field
-        final userPointsData = responseData['data'] as Map<String, dynamic>?;
-        
-        if (userPointsData == null) {
-          throw Exception('Invalid response format: missing data field');
-        }
-        
-        final userPoints = UnifiedUserPoints.fromMap(userPointsData);
-        currentUserPoints.value = userPoints;
-        debugPrint('[SUCCESS] UnifiedPointsService: User points loaded - Total: ${userPoints.totalPoints}, Rank: ${userPoints.rank}');
-        isConnected.value = true;
-      } else {
-        throw Exception('Failed to load user points: ${response.message}');
-      }
-    } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to load user points: $e');
-      errorMessage.value = e.toString();
-      isConnected.value = false;
-    } finally {
-      isLoading.value = false;
-    }
-  }
+                  debugPrint(
+                    '[DEBUG] Gameweek Listener: Parsed GW: $newGameweek, Season: $newSeason',
+                  );
 
-  /// Load seasonal rankings from API
-  Future<void> loadSeasonalRankings({int limit = 1000}) async {
-    try {
-      isLoading.value = true;
-      errorMessage.value = '';
-      debugPrint('[INFO] UnifiedPointsService: Loading seasonal rankings from API (limit: $limit)');
+                  if (currentGameweek.value != newGameweek ||
+                      currentSeason.value != newSeason) {
+                    currentGameweek.value = newGameweek;
+                    currentSeason.value = newSeason;
+                    debugPrint(
+                      '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, Season: $newSeason',
+                    );
 
-      final response = await _apiService.get(
-        '/api/user-points/rankings',
-        queryParams: {'limit': limit.toString()},
-      );
-      
-      if (response.success && response.data != null) {
-        // Backend returns: { success: true, data: { season, rankings, totalUsers }, message: ... }
-        final responseData = response.data as Map<String, dynamic>;
-        final nestedData = responseData['data'] as Map<String, dynamic>?;
-        
-        if (nestedData == null) {
-          throw Exception('Invalid response format: missing data field');
-        }
-        
-        final rankingsList = nestedData['rankings'] as List<dynamic>? ?? [];
-        
-        final List<SeasonalRanking> rankings = [];
-        for (int i = 0; i < rankingsList.length; i++) {
-          final rankingData = rankingsList[i] as Map<String, dynamic>;
-          final ranking = SeasonalRanking(
-            userId: rankingData['userId'] ?? '',
-            displayName: rankingData['displayName'] ?? 'Unknown User',
-            teamName: rankingData['teamName'] ?? 'Unknown Team',
-            totalPoints: rankingData['totalPoints'] ?? 0,
-            rank: rankingData['rank'] ?? (i + 1),
-            percentile: rankingData['percentile']?.toDouble() ?? _calculatePercentile(i + 1, rankingsList.length),
-            createdAt: DateTime.now(),
+                    // If we have a user and gameweek changed, we might want to reload gameweek rankings
+                    if (currentGameweek.value > 0) {
+                      loadGameweekRankings(currentGameweek.value);
+                    }
+                  }
+                }
+              } else {
+                debugPrint(
+                  '[WARNING] Gameweek Listener: Snapshot does not exist',
+                );
+              }
+            },
+            onError: (error) {
+              debugPrint(
+                '[ERROR] UnifiedPointsService: Gameweek config stream error: $error',
+              );
+            },
           );
-          rankings.add(ranking);
-        }
-        
-        seasonalRankings.assignAll(rankings);
-        debugPrint('[SUCCESS] UnifiedPointsService: Seasonal rankings loaded - ${rankings.length} users');
-        isConnected.value = true;
-      } else {
-        throw Exception('Failed to load seasonal rankings: ${response.message}');
-      }
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to load seasonal rankings: $e');
-      errorMessage.value = e.toString();
-      isConnected.value = false;
-    } finally {
-      isLoading.value = false;
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to setup gameweek config stream: $e',
+      );
     }
   }
 
-  /// Load gameweek rankings from API
-  Future<void> loadGameweekRankings(int gameweek, {String? season}) async {
+  /// Directly fetch gameweek configuration from Firestore
+  /// Used for initial sync and pull-to-refresh to avoid stream delays
+  Future<void> _fetchGameweekConfigDirectly() async {
     try {
-      isLoading.value = true;
-      errorMessage.value = '';
-      final targetSeason = season ?? currentSeason.value.replaceAll('/', '-');
-      debugPrint('[INFO] UnifiedPointsService: Loading gameweek rankings from API for gameweek $gameweek, season $targetSeason');
+      debugPrint(
+        '[INFO] UnifiedPointsService: Fetching gameweek config directly...',
+      );
+      final docCount = await _firestore
+          .collection('systemConfig')
+          .doc('gameweekConfig')
+          .get();
 
-      final response = await _apiService.get('/api/user-points/gameweek-rankings/$gameweek');
-      
-      if (response.success && response.data != null) {
-        // Backend returns: { success: true, data: { gameweek, season, rankings, totalUsers }, message: ... }
-        final responseData = response.data as Map<String, dynamic>;
-        final nestedData = responseData['data'] as Map<String, dynamic>?;
-        
-        if (nestedData == null) {
-          throw Exception('Invalid response format: missing data field');
+      if (docCount.exists && docCount.data() != null) {
+        final data = docCount.data()!;
+        final newGameweek = (data['currentGameweek'] as num?)?.toInt() ?? 1;
+        final newSeason = data['season'] as String? ?? '2025/26';
+
+        if (currentGameweek.value != newGameweek ||
+            currentSeason.value != newSeason) {
+          currentGameweek.value = newGameweek;
+          currentSeason.value = newSeason;
+          debugPrint(
+            '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, Season: $newSeason',
+          );
+
+          // Force reload rankings if week changed
+          if (currentGameweek.value > 0) {
+            loadGameweekRankings(currentGameweek.value);
+          }
         }
-        
-        final rankingsList = nestedData['rankings'] as List<dynamic>? ?? [];
-        
-        final List<GameweekRanking> rankings = [];
-        for (final rankingData in rankingsList) {
-          final ranking = GameweekRanking.fromMap(rankingData as Map<String, dynamic>);
-          rankings.add(ranking);
-        }
-        
-        gameweekRankings.assignAll(rankings);
-        debugPrint('[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - ${rankings.length} users');
-        isConnected.value = true;
-      } else {
-        throw Exception('Failed to load gameweek rankings: ${response.message}');
       }
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to load gameweek rankings: $e');
-      errorMessage.value = e.toString();
-      isConnected.value = false;
-    } finally {
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to fetch gameweek config directly: $e',
+      );
+    }
+  }
+
+  /// Set up real-time listeners for user points and rankings
+  void _setupRealtimeListeners(String userId) {
+    _cleanupUserListeners(); // ensure no duplicates
+
+    isLoading.value = true;
+
+    // 1. Listen to User Points
+    try {
+      _userPointsStream = _firestore
+          .collection(FirestoreCollections.userPoints)
+          .doc(userId)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (snapshot.exists) {
+                try {
+                  final data = snapshot.data();
+                  if (data != null) {
+                    // Ensure userId is present in data
+                    data['userId'] = userId;
+                    currentUserPoints.value = UnifiedUserPoints.fromMap(data);
+                    debugPrint(
+                      '[SUCCESS] UnifiedPointsService: User points updated via stream - Total: ${currentUserPoints.value?.totalPoints}',
+                    );
+                    _updateConnectionStatus();
+                  }
+                } catch (e) {
+                  debugPrint(
+                    '[ERROR] UnifiedPointsService: Error parsing user points stream: $e',
+                  );
+                  errorMessage.value = 'Error parsing points data';
+                }
+              } else {
+                debugPrint(
+                  '[INFO] UnifiedPointsService: No points document found for user',
+                );
+                currentUserPoints.value =
+                    null; // Reset if doc deleted or not created yet
+              }
+              isLoading.value = false;
+            },
+            onError: (error) {
+              debugPrint(
+                '[ERROR] UnifiedPointsService: User points stream error: $error',
+              );
+              errorMessage.value = 'Failed to sync points: $error';
+              isConnected.value = false;
+              isLoading.value = false;
+            },
+          );
+    } catch (e) {
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to setup user points stream: $e',
+      );
       isLoading.value = false;
     }
+
+    // 2. Listen to Seasonal Rankings (Top 100)
+    try {
+      _seasonalRankingsStream = _firestore
+          .collection(FirestoreCollections.seasonalRankings)
+          .orderBy('rank')
+          .limit(100) // Limit to top 100 for efficiency
+          .snapshots()
+          .listen(
+            (snapshot) {
+              final rankings = snapshot.docs.map((doc) {
+                final data = doc.data();
+                // Ensure ID is set
+                data['userId'] = doc.id;
+                return SeasonalRanking.fromMap(data);
+              }).toList();
+
+              seasonalRankings.assignAll(rankings);
+              debugPrint(
+                '[SUCCESS] UnifiedPointsService: Seasonal rankings updated via stream - Count: ${rankings.length}',
+              );
+              _updateConnectionStatus();
+            },
+            onError: (error) {
+              debugPrint(
+                '[ERROR] UnifiedPointsService: Seasonal rankings stream error: $error',
+              );
+              // Non-critical, just log
+              isConnected.value = false;
+            },
+          );
+    } catch (e) {
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to setup seasonal rankings stream: $e',
+      );
+    }
+
+    // 3. Listen to Points Transactions (Legacy collection for compatibility)
+    try {
+      debugPrint(
+        '[INFO] UnifiedPointsService: Setting up transaction listener...',
+      );
+      // Query transactions (with orderBy for proper pagination/sorting)
+      // This requires a composite index on [userId, createdAt]
+      _transactionsStream = _firestore
+          .collection(
+            FirestoreCollections.pointsTransactions,
+          ) // Legacy collection
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(50)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              try {
+                // Parse and sort in memory
+                final transactions = snapshot.docs.map((doc) {
+                  final data = doc.data();
+
+                  // Map legacy fields to unified model
+                  return UnifiedPointsTransaction(
+                    id: doc.id,
+                    userId: data['userId'] ?? '',
+                    source: data['type'] ?? 'unknown',
+                    points: (data['points'] as num?)?.toInt() ?? 0,
+                    metadata: {
+                      'description': data['description'],
+                      'referralId': data['referralId'],
+                      'type': data['type'],
+                    },
+                    createdAt:
+                        _parseDateTime(data['createdAt']) ?? DateTime.now(),
+                  );
+                }).toList();
+
+                userTransactions.assignAll(transactions);
+
+                debugPrint(
+                  '[INFO] UnifiedPointsService: Loaded ${userTransactions.length} legacy transactions',
+                );
+              } catch (e) {
+                debugPrint(
+                  '[ERROR] UnifiedPointsService: Error parsing legacy transactions: $e',
+                );
+              }
+            },
+            onError: (error) {
+              // Only log error if it's NOT a "requires an index" error, to avoid spamming user
+              if (error.toString().contains('failed-precondition')) {
+                debugPrint(
+                  '[WARNING] UnifiedPointsService: Transaction query requires index. Skipping for now.',
+                );
+              } else {
+                debugPrint(
+                  '[ERROR] UnifiedPointsService: Transaction stream error: $error',
+                );
+              }
+            },
+          );
+    } catch (e) {
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to setup transaction stream: $e',
+      );
+    }
+  }
+
+  /// Cleanup streams
+  void _cleanupUserListeners() {
+    _userPointsStream?.cancel();
+    _seasonalRankingsStream?.cancel();
+    _transactionsStream?.cancel(); // ADDED: Cancel transaction stream
+    _userPointsStream = null;
+    _seasonalRankingsStream = null;
+    _transactionsStream = null;
+  }
+
+  // Helper for parsing dates locally since model method is private
+  DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    if (value is Timestamp) return value.toDate();
+    if (value is String) {
+      try {
+        return DateTime.parse(value);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
   }
 
   /// Clear all data
+  void clearData() {
+    _cleanupUserListeners();
+    _clearAllData();
+  }
+
+  /// Clear all data internally
   void _clearAllData() {
     currentUserPoints.value = null;
     seasonalRankings.clear();
@@ -194,106 +380,211 @@ class UnifiedPointsService extends GetxService {
     userTransactions.clear();
   }
 
-  // Removed _loadCurrentGameweek - gameweek is set when loading gameweek rankings
+  /// Refresh all data manually (for pull-to-refresh)
+  Future<void> refreshData() async {
+    // For streams, "refresh" just means ensuring we are connected or fallback to API if needed.
+    // We can also force a one-time fetch of gameweek rankings here since those might not be streamed to save bandwidth.
 
-  /// Calculate percentile
-  double _calculatePercentile(int rank, int totalUsers) {
-    if (totalUsers == 0) return 0.0;
-    return ((totalUsers - rank + 1) / totalUsers) * 100;
-  }
+    final userId = currentUserId;
+    if (userId == null) return;
 
-  /// Get user's gameweek points for a specific gameweek
-  Future<GameweekData?> getUserGameweekPoints(int gameweek) async {
-    try {
-      final userId = currentUserId;
-      if (userId == null) return null;
+    debugPrint('[INFO] UnifiedPointsService: Manual refresh requested');
 
-      final userPoints = currentUserPoints.value;
-      if (userPoints == null) return null;
+    // CRITICAL: Fetch freshest gameweek config on pull-to-refresh
+    await _fetchGameweekConfigDirectly();
 
-      final gameweekData = userPoints.gameweekBreakdown[gameweek.toString()];
-      return gameweekData;
-      
-    } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to get gameweek points: $e');
-      return null;
+    // If streams are active, we might not need to do anything for points/seasonal.
+    // But we can reload gameweek rankings if needed.
+    if (currentGameweek.value > 0) {
+      await loadGameweekRankings(currentGameweek.value);
+    }
+
+    // Check connection/stream health?
+    if (_userPointsStream == null) {
+      _setupRealtimeListeners(userId);
     }
   }
 
-  /// Refresh all data manually (for pull-to-refresh)
-  Future<void> refreshData() async {
-    try {
+  /// Force refresh data by fetching directly from Firestore (bypassing stream cache)
+  /// Key for resolving "Pending" states when streams might be stalled
+  Future<void> forceRefreshData() async {
+    final userId = currentUserId;
+    if (userId == null) return;
+
+    debugPrint(
+      '[INFO] UnifiedPointsService: Forcing active data refresh from Firestore...',
+    );
+
+    // Don't set global isLoading to true to avoid UI flickering,
+    // just fetch in background unless we really have no data
+    if (currentUserPoints.value == null) {
       isLoading.value = true;
-      errorMessage.value = '';
-      debugPrint('[INFO] UnifiedPointsService: Refreshing all data...');
-      
-      final userId = currentUserId;
-      if (userId == null) {
-        debugPrint('[WARNING] UnifiedPointsService: No user ID, cannot refresh');
-        return;
+    }
+
+    try {
+      // 0. Fetch freshest gameweek config
+      await _fetchGameweekConfigDirectly();
+
+      // 1. Fetch User Points directly
+      final pointsDoc = await _firestore
+          .collection(FirestoreCollections.userPoints)
+          .doc(userId)
+          .get();
+
+      if (pointsDoc.exists && pointsDoc.data() != null) {
+        final data = pointsDoc.data()!;
+        data['userId'] = userId;
+        final newPoints = UnifiedUserPoints.fromMap(data);
+
+        // Update observable
+        currentUserPoints.value = newPoints;
+
+        debugPrint(
+          '[SUCCESS] UnifiedPointsService: Forced refresh updated points - Rank: ${newPoints.rank}, Total: ${newPoints.totalPoints}',
+        );
+      } else {
+        debugPrint(
+          '[INFO] UnifiedPointsService: Forced refresh found no points doc',
+        );
       }
 
-      // Load all data in parallel
-      await Future.wait([
-        loadUserPoints(),
-        loadSeasonalRankings(),
-        if (currentGameweek.value > 0) loadGameweekRankings(currentGameweek.value),
-      ]);
-      
-      debugPrint('[SUCCESS] UnifiedPointsService: All data refreshed successfully');
-      
+      // 2. Reload Gameweek Rankings
+      if (currentGameweek.value > 0) {
+        await loadGameweekRankings(currentGameweek.value);
+      }
+
+      _updateConnectionStatus();
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsService: Failed to refresh data: $e');
-      errorMessage.value = e.toString();
+      debugPrint('[ERROR] UnifiedPointsService: Forced refresh failed: $e');
     } finally {
       isLoading.value = false;
     }
   }
 
+  // --- API Fallbacks / Specific Loads ---
+
+  /// Load gameweek rankings from Firestore
+  Future<void> loadGameweekRankings(int gameweek, {String? season}) async {
+    try {
+      final targetSeason = season ?? currentSeason.value;
+      // Format doc ID: "15_2025-26" (Week_Season)
+      final seasonFormatted = targetSeason.replaceAll('/', '-');
+      final docId = '${gameweek}_$seasonFormatted';
+
+      debugPrint(
+        '[INFO] UnifiedPointsService: Loading gameweek rankings from Firestore: $docId',
+      );
+
+      // Clear existing rankings to avoid showing stale data from previous weeks
+      gameweekRankings.clear();
+
+      final doc = await _firestore
+          .collection(FirestoreCollections.gameweekRankings)
+          .doc(docId)
+          .get();
+
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        final rankingsList = data['rankings'] as List<dynamic>? ?? [];
+
+        final List<GameweekRanking> rankings = [];
+        for (final rankingData in rankingsList) {
+          if (rankingData is Map<String, dynamic>) {
+            rankings.add(GameweekRanking.fromMap(rankingData));
+          }
+        }
+
+        gameweekRankings.assignAll(rankings);
+        debugPrint(
+          '[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - ${rankings.length} users',
+        );
+      } else {
+        debugPrint(
+          '[WARNING] UnifiedPointsService: Gameweek rankings document not found: $docId',
+        );
+        gameweekRankings.clear();
+      }
+    } catch (e) {
+      debugPrint(
+        '[ERROR] UnifiedPointsService: Failed to load gameweek rankings: $e',
+      );
+      errorMessage.value = e.toString();
+    }
+  }
+
+  // --- Helper Methods ---
+
+  /// Get user's gameweek points for a specific gameweek
+  Future<GameweekData?> getUserGameweekPoints(int gameweek) async {
+    try {
+      final userPoints = currentUserPoints.value;
+      if (userPoints == null) return null;
+      return userPoints.gameweekBreakdown[gameweek.toString()];
+    } catch (e) {
+      return null;
+    }
+  }
+
   /// Get user's current rank from seasonal rankings
   int? getCurrentUserRank() {
-    final userId = currentUserId;
-    if (userId == null) return null;
-    
-    final userRanking = seasonalRankings.firstWhereOrNull(
-      (ranking) => ranking.userId == userId,
-    );
-    
-    return userRanking?.rank;
+    return currentUserPoints.value?.rank;
   }
 
   /// Get user's current percentile from seasonal rankings
   double? getCurrentUserPercentile() {
-    final userId = currentUserId;
-    if (userId == null) return null;
-    
-    final userRanking = seasonalRankings.firstWhereOrNull(
-      (ranking) => ranking.userId == userId,
-    );
-    
-    return userRanking?.percentile;
+    return currentUserPoints.value?.percentile;
   }
 
   /// Get user's gameweek rank for a specific gameweek
   int getGameweekRank(int gameweek) {
     final userPoints = currentUserPoints.value;
-    if (userPoints == null) return 0;
-    
-    // Check if gameweek rank is available in gameweekBreakdown
-    final gameweekData = userPoints.gameweekBreakdown[gameweek.toString()];
-    if (gameweekData != null) {
-      return gameweekData.rank ?? 0;
+
+    // First trying getting rank from user's points doc
+    if (userPoints != null) {
+      final gameweekData = userPoints.gameweekBreakdown[gameweek.toString()];
+      if (gameweekData != null && (gameweekData.rank ?? 0) > 0) {
+        return gameweekData.rank!;
+      }
     }
-    
-    // Fallback: try to find in gameweek rankings
-    final userId = currentUserId;
-    if (userId != null) {
-      final userRanking = gameweekRankings.firstWhereOrNull(
-        (ranking) => ranking.userId == userId,
-      );
-      return userRanking?.rank ?? 0;
+
+    // Fallback: Check if user exists in the loaded gameweek rankings
+    // This handles cases where the individual user doc might not have the rank yet,
+    // but the global leaderboard list does.
+    if (gameweekRankings.isNotEmpty) {
+      // Check if the loaded rankings are for the requested gameweek
+      // Verify that the rankings in the list match the requested gameweek
+      if (gameweekRankings.first.gameweek != gameweek) {
+        debugPrint(
+          '[WARNING] UnifiedPointsService: Cached rankings are for week ${gameweekRankings.first.gameweek}, but week $gameweek was requested. Skipping.',
+        );
+        return 0;
+      }
+
+      final userId = currentUserId;
+      if (userId != null) {
+        try {
+          // Find user in the list
+          final userRankEntry = gameweekRankings.firstWhereOrNull(
+            (r) => r.userId == userId,
+          );
+          if (userRankEntry != null) {
+            return userRankEntry.rank;
+          }
+        } catch (_) {
+          // firstWhereOrNull is not available in standard dart:core without collection package
+          // use standard try/catch with firstWhere
+          try {
+            final userRankEntry = gameweekRankings.firstWhere(
+              (r) => r.userId == userId,
+            );
+            return userRankEntry.rank;
+          } catch (_) {
+            // User not found in rankings
+          }
+        }
+      }
     }
-    
+
     return 0;
   }
 
@@ -310,5 +601,6 @@ class UnifiedPointsService extends GetxService {
   double get percentile => currentUserPoints.value?.percentile ?? 0.0;
 
   /// Get points breakdown for current user
-  PointsBreakdown get pointsBreakdown => currentUserPoints.value?.breakdown ?? PointsBreakdown();
+  PointsBreakdown get pointsBreakdown =>
+      currentUserPoints.value?.breakdown ?? PointsBreakdown();
 }

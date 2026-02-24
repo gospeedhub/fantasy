@@ -357,7 +357,7 @@ class ReferralWidget extends StatelessWidget {
                             await smartInviteService.shareSmartInviteLink(
                               referrerId: currentUser.uid,
                               inviteCode: stats.inviteCode,
-                              customMessage: 'Join me on Fantasy League!',
+                              customMessage: 'Join me on GoSpeed Hub!',
                             );
                           } else {
                             // User or invite code not available, show error

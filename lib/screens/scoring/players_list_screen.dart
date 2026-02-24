@@ -6,6 +6,7 @@ import '../../controllers/scoring_controller.dart';
 import '../../models/scoring_model.dart';
 import '../../widgets/player_card.dart';
 import '../../utils/responsive.dart';
+import '../../services/api_service.dart';
 
 class PlayersListScreen extends StatefulWidget {
   const PlayersListScreen({Key? key}) : super(key: key);
@@ -24,14 +25,40 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   final List<String> positions = ['All', 'GK', 'DEF', 'MID', 'FWD'];
   List<String> teams = ['All'];
 
+  // Add Gameweek selector
+  int _selectedGameweek = 0; // 0 means Total (season) view
+  List<int> _availableGameweeks = [];
+
   List<Map<String, dynamic>> _players = [];
   bool _isLoading = false;
-  DateTime? _lastRefreshTime;
 
   @override
   void initState() {
     super.initState();
+    _loadGameweekInfo();
     _loadPlayers();
+  }
+
+  Future<void> _loadGameweekInfo() async {
+    try {
+      final apiService = ApiService();
+      final gwData = await apiService.getCurrentGameweek();
+      final current = gwData['current'] as int? ?? 1;
+
+      if (mounted) {
+        setState(() {
+          // Generate list from 1 to current gameweek
+          _availableGameweeks = List.generate(current, (i) => i + 1);
+        });
+      }
+    } catch (e) {
+      print('[ERROR] Failed to load gameweek info in PlayersListScreen: $e');
+      if (mounted) {
+        setState(() {
+          _availableGameweeks = [1];
+        });
+      }
+    }
   }
 
   /// Loads player data with scoring information from the scoring controller.
@@ -49,11 +76,12 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     });
 
     try {
-      final players = await _scoringController.getAllPlayersWithPoints();
+      final players = await _scoringController.getAllPlayersWithPoints(
+        gameweek: _selectedGameweek > 0 ? _selectedGameweek : null,
+      );
       setState(() {
         _players = players;
         _isLoading = false;
-        _lastRefreshTime = DateTime.now();
       });
 
       // Extract unique team names from players data
@@ -84,15 +112,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
   Future<void> _refreshPlayers() async {
     try {
       await _loadPlayers();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Players refreshed successfully'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
     } catch (e) {
       print('Error refreshing players: $e');
     }
@@ -103,6 +122,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     setState(() {
       _selectedPosition = 'All';
       _selectedTeam = 'All';
+      _selectedGameweek = 0;
       _searchController.clear();
     });
     await _refreshPlayers();
@@ -125,24 +145,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       teams = sortedTeams;
     });
   }
-
-  // /// Format last refresh time for display
-  // String _formatLastRefreshTime() {
-  //   if (_lastRefreshTime == null) return 'Never';
-
-  //   final now = DateTime.now();
-  //   final difference = now.difference(_lastRefreshTime!);
-
-  //   if (difference.inMinutes < 1) {
-  //     return 'Just now';
-  //   } else if (difference.inMinutes < 60) {
-  //     return '${difference.inMinutes}m ago';
-  //   } else if (difference.inHours < 24) {
-  //     return '${difference.inHours}h ago';
-  //   } else {
-  //     return '${difference.inDays}d ago';
-  //   }
-  // }
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +264,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                         ),
                       ),
                       style: GoogleFonts.poppins(
+                        color: Colors.black,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 14,
@@ -277,6 +280,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             style: GoogleFonts.poppins(
+                              color: Colors.black,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 14,
@@ -336,6 +340,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                         ),
                       ),
                       style: GoogleFonts.poppins(
+                        color: Colors.black,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 14,
@@ -351,6 +356,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             style: GoogleFonts.poppins(
+                              color: Colors.black,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 14,
@@ -368,12 +374,108 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                       },
                     ),
                   ),
+
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 6.0
+                        : Responsive.isTablet(context)
+                        ? 8.0
+                        : 12.0,
+                  ),
+
+                  // Gameweek filter
+                  Expanded(
+                    flex: 1,
+                    child: DropdownButtonFormField<int>(
+                      value: _selectedGameweek,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Week',
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 14,
+                            tablet: 15,
+                            desktop: 16,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                          vertical: Responsive.isMobile(context)
+                              ? 8.0
+                              : Responsive.isTablet(context)
+                              ? 12.0
+                              : 16.0,
+                        ),
+                      ),
+                      style: GoogleFonts.poppins(
+                        color: Colors.black,
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 14,
+                          tablet: 15,
+                          desktop: 16,
+                        ),
+                      ),
+                      items: [
+                        DropdownMenuItem<int>(
+                          value: 0,
+                          child: Text(
+                            'Total',
+                            style: GoogleFonts.poppins(
+                              color: Colors.black,
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 14,
+                                tablet: 15,
+                                desktop: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                        ..._availableGameweeks.map((gw) {
+                          return DropdownMenuItem<int>(
+                            value: gw,
+                            child: Text(
+                              'GW $gw',
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: GoogleFonts.poppins(
+                                color: Colors.black,
+                                fontSize: Responsive.responsiveFontSize(
+                                  context,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedGameweek = value!;
+                        });
+                        // Instantly load new API data for the gameweek
+                        _loadPlayers();
+                      },
+                    ),
+                  ),
                 ],
               ),
 
               // Clear filters button
               if (_selectedPosition != 'All' ||
                   _selectedTeam != 'All' ||
+                  _selectedGameweek != 0 ||
                   _searchController.text.isNotEmpty) ...[
                 SizedBox(
                   height: Responsive.isMobile(context)
@@ -420,58 +522,6 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                   ),
                 ),
               ],
-
-              // // Status indicator
-              // if (_lastRefreshTime != null) ...[
-              //   SizedBox(height: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
-              //   Container(
-              //     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              //     decoration: BoxDecoration(
-              //       color: Theme.of(context).brightness == Brightness.dark
-              //           ? Colors.grey.withOpacity(0.1)
-              //           : Colors.grey.shade100,
-              //       borderRadius: BorderRadius.circular(8),
-              //       border: Border.all(
-              //         color: Theme.of(context).colorScheme.outline,
-              //       ),
-              //     ),
-              //     child: Row(
-              //       children: [
-              //         Icon(
-              //           Icons.info_outline,
-              //           size: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 18.0 : 20.0,
-              //           color: Theme.of(context).colorScheme.onSurfaceVariant,
-              //         ),
-              //         SizedBox(width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0),
-              //         Expanded(
-              //           child: RichText(
-              //             text: TextSpan(
-              //               children: [
-              //                 TextSpan(
-              //                   text: '${_players.length} players • ',
-              //                   style: GoogleFonts.poppins(
-              //                     fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
-              //                     color: Theme.of(
-              //                       context,
-              //                     ).colorScheme.onSurfaceVariant,
-              //                   ),
-              //                 ),
-              //                 TextSpan(
-              //                   text: 'Last updated: ${_formatLastRefreshTime()}',
-              //                   style: GoogleFonts.poppins(
-              //                     fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
-              //                     color: Colors.green[600],
-              //                     fontWeight: FontWeight.w500,
-              //                   ),
-              //                 ),
-              //               ],
-              //             ),
-              //           ),
-              //         ),
-              //       ],
-              //     ),
-              //   ),
-              // ],
             ],
           ),
         ),
@@ -711,7 +761,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       final playerStats = PlayerMatchStats(
         goals: stats?['goals'] ?? 0,
         assists: stats?['assists'] ?? 0,
-        minutes: stats?['minutes'] ?? 90,
+        minutes: stats?['minutesPlayed'] ?? stats?['minutes'] ?? 0,
         shotsOnTarget: stats?['shotsOnTarget'] ?? 0,
         keyPasses: stats?['keyPasses'] ?? 0,
         cleanSheet: stats?['cleanSheet'] ?? false,

@@ -16,13 +16,15 @@ class UnifiedDataService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    
+
     // Initialize services
     _directFirestoreService = Get.find<DirectFirestoreService>();
     _apiService = Get.find<ApiService>();
     _configService = Get.find<DataSourceConfigService>();
-    
-    print('[REFRESHING] UnifiedDataService initialized with ${_configService.dataSourceDisplayName}');
+
+    print(
+      '[REFRESHING] UnifiedDataService initialized with ${_configService.dataSourceDisplayName}',
+    );
   }
 
   // ============================================================================
@@ -118,7 +120,9 @@ class UnifiedDataService extends GetxService {
   }
 
   /// Get players with statistics
-  Future<List<Map<String, dynamic>>> getPlayersWithStats(List<String> playerIds) async {
+  Future<List<Map<String, dynamic>>> getPlayersWithStats(
+    List<String> playerIds,
+  ) async {
     if (_configService.isUsingFirestore) {
       return await _directFirestoreService.getPlayersWithStats(playerIds);
     } else {
@@ -126,9 +130,11 @@ class UnifiedDataService extends GetxService {
       final players = <Map<String, dynamic>>[];
       for (final playerId in playerIds) {
         try {
-          final playerResponse = await _apiService.get('/api/players/$playerId');
+          final playerResponse = await _apiService.get(
+            '/api/players/$playerId',
+          );
           final stats = await _apiService.getPlayerStatistics(playerId);
-          
+
           if (playerResponse.success) {
             players.add({
               ...playerResponse.data,
@@ -325,7 +331,9 @@ class UnifiedDataService extends GetxService {
   /// Switch data source
   void switchDataSource() {
     _configService.toggleDataSource();
-    print('[REFRESHING] UnifiedDataService: Switched to ${_configService.dataSourceDisplayName}');
+    print(
+      '[REFRESHING] UnifiedDataService: Switched to ${_configService.dataSourceDisplayName}',
+    );
   }
 
   /// Clear caches (only applies to Firestore)

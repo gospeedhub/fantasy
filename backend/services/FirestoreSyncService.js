@@ -127,15 +127,48 @@ class FirestoreSyncService {
         };
 
         batch.set(playerRef, playerData, { merge: true });
-        count++;
+
+        // If player object contains statistics, also upsert them to the statistics subcollection
+        if (player.statistics) {
+          const seasonId = this.getSanitizedSeason(player.statistics.season, require('../config/app_config').getCurrentSeasonString());
+          const statsRef = playerRef.collection('statistics').doc(seasonId);
+
+          const statsData = {
+            season: player.statistics.season || require('../config/app_config').getCurrentSeasonString(),
+            appearances: player.statistics.appearances || 0,
+            goals: player.statistics.goals || 0,
+            assists: player.statistics.assists || 0,
+            shotsOnTarget: player.statistics.shotsOnTarget || 0,
+            keyPasses: player.statistics.keyPasses || 0,
+            cleanSheets: player.statistics.cleanSheets || 0,
+            tackles: player.statistics.tackles || 0,
+            blocks: player.statistics.blocks || 0,
+            interceptions: player.statistics.interceptions || 0,
+            clearances: player.statistics.clearances || 0,
+            saves: player.statistics.saves || 0,
+            penaltySaves: player.statistics.penaltySaves || 0,
+            goalsAgainst: player.statistics.goalsAgainst || 0,
+            yellowCards: player.statistics.yellowCards || 0,
+            redCards: player.statistics.redCards || 0,
+            minutesPlayed: player.statistics.minutesPlayed || 0,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          };
+
+          batch.set(statsRef, statsData, { merge: true });
+          count++; // Increment for the stats doc
+        }
+
+        count++; // Increment for the player doc
 
         // Firestore batch limit is 500 operations, but use smaller batches to avoid timeout
-        // Commit every 100 operations to prevent DEADLINE_EXCEEDED errors
-        if (count % 100 === 0) {
+        // Commit if we're approaching the limit or every 150 operations (players + potential stats)
+        if (count >= 400) {
           await batch.commit();
-          console.log(`[INFO] FirestoreSync: Committed batch of ${count} players`);
+          console.log(`[INFO] FirestoreSync: Committed batch of ${count} operations`);
           // Create new batch for next operations
           batch = this.db.batch();
+          count = 0;
           // Small delay to avoid overwhelming Firestore
           await new Promise(resolve => setTimeout(resolve, 100));
         }
@@ -156,6 +189,9 @@ class FirestoreSyncService {
   /**
    * Upsert player statistics to Firestore
    */
+  /**
+   * Upsert player statistics to Firestore
+   */
   async upsertPlayerStatistics(playerStats) {
     const batch = this.db.batch();
     let count = 0;
@@ -163,7 +199,7 @@ class FirestoreSyncService {
     try {
       for (const [playerId, stats] of Object.entries(playerStats)) {
         // Sanitize season ID for Firestore document ID
-        const seasonId = this.getSanitizedSeason(stats.season, '2025/26');
+        const seasonId = this.getSanitizedSeason(stats.season, require('../config/app_config').getCurrentSeasonString());
         const statsRef = this.db
           .collection('players')
           .doc(playerId.toString())
@@ -220,16 +256,67 @@ class FirestoreSyncService {
   }
 
   /**
+   * Upsert fixture player statistics (match-level) to Firestore
+   * Stores data in 'player_match_stats' collection
+   */
+  async upsertFixturePlayerStatistics(fixtureId, playerStats) {
+    if (!playerStats || playerStats.length === 0) {
+      return { success: true, count: 0 };
+    }
+
+    const batch = this.db.batch();
+    let count = 0;
+
+    try {
+      console.log(`[SYNC] Upserting ${playerStats.length} player stats for fixture ${fixtureId}`);
+
+      for (const stat of playerStats) {
+        // Create unique ID combining match+player for idempotency
+        const docId = `${fixtureId}_${stat.playerId}`;
+        const statsRef = this.db.collection('player_match_stats').doc(docId);
+
+        // Add timestamps
+        const dataWithTimestamp = {
+          ...stat,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          _lastSynced: new Date().toISOString()
+        };
+
+        batch.set(statsRef, dataWithTimestamp, { merge: true });
+        count++;
+
+        // Commit in batches
+        if (count % 400 === 0) {
+          await batch.commit();
+          // Re-init batch
+          batch = this.db.batch();
+        }
+      }
+
+      // Commit remaining
+      if (count % 400 !== 0) {
+        await batch.commit();
+      }
+
+      console.log(`[SUCCESS] FirestoreSync: Upserted ${count} player match stats for ${fixtureId}`);
+      return { success: true, count };
+    } catch (error) {
+      console.error(`[ERROR] FirestoreSync: Error upserting fixture player stats for ${fixtureId}:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
    * Upsert league standings to Firestore
    */
-  async upsertLeagueStandings(standings, season = '2025/26') {
+  async upsertLeagueStandings(standings, season = require('../config/app_config').getCurrentSeasonString()) {
     const batch = this.db.batch();
     let count = 0;
 
     try {
       // Sanitize season ID for Firestore document ID
       const seasonId = this.sanitizeSeasonId(season);
-      
+
       // Fetch existing standings to calculate position changes
       const existingStandingsRef = this.db
         .collection('standings')
@@ -247,7 +334,7 @@ class FirestoreSyncService {
           createdAt: data.createdAt
         };
       });
-      
+
       for (const standing of standings) {
         const teamId = standing.teamId.toString();
         const existing = existingStandings[teamId];
@@ -255,18 +342,18 @@ class FirestoreSyncService {
         const currentPoints = standing.points || 0;
         const currentGoalsFor = standing.goalsFor || 0;
         const currentGoalsAgainst = standing.goalsAgainst || 0;
-        
+
         // Calculate changes
         const previousPosition = existing ? existing.position : currentPosition;
         const previousPoints = existing ? existing.points : currentPoints;
         const previousGoalsFor = existing ? existing.goalsFor : currentGoalsFor;
         const previousGoalsAgainst = existing ? existing.goalsAgainst : currentGoalsAgainst;
-        
+
         const positionChanged = existing && existing.position !== currentPosition;
         const pointsChanged = existing && existing.points !== currentPoints;
-        const goalsChanged = existing && 
+        const goalsChanged = existing &&
           (existing.goalsFor !== currentGoalsFor || existing.goalsAgainst !== currentGoalsAgainst);
-        
+
         const standingRef = this.db
           .collection('standings')
           .doc(seasonId)
@@ -308,7 +395,7 @@ class FirestoreSyncService {
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           createdAt: existing && existing.createdAt ? undefined : admin.firestore.FieldValue.serverTimestamp() // Only set on create
         };
-        
+
         // Remove undefined fields to avoid overwriting with undefined
         Object.keys(standingData).forEach(key => {
           if (standingData[key] === undefined) {
@@ -353,16 +440,45 @@ class FirestoreSyncService {
   }
 
   /**
+   * Get league standings from Firestore
+   */
+  async getLeagueStandings(season = require('../config/app_config').getCurrentSeasonString()) {
+    try {
+      // Sanitize season ID for Firestore document ID
+      const seasonId = this.sanitizeSeasonId(season);
+
+      const standingsSnapshot = await this.db
+        .collection('standings')
+        .doc(seasonId)
+        .collection('teams')
+        .orderBy('position', 'asc')
+        .get();
+
+      const standings = [];
+      standingsSnapshot.forEach(doc => {
+        const data = doc.data();
+        standings.push(data);
+      });
+
+      console.log(`[INFO] FirestoreSync: Retrieved ${standings.length} standings entries from Firestore`);
+      return standings;
+    } catch (error) {
+      console.error('[ERROR] FirestoreSync: Error getting league standings:', error.message);
+      return [];
+    }
+  }
+
+  /**
    * Upsert fixtures to Firestore
    */
-  async upsertFixtures(fixtures, season = '2025/26') {
-    const batch = this.db.batch();
+  async upsertFixtures(fixtures, season = require('../config/app_config').getCurrentSeasonString()) {
+    let batch = this.db.batch();
     let count = 0;
 
     try {
       // Sanitize season ID for Firestore document ID
       const seasonId = this.sanitizeSeasonId(season);
-      
+
       for (const fixture of fixtures) {
         const fixtureRef = this.db
           .collection('fixtures')
@@ -373,7 +489,7 @@ class FirestoreSyncService {
         // Flutter compatibility: map 'date' to 'kickoff' and keep both
         const dateValue = fixture.date || fixture.kickoff || '';
         const gameweekValue = fixture.gameweek || fixture.week || 0;
-        
+
         const fixtureData = {
           id: fixture.id.toString(),
           homeTeamId: fixture.homeTeamId ? fixture.homeTeamId.toString() : null,
@@ -497,7 +613,7 @@ class FirestoreSyncService {
 
       playersSnapshot.forEach(doc => {
         const data = doc.data();
-        
+
         // Apply search filter if provided
         if (filters.q) {
           const searchTerm = filters.q.toLowerCase();
@@ -534,7 +650,7 @@ class FirestoreSyncService {
   /**
    * Get player statistics from Firestore
    */
-  async getPlayerStatistics(playerId, season = '2025/26') {
+  async getPlayerStatistics(playerId, season = require('../config/app_config').getCurrentSeasonString()) {
     try {
       // Sanitize season ID for Firestore document ID
       const seasonId = this.sanitizeSeasonId(season);
@@ -572,6 +688,34 @@ class FirestoreSyncService {
       };
     } catch (error) {
       console.error('[ERROR] FirestoreSync: Error getting player statistics:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get fixtures from Firestore
+   */
+  async getFixtures(season = require('../config/app_config').getCurrentSeasonString()) {
+    try {
+      // Sanitize season ID for Firestore document ID
+      const seasonId = this.sanitizeSeasonId(season);
+
+      const fixturesSnapshot = await this.db
+        .collection('fixtures')
+        .doc(seasonId)
+        .collection('matches')
+        .get();
+
+      const fixtures = [];
+      fixturesSnapshot.forEach(doc => {
+        const data = doc.data();
+        fixtures.push(data);
+      });
+
+      console.log(`[INFO] FirestoreSync: Retrieved ${fixtures.length} fixtures from Firestore`);
+      return fixtures;
+    } catch (error) {
+      console.error('[ERROR] FirestoreSync: Error getting fixtures:', error.message);
       throw error;
     }
   }

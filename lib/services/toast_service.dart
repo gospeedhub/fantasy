@@ -11,7 +11,7 @@ class ToastService {
       message: message,
       backgroundColor: Colors.green,
       icon: Icons.check_circle,
-      duration: const Duration(seconds: 2),
+      duration: const Duration(seconds: 3),
     );
   }
 
@@ -21,7 +21,7 @@ class ToastService {
       message: message,
       backgroundColor: Colors.red,
       icon: Icons.error_outline,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 6),
     );
   }
 
@@ -31,7 +31,7 @@ class ToastService {
       message: message,
       backgroundColor: Colors.blueAccent,
       icon: Icons.info_outline,
-      duration: const Duration(seconds: 2),
+      duration: const Duration(seconds: 4),
     );
   }
 
@@ -41,14 +41,14 @@ class ToastService {
       message: message,
       backgroundColor: Colors.orange,
       icon: Icons.warning_amber_rounded,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 5),
     );
   }
 
   /// Show a custom toast message with specified parameters
   static void show(
     String message, {
-    Duration duration = const Duration(seconds: 2),
+    Duration duration = const Duration(seconds: 3),
     Color? backgroundColor,
     Color? textColor,
     IconData? icon,
@@ -164,7 +164,7 @@ class _FadeToastWidgetState extends State<_FadeToastWidget>
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      bottom: 20,
+      top: 110,
       left: 0,
       right: 0,
       child: FadeTransition(

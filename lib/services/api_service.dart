@@ -40,6 +40,7 @@ class ApiService {
   static const String _apiFootballBaseUrl = '/api/api-football';
   static const String _referralBaseUrl = '/api/referral';
   static const String _pointsBaseUrl = '/api/points';
+  static const String _weeklyBaseUrl = '/api/weekly';
 
   /// Get current user ID
   Future<String> _getCurrentUserId() async {
@@ -745,7 +746,7 @@ class ApiService {
   /// Get player details from API-Football via our backend
   Future<Map<String, dynamic>> getApiFootballPlayerData(
     String playerId, {
-    String season = '2023',
+    String season = '2024',
   }) async {
     final data = await _get(
       '$_apiFootballBaseUrl/players/$playerId/statistics',
@@ -1016,12 +1017,14 @@ class ApiService {
     String? position,
     String? query,
     String? season,
+    int? gameweek,
   }) async {
     final queryParams = <String, String>{};
     if (teamId != null) queryParams['teamId'] = teamId;
     if (position != null) queryParams['position'] = position;
     if (query != null) queryParams['q'] = query;
     if (season != null) queryParams['season'] = season;
+    if (gameweek != null) queryParams['gameweek'] = gameweek.toString();
 
     // Use the proper scoring endpoint that returns players with full statistics
     try {
@@ -1300,14 +1303,14 @@ class ApiService {
   }
 
   /// Get season winner prediction
-  Future<Map<String, dynamic>> getSeasonWinnerPrediction() async {
+  Future<Map<String, dynamic>?> getSeasonWinnerPrediction() async {
     final data = await _get(
       '$_predictionBaseUrl/season-winner/${await _getCurrentUserId()}',
     );
     if (data['success'] == true) {
-      return data['data'];
+      return data['data'] as Map<String, dynamic>?;
     }
-    throw Exception('Failed to fetch season winner prediction');
+    return null;
   }
 
   /// Get league season winner predictions
@@ -1569,5 +1572,61 @@ class ApiService {
   /// Called when user opens app or performs any activity
   Future<Map<String, dynamic>> updateUserActivity() async {
     return await _post('/user/update-activity', body: {}, requiresAuth: true);
+  }
+
+  // ============================================================================
+  // WEEKLY & GAMEWEEK ENDPOINTS
+  // ============================================================================
+
+  /// Get current gameweek info
+  Future<Map<String, dynamic>> getCurrentGameweek() async {
+    final response = await _get(
+      '$_weeklyBaseUrl/current-gameweek',
+      requiresAuth: false,
+    );
+    if (response['success'] == true) {
+      return response['data'];
+    }
+    throw Exception('Failed to fetch current gameweek');
+  }
+
+  /// Get list of gameweeks that have historical data
+  Future<List<int>> getGameweeksWithHistory() async {
+    final response = await _get(
+      '$_weeklyBaseUrl/gameweeks-with-standings',
+      requiresAuth: false,
+    );
+    if (response['success'] == true) {
+      return List<int>.from(response['data']);
+    }
+    throw Exception('Failed to fetch gameweek history');
+  }
+
+  /// Get historical team management stats for a specific gameweek
+  Future<Map<String, dynamic>> getHistoricalTeamManagementStats(
+    String userId,
+    int gameweek,
+  ) async {
+    final response = await _get(
+      '$_weeklyBaseUrl/team-management/$userId/$gameweek',
+    );
+    if (response['success'] == true) {
+      return response['data'];
+    }
+    throw Exception('Failed to fetch historical team management stats');
+  }
+
+  /// Get historical user performance for a specific gameweek
+  Future<Map<String, dynamic>> getHistoricalUserPerformance(
+    String userId,
+    int gameweek,
+  ) async {
+    final response = await _get(
+      '$_weeklyBaseUrl/performance/$userId/$gameweek',
+    );
+    if (response['success'] == true) {
+      return response['data'];
+    }
+    throw Exception('Failed to fetch historical user performance');
   }
 }

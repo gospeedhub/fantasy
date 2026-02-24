@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
@@ -13,16 +12,12 @@ import 'admin_auth_service.dart';
 /// and mirrors the status into Firestore for querying from the admin panel.
 class AdminPresenceService extends GetxService with WidgetsBindingObserver {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseDatabase _database = FirebaseDatabase.instance;
-
   StreamSubscription<AdminUser?>? _adminSubscription;
   StreamSubscription<String>? _docIdSubscription;
-  StreamSubscription<DatabaseEvent>? _connectionSubscription;
   Timer? _heartbeatTimer;
-  DatabaseReference? _statusRef;
   AdminUser? _currentAdmin;
-  String? _currentAdminDocId;
   String? _currentAdminId;
+  String? _currentAdminDocId;
   bool _isTracking = false;
   AdminAuthService? _adminAuthService;
 
@@ -138,7 +133,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
         _currentAdminDocId = null;
         _stopTracking();
       } else {
-        print('[AdminPresence] [WARNING] Doc ID available but no current admin');
+        print(
+          '[AdminPresence] [WARNING] Doc ID available but no current admin',
+        );
       }
     });
 
@@ -181,7 +178,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     if (_currentAdmin == null ||
         _currentAdminDocId == null ||
         _currentAdminDocId!.isEmpty) {
-      print('[AdminPresence] [ERROR] Cannot start tracking: missing admin or docId');
+      print(
+        '[AdminPresence] [ERROR] Cannot start tracking: missing admin or docId',
+      );
       print(
         '[AdminPresence]   - _currentAdmin: ${_currentAdmin?.email ?? "null"}',
       );
@@ -206,39 +205,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       return;
     }
 
-    _statusRef = _database.ref('admin_status/$uid');
-    print('[AdminPresence] Realtime DB ref: admin_status/$uid');
-
-    // Mark online immediately (don't wait for connection check)
+    // Mark online immediately
     print('[AdminPresence] Marking online immediately...');
     await _markOnline();
-
-    _connectionSubscription?.cancel();
-    _connectionSubscription = _database.ref('.info/connected').onValue.listen((
-      event,
-    ) async {
-      final connected = event.snapshot.value == true;
-      print('[AdminPresence] Realtime DB connection status: $connected');
-      if (!connected) {
-        print(
-          '[AdminPresence] Realtime DB not connected, skipping onDisconnect setup',
-        );
-        return;
-      }
-
-      try {
-        await _statusRef?.onDisconnect().set(
-          _offlinePayload(ServerValue.timestamp),
-        );
-        print('[AdminPresence] [INFO] onDisconnect handler set up');
-      } catch (e) {
-        print('[AdminPresence] [WARNING] Error setting onDisconnect: $e');
-      }
-
-      // Mark online when connection is established
-      print('[AdminPresence] Connection established, marking online...');
-      await _markOnline();
-    });
 
     // Start periodic heartbeat to keep status fresh (every 30 seconds)
     _heartbeatTimer?.cancel();
@@ -296,10 +265,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       await _markOffline();
     }
 
-    // Clean up subscriptions
-    _connectionSubscription?.cancel();
-    _connectionSubscription = null;
-    _statusRef = null;
     _isTracking = false;
     _currentAdmin = null;
     _currentAdminId = null;
@@ -323,22 +288,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print(
       '[AdminPresence] [INFO]  Attempting to mark online for admin: $docId (UID: $uid)',
     );
-
-    // Update Realtime Database
-    final payload = _onlinePayload(ServerValue.timestamp);
-    try {
-      if (_statusRef != null) {
-        await _statusRef!.set(payload);
-        print('[AdminPresence] [INFO] Marked online in Realtime DB: $uid');
-      } else {
-        print(
-          '[AdminPresence] [WARNING] _statusRef is null, skipping Realtime DB update',
-        );
-      }
-    } catch (e) {
-      print('[AdminPresence] [ERROR] Error setting Realtime DB status: $e');
-      print('[AdminPresence] Stack trace: ${StackTrace.current}');
-    }
 
     // Update Firestore - this works for both NEW and EXISTING admin users
     try {
@@ -375,7 +324,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       print('[AdminPresence] [INFO] set() call completed without exception');
 
       print('[AdminPresence] [INFO] set() call completed without exception');
-      print('[AdminPresence] [INFO] ========== FIRESTORE UPDATE END ==========');
+      print(
+        '[AdminPresence] [INFO] ========== FIRESTORE UPDATE END ==========',
+      );
     } catch (e, stackTrace) {
       print('[AdminPresence] [ERROR] ========== FIRESTORE ERROR ==========');
       print('[AdminPresence] [ERROR] Error updating Firestore: $e');
@@ -393,7 +344,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
           '[AdminPresence] Check Firestore security rules for adminUsers collection',
         );
       } else if (e.toString().contains('NOT_FOUND')) {
-        print('[AdminPresence] [WARNING] DOCUMENT NOT FOUND - trying to create...');
+        print(
+          '[AdminPresence] [WARNING] DOCUMENT NOT FOUND - trying to create...',
+        );
         try {
           await _firestore
               .collection(FirestoreCollections.adminUsers)
@@ -421,7 +374,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     final docId = _currentAdminDocId;
 
     if (uid == null || docId == null || docId.isEmpty) {
-      print('[AdminPresence] [ERROR] Cannot mark offline: missing uid or docId');
+      print(
+        '[AdminPresence] [ERROR] Cannot mark offline: missing uid or docId',
+      );
       print('[AdminPresence] UID: $uid, Doc ID: $docId');
       return;
     }
@@ -429,21 +384,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print(
       '[AdminPresence] [INFO] Attempting to mark offline for admin: $docId (UID: $uid)',
     );
-
-    // Update Realtime Database
-    try {
-      if (_statusRef != null) {
-        await _statusRef!.set(_offlinePayload(ServerValue.timestamp));
-        print('[AdminPresence] [INFO] Marked offline in Realtime DB: $uid');
-      } else {
-        print(
-          '[AdminPresence] [WARNING] _statusRef is null, skipping Realtime DB update',
-        );
-      }
-    } catch (e) {
-      print('[AdminPresence] [ERROR] Error setting Realtime DB offline: $e');
-      print('[AdminPresence] Stack trace: ${StackTrace.current}');
-    }
 
     // Update Firestore
     try {
@@ -472,16 +412,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  Map<String, Object?> _onlinePayload(Object timestamp) => {
-    'state': 'online',
-    'last_changed': timestamp,
-  };
-
-  Map<String, Object?> _offlinePayload(Object timestamp) => {
-    'state': 'offline',
-    'last_changed': timestamp,
-  };
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     print('[AdminPresence] ========== App Lifecycle Changed ==========');
@@ -491,7 +421,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print('[AdminPresence] Doc ID: ${_currentAdminDocId ?? "null"}');
 
     if (!_isTracking) {
-      print('[AdminPresence] [WARNING] Not tracking, skipping lifecycle handling');
+      print(
+        '[AdminPresence] [WARNING] Not tracking, skipping lifecycle handling',
+      );
       return;
     }
 
@@ -524,18 +456,15 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     final docId = _currentAdminDocId;
 
     if (uid == null || docId == null || docId.isEmpty) {
-      print('[AdminPresence] [ERROR] Cannot mark offline: missing uid or docId');
+      print(
+        '[AdminPresence] [ERROR] Cannot mark offline: missing uid or docId',
+      );
       return;
     }
 
-    print('[AdminPresence] [INFO] IMMEDIATE offline for admin: $docId (UID: $uid)');
-
-    // Update Realtime Database immediately (synchronous where possible)
-    if (_statusRef != null) {
-      _statusRef!.set(_offlinePayload(ServerValue.timestamp)).catchError((e) {
-        print('[AdminPresence] [ERROR] Error setting Realtime DB offline: $e');
-      });
-    }
+    print(
+      '[AdminPresence] [INFO] IMMEDIATE offline for admin: $docId (UID: $uid)',
+    );
 
     // Update Firestore immediately (fire and forget)
     final updateData = {
@@ -550,11 +479,15 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
         .catchError((e) {
           // Only log non-permission errors (permission errors are expected if rules don't allow offline updates)
           if (!e.toString().contains('permission-denied')) {
-            print('[AdminPresence] [ERROR] Error updating Firestore offline: $e');
+            print(
+              '[AdminPresence] [ERROR] Error updating Firestore offline: $e',
+            );
           }
         });
 
-    print('[AdminPresence] [INFO] Immediate offline update initiated for: $docId');
+    print(
+      '[AdminPresence] [INFO] Immediate offline update initiated for: $docId',
+    );
   }
 
   /// Manual test function - call this to force update online status
@@ -563,7 +496,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       '[AdminPresence] ========== TEST: Manual mark online called ==========',
     );
     if (!Get.isRegistered<AdminAuthService>()) {
-      print('[AdminPresence] [ERROR] TEST FAILED: AdminAuthService not registered');
+      print(
+        '[AdminPresence] [ERROR] TEST FAILED: AdminAuthService not registered',
+      );
       return;
     }
 
@@ -591,9 +526,8 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       _currentAdmin = currentAdmin;
       _currentAdminId = currentAdmin.userId;
       _currentAdminDocId = currentDocId;
-      _statusRef = _database.ref('admin_status/${currentAdmin.userId}');
       print(
-        '[AdminPresence] TEST: Set _currentAdmin, _currentAdminId, _currentAdminDocId, and _statusRef',
+        '[AdminPresence] TEST: Set _currentAdmin, _currentAdminId, _currentAdminDocId',
       );
     }
 
@@ -606,7 +540,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _adminSubscription?.cancel();
     _docIdSubscription?.cancel();
-    _connectionSubscription?.cancel();
     _heartbeatTimer?.cancel();
     _stopTracking();
     super.onClose();

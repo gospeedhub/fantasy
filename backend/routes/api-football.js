@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const ApiFootballService = require('../services/ApiFootballService');
+const UnifiedDataService = require('../services/UnifiedDataService');
 
 const apiFootballService = new ApiFootballService();
+const unifiedDataService = new UnifiedDataService();
 
 // API-Football integration routes
 
@@ -12,17 +14,15 @@ const apiFootballService = new ApiFootballService();
  */
 router.get('/teams', async (req, res) => {
   try {
-    // Get raw API-Football data instead of processed data
-    const rawData = await apiFootballService.makeRequest('/teams', {
-      league: 39,
-      season: 2023
-    });
+    // Use UnifiedDataService to get teams (checks Firestore first)
+    const teams = await unifiedDataService.getTeams();
 
     res.json({
       success: true,
-      response: rawData.response, // Raw API-Football response format
-      source: 'API-Football',
-      count: rawData.response.length
+      data: teams,
+      response: teams, // Backward compatibility
+      source: 'UnifiedDataService',
+      count: teams.length
     });
   } catch (error) {
     console.error('Error fetching teams:', error);
@@ -40,28 +40,16 @@ router.get('/teams', async (req, res) => {
  */
 router.get('/players', async (req, res) => {
   try {
-    const { teamId } = req.query;
-    let rawData;
-
-    if (teamId) {
-      // Get raw players data for specific team
-      rawData = await apiFootballService.makeRequest('/players', {
-        team: teamId,
-        season: 2023
-      });
-    } else {
-      // Get all players (this will be expensive for free plan)
-      rawData = await apiFootballService.makeRequest('/players', {
-        league: 39,
-        season: 2023
-      });
-    }
+    // Use UnifiedDataService to get players (checks Firestore first)
+    const filters = req.query;
+    const players = await unifiedDataService.getPlayers(filters);
 
     res.json({
       success: true,
-      response: rawData.response, // Raw API-Football response format
-      source: 'API-Football',
-      count: rawData.response.length
+      response: players, // Keep 'response' field for partial backward compatibility
+      data: players,     // Add 'data' field for standard API consistency
+      source: 'UnifiedDataService',
+      count: players.length
     });
   } catch (error) {
     console.error('Error fetching players:', error);
@@ -112,24 +100,39 @@ router.get('/players/:id', async (req, res) => {
 router.get('/players/:id/statistics', async (req, res) => {
   try {
     const playerId = req.params.id;
-    // Get raw player statistics data
-    const rawData = await apiFootballService.makeRequest('/players', {
-      id: playerId,
-      season: 2023
-    });
 
-    if (!rawData.response || rawData.response.length === 0) {
+    // Use UnifiedDataService with Smart Sync
+    const playerStats = await unifiedDataService.getPlayerStatistics(playerId);
+
+    if (!playerStats) {
       return res.status(404).json({
         success: false,
         error: 'Player statistics not found',
-        source: 'error'
+        source: 'UnifiedDataService'
       });
     }
 
+    // Format response to match API-Football structure for frontend compatibility
+    // The frontend expects: { response: [{ statistics: [stats], player: {} }] }
+    // But UnifiedDataService returns the flat stats object
+    // We need to reconstruct the expected structure or update the frontend
+    // For now, let's wrap it to maintain compatibility
+
+    // We need player info to complete the structure, but we only have stats
+    // Fetch player info briefly
+    const player = await unifiedDataService.getPlayer(playerId);
+
+    // Construct response correctly for frontend
+    const response = [{
+      player: player || { id: playerId, name: 'Unknown' },
+      statistics: playerStats ? (Array.isArray(playerStats) ? playerStats : [playerStats]) : []
+    }];
+
     res.json({
       success: true,
-      response: rawData.response, // Raw API-Football response format
-      source: 'API-Football'
+      data: playerStats,
+      response: response, // Backward compatibility
+      source: 'UnifiedDataService'
     });
   } catch (error) {
     console.error('Error fetching player statistics:', error);
@@ -147,17 +150,16 @@ router.get('/players/:id/statistics', async (req, res) => {
  */
 router.get('/standings', async (req, res) => {
   try {
-    // Get raw standings data
-    const rawData = await apiFootballService.makeRequest('/standings', {
-      league: 39,
-      season: 2023
-    });
+    // Use UnifiedDataService to get standings (checks Firestore first)
+    // This implements "Smart Sync" - fetches from API only if missing/stale
+    const standings = await unifiedDataService.getStandings();
 
     res.json({
       success: true,
-      response: rawData.response, // Raw API-Football response format
-      source: 'API-Football',
-      count: rawData.response.length
+      data: standings,
+      response: standings, // Backward compatibility
+      source: 'UnifiedDataService',
+      count: standings.length
     });
   } catch (error) {
     console.error('Error fetching standings:', error);
@@ -175,17 +177,16 @@ router.get('/standings', async (req, res) => {
  */
 router.get('/fixtures', async (req, res) => {
   try {
-    // Get raw fixtures data
-    const rawData = await apiFootballService.makeRequest('/fixtures', {
-      league: 39,
-      season: 2023
-    });
+    // Use UnifiedDataService to get fixtures (checks Firestore first)
+    // Default to getting all fixtures if no status provided
+    const fixtures = await unifiedDataService.getFixtures();
 
     res.json({
       success: true,
-      response: rawData.response, // Raw API-Football response format
-      source: 'API-Football',
-      count: rawData.response.length
+      data: fixtures,
+      response: fixtures, // Backward compatibility
+      source: 'UnifiedDataService',
+      count: fixtures.length
     });
   } catch (error) {
     console.error('Error fetching fixtures:', error);

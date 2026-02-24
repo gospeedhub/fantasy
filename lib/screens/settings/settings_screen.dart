@@ -13,9 +13,17 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Map<String, dynamic>? args = Get.arguments as Map<String, dynamic>?;
+    final bool useProfileAsBack = args?['fromProfile'] == true;
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Settings', showSearch: false),
+      appBar: MainAppBar(
+        title: 'Settings',
+        showSearch: false,
+        hideSettingsOption: true,
+        useProfileAsBack: useProfileAsBack, // Use back logic if from profile
+      ),
       body: Scrollbar(
         child: SingleChildScrollView(
           child: Column(

@@ -26,7 +26,7 @@ class TermsOfServiceScreen extends StatelessWidget {
               'By using the App, you represent and warrant that:\n\n1.  All registration information you submit (email, name, profile picture) will be true, accurate, current, and complete.\n2.  You will maintain the accuracy of such information.\n3.  You are not a minor in the jurisdiction in which you reside (or have parental permission).\n4.  You will not access the App through automated or non-human means to manipulate rankings or points.\n5.  You will not use the App for any illegal or unauthorized purpose.',
         ),
         LegalDocumentSection(
-          title: '4. Fantasy League Rules and Points System',
+          title: '4. GoSpeed Hub Rules and Points System',
           content:
               'As a user of our fantasy sports features:\n\n1.  Points System: Users earn points based on the real-world performance of football players and correct predictions. These points are used solely for ranking users on leaderboards.\n2.  No Monetary Value: "Points", "referral bonuses", or any other in-app metrics have no real-world monetary value and cannot be exchanged for cash or currency.\n3.  No Gambling: This App is strictly for entertainment and informational purposes. We do not facilitate any form of real-money gambling, betting, or wagering.\n4.  Fair Play: We reserve the right to disqualify any user or team found to be exploiting bugs or engaging in collusive behavior to manipulate leaderboards.',
         ),

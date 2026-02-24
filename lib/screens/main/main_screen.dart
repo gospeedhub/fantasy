@@ -204,6 +204,8 @@ class _MainScreenState extends State<MainScreen> {
           isHome: _currentIndex == 0,
           title: _getTabTitle(_currentIndex),
           showLeading: false, // Fix: Never show back button on main tabs
+          hideProfileOption: _currentIndex == 3,
+          isProfile: _currentIndex == 3, // Mark as profile for nav logic
         ),
         body: Column(
           children: [
@@ -235,6 +237,8 @@ class _MainScreenState extends State<MainScreen> {
         isHome: _currentIndex == 0,
         title: _getTabTitle(_currentIndex),
         showLeading: false, // Fix: Never show back button on main tabs
+        hideProfileOption: _currentIndex == 3,
+        isProfile: _currentIndex == 3, // Mark as profile for nav logic
       ),
       body: Column(
         children: [
@@ -448,10 +452,13 @@ class ReferralStatsScreenContent extends StatelessWidget {
 }
 
 class ProfileScreenContent extends StatelessWidget {
-  const ProfileScreenContent({super.key});
+  /// When used in MainScreen (tabs), we don't show the internal AppBar
+  /// because MainScreen provides its own global AppBar.
+  final bool showAppBar;
+  const ProfileScreenContent({super.key, this.showAppBar = false});
 
   @override
   Widget build(BuildContext context) {
-    return const ProfileScreen();
+    return ProfileScreen(showAppBar: showAppBar);
   }
 }

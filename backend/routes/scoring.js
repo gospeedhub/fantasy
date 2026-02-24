@@ -12,7 +12,7 @@ router.get('/config', async (req, res) => {
   try {
     const season = req.query.season || '2025/26';
     const ruleset = await scoringService.getActiveRuleset(season);
-    
+
     res.json({
       success: true,
       data: {
@@ -34,7 +34,7 @@ router.get('/config', async (req, res) => {
 router.put('/config', async (req, res) => {
   try {
     const { rulesetId, season, config, isActive } = req.body;
-    
+
     if (!rulesetId || !season || !config) {
       return res.status(400).json({
         success: false,
@@ -92,9 +92,9 @@ router.get('/players/:playerId/statistics', async (req, res) => {
   try {
     const { playerId } = req.params;
     const season = req.query.season || '2025/26';
-    
+
     const result = await scoringService.getPlayerStatistics(playerId, season);
-    
+
     if (!result.success) {
       return res.status(404).json({
         success: false,
@@ -118,15 +118,19 @@ router.get('/players/:playerId/statistics', async (req, res) => {
 // GET /api/scoring/players - Get all players with fantasy points
 router.get('/players', async (req, res) => {
   try {
-    const { teamId, position, q, season } = req.query;
+    const { teamId, position, q, season, gameweek } = req.query;
     const filters = {};
-    
+
     if (teamId) filters.teamId = teamId;
     if (position) filters.position = position;
     if (q) filters.q = q;
-    
-    const result = await scoringService.getAllPlayersWithPoints(filters, season || '2025/26');
-    
+
+    const result = await scoringService.getAllPlayersWithPoints(
+      filters,
+      season || '2024/25',
+      gameweek
+    );
+
     if (!result.success) {
       return res.status(500).json({
         success: false,
@@ -151,7 +155,7 @@ router.get('/players', async (req, res) => {
 router.post('/ingest/events', async (req, res) => {
   try {
     const { events } = req.body;
-    
+
     if (!events || !Array.isArray(events)) {
       return res.status(400).json({
         success: false,
@@ -168,7 +172,7 @@ router.post('/ingest/events', async (req, res) => {
       try {
         const stats = new PlayerMatchStats(event);
         const validationErrors = stats.validate();
-        
+
         if (validationErrors.length > 0) {
           results.push({
             playerId: event.playerId,
@@ -250,7 +254,7 @@ router.post('/ingest/events', async (req, res) => {
 router.post('/recompute', async (req, res) => {
   try {
     const { matchId, season } = req.body;
-    
+
     if (!matchId) {
       return res.status(400).json({
         success: false,
@@ -259,7 +263,7 @@ router.post('/recompute', async (req, res) => {
     }
 
     const result = await scoringService.computeMatchPoints(matchId, season || '2025/26');
-    
+
     if (!result.success) {
       return res.status(404).json({
         success: false,
@@ -285,7 +289,7 @@ router.post('/recompute', async (req, res) => {
 router.get('/points', async (req, res) => {
   try {
     const { playerIds, matchId, season } = req.query;
-    
+
     if (!playerIds && !matchId) {
       return res.status(400).json({
         success: false,
@@ -299,7 +303,7 @@ router.get('/points', async (req, res) => {
     if (playerIds) {
       // Get points for specific players
       const playerIdArray = playerIds.split(',');
-      
+
       for (const playerId of playerIdArray) {
         try {
           const result = await scoringService.getPlayerStatistics(playerId, season || '2025/26');
@@ -340,7 +344,7 @@ router.get('/points', async (req, res) => {
 router.get('/leaderboard', async (req, res) => {
   try {
     const { scope = 'weekly', key, season } = req.query;
-    
+
     if (!key) {
       return res.status(400).json({
         success: false,
@@ -349,7 +353,7 @@ router.get('/leaderboard', async (req, res) => {
     }
 
     const db = require('firebase-admin').firestore();
-    
+
     // Get leaderboard data
     const leaderboardSnapshot = await db
       .collection('leaderboards')
@@ -392,7 +396,7 @@ router.get('/leaderboard', async (req, res) => {
 router.post('/test', async (req, res) => {
   try {
     const { stats, position, ruleset } = req.body;
-    
+
     if (!stats || !position) {
       return res.status(400).json({
         success: false,
@@ -402,9 +406,9 @@ router.post('/test', async (req, res) => {
 
     // Use provided ruleset or get active one
     const rules = ruleset || await scoringService.getActiveRuleset();
-    
+
     const result = scoringService.scorePlayer(stats, position, rules);
-    
+
     res.json({
       success: true,
       data: {

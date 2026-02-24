@@ -107,7 +107,7 @@ class SmartInviteService extends GetxController {
       _log('Generated share message: $message');
 
       // Share the message
-      await Share.share(message, subject: 'Join me on Fantasy League!');
+      await Share.share(message, subject: 'Join me on GoSpeed Hub!');
 
       _log('Successfully shared universal invite link');
     } catch (e) {
@@ -129,7 +129,7 @@ class SmartInviteService extends GetxController {
   ) {
     _log('Generating generic share message (platform detection: $platform)');
 
-    final baseMessage = customMessage ?? 'Join me on Fantasy League!';
+    final baseMessage = customMessage ?? 'Join me on GoSpeed Hub!';
     final inviteCodeText = inviteCode != null
         ? '\n\nInvite Code: $inviteCode'
         : '';

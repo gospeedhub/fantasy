@@ -4,7 +4,6 @@ import '../../../utils/responsive.dart';
 import '../../../theme/theme.dart';
 import '../../../controllers/admin/awards_management_controller.dart';
 import '../../../models/admin/award_model.dart';
-import '../../../services/toast_service.dart';
 import '../../../services/admin/admin_auth_service.dart';
 
 /// Award management screen with responsive design
@@ -15,7 +14,8 @@ class AwardsListScreen extends StatefulWidget {
   State<AwardsListScreen> createState() => _AwardsListScreenState();
 }
 
-class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerProviderStateMixin {
+class _AwardsListScreenState extends State<AwardsListScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   @override
@@ -104,14 +104,25 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                             context,
                             label: 'Weekly',
                             isSelected: controller.selectedCategory == 'weekly',
-                            onTap: () => controller.loadAwards(category: 'weekly'),
+                            onTap: () =>
+                                controller.loadAwards(category: 'weekly'),
                           ),
                           const SizedBox(width: 8),
                           _buildFilterChip(
                             context,
                             label: 'Season',
                             isSelected: controller.selectedCategory == 'season',
-                            onTap: () => controller.loadAwards(category: 'season'),
+                            onTap: () =>
+                                controller.loadAwards(category: 'season'),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(
+                            context,
+                            label: 'Prediction',
+                            isSelected:
+                                controller.selectedCategory == 'prediction',
+                            onTap: () =>
+                                controller.loadAwards(category: 'prediction'),
                           ),
                         ],
                       ),
@@ -123,14 +134,16 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                           _buildWinnersTypeChip(
                             context,
                             label: 'Weekly',
-                            isSelected: controller.winnersType.value == 'weekly',
+                            isSelected:
+                                controller.winnersType.value == 'weekly',
                             onTap: () => controller.switchWinnersType('weekly'),
                           ),
                           const SizedBox(width: 8),
                           _buildWinnersTypeChip(
                             context,
                             label: 'Season',
-                            isSelected: controller.winnersType.value == 'season',
+                            isSelected:
+                                controller.winnersType.value == 'season',
                             onTap: () => controller.switchWinnersType('season'),
                           ),
                         ],
@@ -159,7 +172,10 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildHeader(BuildContext context, AwardsManagementController controller) {
+  Widget _buildHeader(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
     return Container(
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
@@ -203,7 +219,10 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                     backgroundColor: AppTheme.accentColor,
                     foregroundColor: Colors.white,
                     elevation: 2,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -245,7 +264,10 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildAwardsList(BuildContext context, AwardsManagementController controller) {
+  Widget _buildAwardsList(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
     if (controller.awards.isEmpty) {
       return Center(
         child: Column(
@@ -270,10 +292,7 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
               controller.selectedCategory != null
                   ? 'Try selecting a different category'
                   : 'Click "Add Award" to create your first award',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[700],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[700]),
             ),
           ],
         ),
@@ -301,13 +320,11 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
           // Table Rows
           Expanded(
             child: ListView.separated(
-      itemCount: controller.awards.length,
-              separatorBuilder: (context, index) => Divider(
-                height: 1,
-                color: Colors.grey[200],
-              ),
-      itemBuilder: (context, index) {
-        final award = controller.awards[index];
+              itemCount: controller.awards.length,
+              separatorBuilder: (context, index) =>
+                  Divider(height: 1, color: Colors.grey[200]),
+              itemBuilder: (context, index) {
+                final award = controller.awards[index];
                 return _buildExpandableTableRow(context, award, controller);
               },
             ),
@@ -322,9 +339,7 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.grey[50],
-        border: Border(
-          bottom: BorderSide(color: Colors.grey[300]!, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey[300]!, width: 1)),
       ),
       child: Row(
         children: [
@@ -414,22 +429,32 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     AwardsManagementController controller,
   ) {
     final isEditing = existingAward != null;
-    
-    final titleController = TextEditingController(text: existingAward?.title ?? '');
-    final subtitleController = TextEditingController(text: existingAward?.subtitle ?? '');
-    final prizeController = TextEditingController(text: existingAward?.prize ?? '');
-    final notesController = TextEditingController(text: existingAward?.notes ?? '');
-    
+
+    final formKey = GlobalKey<FormState>();
+    final titleController = TextEditingController(
+      text: existingAward?.title ?? '',
+    );
+    final subtitleController = TextEditingController(
+      text: existingAward?.subtitle ?? '',
+    );
+    final prizeController = TextEditingController(
+      text: existingAward?.prize ?? '',
+    );
+    final notesController = TextEditingController(
+      text: existingAward?.notes ?? '',
+    );
+
     final rulesController = TextEditingController(
       text: existingAward?.rules.join('\n') ?? '',
     );
-    
+
     String selectedCategory = existingAward?.category ?? 'weekly';
     String selectedIconCode = _getIconName(existingAward?.iconCode ?? 0xe227);
     int? selectedPosition = existingAward?.position;
     // Use constant color - AppTheme.accentColor for all awards
-    final constantColorHex = '#${AppTheme.accentColor.value.toRadixString(16).substring(2).toUpperCase()}';
-    
+    final constantColorHex =
+        '#${AppTheme.accentColor.value.toRadixString(16).substring(2).toUpperCase()}';
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -442,269 +467,358 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
               fontWeight: FontWeight.w700,
             ),
           ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: Responsive.isDesktop(context) ? 500 : double.maxFinite,
-      child: Column(
-                mainAxisSize: MainAxisSize.min,
-        children: [
-                  // Category
-                  DropdownButtonFormField<String>(
-                    value: selectedCategory,
-                    decoration: InputDecoration(
-                      labelText: 'Category',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
-                    ),
-                    style: const TextStyle(color: Colors.black87),
-                    dropdownColor: Colors.white,
-                    icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'weekly',
-                        child: Text('Weekly', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'season',
-                        child: Text('Season', style: TextStyle(color: Colors.black87)),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() => selectedCategory = value!);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Position (Rank)
-                  DropdownButtonFormField<int>(
-                    value: selectedPosition ?? 1,
-                    decoration: InputDecoration(
-                      labelText: 'Position (Rank)',
-                      helperText: 'Select which rank this award is for (1st, 2nd, or 3rd)',
-                      helperStyle: TextStyle(color: Colors.grey[600]),
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
-                    ),
-                    style: const TextStyle(color: Colors.black87),
-                    dropdownColor: Colors.white,
-                    icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
-                    items: [
-                      DropdownMenuItem<int>(
-                        value: 1,
-                        child: Text(
-                          _getPositionLabel(1),
-                          style: const TextStyle(color: Colors.black87),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: SizedBox(
+                width: Responsive.isDesktop(context) ? 500 : double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Category
+                    DropdownButtonFormField<String>(
+                      value: selectedCategory,
+                      decoration: InputDecoration(
+                        labelText: 'Category',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
                         ),
                       ),
-                      DropdownMenuItem<int>(
-                        value: 2,
-                        child: Text(
-                          _getPositionLabel(2),
-                          style: const TextStyle(color: Colors.black87),
+                      style: const TextStyle(color: Colors.black87),
+                      dropdownColor: Colors.white,
+                      icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'weekly',
+                          child: Text(
+                            'Weekly',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'season',
+                          child: Text(
+                            'Season',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'prediction',
+                          child: Text(
+                            'Prediction',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() => selectedCategory = value!);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    // Position (Rank)
+                    DropdownButtonFormField<int>(
+                      value: selectedPosition ?? 1,
+                      decoration: InputDecoration(
+                        labelText: 'Position (Rank)',
+                        helperText:
+                            'Select which rank this award is for (1st, 2nd, or 3rd)',
+                        helperStyle: TextStyle(color: Colors.grey[600]),
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
                         ),
                       ),
-                      DropdownMenuItem<int>(
-                        value: 3,
-                        child: Text(
-                          _getPositionLabel(3),
-                          style: const TextStyle(color: Colors.black87),
+                      style: const TextStyle(color: Colors.black87),
+                      dropdownColor: Colors.white,
+                      icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
+                      items: [
+                        DropdownMenuItem<int>(
+                          value: 1,
+                          child: Text(
+                            _getPositionLabel(1),
+                            style: const TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem<int>(
+                          value: 2,
+                          child: Text(
+                            _getPositionLabel(2),
+                            style: const TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem<int>(
+                          value: 3,
+                          child: Text(
+                            _getPositionLabel(3),
+                            style: const TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() => selectedPosition = value);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    // Title
+                    TextFormField(
+                      controller: titleController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Title *',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
                         ),
                       ),
-                    ],
-                    onChanged: (value) {
-                      setState(() => selectedPosition = value);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Title
-                  TextField(
-                    controller: titleController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'Title',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Title is required';
+                        }
+                        return null;
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Subtitle
-                  TextField(
-                    controller: subtitleController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'Subtitle',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                    const SizedBox(height: 16),
+                    // Subtitle
+                    TextFormField(
+                      controller: subtitleController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Subtitle *',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      maxLines: 2,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Subtitle is required';
+                        }
+                        return null;
+                      },
                     ),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 16),
-                  // Prize
-                  TextField(
-                    controller: prizeController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'Prize',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                    const SizedBox(height: 16),
+                    // Prize
+                    TextFormField(
+                      controller: prizeController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Prize *',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Prize is required';
+                        }
+                        return null;
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Rules
-                  TextField(
-                    controller: rulesController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'Rules (one per line)',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      helperText: 'Enter each rule on a new line',
-                      helperStyle: TextStyle(color: Colors.grey[600]),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                    const SizedBox(height: 16),
+                    // Rules
+                    TextFormField(
+                      controller: rulesController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Rules (one per line) *',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        helperText: 'Enter each rule on a new line',
+                        helperStyle: TextStyle(color: Colors.grey[600]),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      maxLines: 4,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Rules are required';
+                        }
+                        return null;
+                      },
                     ),
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: 16),
-                  // Notes
-                  TextField(
-                    controller: notesController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'Notes (optional)',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                    const SizedBox(height: 16),
+                    // Notes
+                    TextFormField(
+                      controller: notesController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Notes (optional)',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      maxLines: 2,
                     ),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 16),
-                  // Icon selection
-                  DropdownButtonFormField<String>(
-                    value: selectedIconCode,
-                    decoration: InputDecoration(
-                      labelText: 'Icon',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                    const SizedBox(height: 16),
+                    // Icon selection
+                    DropdownButtonFormField<String>(
+                      value: selectedIconCode,
+                      decoration: InputDecoration(
+                        labelText: 'Icon',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                      ),
+                      style: const TextStyle(color: Colors.black87),
+                      dropdownColor: Colors.white,
+                      icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'emoji_events',
+                          child: Text(
+                            'Trophy',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'star',
+                          child: Text(
+                            'Star',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'trending_up',
+                          child: Text(
+                            'Trending Up',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'shield',
+                          child: Text(
+                            'Shield',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'swap_horiz',
+                          child: Text(
+                            'Swap',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'star_border',
+                          child: Text(
+                            'Star Border',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'new_releases',
+                          child: Text(
+                            'New Releases',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'calendar_today',
+                          child: Text(
+                            'Calendar',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() => selectedIconCode = value!);
+                      },
                     ),
-                    style: const TextStyle(color: Colors.black87),
-                    dropdownColor: Colors.white,
-                    icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'emoji_events',
-                        child: Text('Trophy', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'star',
-                        child: Text('Star', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'trending_up',
-                        child: Text('Trending Up', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'shield',
-                        child: Text('Shield', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'swap_horiz',
-                        child: Text('Swap', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'star_border',
-                        child: Text('Star Border', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'new_releases',
-                        child: Text('New Releases', style: TextStyle(color: Colors.black87)),
-                      ),
-                      DropdownMenuItem(
-                        value: 'calendar_today',
-                        child: Text('Calendar', style: TextStyle(color: Colors.black87)),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() => selectedIconCode = value!);
-                    },
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -718,21 +832,19 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
             ),
             ElevatedButton(
               onPressed: () {
+                if (!(formKey.currentState?.validate() ?? false)) {
+                  return;
+                }
+
                 final rules = rulesController.text
                     .split('\n')
                     .where((r) => r.trim().isNotEmpty)
                     .toList();
-                
-                if (titleController.text.isEmpty ||
-                    subtitleController.text.isEmpty ||
-                    prizeController.text.isEmpty ||
-                    rules.isEmpty) {
-                  ToastService.showError('Please fill in all required fields');
-                  return;
-                }
-                
+
                 final award = AwardModel.fromScreenFormat(
-                  id: existingAward?.id ?? 'award_${DateTime.now().millisecondsSinceEpoch}',
+                  id:
+                      existingAward?.id ??
+                      'award_${DateTime.now().millisecondsSinceEpoch}',
                   title: titleController.text.trim(),
                   subtitle: subtitleController.text.trim(),
                   iconCode: _getIconCode(selectedIconCode),
@@ -749,14 +861,14 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                   createdAt: existingAward?.createdAt,
                   updatedAt: DateTime.now(),
                 );
-                
+
                 if (isEditing) {
                   // existingAward is guaranteed to be non-null when isEditing is true
                   controller.updateAward(existingAward.id, award);
                 } else {
                   controller.createAward(award);
                 }
-                
+
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
@@ -819,70 +931,161 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
   }
 
   /// Build winners tab
-  Widget _buildWinnersTab(BuildContext context, AwardsManagementController controller) {
+  Widget _buildWinnersTab(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
     return Column(
       children: [
-        // Winners header with filters
-          Container(
+        // Winners header with filters and finalize button
+        Container(
           padding: Responsive.responsivePadding(context),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(
               bottom: BorderSide(color: Colors.grey[300]!, width: 1),
-              ),
             ),
-            child: Row(
-              children: [
+          ),
+          child: Row(
+            children: [
+              // Finalize Winner button — only for admins with manage_awards permission
+              Obx(() {
+                final adminAuth = Get.find<AdminAuthService>();
+                if (!adminAuth.hasPermission('manage_awards')) {
+                  return const SizedBox.shrink();
+                }
+                final isLoading = controller.isTriggeringWinner.value;
+                final isWeekly = controller.winnersType.value == 'weekly';
+                final isSeason = controller.winnersType.value == 'season';
+
+                final isWinnerFinalized = controller.isWinnerFinalized.value;
+                final isSeasonComplete = controller.isSeasonComplete.value;
+
+                // Hide once already finalized
+                if (isWinnerFinalized) return const SizedBox.shrink();
+
+                // Hide season button if season is ongoing (but show weekly regardless if not finalized)
+                if (isSeason && !isSeasonComplete) {
+                  return const SizedBox.shrink();
+                }
+
+                final gw = controller.selectedGameweek.value;
+                return ElevatedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () {
+                          if (isWeekly) {
+                            controller.triggerWeeklyWinner();
+                          } else {
+                            controller.triggerSeasonWinner();
+                          }
+                        },
+                  icon: isLoading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          isWeekly
+                              ? Icons.how_to_vote_outlined
+                              : Icons.emoji_events,
+                          size: 18,
+                        ),
+                  label: Text(
+                    isLoading
+                        ? 'Processing...'
+                        : isWeekly
+                        ? 'Finalize Week $gw Winner'
+                        : 'Finalize Season Winner',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isWeekly
+                        ? AppTheme.accentColor
+                        : Colors.amber[700],
+                    foregroundColor: Colors.white,
+                    elevation: 2,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(width: 12),
               const Spacer(),
               // Season status indicator (only for seasonal)
-              if (controller.winnersType.value == 'season')
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              Obx(() {
+                if (controller.winnersType.value != 'season') {
+                  return const SizedBox.shrink();
+                }
+
+                final isComplete = controller.isSeasonComplete.value;
+                final isFinalized = controller.isWinnerFinalized.value;
+
+                Color bgColor = Colors.blue[50]!;
+                Color borderColor = Colors.blue[300]!;
+                Color textColor = Colors.blue[700]!;
+                IconData icon = Icons.trending_up;
+                String text = 'Season Ongoing';
+
+                if (isFinalized) {
+                  bgColor = Colors.green[50]!;
+                  borderColor = Colors.green[300]!;
+                  textColor = Colors.green[700]!;
+                  icon = Icons.check_circle;
+                  text = 'Season Complete';
+                } else if (isComplete) {
+                  bgColor = Colors.amber[50]!;
+                  borderColor = Colors.amber[300]!;
+                  textColor = Colors.amber[800]!;
+                  icon = Icons.timer_outlined;
+                  text = 'Season Finished (Pending)';
+                }
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: controller.isSeasonComplete.value 
-                        ? Colors.green[50] 
-                        : Colors.blue[50],
+                    color: bgColor,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: controller.isSeasonComplete.value 
-                          ? Colors.green[300]! 
-                          : Colors.blue[300]!,
-                    ),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        controller.isSeasonComplete.value 
-                            ? Icons.check_circle 
-                            : Icons.trending_up,
-                        size: 16,
-                        color: controller.isSeasonComplete.value 
-                            ? Colors.green[700] 
-                            : Colors.blue[700],
-                      ),
+                      Icon(icon, size: 16, color: textColor),
                       const SizedBox(width: 6),
                       Text(
-                        controller.isSeasonComplete.value 
-                            ? 'Season Complete' 
-                            : 'Season Ongoing',
+                        text,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: controller.isSeasonComplete.value 
-                              ? Colors.green[700] 
-                              : Colors.blue[700],
+                          color: textColor,
                         ),
                       ),
                     ],
                   ),
-                ),
+                );
+              }),
               // Week filter (only for weekly)
               if (controller.winnersType.value == 'weekly')
                 Row(
                   children: [
                     Text(
-                      'Week: ',
+                      'Select Week: ',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -891,15 +1094,18 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: Colors.grey[300]!),
                       ),
                       child: DropdownButton<int>(
-                        value: controller.selectedGameweek.value == 0 
-                            ? null 
+                        value: controller.selectedGameweek.value == 0
+                            ? null
                             : controller.selectedGameweek.value,
                         hint: Text(
                           'Select Week',
@@ -919,7 +1125,7 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
                           return DropdownMenuItem<int>(
                             value: gw,
                             child: Text(
-                              'GW $gw',
+                              'Week $gw',
                               style: const TextStyle(
                                 color: Colors.black87,
                                 fontSize: 14,
@@ -940,7 +1146,7 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
           ),
         ),
         // Winners list
-                Expanded(
+        Expanded(
           child: controller.isLoadingWinners.value
               ? const Center(child: CircularProgressIndicator())
               : _buildWinnersList(context, controller),
@@ -977,59 +1183,464 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildWinnersList(BuildContext context, AwardsManagementController controller) {
+  Widget _buildWinnersList(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
     final winners = controller.winnersType.value == 'weekly'
         ? controller.weeklyWinners
         : controller.seasonalWinners;
+    final isSeasonal = controller.winnersType.value == 'season';
 
+    // If no main winners yet, show empty state (plus prediction section for season)
     if (winners.isEmpty) {
-      return Center(
-                  child: Column(
+      return SingleChildScrollView(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
+          children: [
+            const SizedBox(height: 40),
             Icon(
               Icons.emoji_events_outlined,
               size: 64,
               color: Colors.grey[400],
             ),
             const SizedBox(height: 16),
-                      Text(
+            Text(
               'No winners found',
-                        style: TextStyle(
+              style: TextStyle(
                 fontSize: Responsive.responsiveFontSize(context),
-                          color: Colors.grey[900],
+                color: Colors.grey[900],
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              controller.winnersType.value == 'weekly'
-                  ? controller.selectedGameweek.value == 0
-                      ? 'Please select a gameweek'
-                      : 'No winners for this gameweek yet'
-                  : controller.isSeasonComplete.value
-                      ? 'Season complete - Winner will appear here'
-                      : 'Season ongoing - Top contenders will appear here',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[700],
-              ),
+              isSeasonal
+                  ? 'The season rankings will appear here as the season progresses.'
+                  : 'Click "Finalize Week Winner" to record the winner for this gameweek.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
+            // Show prediction section even if no main winner yet
+            if (isSeasonal) ...[
+              const SizedBox(height: 32),
+              _buildPredictionWinnerSection(context, controller),
+            ],
           ],
         ),
       );
     }
 
-    final isSeasonal = controller.winnersType.value == 'season';
-    final isSeasonComplete = controller.isSeasonComplete.value;
-
-    // FPL-style card design for winners
-    return Container(
-      margin: Responsive.responsivePadding(context),
-      child: isSeasonal && !isSeasonComplete && winners.length > 1
-          ? _buildContendersCards(context, controller, winners)
-          : _buildWinnerCard(context, controller, winners.isNotEmpty ? winners[0] : null),
+    // Weekly & Seasonal Finalized: show all winners (typically top 3) in a scrollable list
+    return SingleChildScrollView(
+      padding: Responsive.responsivePadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // If finalized, show winners list with clear status. If ongoing, show live contenders.
+          controller.isWinnerFinalized.value
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Finalized Status Header
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          color: Colors.green[700],
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isSeasonal
+                              ? 'Final Season Rankings'
+                              : 'Final Week ${controller.selectedGameweek.value} Winners',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.grey[900],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isSeasonal
+                          ? 'The official top 3 winners for the 2025/26 season.'
+                          : 'Official prize winners for Week ${controller.selectedGameweek.value}.',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    ),
+                    const SizedBox(height: 20),
+                    ...winners.map(
+                      (w) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildWinnerCard(context, controller, w),
+                      ),
+                    ),
+                  ],
+                )
+              : _buildContendersCards(context, controller, winners),
+          const SizedBox(height: 32),
+          // Prediction winner section — ONLY for seasonal
+          if (isSeasonal) _buildPredictionWinnerSection(context, controller),
+        ],
+      ),
     );
+  }
+
+  /// Season Prediction Winner — shows finalized winner or input form to trigger selection
+  Widget _buildPredictionWinnerSection(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
+    return Obx(() {
+      final isLoading = controller.isLoadingPredictionWinner.value;
+      final isTriggering = controller.isTriggeringPredictionWinner.value;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Section Header
+          Row(
+            children: [
+              Icon(
+                Icons.psychology_outlined,
+                color: Colors.grey[700],
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Seasonal Prediction Winner',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.grey[900],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Users who correctly predicted the PL champion (Top 3 randomly selected from ties)',
+            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Finalized winner card ────────────────────────────────────────
+          if (isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (controller.predictionWinners.isNotEmpty) ...[
+            ...controller.predictionWinners
+                .map(
+                  (pw) => Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey[300]!),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.psychology,
+                              color: Colors.grey[700],
+                              size: 32,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    pw['winnerDisplayName'] ?? 'Unknown',
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    pw['winnerTeamName'] ?? '',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.purple[700],
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Prediction Winner',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        // Rank badge for prediction
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'Rank ${pw['rank'] ?? 1}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[800],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Prize display for prediction
+                        Builder(
+                          builder: (context) {
+                            final award = controller.getAwardForPosition(
+                              pw['rank'] ?? 1,
+                              'prediction',
+                            );
+                            if (award == null) return const SizedBox.shrink();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Winner's Award:",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[50],
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.grey[200]!,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        award.icon,
+                                        size: 20,
+                                        color: Colors.grey[700],
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              award.title,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.grey[800],
+                                              ),
+                                            ),
+                                            Text(
+                                              award.prize,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.grey[600],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        const Divider(height: 1),
+                        const SizedBox(height: 12),
+                        _predictionInfoRow(
+                          Icons.flag_outlined,
+                          'Predicted Team',
+                          pw['winnerPredictedTeam'] ??
+                              pw['actualWinnerTeamName'] ??
+                              'Unknown',
+                          Colors.grey[700]!,
+                        ),
+                        const SizedBox(height: 8),
+                        if ((pw['winnerPredictedAt'] as String? ?? '')
+                            .isNotEmpty)
+                          _predictionInfoRow(
+                            Icons.schedule_outlined,
+                            'Predicted on',
+                            _formatDate(pw['winnerPredictedAt'] as String),
+                            Colors.grey[700]!,
+                          ),
+                        const SizedBox(height: 8),
+                        _predictionInfoRow(
+                          Icons.group_outlined,
+                          'Correct predictors',
+                          '${pw['totalCorrectPredictors'] ?? 1} ${(pw['totalCorrectPredictors'] ?? 1) == 1 ? 'user' : 'users'} predicted correctly',
+                          Colors.grey[700]!,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+            const SizedBox(height: 12),
+            // Re-run button
+            OutlinedButton.icon(
+              onPressed: isTriggering
+                  ? null
+                  : () => controller.loadPredictionWinner(),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Refresh'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.grey[700],
+                side: BorderSide(color: Colors.grey[300]!),
+              ),
+            ),
+          ] else ...[
+            // ── No winner yet — single button, champion auto-detected ────
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey[300]!),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Click below to auto-detect the Premier League champion from '
+                    'standings and find who predicted it correctly.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey[700],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: isTriggering
+                          ? null
+                          : () => controller.triggerPredictionWinner(),
+                      icon: isTriggering
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.psychology, size: 18),
+                      label: Text(
+                        isTriggering
+                            ? 'Processing...'
+                            : 'Finalize Prediction Winner',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.purple[700],
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    });
+  }
+
+  Widget _predictionInfoRow(
+    IconData icon,
+    String label,
+    String value,
+    Color color,
+  ) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 8),
+        Text(
+          '$label: ',
+          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[800],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(String isoString) {
+    try {
+      final dt = DateTime.parse(isoString).toLocal();
+      final months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      return '${dt.day} ${months[dt.month - 1]} ${dt.year}, ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    } catch (_) {
+      return isoString;
+    }
   }
 
   /// Build FPL-style hero card for single winner (weekly or season champion)
@@ -1045,246 +1656,151 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     final isSeasonal = controller.winnersType.value == 'season';
     final isSeasonComplete = controller.isSeasonComplete.value;
     final displayName = winner['displayName'] as String? ?? 'Unknown User';
-    final teamName = winner['teamName'] as String? ?? 'Unknown Team';
-    final points = winner['points'] as int? ?? winner['gameweekPoints'] as int? ?? winner['totalPoints'] as int? ?? 0;
+    final teamName = winner['teamName'] as String? ?? 'No Team';
+    final points =
+        winner['points'] as int? ??
+        winner['gameweekPoints'] as int? ??
+        winner['totalPoints'] as int? ??
+        0;
     final gameweek = winner['gameweek'] as int?;
     final rank = winner['rank'] as int? ?? 1;
-    
+
     // Get the award for this position and category
     final category = isSeasonal ? 'season' : 'weekly';
     final award = controller.getAwardForPosition(rank, category);
-    
+
     final title = isSeasonal && isSeasonComplete
         ? 'Season Champion'
         : isSeasonal
-            ? 'Current Leader'
-            : 'Week ${controller.selectedGameweek.value} Winner';
+        ? 'Current Seasonal Leader'
+        : controller.isWinnerFinalized.value
+        ? 'Final Week ${controller.selectedGameweek.value} Winner'
+        : 'Weekly Leader (Live)';
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey[300]!,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey[200]!, width: 1),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-            // Title
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events_outlined,
-                  color: Colors.grey[700],
-                  size: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            // Rank Badge (Simplified: No trophy, smaller)
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: rank == 1
+                    ? Colors.amber[100]
+                    : rank == 2
+                    ? Colors.grey[100]
+                    : Colors.brown[50],
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: Text(
+                  '#$rank',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: rank == 1
+                        ? Colors.amber[900]
+                        : rank == 2
+                        ? Colors.grey[800]
+                        : Colors.brown[900],
+                  ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
+              ),
+            ),
+            const SizedBox(width: 16),
+            // User details (Reduced font sizes)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    displayName,
                     style: TextStyle(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 20,
-                        tablet: 22,
-                        desktop: 24,
-                      ),
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: Colors.grey[900],
                     ),
                   ),
-                ),
-                if (gameweek != null)
-          Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'GW $gameweek',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey[700],
-                      ),
+                  Text(
+                    teamName,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.grey[600],
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            // Winner info
-            Row(
-              children: [
-                // Trophy icon
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.emoji_events_outlined,
-                    size: 32,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(width: 20),
-                // User details
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 22,
-                            tablet: 24,
-                            desktop: 26,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey[900],
-                        ),
+                  if (award != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        teamName,
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 16,
-                            tablet: 17,
-                            desktop: 18,
-                          ),
-                          fontWeight: FontWeight.w400,
-                          color: Colors.grey[600],
-                        ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentColor.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(4),
                       ),
-                    ],
-                  ),
-                ),
-                // Award badge (Prize) - in the middle
-                if (award != null) ...[
-                  const SizedBox(width: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppTheme.accentColor.withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Prize',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey[600],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            award.icon,
+                            size: 12,
+                            color: AppTheme.accentColor,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              award.icon,
-                              size: 16,
-                              color: AppTheme.accentColor,
+                          const SizedBox(width: 4),
+                          Text(
+                            award.prize,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[800],
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    award.title,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.grey[900],
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    award.prize,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey[600],
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
+                  ],
                 ],
-                // Points
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[50],
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.grey[200]!,
-                      width: 1,
+              ),
+            ),
+            // Points display (More compact)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.grey[100]!),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$points',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey[900],
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '$points',
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 24,
-                            tablet: 26,
-                            desktop: 28,
-                          ),
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[900],
-                        ),
-                      ),
-                      Text(
-                        'Points',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Points',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[500],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -1292,222 +1808,51 @@ class _AwardsListScreenState extends State<AwardsListScreen> with SingleTickerPr
     );
   }
 
-  /// Build cards for top 3 contenders (season ongoing)
+  /// Current Seasonal Leaders — shows top 3 users currently leading (ongoing)
   Widget _buildContendersCards(
     BuildContext context,
     AwardsManagementController controller,
     List<Map<String, dynamic>> winners,
   ) {
+    if (winners.isEmpty) return const SizedBox.shrink();
+
     return Column(
-      children: winners.asMap().entries.map((entry) {
-        final index = entry.key;
-        final winner = entry.value;
-        final rank = winner['rank'] as int? ?? (index + 1);
-        final displayName = winner['displayName'] as String? ?? 'Unknown User';
-        final teamName = winner['teamName'] as String? ?? 'Unknown Team';
-        final points = winner['points'] as int? ?? winner['totalPoints'] as int? ?? 0;
-        
-        // Get the award for this position and category (seasonal)
-        final award = controller.getAwardForPosition(rank, 'season');
-
-        // Different styling for top 3 positions
-        Color cardColor;
-        Color textColor;
-        IconData medalIcon;
-        Color medalColor;
-
-        if (rank == 1) {
-          cardColor = Colors.amber[50]!;
-          textColor = Colors.amber[900]!;
-          medalIcon = Icons.emoji_events;
-          medalColor = Colors.amber[700]!;
-        } else if (rank == 2) {
-          cardColor = Colors.grey[100]!;
-          textColor = Colors.grey[800]!;
-          medalIcon = Icons.emoji_events;
-          medalColor = Colors.grey[500]!;
-        } else {
-          cardColor = Colors.brown[50]!;
-          textColor = Colors.brown[800]!;
-          medalIcon = Icons.emoji_events;
-          medalColor = Colors.brown[400]!;
-        }
-
-        return Container(
-          margin: EdgeInsets.only(
-            bottom: index < winners.length - 1 ? 16 : 0,
-          ),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: rank == 1 ? Colors.amber[300]! : Colors.grey[300]!,
-              width: rank == 1 ? 2 : 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Header
+        Row(
+          children: [
+            Icon(Icons.stars_outlined, color: Colors.amber[700], size: 22),
+            const SizedBox(width: 8),
+            Text(
+              controller.winnersType.value == 'season'
+                  ? 'Current Seasonal Leaders'
+                  : 'Weekly Contenders (Live)',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.grey[900],
               ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                // Rank badge
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: rank == 1 
-                        ? Colors.amber[100] 
-                        : rank == 2 
-                            ? Colors.grey[200] 
-                            : Colors.brown[100],
-                    shape: BoxShape.circle,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        medalIcon,
-                        color: medalColor,
-                    size: 28,
-                  ),
-                      Text(
-                        '#$rank',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 20),
-                // User info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 20,
-                            tablet: 22,
-                            desktop: 24,
-                          ),
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        teamName,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: textColor.withOpacity(0.7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Award badge (if award exists for this position)
-                if (award != null) ...[
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: AppTheme.accentColor.withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          award.icon,
-                          size: 14,
-                          color: AppTheme.accentColor,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                award.title,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: textColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                award.prize,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: textColor.withOpacity(0.7),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                // Points
-                      Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '$points',
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 26,
-                            tablet: 28,
-                            desktop: 30,
-                          ),
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
-                      ),
-                      Text(
-                        'Points',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: textColor.withOpacity(0.6),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
-          ),
-        );
-      }).toList(),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          controller.winnersType.value == 'season'
+              ? 'Top 3 users currently leading the seasonal rankings. This will be frozen once the season is officially finalized.'
+              : 'Real-time leaders for Week ${controller.selectedGameweek.value}. These rankings may change until the week is finalized.',
+          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        ),
+        const SizedBox(height: 20),
+        ...winners
+            .take(3)
+            .map(
+              (w) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _buildWinnerCard(context, controller, w),
+              ),
+            ),
+      ],
     );
   }
 }
@@ -1559,7 +1904,7 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                         ),
                         decoration: BoxDecoration(
                           color: widget.award.category == 'weekly'
-                              ? Colors.blue.shade50 
+                              ? Colors.blue.shade50
                               : Colors.orange.shade50,
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -1568,7 +1913,7 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                           style: TextStyle(
                             fontSize: 13,
                             color: widget.award.category == 'weekly'
-                                ? Colors.blue.shade700 
+                                ? Colors.blue.shade700
                                 : Colors.orange.shade700,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
@@ -1582,13 +1927,17 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    widget.award.position != null
+                    widget.award.category == 'prediction'
+                        ? 'Winner'
+                        : widget.award.position != null
                         ? _getPositionShortLabel(widget.award.position!)
-                        : 'N/A',
+                        : '',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: widget.award.position != null
+                      color:
+                          widget.award.position != null ||
+                              widget.award.category == 'prediction'
                           ? Colors.grey[800]
                           : Colors.grey[400],
                     ),
@@ -1625,10 +1974,7 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                   flex: 3,
                   child: Text(
                     widget.award.prize,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey[700],
-                    ),
+                    style: TextStyle(fontSize: 16, color: Colors.grey[700]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1637,12 +1983,14 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                 Builder(
                   builder: (context) {
                     final adminAuth = Get.find<AdminAuthService>();
-                    final canManageAwards = adminAuth.hasPermission('manage_awards');
-                    
+                    final canManageAwards = adminAuth.hasPermission(
+                      'manage_awards',
+                    );
+
                     if (!canManageAwards) {
                       return const SizedBox(width: 100);
                     }
-                    
+
                     return SizedBox(
                       width: 100,
                       child: Row(
@@ -1694,7 +2042,9 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                 ),
                 // Expand icon
                 Icon(
-                  _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  _isExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
                   color: Colors.grey[600],
                 ),
               ],
@@ -1733,10 +2083,7 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                   padding: const EdgeInsets.only(left: 26),
                   child: Text(
                     widget.award.subtitle,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[700],
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey[700]),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1744,54 +2091,58 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                 if (widget.award.rules.isNotEmpty) ...[
                   Row(
                     children: [
-                      Icon(
-                        Icons.rule,
-                        size: 18,
-                      color: Colors.grey[700],
-                    ),
+                      Icon(Icons.rule, size: 18, color: Colors.grey[700]),
                       const SizedBox(width: 8),
-                  Text(
+                      Text(
                         'Rules',
-                    style: TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w600,
                           color: Colors.grey[900],
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  ...widget.award.rules.map((rule) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.only(top: 6, right: 12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.accentColor,
-                            shape: BoxShape.circle,
+                  ...widget.award.rules
+                      .map(
+                        (rule) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                margin: const EdgeInsets.only(
+                                  top: 6,
+                                  right: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accentColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  rule,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey[700],
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Expanded(
-                          child: Text(
-                            rule,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey[700],
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )).toList(),
+                      )
+                      .toList(),
                   const SizedBox(height: 16),
                 ],
                 // Notes section
-                if (widget.award.notes != null && widget.award.notes!.isNotEmpty) ...[
+                if (widget.award.notes != null &&
+                    widget.award.notes!.isNotEmpty) ...[
                   Row(
                     children: [
                       Icon(
@@ -1806,17 +2157,17 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Colors.grey[900],
+                        ),
                       ),
-                    ),
-                ],
+                    ],
                   ),
                   const SizedBox(height: 8),
-                    Container(
+                  Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.grey[200]!),
                     ),
                     child: Text(
@@ -1878,18 +2229,11 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: color ?? Colors.grey[600],
-          ),
+          Icon(icon, size: 14, color: color ?? Colors.grey[600]),
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              color: color ?? Colors.grey[700],
-            ),
+            style: TextStyle(fontSize: 12, color: color ?? Colors.grey[700]),
           ),
         ],
       ),
@@ -1911,10 +2255,7 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
         backgroundColor: Colors.white,
         title: const Text(
           'Delete Award',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w700),
         ),
         content: Text(
           'Are you sure you want to delete "${award.title}"?',

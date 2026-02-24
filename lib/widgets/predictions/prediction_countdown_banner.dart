@@ -24,6 +24,7 @@ class PredictionCountdownBanner extends StatefulWidget {
 
 class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
   Timer? _countdownTimer;
+  Timer? _retryTimer;
   String? _timeRemaining;
   bool _showBanner = false;
   bool _isWindowOpen = false; // True when within 24 hours
@@ -43,17 +44,26 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
         _updateCountdown();
       }
     });
+
+    // Retry every 60 seconds if empty (Debug mode behavior)
+    _retryTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted) {
+        final controller = Get.find<PredictionController>();
+        if (controller.upcomingMatches.isEmpty && !controller.isLoading.value) {
+          debugPrint('[INFO] Banner: Retrying match fetch (60s interval)...');
+          _loadMatchesIfNeeded();
+        }
+      }
+    });
   }
 
   Future<void> _loadMatchesIfNeeded() async {
     try {
       final controller = Get.find<PredictionController>();
       // If matches are empty, try to load them
-      // Use filterWithin24Hours=false to get all upcoming matches for banner countdown
       if (controller.upcomingMatches.isEmpty && !controller.isLoading.value) {
-        await controller.getUpcomingMatchesForPrediction(
-          filterWithin24Hours: false,
-        );
+        // Centralized fetch without filter - controller handles everything
+        await controller.getUpcomingMatchesForPrediction();
       }
     } catch (e) {
       print('[WARNING] PredictionCountdownBanner: Could not load matches: $e');
@@ -63,6 +73,7 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _retryTimer?.cancel();
     super.dispose();
   }
 
@@ -71,9 +82,8 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
       final controller = Get.find<PredictionController>();
       final matches = controller.upcomingMatches;
 
-      // If matches are empty and not loading, try to load them
+      // If matches are empty and not loading, don't trigger another fetch here (handled in build/initState)
       if (matches.isEmpty && !controller.isLoading.value) {
-        _loadMatchesIfNeeded();
         if (mounted && _showBanner) {
           setState(() {
             _showBanner = false;
@@ -173,7 +183,10 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
           }
         }
 
-        if (mounted) {
+        if (mounted &&
+            (_showBanner != true ||
+                _timeRemaining != timeStr ||
+                _isWindowOpen != isWindowOpen)) {
           setState(() {
             _showBanner = true;
             _timeRemaining = timeStr;
@@ -226,11 +239,16 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
     return Obx(() {
       // Re-check if matches were loaded after widget build
       final controller = Get.find<PredictionController>();
-      if (controller.upcomingMatches.isEmpty && !controller.isLoading.value) {
-        // Trigger load if not already loading
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _loadMatchesIfNeeded();
-        });
+
+      // Access observable to register dependency (fixes Obx error)
+      // We don't trigger load here anymore to avoid infinite loop
+      final matchCount = controller.upcomingMatches.length;
+      final loading = controller.isLoading.value;
+
+      // Optional: Update local state if needed based on changes
+      if (matchCount > 0 && !_showBanner && mounted) {
+        // Schedules a microtask to update countdown if needed
+        Future.microtask(() => _updateCountdown());
       }
 
       if (!_showBanner || _timeRemaining == null) {

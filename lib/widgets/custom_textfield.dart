@@ -14,8 +14,9 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onTap;
   final List<TextInputFormatter>? inputFormatters;
-  final Widget? suffixIcon; // Add suffix icon support
-  final VoidCallback? onSuffixIconPressed; // Add callback for suffix icon
+  final Widget? suffixIcon;
+  final VoidCallback? onSuffixIconPressed;
+  final String? errorText;
 
   const CustomTextField({
     super.key,
@@ -29,8 +30,9 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
     this.onTap,
     this.inputFormatters,
-    this.suffixIcon, // Add suffix icon parameter
-    this.onSuffixIconPressed, // Add suffix icon callback parameter
+    this.suffixIcon,
+    this.onSuffixIconPressed,
+    this.errorText, // Add validation error text
   });
 
   @override
@@ -45,19 +47,30 @@ class CustomTextField extends StatelessWidget {
       onTap: onTap,
       inputFormatters: inputFormatters,
       style: GoogleFonts.poppins(
-        fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+        fontSize: Responsive.responsiveFontSize(
+          context,
+          mobile: 14,
+          tablet: 15,
+          desktop: 16,
+        ),
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: GoogleFonts.poppins(
-          fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 14,
+            tablet: 15,
+            desktop: 16,
+          ),
         ),
-        prefixIcon: Icon(
-          icon,
-          size: 20.0,
-        ),
+        prefixIcon: Icon(icon, size: 20.0),
         suffixIcon: suffixIcon,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        errorText: errorText, // Display line error
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
       ),
     );
   }

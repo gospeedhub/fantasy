@@ -19,33 +19,36 @@ class UnifiedPointsController extends GetxController {
   void onInit() {
     super.onInit();
     debugPrint('[INFO] UnifiedPointsController: Initializing...');
-    
+
     try {
       // Initialize services
       _authService = Get.find<AuthService>();
       _unifiedPointsService = Get.put(UnifiedPointsService(), permanent: true);
-      
+
       // Set up reactive listeners
       _setupReactiveListeners();
-      
+
       // Check if user is already authenticated and load data immediately
       // This is critical because the listener only triggers on auth state changes,
       // not when user is already authenticated at initialization
       final currentUser = _authService.user.value;
       if (currentUser != null) {
-        debugPrint('[INFO] UnifiedPointsController: User already authenticated, loading points immediately');
+        debugPrint(
+          '[INFO] UnifiedPointsController: User already authenticated, loading points immediately',
+        );
         // Load data asynchronously to avoid blocking initialization
         Future.microtask(() {
           refreshData();
         });
       } else {
-        debugPrint('[INFO] UnifiedPointsController: No user authenticated yet, will load when user signs in');
+        debugPrint(
+          '[INFO] UnifiedPointsController: No user authenticated yet, will load when user signs in',
+        );
       }
-      
+
       isInitialized.value = true;
       statusMessage.value = 'Unified points system initialized successfully';
       debugPrint('[SUCCESS] UnifiedPointsController: Initialized successfully');
-      
     } catch (e) {
       debugPrint('[ERROR] UnifiedPointsController: Initialization failed: $e');
       statusMessage.value = 'Failed to initialize unified points system: $e';
@@ -57,10 +60,14 @@ class UnifiedPointsController extends GetxController {
     // Listen for authentication changes using user stream
     ever(_authService.user, (User? user) {
       if (user != null) {
-        debugPrint('[INFO] UnifiedPointsController: User signed in, refreshing data');
+        debugPrint(
+          '[INFO] UnifiedPointsController: User signed in, refreshing data',
+        );
         refreshData();
       } else {
-        debugPrint('[INFO] UnifiedPointsController: User signed out, clearing data');
+        debugPrint(
+          '[INFO] UnifiedPointsController: User signed out, clearing data',
+        );
         clearData();
       }
     });
@@ -88,16 +95,24 @@ class UnifiedPointsController extends GetxController {
   // ============================================================================
 
   /// Get current user's unified points
-  UnifiedUserPoints? get currentUserPoints => _unifiedPointsService.currentUserPoints.value;
+  UnifiedUserPoints? get currentUserPoints =>
+      _unifiedPointsService.currentUserPoints.value;
 
   /// Get seasonal rankings
-  List<SeasonalRanking> get seasonalRankings => _unifiedPointsService.seasonalRankings;
+  List<SeasonalRanking> get seasonalRankings =>
+      _unifiedPointsService.seasonalRankings;
 
   /// Get gameweek rankings
-  List<GameweekRanking> get gameweekRankings => _unifiedPointsService.gameweekRankings;
+  List<GameweekRanking> get gameweekRankings =>
+      _unifiedPointsService.gameweekRankings;
 
   /// Get user transactions
-  List<UnifiedPointsTransaction> get userTransactions => _unifiedPointsService.userTransactions;
+  List<UnifiedPointsTransaction> get userTransactions =>
+      _unifiedPointsService.userTransactions;
+
+  /// Stream of current user points for reactive listeners
+  Stream<UnifiedUserPoints?> get totalPointsStream =>
+      _unifiedPointsService.currentUserPoints.stream;
 
   /// Get current user's total points
   int get totalPoints => _unifiedPointsService.totalPoints;
@@ -150,7 +165,9 @@ class UnifiedPointsController extends GetxController {
     try {
       return await _unifiedPointsService.getUserGameweekPoints(gameweek);
     } catch (e) {
-      debugPrint('[ERROR] UnifiedPointsController: Failed to get gameweek points: $e');
+      debugPrint(
+        '[ERROR] UnifiedPointsController: Failed to get gameweek points: $e',
+      );
       return null;
     }
   }
@@ -173,6 +190,7 @@ class UnifiedPointsController extends GetxController {
   /// Clear all data (used when user logs out)
   void clearData() {
     debugPrint('[INFO] UnifiedPointsController: Clearing all data');
+    _unifiedPointsService.clearData();
     statusMessage.value = 'Data cleared';
   }
 
@@ -248,26 +266,36 @@ class UnifiedPointsController extends GetxController {
     return {
       'seasonal': {
         'totalUsers': seasonalRankings.length,
-        'topUsers': seasonalRankings.take(10).map((ranking) => {
-          'userId': ranking.userId,
-          'displayName': ranking.displayName,
-          'teamName': ranking.teamName,
-          'totalPoints': ranking.totalPoints,
-          'rank': ranking.rank,
-          'percentile': ranking.percentile,
-        }).toList(),
+        'topUsers': seasonalRankings
+            .take(10)
+            .map(
+              (ranking) => {
+                'userId': ranking.userId,
+                'displayName': ranking.displayName,
+                'teamName': ranking.teamName,
+                'totalPoints': ranking.totalPoints,
+                'rank': ranking.rank,
+                'percentile': ranking.percentile,
+              },
+            )
+            .toList(),
       },
       'gameweek': {
         'gameweek': currentGameweek,
         'season': currentSeason,
         'totalUsers': gameweekRankings.length,
-        'topUsers': gameweekRankings.take(10).map((ranking) => {
-          'userId': ranking.userId,
-          'displayName': ranking.displayName,
-          'teamName': ranking.teamName,
-          'gameweekPoints': ranking.gameweekPoints,
-          'rank': ranking.rank,
-        }).toList(),
+        'topUsers': gameweekRankings
+            .take(10)
+            .map(
+              (ranking) => {
+                'userId': ranking.userId,
+                'displayName': ranking.displayName,
+                'teamName': ranking.teamName,
+                'gameweekPoints': ranking.gameweekPoints,
+                'rank': ranking.rank,
+              },
+            )
+            .toList(),
       },
     };
   }
@@ -276,13 +304,18 @@ class UnifiedPointsController extends GetxController {
   Map<String, dynamic> getTransactionsSummary() {
     return {
       'totalTransactions': userTransactions.length,
-      'recentTransactions': userTransactions.take(20).map((transaction) => {
-        'id': transaction.id,
-        'source': transaction.source,
-        'points': transaction.points,
-        'metadata': transaction.metadata,
-        'createdAt': transaction.createdAt,
-      }).toList(),
+      'recentTransactions': userTransactions
+          .take(20)
+          .map(
+            (transaction) => {
+              'id': transaction.id,
+              'source': transaction.source,
+              'points': transaction.points,
+              'metadata': transaction.metadata,
+              'createdAt': transaction.createdAt,
+            },
+          )
+          .toList(),
       'pointsBySource': _calculatePointsBySource(),
     };
   }
@@ -290,17 +323,19 @@ class UnifiedPointsController extends GetxController {
   /// Calculate points by source from transactions
   Map<String, int> _calculatePointsBySource() {
     final Map<String, int> pointsBySource = {};
-    
+
     for (final transaction in userTransactions) {
       final source = transaction.source;
-      pointsBySource[source] = (pointsBySource[source] ?? 0) + transaction.points;
+      pointsBySource[source] =
+          (pointsBySource[source] ?? 0) + transaction.points;
     }
-    
+
     return pointsBySource;
   }
 
   /// Check if system is ready
-  bool get isReady => isInitialized.value && !isLoading && _authService.isSignedIn;
+  bool get isReady =>
+      isInitialized.value && !isLoading && _authService.isSignedIn;
 
   /// Get system status
   Map<String, dynamic> getSystemStatus() {

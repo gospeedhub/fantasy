@@ -53,7 +53,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     if (hasActiveSession) {
       endSession(reason: 'service_closed');
     }
-    
+
     WidgetsBinding.instance.removeObserver(this);
     _authSubscription?.cancel();
     // No heartbeat timer to cancel
@@ -77,10 +77,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       return;
     }
 
-    await _startSession(
-      loginMethod: loginMethod,
-      entryPoint: entryPoint,
-    );
+    await _startSession(loginMethod: loginMethod, entryPoint: entryPoint);
   }
 
   Future<void> startOrRefreshSession({
@@ -103,10 +100,16 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     // CRITICAL: Validate user has email before tracking session
     // This prevents creating ghost/unnamed users from incomplete registrations or stale sessions
     if (user.email == null || user.email!.isEmpty) {
-      debugPrint('[SessionTracking] [WARNING] User has no email - skipping session tracking');
+      debugPrint(
+        '[SessionTracking] [WARNING] User has no email - skipping session tracking',
+      );
       print('[SessionTracking] [WARNING] User UID: ${user.uid}');
-      print('[SessionTracking] [WARNING] This may be an invalid/ghost user from hot reload or stale session');
-      print('[SessionTracking] [WARNING] Valid users should have email from proper authentication flow');
+      print(
+        '[SessionTracking] [WARNING] This may be an invalid/ghost user from hot reload or stale session',
+      );
+      print(
+        '[SessionTracking] [WARNING] Valid users should have email from proper authentication flow',
+      );
       return; // Don't track session for users without email
     }
 
@@ -121,21 +124,33 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       // User documents should only be created during proper registration/signup flows
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();
-      
+
       if (!userDoc.exists) {
-        debugPrint('[SessionTracking] [WARNING] User document does not exist in Firestore for UID: ${user.uid}');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document does not exist in Firestore for UID: ${user.uid}',
+        );
         print('[SessionTracking] [WARNING] Email: ${user.email}');
-        print('[SessionTracking] [WARNING] Skipping session tracking - user must complete registration first');
-        print('[SessionTracking] [WARNING] User documents should only be created during registration, not here');
+        print(
+          '[SessionTracking] [WARNING] Skipping session tracking - user must complete registration first',
+        );
+        print(
+          '[SessionTracking] [WARNING] User documents should only be created during registration, not here',
+        );
         return; // Don't create user document - user must complete registration first
       }
-      
+
       // Verify user document has required data (email)
       final userData = userDoc.data();
-      final hasEmail = userData?['email'] != null && (userData!['email'] as String).isNotEmpty;
+      final hasEmail =
+          userData?['email'] != null &&
+          (userData!['email'] as String).isNotEmpty;
       if (!hasEmail) {
-        debugPrint('[SessionTracking] [WARNING] User document exists but has no email - invalid user data');
-        print('[SessionTracking] [WARNING] Skipping session tracking to prevent issues');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document exists but has no email - invalid user data',
+        );
+        print(
+          '[SessionTracking] [WARNING] Skipping session tracking to prevent issues',
+        );
         return;
       }
 
@@ -143,13 +158,14 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
         loginMethod: loginMethod,
         entryPoint: entryPoint,
       );
-      
+
       final now = DateTime.now();
       final sessionId = '${user.uid}_${now.millisecondsSinceEpoch}';
       final timestamp = Timestamp.fromDate(now);
-      
+
       // Calculate day and month keys for analytics
-      final dayKey = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final dayKey =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
 
       final sessionData = {
@@ -177,22 +193,29 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       };
 
       // Write session to Firestore
-      await _firestore.collection('userSessions').doc(sessionId).set(sessionData);
+      await _firestore
+          .collection('userSessions')
+          .doc(sessionId)
+          .set(sessionData);
 
-      // CRITICAL: Use update() instead of set() with merge
-      // update() will throw if document doesn't exist, preventing ghost user creation
-      // We've already verified the document exists above, so this is safe
+      // Update user document - use update() which throws if document doesn't exist
+      // We've already verified the document exists above, so this is safe.
+      // NOTE: isOnline is handled PRIMARILY by PresenceService.
+      // We update lastLoginAt and lastActiveAt here for session metadata.
       await userDocRef.update({
         'lastLoginAt': timestamp,
         'lastActiveAt': timestamp,
-        'isOnline': true,
         'currentSessionId': sessionId,
         'totalSessions': FieldValue.increment(1),
       });
 
       _sessionId.value = sessionId;
-      debugPrint('[SessionTracking] Session started: $sessionId (direct Firestore write)');
-      print('[SessionTracking] Session document written to Firestore: $sessionId');
+      debugPrint(
+        '[SessionTracking] Session started: $sessionId (direct Firestore write)',
+      );
+      print(
+        '[SessionTracking] Session document written to Firestore: $sessionId',
+      );
     } catch (error, stackTrace) {
       debugPrint('[SessionTracking] Failed to start session: $error');
       print('[SessionTracking] Error writing session to Firestore: $error');
@@ -220,14 +243,17 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
 
     try {
       final deviceData = await _deviceInfo.deviceInfo;
-      
+
       // Convert device data to Firestore-safe map (all values must be primitives)
       final rawData = deviceData.data;
       deviceInfoMap = _convertToFirestoreSafeMap(rawData);
-      
+
       // Extract structured device information for analytics
-      structuredDeviceInfo = _extractStructuredDeviceInfo(deviceData, platformName);
-      
+      structuredDeviceInfo = _extractStructuredDeviceInfo(
+        deviceData,
+        platformName,
+      );
+
       if (kIsWeb) {
         print('[SessionTracking] Web device info retrieved: $deviceInfoMap');
         print('[SessionTracking] Web structured info: $structuredDeviceInfo');
@@ -289,27 +315,27 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
         if (deviceData is WebBrowserInfo) {
           final browserNameStr = deviceData.browserName.name;
           final browserName = browserNameStr.isNotEmpty
-              ? browserNameStr 
+              ? browserNameStr
               : 'Unknown Browser';
           final platformName = (deviceData.platform?.isNotEmpty ?? false)
-              ? deviceData.platform! 
+              ? deviceData.platform!
               : 'Web';
           final appVersion = (deviceData.appVersion?.isNotEmpty ?? false)
-              ? deviceData.appVersion! 
+              ? deviceData.appVersion!
               : 'Unknown';
-          
+
           return {
             'deviceName': browserName,
             'deviceModel': platformName,
             'osVersion': appVersion,
           };
         }
-        
+
         // Fallback: try to extract from serialized data map
         try {
           final data = deviceData.data as Map<String, dynamic>;
           String? browserName;
-          
+
           // Handle browserName which might be a map with 'name' property
           if (data['browserName'] != null) {
             if (data['browserName'] is Map) {
@@ -318,10 +344,10 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
               browserName = data['browserName'] as String?;
             }
           }
-          
+
           final platformName = data['platform'] as String? ?? 'Web';
           final appVersion = data['appVersion'] as String? ?? 'Unknown';
-          
+
           return {
             'deviceName': browserName ?? 'Unknown Browser',
             'deviceModel': platformName,
@@ -329,7 +355,9 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
           };
         } catch (fallbackError) {
           // If fallback also fails, return default web values
-          debugPrint('[SessionTracking] Fallback extraction failed: $fallbackError');
+          debugPrint(
+            '[SessionTracking] Fallback extraction failed: $fallbackError',
+          );
           return {
             'deviceName': 'Unknown Browser',
             'deviceModel': 'Web',
@@ -340,44 +368,44 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
         // Android platform - extract from AndroidDeviceInfo
         // Try to access directly from AndroidDeviceInfo object first
         if (deviceData is AndroidDeviceInfo) {
-          final model = deviceData.model.isNotEmpty ? deviceData.model : 'Unknown';
-          final manufacturer = deviceData.manufacturer.isNotEmpty 
-              ? deviceData.manufacturer 
+          final model = deviceData.model.isNotEmpty
+              ? deviceData.model
+              : 'Unknown';
+          final manufacturer = deviceData.manufacturer.isNotEmpty
+              ? deviceData.manufacturer
               : (deviceData.brand.isNotEmpty ? deviceData.brand : '');
-          final deviceName = manufacturer.isNotEmpty 
+          final deviceName = manufacturer.isNotEmpty
               ? '$manufacturer $model'.trim()
               : model;
-          
+
           // Access version directly from AndroidDeviceInfo
-          final releaseVersion = deviceData.version.release.isNotEmpty 
-              ? deviceData.version.release 
+          final releaseVersion = deviceData.version.release.isNotEmpty
+              ? deviceData.version.release
               : 'Unknown';
-          final osVersion = releaseVersion != 'Unknown' 
+          final osVersion = releaseVersion != 'Unknown'
               ? 'Android $releaseVersion'
               : 'Unknown';
-          
+
           return {
             'deviceName': deviceName,
             'deviceModel': model,
             'osVersion': osVersion,
           };
         }
-        
+
         // Fallback: try to extract from serialized data map
         final data = deviceData.data as Map<String, dynamic>;
-        final model = data['model'] as String? ?? 
-                     data['device'] as String? ?? 
-                     'Unknown';
-        final manufacturer = data['manufacturer'] as String? ?? 
-                            data['brand'] as String? ?? 
-                            '';
-        final deviceName = manufacturer.isNotEmpty 
+        final model =
+            data['model'] as String? ?? data['device'] as String? ?? 'Unknown';
+        final manufacturer =
+            data['manufacturer'] as String? ?? data['brand'] as String? ?? '';
+        final deviceName = manufacturer.isNotEmpty
             ? '$manufacturer $model'.trim()
             : model;
-        
+
         // Try multiple ways to get version
         String osVersion = 'Unknown';
-        
+
         // Method 1: Direct access from version map
         final versionData = data['version'];
         if (versionData != null) {
@@ -388,7 +416,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
             }
           }
         }
-        
+
         // Method 2: Try nested access patterns
         if (osVersion == 'Unknown') {
           try {
@@ -404,7 +432,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
             debugPrint('[SessionTracking] Error accessing version map: $e');
           }
         }
-        
+
         // Method 3: Try from deviceInfoMap structure (if passed differently)
         if (osVersion == 'Unknown' && data.containsKey('version')) {
           final versionObj = data['version'];
@@ -415,7 +443,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
             }
           }
         }
-        
+
         return {
           'deviceName': deviceName,
           'deviceModel': model,
@@ -425,31 +453,35 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
         // iOS platform - extract from IosDeviceInfo
         // Try to access directly from IosDeviceInfo object first
         if (deviceData is IosDeviceInfo) {
-          final name = deviceData.name.isNotEmpty ? deviceData.name : 'Unknown Device';
-          final model = deviceData.model.isNotEmpty ? deviceData.model : 'Unknown';
-          final systemVersion = deviceData.systemVersion.isNotEmpty 
-              ? deviceData.systemVersion 
+          final name = deviceData.name.isNotEmpty
+              ? deviceData.name
+              : 'Unknown Device';
+          final model = deviceData.model.isNotEmpty
+              ? deviceData.model
               : 'Unknown';
-          final osVersion = systemVersion != 'Unknown' 
+          final systemVersion = deviceData.systemVersion.isNotEmpty
+              ? deviceData.systemVersion
+              : 'Unknown';
+          final osVersion = systemVersion != 'Unknown'
               ? 'iOS $systemVersion'
               : 'Unknown';
-          
+
           return {
             'deviceName': name,
             'deviceModel': model,
             'osVersion': osVersion,
           };
         }
-        
+
         // Fallback: try to extract from serialized data map
         final data = deviceData.data as Map<String, dynamic>;
         final name = data['name'] as String? ?? 'Unknown Device';
         final model = data['model'] as String? ?? 'Unknown';
         final systemVersion = data['systemVersion'] as String? ?? 'Unknown';
-        final osVersion = systemVersion != 'Unknown' 
+        final osVersion = systemVersion != 'Unknown'
             ? 'iOS $systemVersion'
             : 'Unknown';
-        
+
         return {
           'deviceName': name,
           'deviceModel': model,
@@ -500,7 +532,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     try {
       final sessionRef = _firestore.collection('userSessions').doc(sessionId);
       final sessionDoc = await sessionRef.get();
-      
+
       if (!sessionDoc.exists) {
         debugPrint('[SessionTracking] Session not found: $sessionId');
         return;
@@ -524,8 +556,13 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
 
       final now = DateTime.now();
       final timestamp = Timestamp.fromDate(now);
-      final startedAt = (sessionData['startedAt'] as Timestamp?)?.toDate() ?? now;
-      final durationSeconds = now.difference(startedAt).inSeconds.clamp(0, double.infinity).toInt();
+      final startedAt =
+          (sessionData['startedAt'] as Timestamp?)?.toDate() ?? now;
+      final durationSeconds = now
+          .difference(startedAt)
+          .inSeconds
+          .clamp(0, double.infinity)
+          .toInt();
 
       final updates = <String, dynamic>{
         'lastActivityAt': timestamp,
@@ -552,24 +589,27 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       // This prevents errors and ensures we only update valid users
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();
-      
+
       if (!userDoc.exists) {
-        debugPrint('[SessionTracking] [WARNING] User document does not exist - skipping user update');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document does not exist - skipping user update',
+        );
         print('[SessionTracking] [WARNING] This prevents creating ghost users');
         return; // Don't create user document here
       }
-      
+
       // Update user document - use update() which throws if document doesn't exist
-      await userDocRef.update({
-        'lastActiveAt': timestamp,
-        'isOnline': true,
-      });
+      // NOTE: we DON'T update isOnline here to avoid conflicting with PresenceService
+      // which properly handles background/foreground transitions.
+      await userDocRef.update({'lastActiveAt': timestamp});
 
       _pendingLoginMethod = 'auto_restore';
     } catch (error) {
       // Handle specific error types
       if (error is FirebaseException && error.code == 'not-found') {
-        debugPrint('[SessionTracking] [WARNING] User document not found - cannot update');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document not found - cannot update',
+        );
         print('[SessionTracking] [WARNING] This prevents creating ghost users');
         return; // Don't create user document
       }
@@ -588,7 +628,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     try {
       final sessionRef = _firestore.collection('userSessions').doc(sessionId);
       final sessionDoc = await sessionRef.get();
-      
+
       if (!sessionDoc.exists) {
         debugPrint('[SessionTracking] Session not found: $sessionId');
         _sessionId.value = null;
@@ -616,8 +656,13 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
 
       final now = DateTime.now();
       final timestamp = Timestamp.fromDate(now);
-      final startedAt = (sessionData['startedAt'] as Timestamp?)?.toDate() ?? now;
-      final durationSeconds = now.difference(startedAt).inSeconds.clamp(0, double.infinity).toInt();
+      final startedAt =
+          (sessionData['startedAt'] as Timestamp?)?.toDate() ?? now;
+      final durationSeconds = now
+          .difference(startedAt)
+          .inSeconds
+          .clamp(0, double.infinity)
+          .toInt();
 
       // Update session document
       await sessionRef.update({
@@ -632,17 +677,20 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       // This prevents errors and ensures we only update valid users
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();
-      
+
       if (!userDoc.exists) {
-        debugPrint('[SessionTracking] [WARNING] User document does not exist - skipping user update');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document does not exist - skipping user update',
+        );
         print('[SessionTracking] [WARNING] This prevents creating ghost users');
         _sessionId.value = null;
         return; // Don't create user document here
       }
-      
+
       // Update user document - use update() which throws if document doesn't exist
+      // NOTE: isOnline: false is handled by PresenceService.manualDisconnect()
+      // during logout, or by lifecycle events.
       await userDocRef.update({
-        'isOnline': false,
         'lastSeen': timestamp,
         'lastActiveAt': timestamp,
         'currentSessionId': FieldValue.delete(),
@@ -651,7 +699,9 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     } catch (error) {
       // Handle specific error types
       if (error is FirebaseException && error.code == 'not-found') {
-        debugPrint('[SessionTracking] [WARNING] User document not found - cannot update');
+        debugPrint(
+          '[SessionTracking] [WARNING] User document not found - cannot update',
+        );
         print('[SessionTracking] [WARNING] This prevents creating ghost users');
       } else {
         debugPrint('[SessionTracking] Failed to end session: $error');
@@ -702,4 +752,3 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     }
   }
 }
-

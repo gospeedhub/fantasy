@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'dart:async';
+import '../utils/network_config.dart';
 
 /// Team standing data model
 class TeamStanding {
@@ -53,28 +54,38 @@ class TeamStanding {
 
   factory TeamStanding.fromMap(Map<String, dynamic> map) {
     return TeamStanding(
-      teamId: (map['teamId'] as num?)?.toInt() ?? 0,
+      teamId: _parseInt(map['teamId']),
       teamName: map['teamName'] ?? 'Unknown Team',
       teamShortName: map['teamShortName'] ?? 'UNK',
       teamLogoUrl: map['teamLogoUrl'] ?? '',
-      played: (map['played'] as num?)?.toInt() ?? 0,
-      won: (map['won'] as num?)?.toInt() ?? 0,
-      drawn: (map['drawn'] as num?)?.toInt() ?? 0,
-      lost: (map['lost'] as num?)?.toInt() ?? 0,
-      goalsFor: (map['goalsFor'] as num?)?.toInt() ?? 0,
-      goalsAgainst: (map['goalsAgainst'] as num?)?.toInt() ?? 0,
-      goalDifference: (map['goalDifference'] as num?)?.toInt() ?? 0,
-      points: (map['points'] as num?)?.toInt() ?? 0,
-      position: (map['position'] as num?)?.toInt() ?? 0,
-      previousPosition: (map['previousPosition'] as num?)?.toInt() ?? 0,
+      played: _parseInt(map['played']),
+      won: _parseInt(map['won']),
+      drawn: _parseInt(map['drawn']),
+      lost: _parseInt(map['lost']),
+      goalsFor: _parseInt(map['goalsFor']),
+      goalsAgainst: _parseInt(map['goalsAgainst']),
+      goalDifference: _parseInt(map['goalDifference']),
+      points: _parseInt(map['points']),
+      position: _parseInt(map['position']),
+      previousPosition: _parseInt(map['previousPosition']),
       form: map['form'] ?? '',
       lastUpdated: _parseDateTime(map['lastUpdated']) ?? DateTime.now(),
       season: map['season'] ?? '',
-      gameweek: (map['gameweek'] as num?)?.toInt() ?? 0,
+      gameweek: _parseInt(map['gameweek']),
       positionChanged: map['positionChanged'] ?? false,
       pointsChanged: map['pointsChanged'] ?? false,
       goalsChanged: map['goalsChanged'] ?? false,
     );
+  }
+
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is double) return value.toInt();
+    if (value is String) {
+      return int.tryParse(value) ?? 0;
+    }
+    return 0;
   }
 
   static DateTime? _parseDateTime(dynamic value) {
@@ -144,6 +155,13 @@ class TeamStanding {
       goalsChanged: goalsChanged ?? this.goalsChanged,
     );
   }
+
+  /// Get the full logo URL, handling both absolute and relative paths
+  String get fullLogoUrl {
+    if (teamLogoUrl.isEmpty) return '';
+    if (teamLogoUrl.startsWith('http')) return teamLogoUrl;
+    return '${NetworkConfig.backendUrl}$teamLogoUrl';
+  }
 }
 
 /// Position change animation data
@@ -175,6 +193,7 @@ class FirebaseStandingsController extends GetxController {
   final RxBool _isInitialized = false.obs;
   final RxString _lastUpdateTime = ''.obs;
   final RxInt _totalUpdates = 0.obs;
+  final RxString _currentSeason = '2024/25'.obs;
 
   // Stream subscription
   StreamSubscription<QuerySnapshot>? _standingsSubscription;
@@ -187,6 +206,7 @@ class FirebaseStandingsController extends GetxController {
   bool get isInitialized => _isInitialized.value;
   String get lastUpdateTime => _lastUpdateTime.value;
   int get totalUpdates => _totalUpdates.value;
+  String get currentSeason => _currentSeason.value;
 
   @override
   void onInit() {
@@ -241,9 +261,16 @@ class FirebaseStandingsController extends GetxController {
         '[INFO] FirebaseStandingsController: Setting up real-time listener...',
       );
 
-      // Set up real-time listener
+      final seasonId = _currentSeason.value.replaceAll('/', '_');
+      debugPrint(
+        '[INFO] FirebaseStandingsController: Path: standings/$seasonId/teams',
+      );
+
+      // Set up real-time listener for the specific season's teams
       _standingsSubscription = _firestore
           .collection('standings')
+          .doc(seasonId)
+          .collection('teams')
           .orderBy('position')
           .snapshots()
           .listen(_onStandingsUpdate, onError: _onStandingsError);
@@ -292,11 +319,10 @@ class FirebaseStandingsController extends GetxController {
       _isConnected.value = true;
 
       // Mark as initialized after receiving first data snapshot
-      // This ensures mobile devices wait for actual data before showing empty state
       if (!_isInitialized.value) {
         _isInitialized.value = true;
         debugPrint(
-          '[SUCCESS] FirebaseStandingsController: Initialized with first data snapshot',
+          '[SUCCESS] FirebaseStandingsController: Initialized with ${snapshot.docs.length} teams',
         );
       }
 
@@ -319,7 +345,34 @@ class FirebaseStandingsController extends GetxController {
   /// Handle standings stream errors
   void _onStandingsError(dynamic error) {
     debugPrint('[ERROR] FirebaseStandingsController: Stream error - $error');
+
+    // Check if it's a missing index error and print the URL
+    if (error.toString().contains('FAILED_PRECONDITION')) {
+      debugPrint(
+        '[IMPORTANT] FirebaseStandingsController: Missing Firestore Index!',
+      );
+      debugPrint('[ACTION] Please create the index using the link below:');
+      // Extract URL if present in error message
+      final regex = RegExp(r'https://console\.firebase\.google\.com[^\s]*');
+      final match = regex.firstMatch(error.toString());
+      if (match != null) {
+        debugPrint(match.group(0));
+      } else {
+        debugPrint(
+          'Check your Flutter console for the direct Firebase Console link.',
+        );
+      }
+    }
+
     _isConnected.value = false;
+
+    // Crucial: Set initialized to true on error to stop endless loading
+    if (!_isInitialized.value) {
+      _isInitialized.value = true;
+      debugPrint(
+        '[WARNING] FirebaseStandingsController: Forcing initialized=true after stream error',
+      );
+    }
   }
 
   /// Check for position changes and track them

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/firebase_standings_controller.dart';
-import '../utils/network_config.dart';
 import '../utils/responsive.dart';
 
 /// Animated standings table row with original design
@@ -194,9 +193,9 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: widget.standing.teamLogoUrl.isNotEmpty
+                    child: widget.standing.fullLogoUrl.isNotEmpty
                         ? Image.network(
-                            '${NetworkConfig.backendUrl}${widget.standing.teamLogoUrl}',
+                            widget.standing.fullLogoUrl,
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) {
                               return Icon(
@@ -415,35 +414,6 @@ class RealTimeStandingsTable extends StatelessWidget {
                           index: index,
                         );
                       },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Scroll indicator
-            Positioned(
-              right: 8,
-              top: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[700]!.withOpacity(0.8)
-                      : Colors.grey[600]!.withOpacity(0.8),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.swipe_left, color: Colors.white, size: 12),
-                    SizedBox(width: 4),
-                    Text(
-                      'Swipe',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                      ),
                     ),
                   ],
                 ),

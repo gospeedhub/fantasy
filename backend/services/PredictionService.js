@@ -12,7 +12,7 @@ class PredictionService {
   async createSeasonWinnerPrediction(predictionData, userId) {
     try {
       console.log('[PREDICTION] Creating season winner prediction:', { predictionData, userId });
-      
+
       const prediction = new SeasonWinnerPrediction({
         ...predictionData,
         userId,
@@ -34,11 +34,11 @@ class PredictionService {
 
       // Create the prediction document
       const docRef = await this.db.collection('seasonWinnerPredictions').add(prediction.toFirestore());
-      
+
       // Get the created prediction
       const createdDoc = await docRef.get();
       const createdPrediction = SeasonWinnerPrediction.fromFirestore(createdDoc);
-      
+
       console.log('[SUCCESS] Season winner prediction created successfully:', createdPrediction.id);
       return createdPrediction;
     } catch (error) {
@@ -106,7 +106,7 @@ class PredictionService {
   async createWeeklyMatchPrediction(predictionData, userId) {
     try {
       console.log('[PREDICTION] Creating weekly match prediction:', { predictionData, userId });
-      
+
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
         userId,
@@ -133,11 +133,11 @@ class PredictionService {
 
       // Create the prediction document
       const docRef = await this.db.collection('weeklyMatchPredictions').add(prediction.toFirestore());
-      
+
       // Get the created prediction
       const createdDoc = await docRef.get();
       const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
-      
+
       console.log('[SUCCESS] Weekly match prediction created successfully:', createdPrediction.id);
       return createdPrediction;
     } catch (error) {
@@ -204,11 +204,11 @@ class PredictionService {
         .where('userId', '==', userId)
         .limit(1)
         .get();
-      
+
       if (snapshot.empty) {
         return null;
       }
-      
+
       const doc = snapshot.docs[0];
       return { id: doc.id, ...doc.data() };
     } catch (error) {
@@ -238,21 +238,21 @@ class PredictionService {
     }
   }
 
-  // Get prediction stats for user
-  async getPredictionStats(userId) {
+  // Get prediction stats for user (Internal counts - kept for compatibility if needed elsewhere)
+  async getPredictionCounts(userId) {
     try {
       const [seasonPrediction, weeklyPredictions] = await Promise.all([
         this.getSeasonWinnerPredictionByUser(userId),
         this.getWeeklyMatchPredictionsByUser(userId)
       ]);
-          
-          return {
+
+      return {
         seasonPrediction: seasonPrediction ? 1 : 0,
         weeklyPredictions: weeklyPredictions.length,
         totalPredictions: (seasonPrediction ? 1 : 0) + weeklyPredictions.length
       };
     } catch (error) {
-      console.error('[ERROR] Error getting prediction stats:', error);
+      console.error('[ERROR] Error getting prediction counts:', error);
       throw error;
     }
   }
@@ -263,7 +263,7 @@ class PredictionService {
       const snapshot = await this.db
         .collection('seasonWinnerPredictions')
         .get();
-      
+
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (error) {
       console.error('[ERROR] Error getting prediction leaderboard:', error);
@@ -275,9 +275,9 @@ class PredictionService {
   async getFixturesWithPredictionStatus(userId, leagueId, gameweek = null) {
     try {
       console.log('🔮 Getting fixtures with prediction status...', { userId, leagueId, gameweek });
-      
+
       const fixtures = await this.fixtureService.getFixturesWithPredictionStatus(userId, leagueId, gameweek);
-      
+
       console.log(`[SUCCESS] Retrieved ${fixtures.length} fixtures with prediction status`);
       return fixtures;
     } catch (error) {
@@ -290,9 +290,9 @@ class PredictionService {
   async getLiveMatchUpdates() {
     try {
       console.log('🔮 Getting live match updates...');
-      
+
       const liveMatches = await this.fixtureService.getLiveMatchUpdates();
-      
+
       console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;
     } catch (error) {
@@ -316,14 +316,14 @@ class PredictionService {
     try {
       const GameweekFirestoreService = require('./GameweekFirestoreService');
       const gameweekFirestoreService = new GameweekFirestoreService();
-      
+
       const gameweek = await gameweekFirestoreService.getCurrentGameweek();
       console.log(`[SUCCESS] PredictionService: Current gameweek from Firestore: ${gameweek}`);
       return gameweek;
-      
+
     } catch (error) {
       console.log('[WARNING] PredictionService: Firestore failed, using safe fallback:', error.message);
-      
+
       // Fallback to safe default (do not use fixture service to avoid circular dependency)
       console.log(`[INFO] PredictionService: Using safe fallback gameweek: 6`);
       return 6; // Safe fallback for current season (current is 6, upcoming is 7)
@@ -357,11 +357,14 @@ class PredictionService {
   }
 
   // Prediction Stats Methods
-  async getPredictionStats(userId, leagueId) {
+  async getPredictionStats(userId, leagueId = 'premier_league') {
     try {
+      // Normalize leagueId
+      const targetLeagueId = leagueId || 'premier_league';
+
       const doc = await this.db
         .collection('predictionStats')
-        .doc(`${userId}_${leagueId}`)
+        .doc(`${userId}_${targetLeagueId}`)
         .get();
 
       if (doc.exists) {
@@ -371,12 +374,12 @@ class PredictionService {
       // Create default stats if none exist
       const defaultStats = new PredictionStats({
         userId,
-        leagueId
+        leagueId: targetLeagueId
       });
 
       await this.db
         .collection('predictionStats')
-        .doc(`${userId}_${leagueId}`)
+        .doc(`${userId}_${targetLeagueId}`)
         .set(defaultStats.toFirestore());
 
       return defaultStats;
@@ -388,16 +391,17 @@ class PredictionService {
 
   async updatePredictionStats(userId, leagueId, isCorrect, pointsEarned, isSeasonPrediction = false, gameweek = null, season = '2025/26') {
     try {
-      const statsRef = this.db.collection('predictionStats').doc(`${userId}_${leagueId}`);
-      
+      const targetLeagueId = leagueId || 'premier_league';
+      const statsRef = this.db.collection('predictionStats').doc(`${userId}_${targetLeagueId}`);
+
       await this.db.runTransaction(async (transaction) => {
         const statsDoc = await transaction.get(statsRef);
-        
+
         let stats;
         if (statsDoc.exists) {
           stats = PredictionStats.fromFirestore(statsDoc);
         } else {
-          stats = new PredictionStats({ userId, leagueId });
+          stats = new PredictionStats({ userId, leagueId: targetLeagueId });
         }
 
         stats.updateWithPrediction(isCorrect, pointsEarned, isSeasonPrediction);
@@ -409,17 +413,17 @@ class PredictionService {
         try {
           const UserPointsService = require('./UserPointsService');
           const userPointsService = new UserPointsService();
-          
+
           // For match predictions, use the gameweek from the match
           // For season predictions, award in the current gameweek (or first gameweek if season hasn't started)
           const metadata = {
             source: isSeasonPrediction ? 'season_prediction' : 'match_prediction',
-            leagueId,
+            leagueId: targetLeagueId,
             isCorrect,
             description: `${isSeasonPrediction ? 'Season' : 'Match'} prediction points`,
             season: season
           };
-          
+
           // If gameweek is provided (for match predictions), include it
           if (gameweek) {
             metadata.gameweek = gameweek;
@@ -434,9 +438,9 @@ class PredictionService {
               console.warn(`[WARNING] Could not get current gameweek for prediction points: ${gwError.message}`);
             }
           }
-          
+
           await userPointsService.updateUserPoints(userId, 'prediction_points', pointsEarned, metadata);
-          
+
           console.log(`[UNIFIED] Updated unified points for prediction: ${userId} earned ${pointsEarned} points in gameweek ${metadata.gameweek || 'N/A'}`);
         } catch (unifiedError) {
           console.error(`[ERROR] Failed to update unified points for prediction:`, unifiedError);
@@ -444,9 +448,49 @@ class PredictionService {
         }
       }
 
-      return await this.getPredictionStats(userId, leagueId);
+      return await this.getPredictionStats(userId, targetLeagueId);
     } catch (error) {
       console.error('[ERROR] Error updating prediction stats:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Calculate and store prediction rankings for a league
+   */
+  async calculatePredictionRankings(leagueId = 'premier_league') {
+    try {
+      console.log(`[RANKING] Calculating prediction rankings for league: ${leagueId}`);
+
+      const statsSnapshot = await this.db.collection('predictionStats')
+        .where('leagueId', '==', leagueId)
+        .orderBy('totalPointsEarned', 'desc')
+        .orderBy('accuracyPercentage', 'desc')
+        .get();
+
+      if (statsSnapshot.empty) {
+        console.log(`[INFO] No prediction stats found for league ${leagueId}`);
+        return { success: true, count: 0 };
+      }
+
+      console.log(`[INFO] Ranking ${statsSnapshot.docs.length} users...`);
+
+      const batch = this.db.batch();
+      let rank = 1;
+
+      statsSnapshot.forEach(doc => {
+        batch.update(doc.ref, {
+          rank: rank++,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      });
+
+      await batch.commit();
+      console.log(`[SUCCESS] Prediction rankings updated for ${statsSnapshot.docs.length} users`);
+
+      return { success: true, count: statsSnapshot.docs.length };
+    } catch (error) {
+      console.error('[ERROR] Error calculating prediction rankings:', error);
       throw error;
     }
   }
@@ -484,7 +528,7 @@ class PredictionService {
         .get();
 
       const predictions = snapshot.docs.map(doc => WeeklyMatchPrediction.fromFirestore(doc));
-      
+
       if (predictions.length === 0) {
         console.log(`[INFO] No predictions found for match ${matchId}`);
         return { processed: 0, totalPoints: 0, accuracy: 0 };
@@ -492,7 +536,7 @@ class PredictionService {
 
       let totalPointsAwarded = 0;
       let correctPredictions = 0;
-      
+
       // Update each prediction with enhanced scoring
       const updatePromises = predictions.map(async (prediction) => {
         try {
@@ -537,10 +581,10 @@ class PredictionService {
       });
 
       await Promise.all(updatePromises);
-      
+
       const accuracy = predictions.length > 0 ? (correctPredictions / predictions.length) * 100 : 0;
       console.log(`[SUCCESS] Processed ${predictions.length} predictions for match ${matchId}. Accuracy: ${accuracy.toFixed(2)}%`);
-      
+
       return {
         processed: predictions.length,
         correct: correctPredictions,
@@ -560,7 +604,7 @@ class PredictionService {
 
       // Get all season winner predictions for this league
       const predictions = await this.getSeasonWinnerPredictionsByLeague(leagueId);
-      
+
       // Update each prediction
       const updatePromises = predictions.map(async (prediction) => {
         const isCorrect = prediction.predictedTeamId === actualWinnerTeamId;
@@ -611,10 +655,32 @@ class PredictionService {
         confidence: prediction.confidence || 5
       };
 
+      // Normalize actualResult and ensure scores are numbers
+      let normalizedActualResult = actualResult;
+
+      // 1. Try to derive result from scores first (Source of Truth)
+      if (actualHomeScore !== undefined && actualHomeScore !== null &&
+        actualAwayScore !== undefined && actualAwayScore !== null) {
+        const h = Number(actualHomeScore);
+        const a = Number(actualAwayScore);
+        if (h > a) normalizedActualResult = 'HOME_WIN';
+        else if (a > h) normalizedActualResult = 'AWAY_WIN';
+        else normalizedActualResult = 'DRAW';
+      }
+      // 2. Fallback to string normalization if scores missing
+      else if (actualResult) {
+        const upper = actualResult.toUpperCase();
+        if (upper === 'HOME' || upper.includes('HOME')) normalizedActualResult = 'HOME_WIN';
+        else if (upper === 'AWAY' || upper.includes('AWAY')) normalizedActualResult = 'AWAY_WIN';
+        else if (upper === 'DRAW' || upper.includes('DRAW')) normalizedActualResult = 'DRAW';
+      }
+
       // Calculate base points for match result prediction (always calculate this)
-      const resultCorrect = prediction.predictedResult === actualResult;
-      const scoreCorrect = prediction.predictedHomeScore === actualHomeScore && 
-                          prediction.predictedAwayScore === actualAwayScore;
+      const resultCorrect = prediction.predictedResult === normalizedActualResult;
+      const scoreCorrect = (prediction.predictedHomeScore !== null && prediction.predictedHomeScore !== undefined) &&
+        (prediction.predictedAwayScore !== null && prediction.predictedAwayScore !== undefined) &&
+        Number(prediction.predictedHomeScore) === Number(actualHomeScore) &&
+        Number(prediction.predictedAwayScore) === Number(actualAwayScore);
 
       if (scoreCorrect) {
         basePoints = 5; // Exact score prediction
@@ -631,19 +697,19 @@ class PredictionService {
       }
 
       // Calculate More Options points (if any More Options were predicted)
-      if (prediction.moreOptions && Object.keys(prediction.moreOptions).some(key => 
+      if (prediction.moreOptions && Object.keys(prediction.moreOptions).some(key =>
         prediction.moreOptions[key] !== null && prediction.moreOptions[key] !== undefined && prediction.moreOptions[key] !== '')) {
-        
+
         const advancedResult = prediction.calculateAdvancedPoints({
           actualHomeScore,
           actualAwayScore,
           matchStats
         });
-        
+
         // Add More Options points to base points
         basePoints += advancedResult.totalPoints;
         breakdown = { ...breakdown, ...advancedResult.breakdown };
-        
+
         if (details.pointsType === 'EXACT_SCORE') {
           details.pointsType = 'EXACT_SCORE_WITH_MORE_OPTIONS';
         } else if (details.pointsType === 'CORRECT_RESULT') {
@@ -713,7 +779,7 @@ class PredictionService {
   // Check if prediction was made early (24+ hours before match)
   isEarlyPrediction(predictionTime) {
     if (!predictionTime) return false;
-    
+
     const predictionDate = predictionTime.toDate ? predictionTime.toDate() : new Date(predictionTime);
     const hoursUntilMatch = (new Date() - predictionDate) / (1000 * 60 * 60);
     return hoursUntilMatch >= 24;
@@ -763,7 +829,7 @@ class PredictionService {
         return { processed: 0 };
       }
 
-      const predictions = snapshot.docs.map(doc => 
+      const predictions = snapshot.docs.map(doc =>
         WeeklyMatchPrediction.fromFirestore(doc)
       );
 
@@ -773,7 +839,7 @@ class PredictionService {
       for (const prediction of predictions) {
         try {
           const playerResult = this.validatePlayerPerformance(prediction, stats);
-          
+
           // Apply modifiers
           const modifiers = await this.calculateModifiers(prediction, playerResult.isCorrect);
           const finalCalculation = this.applyScoringModifiers(
@@ -975,7 +1041,7 @@ class PredictionService {
         .orderBy('createdAt', 'desc')
         .get();
 
-      const predictions = predictionsSnapshot.docs.map(doc => 
+      const predictions = predictionsSnapshot.docs.map(doc =>
         WeeklyMatchPrediction.fromFirestore(doc)
       );
 
@@ -1018,7 +1084,7 @@ class PredictionService {
   async createAdvancedPrediction(predictionData, userId) {
     try {
       console.log('[PREDICTION] Creating advanced prediction:', { predictionData, userId });
-      
+
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
         predictionType: 'ADVANCED_PREDICTION',
@@ -1052,11 +1118,11 @@ class PredictionService {
 
       // Create the prediction document
       const docRef = await this.db.collection('weeklyMatchPredictions').add(prediction.toFirestore());
-      
+
       // Get the created prediction
       const createdDoc = await docRef.get();
       const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
-      
+
       console.log('[SUCCESS] Advanced prediction created successfully:', createdPrediction.id);
       return createdPrediction;
     } catch (error) {
@@ -1069,7 +1135,7 @@ class PredictionService {
   async getPredictionOptions(matchId) {
     try {
       console.log(`[PREDICTION] Getting prediction options for match ${matchId}`);
-      
+
       // Generate realistic odds for different prediction types
       const options = {
         totalGoals: [

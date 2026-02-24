@@ -48,14 +48,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           Expanded(
             child: Obx(() {
               if (_controller.isLoading) {
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: Responsive.maxContentWidth(context),
-                    ),
-                    child: const TeamListSkeleton(),
-                  ),
-                );
+                return const PredictionResultSkeleton();
               }
 
               if (_controller.errorMessage.isNotEmpty) {
