@@ -1,5 +1,6 @@
 const axios = require('axios');
 const admin = require('firebase-admin');
+const LocalCacheService = require('./LocalCacheService');
 
 class ApiFootballService {
   constructor() {
@@ -10,22 +11,26 @@ class ApiFootballService {
     this.dailyLimit = 100; // Free plan limit
     this.lastResetDate = new Date().toDateString();
 
+    // Get current season from central config
+    const appConfig = require('../config/app_config');
+    this.currentSeason = appConfig.getCurrentSeasonYear();
+
     // Cache TTL configuration (in milliseconds)
     // Different data types have different freshness requirements
     this.cacheTTL = {
-      teams: 24 * 60 * 60 * 1000,        // 24 hours - teams don't change often
-      players: 12 * 60 * 60 * 1000,     // 12 hours - player rosters change occasionally
-      standings: 1 * 60 * 60 * 1000,     // 1 hour - standings update after matches
-      fixtures: 30 * 60 * 1000,          // 30 minutes - fixtures can change (postponements, etc.)
-      playerStats: 6 * 60 * 60 * 1000    // 6 hours - player stats update after matches
+      teams: 24 * 60 * 60,        // 24 hours (in seconds)
+      players: 12 * 60 * 60,     // 12 hours
+      standings: 1 * 60 * 60,     // 1 hour
+      fixtures: 30 * 60,          // 30 minutes
+      playerStats: 6 * 60 * 60    // 6 hours
     };
 
     // Initialize axios instance with default headers
     this.apiClient = axios.create({
       baseURL: this.baseUrl,
       headers: {
-        'X-RapidAPI-Key': this.apiKey,
-        'X-RapidAPI-Host': 'v3.football.api-sports.io'
+        'x-apisports-key': this.apiKey,
+        'Content-Type': 'application/json'
       },
       timeout: 60000 // Increased to 60 seconds for large data requests
     });
@@ -71,7 +76,7 @@ class ApiFootballService {
     if (endpoint.includes('/standings')) return this.cacheTTL.standings;
     if (endpoint.includes('/fixtures')) return this.cacheTTL.fixtures;
     // Default TTL for unknown endpoints
-    return 1 * 60 * 60 * 1000; // 1 hour
+    return 1 * 60 * 60; // 1 hour
   }
 
   /**
@@ -84,7 +89,7 @@ class ApiFootballService {
 
     // Check cache first
     const cachedData = await this.getCachedData(cacheKey, ttl);
-    if (cachedData) {
+    if (cachedData && cachedData.response && Array.isArray(cachedData.response) && cachedData.response.length > 0) {
       console.log(`[CACHE] Returning cached data for ${endpoint} (key: ${cacheKey})`);
       return cachedData;
     }
@@ -103,9 +108,40 @@ class ApiFootballService {
       try {
         console.log(`[API-FOOTBALL] Making request to ${endpoint} (attempt ${attempt}/${retries}) (${this.requestCount + 1}/${this.dailyLimit} today)`);
         const response = await this.apiClient.get(endpoint, { params });
+
+        // Handle API-Football specific errors that return 200 but contain error messages
+        if (response.data && response.data.errors) {
+          // Check for rate limit specifically
+          if (response.data.errors.rateLimit) {
+            const waitTime = 60000; // Wait 60 seconds for Free plan limit (10 req/min)
+            console.warn(`[RATE-LIMIT] API-Football: Hit rate limit. Waiting ${waitTime}ms before retry...`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            attempt--; // Don't count this as a failed retry attempt for the limit
+            continue;
+          }
+
+          // Check for other API errors
+          if (Object.keys(response.data.errors).length > 0) {
+            console.error(`[DEBUG_API] API returned errors: ${JSON.stringify(response.data.errors)}`);
+            // Some "errors" might just be warnings, but if it has no response data, it's a real failure
+            if (!response.data.response || (Array.isArray(response.data.response) && response.data.response.length === 0)) {
+              throw new Error(`API-Football error: ${JSON.stringify(response.data.errors)}`);
+            }
+          }
+        }
+
         this.requestCount++;
         responseTime = Date.now() - startTime;
         statusCode = response.status || 200;
+
+        // DEBUG: Log key details
+        console.log(`[DEBUG_API] Response Status: ${statusCode}`);
+        if (response.data && response.data.results !== undefined) {
+          console.log(`[DEBUG_API] Results count: ${response.data.results}`);
+        }
+        if (response.data && response.data.response) {
+          console.log(`[DEBUG_API] Response items: ${Array.isArray(response.data.response) ? response.data.response.length : 'Not an array'}`);
+        }
 
         // Calculate cost based on API plan
         const cost = this._calculateCost();
@@ -121,6 +157,15 @@ class ApiFootballService {
       } catch (error) {
         const isLastAttempt = attempt === retries;
         const isNetworkError = error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT' || error.message.includes('timeout');
+
+        // Check for 429 status code explicitly
+        if (error.response?.status === 429) {
+          const waitTime = 60000;
+          console.warn(`[RATE-LIMIT] API-Football: Hit HTTP 429 rate limit. Waiting ${waitTime}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+          attempt--;
+          continue;
+        }
 
         if (isNetworkError && !isLastAttempt) {
           const delay = attempt * 2000; // Exponential backoff: 2s, 4s, 6s
@@ -200,32 +245,25 @@ class ApiFootballService {
 
   /**
    * Check if cached data exists and is still fresh
-   * @param {string} cacheKey - Unique cache key (e.g., 'teams_39_2023')
+   * @param {string} cacheKey - Unique cache key (e.g., 'teams_39_2024')
    * @param {number} ttl - Time-to-live in milliseconds
    * @returns {Promise<Object|null>} Cached data if fresh, null otherwise
    */
   async getCachedData(cacheKey, ttl) {
+    // Check if caching is enabled
+    if (process.env.ENABLE_CACHING !== 'true') {
+      return null;
+    }
+
     try {
-      const cacheDoc = await this.db.collection('apiFootballCache').doc(cacheKey).get();
+      // Use LocalCacheService
+      const cachedData = LocalCacheService.get(cacheKey);
 
-      if (!cacheDoc.exists) {
-        return null;
+      if (cachedData) {
+        return cachedData;
       }
 
-      const cacheData = cacheDoc.data();
-      const cachedAt = cacheData.cachedAt?.toDate?.() || new Date(cacheData.cachedAt);
-      const now = new Date();
-      const age = now - cachedAt;
-
-      if (age > ttl) {
-        // Cache expired
-        console.log(`[CACHE] Cache expired for ${cacheKey} (age: ${Math.round(age / 1000 / 60)} minutes, TTL: ${Math.round(ttl / 1000 / 60)} minutes)`);
-        return null;
-      }
-
-      // Cache is fresh
-      console.log(`[CACHE] Using cached data for ${cacheKey} (age: ${Math.round(age / 1000 / 60)} minutes)`);
-      return cacheData.data;
+      return null;
     } catch (error) {
       console.error(`[CACHE ERROR] Error checking cache for ${cacheKey}:`, error.message);
       return null; // On error, return null to fetch from API
@@ -239,13 +277,25 @@ class ApiFootballService {
    * @returns {Promise<void>}
    */
   async saveToCache(cacheKey, data) {
+    // Check if caching is enabled
+    if (process.env.ENABLE_CACHING !== 'true') {
+      return;
+    }
+
     try {
-      await this.db.collection('apiFootballCache').doc(cacheKey).set({
-        data: data,
-        cachedAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      console.log(`[CACHE] Saved data to cache: ${cacheKey}`);
+      // Get TTL for this endpoint type (default to 1 hour if not found)
+      let ttl = 3600;
+      if (cacheKey.includes('/teams')) ttl = this.cacheTTL.teams;
+      else if (cacheKey.includes('/players')) ttl = this.cacheTTL.players;
+      else if (cacheKey.includes('/standings')) ttl = this.cacheTTL.standings;
+      else if (cacheKey.includes('/fixtures')) ttl = this.cacheTTL.fixtures;
+
+      // Save to LocalCacheService
+      LocalCacheService.set(cacheKey, data, ttl);
+
+      if (process.env.ENABLE_API_LOGGING === 'true') {
+        console.log(`[CACHE] Saved data to local cache: ${cacheKey} (TTL: ${ttl}s)`);
+      }
     } catch (error) {
       console.error(`[CACHE ERROR] Error saving cache for ${cacheKey}:`, error.message);
       // Don't throw - caching failure shouldn't break the request
@@ -256,7 +306,7 @@ class ApiFootballService {
    * Get Premier League teams
    * Note: Caching is handled by makeRequest() - no need to check cache here
    */
-  async getPremierLeagueTeams(season = 2023) {
+  async getPremierLeagueTeams(season = this.currentSeason) {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest('/teams', {
@@ -275,8 +325,8 @@ class ApiFootballService {
         founded: team.team.founded,
         logoUrl: team.team.logo,
         crestUrl: team.team.logo, // Use logo as crestUrl for Flutter compatibility
-        primaryColor: '#1e40af', // Default blue
-        secondaryColor: '#ffffff', // Default white
+        primaryColor: this._getTeamColors(team.team.name).primary,
+        secondaryColor: this._getTeamColors(team.team.name).secondary,
         leaguePosition: 0, // Will be updated from standings
         points: 0,
         gamesPlayed: 0,
@@ -303,42 +353,94 @@ class ApiFootballService {
    * Get players from a specific team
    * Note: Caching is handled by makeRequest() - no need to check cache here
    */
-  async getTeamPlayers(teamId, season = 2023) {
+  async getTeamPlayers(teamId, season = this.currentSeason) {
     try {
-      // makeRequest() handles caching automatically
-      const data = await this.makeRequest('/players', {
-        team: teamId,
-        season: season
-      });
+      console.log(`[API-FOOTBALL] Fetching all players for team ${teamId}, season ${season}...`);
 
-      const players = data.response.map(player => {
-        const stats = player.statistics[0];
-        return {
-          id: player.player.id,
-          name: player.player.name,
-          teamId: teamId,
-          teamShortName: 'TBD', // Will be updated from team data
-          position: this.mapPosition(stats?.games.position),
-          age: player.player.age,
-          nationality: player.player.nationality,
-          overallRating: this.calculateOverallRating(stats),
-          marketValue: this.estimateMarketValue(stats),
-          photoUrl: player.player.photo,
-          imageUrl: player.player.photo,
-          pointsColor: '#008000',
-          teamName: 'TBD', // Will be updated from team data
-          points: 0,
-          // Flutter compatibility fields
-          isInjured: player.player.injured || false,
-          injuryStatus: player.player.injured ? 'Injured' : null,
-          form: this.calculateOverallRating(stats) || 5, // Use overall rating as form
-          totalPoints: 0 // Will be calculated from fantasy points
-        };
-      });
+      let allPlayers = [];
+      let currentPage = 1;
+      let totalPages = 1;
 
-      // Note: makeRequest() already saved raw data to cache
-      // We return processed players here
-      return players;
+      do {
+        // makeRequest() handles caching automatically
+        const data = await this.makeRequest('/players', {
+          team: teamId,
+          season: season,
+          page: currentPage
+        });
+
+        if (!data || !data.response) break;
+
+        const players = data.response.map(player => {
+          // Find Premier League statistics specifically (League ID 39)
+          let stats = player.statistics.find(s => s.league && s.league.id === 39);
+          if (!stats && player.statistics.length > 0) {
+            stats = player.statistics[0];
+          }
+          return {
+            id: player.player.id,
+            name: player.player.name,
+            teamId: teamId,
+            teamShortName: stats?.team?.code || 'TBD',
+            teamName: stats?.team?.name || 'TBD',
+            position: this.mapPosition(stats?.games?.position),
+            age: player.player.age,
+            nationality: player.player.nationality,
+            overallRating: this.calculateOverallRating(stats),
+            marketValue: this.estimateMarketValue(stats),
+            photoUrl: player.player.photo,
+            imageUrl: player.player.photo,
+            pointsColor: '#008000',
+            points: 0,
+            // Flutter compatibility fields
+            isInjured: player.player.injured || false,
+            injuryStatus: player.player.injured ? 'Injured' : null,
+            form: this.calculateOverallRating(stats) || 5,
+            totalPoints: 0,
+            // Add statistics for batch sync
+            statistics: {
+              season: season,
+              appearances: stats?.games?.appearences || 0,
+              minutesPlayed: stats?.games?.minutes || 0,
+              goals: stats?.goals?.total || 0,
+              assists: stats?.goals?.assists || 0,
+              shotsOnTarget: stats?.shots?.on || 0,
+              keyPasses: stats?.passes?.key || 0,
+              cleanSheets: stats?.goals?.conceded === 0 && stats?.games?.minutes >= 60 ? 1 : 0,
+              tackles: stats?.tackles?.total || 0,
+              blocks: stats?.tackles?.blocks || 0,
+              interceptions: stats?.tackles?.interceptions || 0,
+              clearances: stats?.tackles?.clearances || stats?.duels?.total || 0,
+              saves: stats?.goals?.saves || 0,
+              penaltySaves: stats?.penalty?.saved || 0,
+              goalsAgainst: stats?.goals?.conceded || 0,
+              yellowCards: stats?.cards?.yellow || 0,
+              redCards: stats?.cards?.red || 0,
+            }
+          };
+        });
+
+        allPlayers = allPlayers.concat(players);
+
+        totalPages = data.paging?.total || 1;
+
+        // Crtical: Free plans are limited to page <= 3
+        if (this.dailyLimit <= 100 && currentPage >= 3) {
+          console.warn(`[API-FOOTBALL] Reached page limit (3) for Free plan. Stopping fetch for team ${teamId}.`);
+          break;
+        }
+
+        currentPage++;
+
+        if (currentPage <= totalPages) {
+          console.log(`[API-FOOTBALL] Fetched page ${currentPage - 1}/${totalPages} for team ${teamId} (${allPlayers.length} players so far)`);
+        } else {
+          console.log(`[API-FOOTBALL] Finished fetching all ${allPlayers.length} players for team ${teamId}`);
+        }
+
+      } while (currentPage <= totalPages);
+
+      return allPlayers;
     } catch (error) {
       console.error(`Error fetching players for team ${teamId}:`, error);
       throw error;
@@ -346,49 +448,182 @@ class ApiFootballService {
   }
 
   /**
-   * Get player statistics for a specific player
-   * Note: Caching is handled by makeRequest() - no need to check cache here
+   * Get statistics/details for an individual player
+   * @param {string|number} playerId API-Football player ID
+   * @param {number} season Season year
+   * @returns {Promise<Object|null>} Player data or null
    */
-  async getPlayerStatistics(playerId, season = 2023) {
+  async getPlayerStatistics(playerId, season = this.currentSeason) {
     try {
-      // makeRequest() handles caching automatically
+      console.log(`[API-FOOTBALL] Fetching individual statistics for player ${playerId}, season ${season}...`);
+
       const data = await this.makeRequest('/players', {
         id: playerId,
         season: season
       });
 
-      if (data.response.length === 0) {
+      if (!data || !data.response || data.response.length === 0) {
+        console.warn(`[WARNING] No statistics found for player ${playerId} in season ${season}`);
         return null;
       }
 
-      const player = data.response[0];
-      const stats = player.statistics[0];
+      const playerInfo = data.response[0].player;
 
-      const playerStats = {
-        season: `${season}/${season + 1}`,
-        appearances: stats.games.appearences || 0,
-        goals: stats.goals.total || 0,
-        assists: stats.goals.assists || 0,
-        shotsOnTarget: stats.shots.on || 0,
-        keyPasses: stats.passes.key || 0,
-        cleanSheets: stats.goals.conceded === 0 ? 1 : 0,
-        tackles: stats.tackles.total || 0,
-        blocks: stats.tackles.blocks || 0,
-        interceptions: stats.tackles.interceptions || 0,
-        clearances: stats.tackles.clearances || 0,
-        saves: stats.goals.saves || 0,
-        penaltySaves: stats.penalty.saved || 0,
-        goalsAgainst: stats.goals.conceded || 0,
-        yellowCards: stats.cards.yellow || 0,
-        redCards: stats.cards.red || 0,
-        minutesPlayed: stats.games.minutes || 0
+      // Find Premier League statistics specifically (League ID 39)
+      // If not found, fall back to the first available statistics entry
+      let stats = data.response[0].statistics.find(s => s.league && s.league.id === 39);
+      if (!stats && data.response[0].statistics.length > 0) {
+        console.log(`[API-FOOTBALL] PL stats not found for player ${playerId}, falling back to ${data.response[0].statistics[0]?.league?.name || 'first available'}`);
+        stats = data.response[0].statistics[0];
+      }
+
+      if (!stats) {
+        console.warn(`[WARNING] No statistics entries found for player ${playerId}`);
+        return null;
+      }
+
+      return {
+        id: playerInfo.id,
+        name: playerInfo.name,
+        teamId: stats?.team?.id,
+        teamName: stats?.team?.name,
+        teamShortName: stats?.team?.code || 'TBD',
+        position: this.mapPosition(stats?.games?.position),
+        age: playerInfo.age,
+        nationality: playerInfo.nationality,
+        overallRating: this.calculateOverallRating(stats),
+        marketValue: this.estimateMarketValue(stats),
+        photoUrl: playerInfo.photo,
+        imageUrl: playerInfo.photo,
+        pointsColor: '#008000',
+        points: 0,
+        appearances: stats?.games?.appearences || 0,
+        minutesPlayed: stats?.games?.minutes || 0,
+        goals: stats?.goals?.total || 0,
+        assists: stats?.goals?.assists || 0,
+        shotsOnTarget: stats?.shots?.on || 0,
+        keyPasses: stats?.passes?.key || 0,
+        cleanSheets: stats?.goals?.conceded === 0 ? 1 : 0, // Simplified clean sheet check
+        tackles: stats?.tackles?.total || 0,
+        blocks: stats?.tackles?.blocks || 0,
+        interceptions: stats?.tackles?.interceptions || 0,
+        clearances: stats?.duels?.total || 0, // Using total duels as a very loose proxy for clearances if not found
+        saves: stats?.penalty?.saved || 0, // Using penalty saves as a proxy for saves if not found
+        penaltySaves: stats?.penalty?.saved || 0,
+        goalsAgainst: stats?.goals?.conceded || 0,
+        yellowCards: stats?.cards?.yellow || 0,
+        redCards: stats?.cards?.red || 0,
+        isInjured: playerInfo.injured || false,
+        injuryStatus: playerInfo.injured ? 'Injured' : null,
       };
-
-      // Note: makeRequest() already saved raw data to cache
-      // We return processed player stats here
-      return playerStats;
     } catch (error) {
-      console.error(`Error fetching statistics for player ${playerId}:`, error);
+      console.error(`Error fetching individual statistics for player ${playerId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Get player statistics for a specific fixture
+   * Returns stats for all players involved in the match
+   */
+  async getFixturePlayerStatistics(fixtureId) {
+    try {
+      console.log(`[API-FOOTBALL] Fetching player statistics for fixture ${fixtureId}...`);
+
+      const data = await this.makeRequest('/fixtures/players', {
+        fixture: fixtureId
+      });
+
+      if (!data || !data.response) {
+        return [];
+      }
+
+      // Process each team's players
+      const allPlayerStats = [];
+
+      data.response.forEach(teamData => {
+        const teamId = teamData.team.id;
+        const teamName = teamData.team.name;
+
+        teamData.players.forEach(playerData => {
+          const player = playerData.player;
+          const stats = playerData.statistics[0]; // Take first statistics object
+
+          if (!stats) return;
+
+          allPlayerStats.push({
+            playerId: player.id,
+            name: player.name,
+            teamId: teamId,
+            teamName: teamName,
+            matchId: fixtureId,
+            minutes: stats.games.minutes || 0,
+            goals: stats.goals.total || 0,
+            assists: stats.goals.assists || 0,
+            shotsOnTarget: stats.shots.on || 0,
+            keyPasses: stats.passes.key || 0,
+            cleanSheet: stats.goals.conceded === 0 && stats.games.minutes >= 60, // Basic clean sheet logic
+            tackles: stats.tackles.total || 0,
+            blocks: stats.tackles.blocks || 0,
+            interceptions: stats.tackles.interceptions || 0,
+            clearances: stats.tackles.clearances || 0,
+            saves: stats.goals.saves || 0,
+            penaltySaves: stats.penalty.saved || 0,
+            goalsAgainst: stats.goals.conceded || 0,
+            yellowCards: stats.cards.yellow || 0,
+            redCards: stats.cards.red || 0,
+            ownGoals: stats.goals.owngoals || 0,
+            penaltyMissed: stats.penalty.missed || 0,
+            rating: stats.games.rating || '0.0'
+          });
+        });
+      });
+
+      console.log(`[SUCCESS] API-Football: Processed ${allPlayerStats.length} player stats for fixture ${fixtureId}`);
+      return allPlayerStats;
+    } catch (error) {
+      console.error(`[ERROR] API-Football: Error fetching fixture player statistics for ${fixtureId}:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get specific fixture details by ID
+   */
+  async getFixtureDetails(fixtureId) {
+    try {
+      const data = await this.makeRequest('/fixtures', {
+        id: fixtureId
+      });
+
+      if (!data || !data.response || data.response.length === 0) {
+        return null;
+      }
+
+      const fixture = data.response[0];
+      const dateValue = fixture.fixture.date || '';
+      const gameweekValue = this.extractGameweek(fixture.league.round);
+
+      return {
+        id: fixture.fixture.id,
+        homeTeamId: fixture.teams.home.id,
+        awayTeamId: fixture.teams.away.id,
+        homeTeamName: fixture.teams.home.name,
+        awayTeamName: fixture.teams.away.name,
+        homeTeamScore: fixture.goals.home,
+        awayTeamScore: fixture.goals.away,
+        date: dateValue,
+        kickoff: dateValue,
+        status: fixture.fixture.status.short, // 'FT', 'NS', '1H', etc.
+        venue: fixture.fixture.venue?.name || '',
+        referee: fixture.fixture.referee || '',
+        gameweek: gameweekValue,
+        week: gameweekValue,
+        season: fixture.league.season || null,
+        leagueId: fixture.league.id || 39
+      };
+    } catch (error) {
+      console.error(`[ERROR] API-Football: Error fetching fixture details for ${fixtureId}:`, error.message);
       throw error;
     }
   }
@@ -397,7 +632,7 @@ class ApiFootballService {
    * Get Premier League standings
    * Note: Caching is handled by makeRequest() - no need to check cache here
    */
-  async getPremierLeagueStandings(season = 2023) {
+  async getPremierLeagueStandings(season = this.currentSeason) {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest('/standings', {
@@ -415,13 +650,13 @@ class ApiFootballService {
 
       // Validate response structure
       if (!data || !data.response) {
-        console.warn('[WARNING] API-Football: No response data for standings. Season 2023 may not have data available.');
+        console.warn('[WARNING] API-Football: No response data for standings. Season 2024 may not have data available.');
         console.log('[DEBUG] Full response:', JSON.stringify(data, null, 2));
         return []; // Return empty array instead of throwing error
       }
 
       if (!Array.isArray(data.response) || data.response.length === 0) {
-        console.warn('[WARNING] API-Football: Empty response array for standings. Season 2023 may not have data available.');
+        console.warn('[WARNING] API-Football: Empty response array for standings. Season 2024 may not have data available.');
         return []; // Return empty array instead of throwing error
       }
 
@@ -501,7 +736,7 @@ class ApiFootballService {
    * Get Premier League fixtures
    * Note: Caching is handled by makeRequest() - no need to check cache here
    */
-  async getPremierLeagueFixtures(season = 2023) {
+  async getPremierLeagueFixtures(season = this.currentSeason) {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest('/fixtures', {
@@ -601,6 +836,42 @@ class ApiFootballService {
   }
 
   /**
+   * Get coach/manager for a specific team
+   * @param {string|number} teamId API-Football team ID
+   * @returns {Promise<Object|null>} Coach data or null
+   */
+  async getCoachByTeamId(teamId) {
+    try {
+      console.log(`[API-FOOTBALL] Fetching coach for team ${teamId}...`);
+
+      const data = await this.makeRequest('/coachs', {
+        team: teamId
+      });
+
+      if (!data || !data.response || data.response.length === 0) {
+        console.warn(`[WARNING] No coach found for team ${teamId}`);
+        return null;
+      }
+
+      // Return the current coach (usually the first in the array from API-Football)
+      const coach = data.response[0];
+      return {
+        id: coach.id,
+        name: coach.name,
+        firstname: coach.firstname,
+        lastname: coach.lastname,
+        age: coach.age,
+        nationality: coach.nationality,
+        photo: coach.photo,
+        teamId: teamId
+      };
+    } catch (error) {
+      console.error(`Error fetching coach for team ${teamId}:`, error);
+      return null;
+    }
+  }
+
+  /**
    * Get remaining requests for today
    */
   getRemainingRequests() {
@@ -670,6 +941,38 @@ class ApiFootballService {
       plan: 'Local-Fallback',
       isRealData: false
     };
+  }
+
+  /**
+   * Helper method to get authentic team colors based on team name
+   */
+  _getTeamColors(teamName) {
+    if (!teamName) return { primary: '#1e40af', secondary: '#ffffff' };
+    const name = teamName.toLowerCase();
+
+    if (name.includes('arsenal')) return { primary: '#EF0107', secondary: '#063672' };
+    if (name.includes('aston villa')) return { primary: '#95BFE5', secondary: '#670E36' };
+    if (name.includes('bournemouth')) return { primary: '#DA291C', secondary: '#000000' };
+    if (name.includes('brentford')) return { primary: '#E30613', secondary: '#ffffff' };
+    if (name.includes('brighton')) return { primary: '#0057B8', secondary: '#FFD700' };
+    if (name.includes('chelsea')) return { primary: '#034694', secondary: '#EE242C' };
+    if (name.includes('crystal palace')) return { primary: '#1B458F', secondary: '#A7A5A6' };
+    if (name.includes('everton')) return { primary: '#003399', secondary: '#ffffff' };
+    if (name.includes('fulham')) return { primary: '#ffffff', secondary: '#000000' };
+    if (name.includes('ipswich')) return { primary: '#001A9E', secondary: '#FFFFFF' };
+    if (name.includes('leicester')) return { primary: '#003090', secondary: '#FDBA11' };
+    if (name.includes('liverpool')) return { primary: '#C8102E', secondary: '#00B2A9' };
+    if (name.includes('manchester city')) return { primary: '#6CABDD', secondary: '#1C2C5B' };
+    if (name.includes('manchester united')) return { primary: '#DA291C', secondary: '#000000' };
+    if (name.includes('newcastle')) return { primary: '#000000', secondary: '#ffffff' };
+    if (name.includes('nottingham forest')) return { primary: '#DD0000', secondary: '#e5e7eb' };
+    if (name.includes('southampton')) return { primary: '#D71920', secondary: '#130C0E' };
+    if (name.includes('tottenham')) return { primary: '#ffffff', secondary: '#132257' };
+    if (name.includes('west ham')) return { primary: '#7A263A', secondary: '#1BB1E7' };
+    if (name.includes('wolves') || name.includes('wolverhampton')) return { primary: '#FDB913', secondary: '#231F20' };
+
+    // Default fallback
+    return { primary: '#1e40af', secondary: '#ffffff' };
   }
 }
 

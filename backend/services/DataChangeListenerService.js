@@ -1146,10 +1146,12 @@ class DataChangeListenerService {
 
                   // Check if bonus fields actually changed (ignore session field changes like lastLoginAt, isOnline, etc.)
                   const bonusChanged =
-                    currentBonus.signupBonus !== previousBonus.signupBonus ||
-                    currentBonus.draftBonus !== previousBonus.draftBonus ||
-                    currentBonus.hasReceivedSignupBonus !== previousBonus.hasReceivedSignupBonus ||
-                    currentBonus.hasReceivedDraftBonus !== previousBonus.hasReceivedDraftBonus;
+                    // Ignore bonus fields as they are now handled by Manual Actions or Gameweek Logic
+                    // currentBonus.signupBonus !== previousBonus.signupBonus ||
+                    // currentBonus.draftBonus !== previousBonus.draftBonus ||
+                    // currentBonus.hasReceivedSignupBonus !== previousBonus.hasReceivedSignupBonus ||
+                    // currentBonus.hasReceivedDraftBonus !== previousBonus.hasReceivedDraftBonus;
+                    false;
 
                   // Update tracked values
                   previousBonusValues.set(userId, currentBonus);

@@ -48,7 +48,7 @@ class TeamScoreService {
 
       // 2. Get player points for the gameweek
       const playerPoints = await this.getPlayerPointsForGameweek(gameweek, season);
-      
+
       // 3. Calculate team score based on formation and player points
       const teamScore = await this.computeTeamScore(teamData, playerPoints, gameweek, season);
 
@@ -124,7 +124,7 @@ class TeamScoreService {
   async getPlayerPointsForGameweek(gameweek, season) {
     try {
       const safeSeason = season.replace('/', '-');
-      
+
       // First try to get from weekly_player_points collection
       const pointsSnapshot = await this.db
         .collection('weekly_player_points')
@@ -133,7 +133,7 @@ class TeamScoreService {
         .get();
 
       const playerPoints = {};
-      
+
       if (!pointsSnapshot.empty) {
         // Use weekly_player_points data
         pointsSnapshot.forEach(doc => {
@@ -148,60 +148,14 @@ class TeamScoreService {
         });
         console.log(`[DATA] Found ${Object.keys(playerPoints).length} player points in weekly_player_points for gameweek ${gameweek}`);
       } else {
-        // Fallback: Generate mock player points for testing
-        console.log(`[WARNING] No weekly_player_points found for gameweek ${gameweek}, generating mock points`);
-        const mockPlayerPoints = await this.generateMockPlayerPoints(gameweek, season);
-        Object.assign(playerPoints, mockPlayerPoints);
+        // Fallback: No points found
+        console.log(`[WARNING] No weekly_player_points found for gameweek ${gameweek}. Pending real data sync.`);
       }
 
       return playerPoints;
     } catch (error) {
       console.error('[ERROR] Error getting player points:', error);
       throw error;
-    }
-  }
-
-  /**
-   * Generate mock player points for testing when no real data exists
-   * @param {Number} gameweek - Gameweek number
-   * @param {String} season - Season identifier
-   * @returns {Object} Mock player points
-   */
-  async generateMockPlayerPoints(gameweek, season) {
-    try {
-      console.log(`[INFO] Generating mock player points for gameweek ${gameweek}`);
-      
-      // Get all players from mock data
-      const MockDataService = require('./MockDataService');
-      const mockDataService = new MockDataService();
-      const players = await mockDataService.getPlayers();
-      
-      const mockPlayerPoints = {};
-      const safeSeason = season.replace('/', '-');
-      
-      // Generate mock points for each player
-      for (const player of players.slice(0, 50)) { // Limit to first 50 players
-        const mockPoints = Math.floor(Math.random() * 15) + 1; // Random points 1-15
-        
-        mockPlayerPoints[player.id] = {
-          playerId: player.id,
-          playerName: player.name || `Player ${player.id}`,
-          position: player.position || 'Unknown',
-          points: mockPoints,
-          breakdown: {
-            goals: Math.floor(Math.random() * 3),
-            assists: Math.floor(Math.random() * 2),
-            cleanSheet: Math.random() < 0.2,
-            saves: Math.floor(Math.random() * 5)
-          }
-        };
-      }
-      
-      console.log(`[INFO] Generated mock points for ${Object.keys(mockPlayerPoints).length} players`);
-      return mockPlayerPoints;
-    } catch (error) {
-      console.error('[ERROR] Error generating mock player points:', error);
-      return {};
     }
   }
 
@@ -227,12 +181,18 @@ class TeamScoreService {
       let viceCaptainPoints = 0;
       const playerBreakdown = [];
 
+      // Breakdown totals for the team for this week
+      let totalGoals = 0;
+      let totalAssists = 0;
+      let totalRedCards = 0;
+      let totalYellowCards = 0;
+
       // Calculate points for starting XI
       selectedPlayers.forEach(playerId => {
         const playerData = playerPoints[playerId];
         if (playerData) {
           let points = playerData.points;
-          
+
           // Apply captain multiplier (2x)
           if (playerId === captain) {
             points *= 2;
@@ -245,7 +205,15 @@ class TeamScoreService {
           }
 
           startingXIPoints += points;
-          
+
+          // Add to weekly totals for tie-breakers
+          if (playerData.breakdown) {
+            totalGoals += playerData.breakdown.goals || 0;
+            totalAssists += playerData.breakdown.assists || 0;
+            totalRedCards += playerData.breakdown.redCards || 0;
+            totalYellowCards += playerData.breakdown.yellowCards || 0;
+          }
+
           // Debug logging
           if (playerData.playerName === undefined) {
             console.log(`[WARNING] Starting XI - Undefined playerName for player ${playerId}:`, playerData);
@@ -253,7 +221,7 @@ class TeamScoreService {
           if (playerData.position === undefined) {
             console.log(`[WARNING] Starting XI - Undefined position for player ${playerId}:`, playerData);
           }
-          
+
           playerBreakdown.push({
             playerId,
             playerName: playerData.playerName || `Player ${playerId}`,
@@ -272,8 +240,11 @@ class TeamScoreService {
       substitutes.forEach(playerId => {
         const playerData = playerPoints[playerId];
         if (playerData) {
-          benchPoints += playerData.points;
-          
+          // Apply 50% weight for substitute players
+          const basePoints = playerData.points || 0;
+          const points = Math.floor(basePoints * 0.5);
+          benchPoints += points;
+
           // Debug logging
           if (playerData.playerName === undefined) {
             console.log(`[WARNING] Substitutes - Undefined playerName for player ${playerId}:`, playerData);
@@ -281,12 +252,13 @@ class TeamScoreService {
           if (playerData.position === undefined) {
             console.log(`[WARNING] Substitutes - Undefined position for player ${playerId}:`, playerData);
           }
-          
+
           playerBreakdown.push({
             playerId,
             playerName: playerData.playerName || `Player ${playerId}`,
             position: playerData.position || 'Unknown',
-            points: playerData.points,
+            points: points,
+            basePoints: basePoints,
             isStarter: false,
             isCaptain: false,
             isViceCaptain: false
@@ -306,6 +278,10 @@ class TeamScoreService {
         viceCaptainPoints,
         formation: formation.name || 'Unknown',
         playerBreakdown,
+        totalGoals,
+        totalAssists,
+        totalRedCards,
+        totalYellowCards,
         teamName: teamData.teamName || `Team ${teamData.userId?.substring(0, 8) || 'Unknown'}`, // Add team name
         gameweek,
         season,
@@ -328,7 +304,7 @@ class TeamScoreService {
     try {
       const safeSeason = season.replace('/', '-');
       const docId = `${userId}_${gameweek}_${safeSeason}`;
-      
+
       // Clean playerBreakdown to ensure no undefined values
       const cleanPlayerBreakdown = teamScore.playerBreakdown.map((player, index) => {
         // Debug logging for undefined values
@@ -338,7 +314,7 @@ class TeamScoreService {
         if (player.position === undefined) {
           console.log(`[WARNING] Undefined position for player ${index}:`, player);
         }
-        
+
         return {
           playerId: player.playerId || '',
           playerName: player.playerName || `Player ${player.playerId || 'Unknown'}`,
@@ -360,6 +336,10 @@ class TeamScoreService {
         benchPoints: teamScore.benchPoints || 0,
         captainPoints: teamScore.captainPoints || 0,
         viceCaptainPoints: teamScore.viceCaptainPoints || 0,
+        totalGoals: teamScore.totalGoals || 0,
+        totalAssists: teamScore.totalAssists || 0,
+        totalRedCards: teamScore.totalRedCards || 0,
+        totalYellowCards: teamScore.totalYellowCards || 0,
         formation: teamScore.formation || 'Unknown',
         playerBreakdown: cleanPlayerBreakdown,
         calculatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -389,7 +369,7 @@ class TeamScoreService {
     try {
       const safeSeason = season.replace('/', '-');
       const docId = `${userId}_${gameweek}_${safeSeason}`;
-      
+
       const scoreDoc = await this.db
         .collection('teamScores')
         .doc(docId)
@@ -446,7 +426,7 @@ class TeamScoreService {
   async calculateSeasonalStats(userId, season = '2025-26') {
     try {
       const scores = await this.getAllTeamScores(userId, season);
-      
+
       if (scores.length === 0) {
         return {
           totalPoints: 0,
@@ -460,41 +440,41 @@ class TeamScoreService {
 
       const totalPoints = scores.reduce((sum, score) => sum + score.totalScore, 0);
       const averagePoints = totalPoints / scores.length;
-      
-      const bestWeek = scores.reduce((best, current) => 
+
+      const bestWeek = scores.reduce((best, current) =>
         current.totalScore > best.totalScore ? current : best
       );
-      
-      const worstWeek = scores.reduce((worst, current) => 
+
+      const worstWeek = scores.reduce((worst, current) =>
         current.totalScore < worst.totalScore ? current : worst
       );
 
       // Calculate consistency (standard deviation)
-      const variance = scores.reduce((sum, score) => 
+      const variance = scores.reduce((sum, score) =>
         sum + Math.pow(score.totalScore - averagePoints, 2), 0
       ) / scores.length;
       const consistency = Math.sqrt(variance);
 
       return {
-          totalPoints,
-          averagePoints: Math.round(averagePoints * 100) / 100,
-          bestWeek: {
-            gameweek: bestWeek.gameweek,
-            points: bestWeek.totalScore
-          },
-          worstWeek: {
-            gameweek: worstWeek.gameweek,
-            points: worstWeek.totalScore
-          },
-          totalGameweeks: scores.length,
-          consistency: Math.round(consistency * 100) / 100,
-          scores: scores.map(score => ({
-            gameweek: score.gameweek,
-            totalScore: score.totalScore,
-            startingXIPoints: score.startingXIPoints,
-            benchPoints: score.benchPoints
-          }))
-        };
+        totalPoints,
+        averagePoints: Math.round(averagePoints * 100) / 100,
+        bestWeek: {
+          gameweek: bestWeek.gameweek,
+          points: bestWeek.totalScore
+        },
+        worstWeek: {
+          gameweek: worstWeek.gameweek,
+          points: worstWeek.totalScore
+        },
+        totalGameweeks: scores.length,
+        consistency: Math.round(consistency * 100) / 100,
+        scores: scores.map(score => ({
+          gameweek: score.gameweek,
+          totalScore: score.totalScore,
+          startingXIPoints: score.startingXIPoints,
+          benchPoints: score.benchPoints
+        }))
+      };
     } catch (error) {
       console.error('[ERROR] Error calculating seasonal stats:', error);
       throw error;
@@ -524,7 +504,7 @@ class TeamScoreService {
         try {
           const userId = teamDoc.id;
           const result = await this.calculateTeamScore(userId, gameweek, season);
-          
+
           if (result.success) {
             successCount++;
             results.push({
@@ -587,6 +567,16 @@ class TeamScoreService {
         .where('season', '==', safeSeason)
         .get();
 
+      // Fetch Unified userPoints (app-wide true total points including bonuses)
+      const userPointsSnapshot = await this.db.collection('userPoints').get();
+      const truePointsMap = new Map();
+
+      userPointsSnapshot.forEach(doc => {
+        const data = doc.data();
+        let trueSeasonPoints = data.totalPoints || 0;
+        truePointsMap.set(data.userId || doc.id, trueSeasonPoints);
+      });
+
       // Group scores by user
       const userScores = {};
       scoresSnapshot.forEach(doc => {
@@ -596,11 +586,21 @@ class TeamScoreService {
             userId: data.userId,
             teamName: data.teamName,
             totalPoints: 0,
+            trueTotalPoints: truePointsMap.has(data.userId) ? truePointsMap.get(data.userId) : 0,
+            totalGoals: 0,
+            totalAssists: 0,
+            totalRedCards: 0,
+            totalYellowCards: 0,
             gameweeks: 0,
             scores: []
           };
         }
         userScores[data.userId].totalPoints += data.totalScore;
+        // trueTotalPoints is pre-accumulated in userPoints, we just map it.
+        userScores[data.userId].totalGoals += data.totalGoals || 0;
+        userScores[data.userId].totalAssists += data.totalAssists || 0;
+        userScores[data.userId].totalRedCards += data.totalRedCards || 0;
+        userScores[data.userId].totalYellowCards += data.totalYellowCards || 0;
         userScores[data.userId].gameweeks++;
         userScores[data.userId].scores.push({
           gameweek: data.gameweek,
@@ -608,13 +608,25 @@ class TeamScoreService {
         });
       });
 
-      // Convert to array and sort by total points
+      // Convert to array and sort by total points and tie-breakers
       const leaderboard = Object.values(userScores)
         .map(user => ({
           ...user,
           averagePoints: user.totalPoints / user.gameweeks
         }))
-        .sort((a, b) => b.totalPoints - a.totalPoints);
+        .sort((a, b) => {
+          // Priority 1: True Total Gameweek Points (App-wide points including predictions, signups etc) (Descending)
+          if (b.trueTotalPoints !== a.trueTotalPoints) return b.trueTotalPoints - a.trueTotalPoints;
+
+          // Priority 2: Fantasy Team Points (Descending)
+          if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+
+          if (b.totalGoals !== a.totalGoals) return b.totalGoals - a.totalGoals;
+          if (b.totalAssists !== a.totalAssists) return b.totalAssists - a.totalAssists;
+          if (a.totalRedCards !== b.totalRedCards) return a.totalRedCards - b.totalRedCards;
+          if (a.totalYellowCards !== b.totalYellowCards) return a.totalYellowCards - b.totalYellowCards;
+          return a.userId.localeCompare(b.userId); // Final tiebreaker
+        });
 
       // Add rankings
       leaderboard.forEach((user, index) => {
@@ -638,7 +650,7 @@ class TeamScoreService {
   async calculateTeamScoreRealtime(userId, gameweek, season = '2025/26') {
     try {
       console.log(`[REFRESHING] Calculating real-time team score for user ${userId} in Gameweek ${gameweek}`);
-      
+
       // Get user team
       const teamData = await this.getUserTeam(userId, season);
       if (!teamData) {
@@ -662,7 +674,12 @@ class TeamScoreService {
       await this.storeTeamScore(userId, gameweek, season, teamScore);
 
       // Update user season totals
-      await this.updateUserSeasonTotalsRealtime(userId, season, teamScore.totalScore, gameweek);
+      await this.updateUserSeasonTotalsRealtime(userId, season, teamScore.totalScore, gameweek, {
+        totalGoals: teamScore.totalGoals || 0,
+        totalAssists: teamScore.totalAssists || 0,
+        totalRedCards: teamScore.totalRedCards || 0,
+        totalYellowCards: teamScore.totalYellowCards || 0
+      });
 
       // CRITICAL FIX: Update UserPoints collection to sync with team score changes
       try {
@@ -720,7 +737,7 @@ class TeamScoreService {
   async calculatePlayerPointsRealtime(playerIds, gameweek, season) {
     try {
       const playerPoints = {};
-      
+
       for (const playerId of playerIds) {
         const points = await this.calculatePlayerMatchPoints(playerId, gameweek, season);
         playerPoints[playerId] = points;
@@ -762,14 +779,14 @@ class TeamScoreService {
       }
 
       const stats = statsSnapshot.docs[0].data();
-      
+
       // Get active scoring ruleset
       const scoringEngine = this.getScoringEngine();
       const ruleset = await scoringEngine.getActiveRuleset(season);
-      
+
       // Calculate points
       const pointsResult = scoringEngine.scorePlayer(stats, stats.position, ruleset);
-      
+
       return {
         playerId,
         playerName: stats.playerName || `Player ${playerId}`,
@@ -795,22 +812,34 @@ class TeamScoreService {
    * @param {String} season - Season identifier
    * @param {Number} gameweekPoints - Points earned in the gameweek
    * @param {Number} gameweek - Gameweek number
+   * @param {Object} tieBreakerStats - Match stats for tie-breaking
    */
-  async updateUserSeasonTotalsRealtime(userId, season, gameweekPoints, gameweek) {
+  async updateUserSeasonTotalsRealtime(userId, season, gameweekPoints, gameweek, tieBreakerStats = {}) {
     try {
       const safeSeason = season.replace('/', '-');
       const docRef = this.db.collection('user_season_totals').doc(`${userId}_${safeSeason}`);
-      
+
+      const {
+        totalGoals = 0,
+        totalAssists = 0,
+        totalRedCards = 0,
+        totalYellowCards = 0
+      } = tieBreakerStats;
+
       await this.db.runTransaction(async (transaction) => {
         const doc = await transaction.get(docRef);
-        
+
         if (doc.exists) {
           const data = doc.data();
           const newTotal = (data.totalPoints || 0) + gameweekPoints;
           const gameweeksPlayed = (data.gameweeksPlayed || 0) + 1;
-          
+
           transaction.update(docRef, {
             totalPoints: newTotal,
+            totalGoals: (data.totalGoals || 0) + totalGoals,
+            totalAssists: (data.totalAssists || 0) + totalAssists,
+            totalRedCards: (data.totalRedCards || 0) + totalRedCards,
+            totalYellowCards: (data.totalYellowCards || 0) + totalYellowCards,
             gameweeksPlayed,
             averagePoints: newTotal / gameweeksPlayed,
             lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
@@ -821,6 +850,10 @@ class TeamScoreService {
             userId,
             season: safeSeason,
             totalPoints: gameweekPoints,
+            totalGoals,
+            totalAssists,
+            totalRedCards,
+            totalYellowCards,
             gameweeksPlayed: 1,
             averagePoints: gameweekPoints,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -829,7 +862,7 @@ class TeamScoreService {
           });
         }
       });
-      
+
       console.log(`[UPDATE] Updated season totals for user ${userId}: +${gameweekPoints} points`);
     } catch (error) {
       console.error('[ERROR] Error updating user season totals:', error);

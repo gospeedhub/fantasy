@@ -102,14 +102,14 @@ class RealTimeScoringService {
   }
 
   /**
-   * Get mock data service instance (lazy loading)
+   * Get Premier League service instance (lazy loading)
    */
-  getMockDataService() {
-    if (!this.mockDataService) {
-      const MockDataService = require('./MockDataService');
-      this.mockDataService = new MockDataService();
+  getPremierLeagueService() {
+    if (!this.premierLeagueService) {
+      const PremierLeagueService = require('./PremierLeagueService');
+      this.premierLeagueService = new PremierLeagueService();
     }
-    return this.mockDataService;
+    return this.premierLeagueService;
   }
 
   /**
@@ -208,12 +208,11 @@ class RealTimeScoringService {
     try {
       console.log(`[STARTUP] Starting 5-step process for Gameweek ${gameweek}`);
 
-      // Step 1: Fetch all players (like WeeklyPointsService)
-      const MockDataService = require('./MockDataService');
-      const mockDataService = new MockDataService();
-      const allPlayers = await mockDataService.getPlayers();
+      // Step 1: Fetch all players (using PremierLeagueService for real player list)
+      const premierLeagueService = this.getPremierLeagueService();
+      const allPlayers = await premierLeagueService.getAllPlayers();
 
-      console.log(`[SUCCESS] Step 1: Found ${allPlayers.length} players to process`);
+      console.log(`[SUCCESS] Step 1: Found ${allPlayers.length} players to process for simulation`);
 
       let successCount = 0;
       let errorCount = 0;
@@ -312,10 +311,10 @@ class RealTimeScoringService {
     try {
       console.log(`[REFRESHING] Processing player stats real-time: ${playerId} in match ${matchId}`);
 
-      // Step 1: Get player position from player data
-      const mockDataService = this.getMockDataService();
-      const playerData = await mockDataService.getPlayer(playerId);
-      const playerPosition = playerData?.position || 'MID'; // Default to MID if not found
+      // Step 1: Get player position from Firestore
+      const playerDoc = await this.db.collection('players').doc(String(playerId)).get();
+      const playerData = playerDoc.exists ? playerDoc.data() : {};
+      const playerPosition = playerData.position || 'MID'; // Default to MID if not found
 
       console.log(`[INFO] Player ${playerId} position: ${playerPosition}`);
 
@@ -3201,6 +3200,7 @@ class RealTimeScoringService {
         userId: userId,
         teamName: teamData.teamName || 'My Team',
         formation: teamData.formation || '4-4-2',
+        managerName: teamData.managerName || '', // Add managerName to team management stats
         selectedPlayers: teamData.selectedPlayers || [],
         substitutes: teamData.substitutes || [],
         captain: teamData.captain || null,

@@ -1,25 +1,25 @@
-const MockDataService = require('./MockDataService');
+const UnifiedDataService = require('./UnifiedDataService');
 
 class FixtureProcessingService {
   constructor() {
-    this.mockDataService = new MockDataService();
+    this.unifiedDataService = new UnifiedDataService();
   }
 
   // Process fixtures with team details and prediction status
   async getProcessedFixtures(filters = {}) {
     try {
       console.log('[FIXTURE] Processing fixtures with team details...');
-      
-      const fixtures = await this.mockDataService.getFixtures();
-      const teams = await this.mockDataService.getTeams();
-      
+
+      const fixtures = await this.unifiedDataService.getFixtures();
+      const teams = await this.unifiedDataService.getTeams();
+
       const processedFixtures = fixtures.map(fixture => {
         const homeTeam = teams.find(t => t.id === fixture.homeTeamId);
         const awayTeam = teams.find(t => t.id === fixture.awayTeamId);
-        
+
         // Use stadium information from fixture data (from updated fixtures.json)
         const venue = fixture.stadium ? fixture.stadium.name : 'TBD';
-        
+
         return {
           ...fixture,
           homeTeam: homeTeam || null,
@@ -36,25 +36,25 @@ class FixtureProcessingService {
 
       // Apply filters
       let filteredFixtures = processedFixtures;
-      
+
       if (filters.gameweek !== undefined && filters.gameweek !== null) {
         filteredFixtures = filteredFixtures.filter(f => f.week === parseInt(filters.gameweek));
       }
-      
+
       if (filters.status) {
         filteredFixtures = filteredFixtures.filter(f => f.status === filters.status);
       }
-      
+
       if (filters.upcoming) {
         const now = new Date();
         filteredFixtures = filteredFixtures.filter(f => new Date(f.kickoff) > now);
       }
-      
+
       // Sort by kickoff time (earliest first) if upcoming filter is applied
       if (filters.upcoming) {
         filteredFixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
       }
-      
+
       if (filters.limit) {
         filteredFixtures = filteredFixtures.slice(0, parseInt(filters.limit));
       }
@@ -84,7 +84,7 @@ class FixtureProcessingService {
   getFixtureStatus(fixture) {
     const now = new Date();
     const kickoff = new Date(fixture.kickoff);
-    
+
     if (now < kickoff) return 'upcoming';
     if (now >= kickoff && now <= new Date(kickoff.getTime() + (2 * 60 * 60 * 1000))) {
       return 'live'; // 2 hours window for live status
@@ -96,12 +96,12 @@ class FixtureProcessingService {
   async getFixturesWithPredictionStatus(userId, leagueId, gameweek = null) {
     try {
       console.log('[FIXTURE] Getting fixtures with prediction status...', { userId, leagueId, gameweek });
-      
+
       const PredictionService = require('./PredictionService');
       const predictionService = new PredictionService();
-      
+
       const fixtures = await this.getProcessedFixtures({ gameweek });
-      
+
       // Get user's predictions for these fixtures
       const userPredictions = await Promise.all(
         fixtures.map(async (fixture) => {
@@ -113,10 +113,10 @@ class FixtureProcessingService {
           };
         })
       );
-      
+
       const fixturesWithPredictions = fixtures.map(fixture => {
         const userPrediction = userPredictions.find(p => p.fixtureId === fixture.id);
-        
+
         return {
           ...fixture,
           userPrediction: userPrediction?.prediction || null,
@@ -124,7 +124,7 @@ class FixtureProcessingService {
           hasUserPrediction: !!userPrediction?.prediction
         };
       });
-      
+
       console.log(`[SUCCESS] Retrieved ${fixturesWithPredictions.length} fixtures with prediction status`);
       return fixturesWithPredictions;
     } catch (error) {
@@ -137,10 +137,10 @@ class FixtureProcessingService {
   async getLiveMatchUpdates() {
     try {
       console.log('[FIXTURE] Getting live match updates...');
-      
+
       const fixtures = await this.getProcessedFixtures();
       const liveFixtures = fixtures.filter(f => f.status === 'live');
-      
+
       // Add sample live matches for testing if no real live matches
       let liveMatches = liveFixtures.map(fixture => ({
         fixtureId: fixture.id,
@@ -156,14 +156,14 @@ class FixtureProcessingService {
         awayScore: Math.floor(Math.random() * 3), // Random score 0-2
         lastUpdated: new Date().toISOString()
       }));
-      
+
       // If no live matches, add some sample live matches for testing
       if (liveMatches.length === 0) {
         console.log('[FIXTURE] No live matches found, adding sample live matches for testing...');
-        
+
         const teams = await this.mockDataService.getTeams();
         const sampleTeams = teams.slice(0, 4); // Get first 4 teams for sample matches
-        
+
         liveMatches = [
           {
             fixtureId: 'sample_1',
@@ -195,7 +195,7 @@ class FixtureProcessingService {
           }
         ];
       }
-      
+
       console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;
     } catch (error) {
@@ -209,18 +209,18 @@ class FixtureProcessingService {
   //                      if false, returns all upcoming matches (for banner countdown)
   async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true) {
     try {
-      const logMessage = filterWithin24Hours 
-        ? 'Getting upcoming matches for prediction (within 24 hours)...' 
+      const logMessage = filterWithin24Hours
+        ? 'Getting upcoming matches for prediction (within 24 hours)...'
         : 'Getting all upcoming matches for banner...';
       console.log('[FIXTURE]', logMessage, { limit, filterWithin24Hours });
-      
-      const fixtures = await this.getProcessedFixtures({ 
+
+      const fixtures = await this.getProcessedFixtures({
         upcoming: true
       });
-      
+
       const now = new Date();
       let filteredFixtures = fixtures;
-      
+
       // Filter to matches within 24 hours if requested (for predictions screen)
       if (filterWithin24Hours) {
         console.log(`[FIXTURE] Filtering ${fixtures.length} fixtures to those within 24 hours...`);
@@ -228,27 +228,27 @@ class FixtureProcessingService {
           const kickoff = new Date(fixture.kickoff);
           const timeUntilKickoff = kickoff.getTime() - now.getTime();
           const hoursUntilKickoff = timeUntilKickoff / (1000 * 60 * 60);
-          
+
           // Match must be in the future (>= 0) and within 24 hours (<= 24)
           // Using >= 0 to include matches that are starting now or very soon
           // Using <= 24 to include matches up to exactly 24 hours away
           const isWithinWindow = hoursUntilKickoff >= 0 && hoursUntilKickoff <= 24;
-          
+
           if (isWithinWindow) {
             console.log(`[FIXTURE] Match ${fixture.homeTeamName} vs ${fixture.awayTeamName} is within 24 hours (${hoursUntilKickoff.toFixed(2)}h until kickoff)`);
           }
-          
+
           return isWithinWindow;
         });
         console.log(`[FIXTURE] After filtering: ${filteredFixtures.length} matches within 24 hours`);
       }
-      
+
       // Sort by kickoff time (earliest first) BEFORE applying limit
       filteredFixtures.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
-      
+
       // Apply limit after sorting
       const limitedFixtures = filteredFixtures.slice(0, limit);
-      
+
       const upcomingMatches = limitedFixtures.map(fixture => ({
         matchId: fixture.matchId,
         homeTeamId: fixture.homeTeamId.toString(),
@@ -263,7 +263,7 @@ class FixtureProcessingService {
         homeTeam: fixture.homeTeam,
         awayTeam: fixture.awayTeam
       }));
-      
+
       const successMessage = filterWithin24Hours
         ? `Retrieved ${upcomingMatches.length} upcoming matches within 24 hours (sorted by kickoff time)`
         : `Retrieved ${upcomingMatches.length} upcoming matches (sorted by kickoff time)`;
@@ -291,14 +291,14 @@ class FixtureProcessingService {
     try {
       const GameweekFirestoreService = require('./GameweekFirestoreService');
       const gameweekFirestoreService = new GameweekFirestoreService();
-      
+
       const gameweek = await gameweekFirestoreService.getCurrentGameweek();
       console.log(`[SUCCESS] FixtureProcessingService: Current gameweek from Firestore: ${gameweek}`);
       return gameweek;
-      
+
     } catch (error) {
       console.log('[WARNING] FixtureProcessingService: Firestore failed, using fallback calculation:', error.message);
-      
+
       // Fallback to safe default
       console.log(`[INFO] FixtureProcessingService: Using safe fallback gameweek: 7`);
       return 7; // Safe fallback for current season
@@ -338,7 +338,7 @@ class FixtureProcessingService {
       const kickoff = new Date(kickoffString);
       const now = new Date();
       const diff = kickoff.getTime() - now.getTime();
-      
+
       if (diff <= 0) {
         return {
           expired: true,
@@ -348,11 +348,11 @@ class FixtureProcessingService {
           totalMinutes: 0
         };
       }
-      
+
       const days = Math.floor(diff / (24 * 60 * 60 * 1000));
       const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
       const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
-      
+
       return {
         expired: false,
         days,
@@ -379,7 +379,7 @@ class FixtureProcessingService {
       const lockTime = new Date(kickoff.getTime() - (5 * 60 * 1000)); // 5 minutes before
       const now = new Date();
       const diff = lockTime.getTime() - now.getTime();
-      
+
       if (diff <= 0) {
         return {
           locked: true,
@@ -389,11 +389,11 @@ class FixtureProcessingService {
           totalMinutes: 0
         };
       }
-      
+
       const days = Math.floor(diff / (24 * 60 * 60 * 1000));
       const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
       const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
-      
+
       return {
         locked: false,
         days,

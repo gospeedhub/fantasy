@@ -4,7 +4,7 @@ const WeeklyPointsService = require('./WeeklyPointsService');
 const GameweekService = require('./GameweekService');
 const DataChangeListenerService = require('./DataChangeListenerService');
 const RealTimeScoringService = require('./RealTimeScoringService');
-const MockDataService = require('./MockDataService');
+
 const fs = require('fs').promises;
 const path = require('path');
 
@@ -15,7 +15,7 @@ class AutomationService {
     this.gameweekService = new GameweekService();
     this.dataChangeListener = new DataChangeListenerService();
     this.realTimeScoring = new RealTimeScoringService();
-    this.mockDataService = new MockDataService();
+
     const FixtureCompletionService = require('./FixtureCompletionService');
     this.fixtureCompletionService = new FixtureCompletionService();
 
@@ -531,8 +531,15 @@ class AutomationService {
         try {
           await this.realTimeScoring.calculateSeasonalRankings('2025/26');
           console.log('[SUCCESS] Nightly seasonal ranking recalculation completed');
+
+          // Also recalculate prediction rankings
+          console.log('[RANKING] Starting nightly prediction ranking recalculation...');
+          const PredictionService = require('./PredictionService');
+          const predictionService = new PredictionService();
+          await predictionService.calculatePredictionRankings('premier_league');
+          console.log('[SUCCESS] Nightly prediction ranking recalculation completed');
         } catch (rankingError) {
-          console.error('[ERROR] Nightly seasonal ranking recalculation failed:', rankingError);
+          console.error('[ERROR] Nightly ranking recalculation failed:', rankingError);
           // Don't fail the whole job, just log parsing error
         }
 

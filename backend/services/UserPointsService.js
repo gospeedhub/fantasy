@@ -252,10 +252,11 @@ class UserPointsService {
    */
   async getPredictionPoints(userId) {
     try {
+      // 1. Weekly Match Predictions
       const predictionsSnapshot = await this.db
         .collection('weeklyMatchPredictions')
         .where('userId', '==', userId)
-        .where('isCorrect', '==', true)
+        .where('isCorrect', '==', true) // Only count correct predictions
         .get();
 
       let totalPredictionPoints = 0;
@@ -264,6 +265,19 @@ class UserPointsService {
         totalPredictionPoints += data.pointsAwarded || 0;
       });
 
+      // 2. Season Winner Predictions
+      const seasonSnapshot = await this.db
+        .collection('seasonWinnerPredictions')
+        .where('userId', '==', userId)
+        .where('isCorrect', '==', true) // Only count correct predictions
+        .get();
+
+      seasonSnapshot.forEach(doc => {
+        const data = doc.data();
+        totalPredictionPoints += data.pointsAwarded || 0;
+      });
+
+      console.log(`[INFO] Calculated total prediction points for ${userId}: ${totalPredictionPoints}`);
       return totalPredictionPoints;
     } catch (error) {
       console.error(`[ERROR] Error getting prediction points for ${userId}:`, error);
@@ -313,25 +327,25 @@ class UserPointsService {
       let delta = points; // Default to full points if no history exists
       let previousPoints = 0;
 
+      // Map source names to gameweek breakdown field names
+      const sourceFieldMap = {
+        'teamPerformance': 'teamPerformance',
+        'team_performance': 'teamPerformance',
+        'predictionPoints': 'predictionPoints',
+        'prediction_points': 'predictionPoints',
+        'referralPoints': 'referralPoints',
+        'referral_points': 'referralPoints',
+        'signupBonus': 'signupBonus',
+        'signup_bonus': 'signupBonus',
+        'draftBonus': 'draftBonus',
+        'draft_bonus': 'draftBonus'
+      };
+
+      const gameweekFieldName = sourceFieldMap[source] || source;
+
       if (metadata.gameweek && userPointsDoc.exists) {
         const data = userPointsDoc.data();
         const gameweek = metadata.gameweek;
-
-        // Map source names to gameweek breakdown field names
-        const sourceFieldMap = {
-          'teamPerformance': 'teamPerformance',
-          'team_performance': 'teamPerformance',
-          'predictionPoints': 'predictionPoints',
-          'prediction_points': 'predictionPoints',
-          'referralPoints': 'referralPoints',
-          'referral_points': 'referralPoints',
-          'signupBonus': 'signupBonus',
-          'signup_bonus': 'signupBonus',
-          'draftBonus': 'draftBonus',
-          'draft_bonus': 'draftBonus'
-        };
-
-        const gameweekFieldName = sourceFieldMap[source] || source;
 
         // Check if we already have points for this source in this gameweek
         if (data.gameweekBreakdown &&
@@ -349,7 +363,7 @@ class UserPointsService {
 
       // Update unified userPoints collection
       const updateData = {
-        [`pointsBreakdown.${source}`]: admin.firestore.FieldValue.increment(delta),
+        [`pointsBreakdown.${gameweekFieldName}`]: admin.firestore.FieldValue.increment(delta),
         totalPoints: admin.firestore.FieldValue.increment(delta),
         displayName: displayName,
         teamName: teamName,
@@ -361,22 +375,6 @@ class UserPointsService {
       if (metadata.gameweek) {
         const gameweek = metadata.gameweek;
         const season = metadata.season || '2025/26';
-
-        // Map source names to gameweek breakdown field names
-        const sourceFieldMap = {
-          'teamPerformance': 'teamPerformance',
-          'team_performance': 'teamPerformance',
-          'predictionPoints': 'predictionPoints',
-          'prediction_points': 'predictionPoints',
-          'referralPoints': 'referralPoints',
-          'referral_points': 'referralPoints',
-          'signupBonus': 'signupBonus',
-          'signup_bonus': 'signupBonus',
-          'draftBonus': 'draftBonus',
-          'draft_bonus': 'draftBonus'
-        };
-
-        const gameweekFieldName = sourceFieldMap[source] || source;
 
         // Update the specific source field for this gameweek - SET to absolute value, not increment
         updateData[`gameweekBreakdown.${gameweek}.${gameweekFieldName}`] = points;

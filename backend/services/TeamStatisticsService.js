@@ -1,12 +1,13 @@
 const admin = require('firebase-admin');
-const MockDataService = require('./MockDataService');
+const Admin = require('firebase-admin');
 const ScoringEngineService = require('./ScoringEngineService');
 const PremierLeagueService = require('./PremierLeagueService');
 
 class TeamStatisticsService {
   constructor() {
     this.db = admin.firestore();
-    this.mockDataService = new MockDataService();
+    this.db = admin.firestore();
+    // mockDataService removed
     this.scoringEngine = new ScoringEngineService();
     this.premierLeagueService = new PremierLeagueService();
   }
@@ -36,14 +37,14 @@ class TeamStatisticsService {
         return this.getEmptyStatistics();
       }
 
-      // Get player statistics in parallel
-      const playerStats = await this.getPlayerStatisticsBatch(allPlayerIds);
+      // Get enriched player details (info + stats + points) in a single batch flow
+      const playerDetails = await this.getPlayerDetailsBatch(allPlayerIds);
 
-      // Calculate team statistics
-      const statistics = await this.calculateTeamStatistics(playerStats, selectedPlayers, substitutes);
+      // Calculate team statistics using the enriched details
+      const statistics = await this.calculateTeamStatistics(playerDetails, selectedPlayers, substitutes);
 
-      // Store comprehensive data in teamManagementStats collection only
-      await this.storeTeamManagementStats(userId, teamData, playerStats, statistics, season);
+      // Store comprehensive data in teamManagementStats collection
+      await this.storeTeamManagementStats(userId, teamData, playerDetails, statistics, season);
 
       console.log(`[SUCCESS] Team statistics computed and stored for user: ${userId}`);
       return statistics;
@@ -54,32 +55,44 @@ class TeamStatisticsService {
     }
   }
 
-  /**
-   * Get player statistics for multiple players in parallel with optimized batching
-   * @param {Array} playerIds - Array of player IDs
-   * @returns {Array} Array of player statistics
-   */
   async getPlayerStatisticsBatch(playerIds) {
-    try {
-      console.log(`[BATCH] Fetching statistics for ${playerIds.length} players in parallel`);
+    if (!playerIds || playerIds.length === 0) return [];
 
-      // Use Promise.allSettled for better error handling and parallel execution
-      const playerStatsPromises = playerIds.map(async (playerId) => {
-        try {
-          return await this.getPlayerStatisticsOptimized(playerId);
-        } catch (error) {
-          console.log(`[WARNING] Failed to get stats for player ${playerId}: ${error.message}`);
-          return null;
-        }
+    try {
+      console.log(`[BATCH-OPT] Fetching statistics for ${playerIds.length} players using Unified Batch Flow`);
+
+      // 1. Fetch player basic details in batch
+      const players = await this.premierLeagueService.getPlayersBatch(playerIds);
+
+      // 2. Fetch player statistics in batch
+      const statsMap = await this.premierLeagueService.getPlayersStatisticsBatch(playerIds);
+
+      // 3. Map to required structure for TeamStatisticsService
+      const playerStats = players.map(player => {
+        const stats = statsMap.get(player.id) || {
+          goals: 0, assists: 0, fantasyPoints: 0, totalPoints: 0, cleanSheets: 0, saves: 0, yellowCards: 0, redCards: 0
+        };
+
+        return {
+          playerId: player.id,
+          name: player.name,
+          position: player.position,
+          marketValue: player.marketValue || 0,
+          totalPoints: stats.totalPoints || stats.pointsTotal || 0,
+          fantasyPoints: stats.fantasyPoints || stats.pointsTotal || 0,
+          matchesPlayed: stats.appearances || 0,
+          averagePoints: stats.averagePoints || 0,
+          goals: stats.goals || 0,
+          assists: stats.assists || 0,
+          cleanSheets: stats.cleanSheets || 0,
+          saves: stats.saves || 0,
+          yellowCards: stats.yellowCards || 0,
+          redCards: stats.redCards || 0,
+          breakdown: stats.breakdown || {}
+        };
       });
 
-      const results = await Promise.allSettled(playerStatsPromises);
-
-      const playerStats = results
-        .filter(result => result.status === 'fulfilled' && result.value !== null)
-        .map(result => result.value);
-
-      console.log(`[SUCCESS] Retrieved statistics for ${playerStats.length}/${playerIds.length} players`);
+      console.log(`[SUCCESS] Retrieved optimized statistics for ${playerStats.length} players`);
       return playerStats;
 
     } catch (error) {
@@ -96,7 +109,7 @@ class TeamStatisticsService {
   async getPlayerStatisticsOptimized(playerId) {
     try {
       // First priority: get from mock data or scoring engine fallback (fastest)
-      const mockOrRealStats = await this.getPlayerStatisticsFromMockData(playerId);
+      const mockOrRealStats = await this.getPlayerStatisticsFromScoringEngine(playerId);
       if (mockOrRealStats) {
         return mockOrRealStats;
       }
@@ -153,8 +166,8 @@ class TeamStatisticsService {
   async getPlayerStatistics(playerId) {
     try {
       // First priority: get from mock data service
-      console.log(`[STATISTICS] Getting stats from mock data for player: ${playerId}`);
-      const mockStats = await this.getPlayerStatisticsFromMockData(playerId);
+      console.log(`[STATISTICS] Getting stats from scoring engine for player: ${playerId}`);
+      const mockStats = await this.getPlayerStatisticsFromScoringEngine(playerId);
 
       if (mockStats) {
         return mockStats;
@@ -244,7 +257,7 @@ class TeamStatisticsService {
    * @param {String} playerId - Player ID
    * @returns {Object} Player statistics with proper fantasy points
    */
-  async getPlayerStatisticsFromMockData(playerId) {
+  async getPlayerStatisticsFromScoringEngine(playerId) {
     try {
       console.log(`[STATISTICS] Fetching player statistics for player: ${playerId}`);
 
@@ -288,20 +301,19 @@ class TeamStatisticsService {
   }
 
   /**
-   * Get player position from mock data service
+   * Get player position
    * @param {String} playerId - Player ID
    * @returns {String} Player position
    */
-  async getPlayerPositionFromMockData(playerId) {
+  async getPlayerPosition(playerId) {
     try {
-      // Get player details from mock data service
-      const player = await this.mockDataService.getPlayer(playerId);
-
-      if (player && player.position) {
-        return player.position;
+      // First try Firestore directly (fastest)
+      const playerDoc = await this.db.collection('players').doc(String(playerId)).get();
+      if (playerDoc.exists) {
+        return playerDoc.data().position || 'MID';
       }
 
-      // Try PremierLeagueService fallback
+      // Try PremierLeagueService fallback (which checks API if needed)
       const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);
       if (realPlayer && realPlayer.position && realPlayer.position !== 'UNK') {
         return realPlayer.position;
@@ -457,12 +469,9 @@ class TeamStatisticsService {
    * @param {Object} statistics - Computed team statistics
    * @param {String} season - Season identifier
    */
-  async storeTeamManagementStats(userId, teamData, playerStats, statistics, season) {
+  async storeTeamManagementStats(userId, teamData, playerDetails, statistics, season) {
     try {
       console.log(`[TEAM MANAGEMENT] Storing comprehensive data for user: ${userId}`);
-
-      // Get player details for comprehensive data
-      const playerDetails = await this.getPlayerDetailsBatch([...teamData.selectedPlayers, ...teamData.substitutes]);
 
       // Create comprehensive team management document
       const teamManagementData = {
@@ -518,8 +527,8 @@ class TeamStatisticsService {
           // Performance metrics
           budgetEfficiency: this.calculateBudgetEfficiency(statistics.totalFantasyPoints, teamData.totalTeamValue),
           formationBalance: this.calculateFormationBalance(statistics.positionCount),
-          teamStrength: this.calculateTeamStrength(playerStats),
-          teamPotential: this.calculateTeamPotential(playerStats),
+          teamStrength: this.calculateTeamStrength(playerDetails),
+          teamPotential: this.calculateTeamPotential(playerDetails),
 
           // Computed timestamp
           computedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -557,23 +566,54 @@ class TeamStatisticsService {
     }
   }
 
-  /**
-   * Get player details with comprehensive information
-   * @param {Array} playerIds - Array of player IDs
-   * @returns {Array} Array of player details with stats
-   */
   async getPlayerDetailsBatch(playerIds) {
+    if (!playerIds || playerIds.length === 0) return [];
+
     try {
-      const playerDetailsPromises = playerIds.map(playerId =>
-        this.getPlayerWithDetails(playerId)
-      );
+      console.log(`[BATCH-DETAILS] Fetching comprehensive details for ${playerIds.length} players using Unified Batch Flow`);
 
-      const playerDetails = await Promise.allSettled(playerDetailsPromises);
+      // Use the optimized batch methods in PremierLeagueService
+      const players = await this.premierLeagueService.getPlayersBatch(playerIds);
+      const statsMap = await this.premierLeagueService.getPlayersStatisticsBatch(playerIds);
 
-      return playerDetails
-        .filter(result => result.status === 'fulfilled')
-        .map(result => result.value)
-        .filter(player => player !== null);
+      // Get active ruleset once for scoring
+      const ruleset = await this.scoringEngine.getActiveRuleset('2025/26');
+
+      // Combine basic info and stats, mapping to names expected by Flutter TeamManagementController
+      const playerDetails = players.map(player => {
+        const stats = statsMap.get(player.id.toString()) || {
+          minutesPlayed: 0, goals: 0, assists: 0, cleanSheets: 0
+        };
+
+        // Calculate points on the fly using ScoringEngine
+        const scoring = this.scoringEngine.scorePlayer(
+          stats,
+          player.position || 'MID',
+          ruleset
+        );
+
+        return {
+          playerId: player.id.toString(),
+          name: player.name || 'Unknown Player',
+          position: player.position || 'MID',
+          teamId: player.teamId ? player.teamId.toString() : '',
+          team: player.teamName || 'Unknown Team',
+          teamShortName: player.teamShortName || 'UNK',
+          nationality: player.nationality || 'Unknown',
+          age: player.age || 25,
+          marketValue: player.marketValue || 0,
+          imageUrl: player.imageUrl || player.photoUrl || '',
+          photoUrl: player.photoUrl || player.imageUrl || '',
+          breakdown: scoring.breakdown || {},
+          totalPoints: scoring.pointsTotal || 0,
+          isInjured: player.isInjured || false,
+          injuryStatus: player.injuryStatus || '',
+          form: player.form || (player.overallRating ? Math.round(player.overallRating / 10) : 5)
+        };
+      });
+
+      console.log(`[SUCCESS] Retrieved comprehensive details and computed points for ${playerDetails.length} players`);
+      return playerDetails;
 
     } catch (error) {
       console.error('[ERROR] Error getting player details batch:', error);

@@ -3,8 +3,38 @@ const router = express.Router();
 const admin = require('firebase-admin');
 const { authenticateUser, requireAdmin } = require('../middleware/auth');
 const ApiFootballService = require('../services/ApiFootballService');
+const PremierLeagueService = require('../services/PremierLeagueService');
 
 router.use(authenticateUser, requireAdmin);
+
+/**
+ * @route POST /api/admin/api-football/sync/statistics
+ * @desc Manually trigger full league statistics sync (admin)
+ */
+router.post('/sync/statistics', async (req, res) => {
+  try {
+    const { season } = req.body;
+    const premierLeagueService = new PremierLeagueService();
+
+    // We don't await this because it can take a long time (sequential loop with delays)
+    // We return a message that it has started in the background
+    premierLeagueService.syncLeagueStatistics(season).catch(err => {
+      console.error('[ADMIN-SYNC] Background league sync failed:', err);
+    });
+
+    res.json({
+      success: true,
+      message: 'Full league statistics sync started in the background. This will take ~5 minutes due to rate limiting.',
+      details: 'Check server logs for progress.'
+    });
+  } catch (error) {
+    console.error('[ADMIN API FOOTBALL] Error starting manual sync:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Unable to start manual sync',
+    });
+  }
+});
 
 /**
  * @route GET /api/admin/api-football/usage
@@ -15,11 +45,11 @@ router.use(authenticateUser, requireAdmin);
 router.get('/usage', async (req, res) => {
   try {
     const db = admin.firestore();
-    
+
     // Get actual quota limit from ApiFootballService
     const apiFootballService = new ApiFootballService();
     const quotaLimit = apiFootballService.dailyLimit; // Get actual quota (default: 100 for free plan)
-    
+
     // Parse date range from query parameters
     let startDate, endDate;
     if (req.query.startDate && req.query.endDate) {
@@ -34,33 +64,33 @@ router.get('/usage', async (req, res) => {
       startDate = new Date(endDate);
       startDate.setDate(startDate.getDate() - 30);
     }
-    
+
     // Ensure startDate is at beginning of day
     startDate.setHours(0, 0, 0, 0);
-    
+
     console.log(`[ADMIN API FOOTBALL] Fetching usage stats from ${startDate.toISOString()} to ${endDate.toISOString()}`);
-    
+
     // Get usage logs from Firestore for the date range
     // Note: ApiFootballService logs with 'requestTime' field
     const snapshot = await db.collection('apiUsage')
       .where('requestTime', '>=', admin.firestore.Timestamp.fromDate(startDate))
       .where('requestTime', '<=', admin.firestore.Timestamp.fromDate(endDate))
       .get();
-    
+
     const logs = snapshot.docs.map(doc => doc.data());
     const successful = logs.filter(log => log.success === true).length;
     const failed = logs.filter(log => log.success === false).length;
     const totalRequests = logs.length;
-    
+
     // Calculate quota usage using actual limit
     const quotaUsed = logs.length;
     const quotaRemaining = Math.max(0, quotaLimit - quotaUsed);
-    
+
     // Calculate total cost from logs (sum of individual costs)
     const totalCost = logs.reduce((sum, log) => {
       return sum + (log.cost || 0);
     }, 0);
-    
+
     // Calculate average response time (if available)
     const responseTimes = logs
       .filter(log => log.responseTime)
@@ -68,28 +98,28 @@ router.get('/usage', async (req, res) => {
     const avgResponseTime = responseTimes.length > 0
       ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
       : 0;
-    
+
     // Group by endpoint
     const requestsByEndpoint = {};
     logs.forEach(log => {
       const endpoint = log.endpoint || 'unknown';
       requestsByEndpoint[endpoint] = (requestsByEndpoint[endpoint] || 0) + 1;
     });
-    
+
     // Group by method
     const requestsByMethod = {};
     logs.forEach(log => {
       const method = log.method || 'GET';
       requestsByMethod[method] = (requestsByMethod[method] || 0) + 1;
     });
-    
+
     // Group by status code
     const requestsByStatusCode = {};
     logs.forEach(log => {
       const statusCode = log.statusCode || 200;
       requestsByStatusCode[statusCode] = (requestsByStatusCode[statusCode] || 0) + 1;
     });
-    
+
     const usage = {
       totalRequests: totalRequests,
       successfulRequests: successful,
@@ -110,7 +140,7 @@ router.get('/usage', async (req, res) => {
       },
       lastUpdated: new Date().toISOString(),
     };
-    
+
     res.json({
       success: true,
       data: usage,
@@ -135,21 +165,21 @@ router.get('/quota', async (req, res) => {
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
+
     const snapshot = await db.collection('apiUsage')
       .where('timestamp', '>=', admin.firestore.Timestamp.fromDate(today))
       .where('timestamp', '<', admin.firestore.Timestamp.fromDate(tomorrow))
       .get();
-    
+
     // Get actual quota limit from ApiFootballService
     const apiFootballService = new ApiFootballService();
     const quotaLimit = apiFootballService.dailyLimit; // Get actual quota (default: 100 for free plan)
     const quotaUsed = snapshot.size;
     const quotaRemaining = Math.max(0, quotaLimit - quotaUsed);
-    
+
     // Calculate reset date (next day at midnight)
     const resetDate = new Date(tomorrow);
-    
+
     res.json({
       success: true,
       data: {
@@ -179,17 +209,17 @@ router.get('/requests', async (req, res) => {
   try {
     const { limit = 100, startDate, endDate } = req.query;
     const db = admin.firestore();
-    
+
     // ApiFootballService logs with 'requestTime' field
     let query = db.collection('apiUsage');
-    
+
     // Apply date range filter if provided
     if (startDate && endDate) {
       const start = new Date(startDate);
       start.setHours(0, 0, 0, 0);
       const end = new Date(endDate);
       end.setHours(23, 59, 59, 999);
-      
+
       // When filtering by requestTime, we need to orderBy the same field
       // Firestore requires where clauses before orderBy when using the same field
       query = query
@@ -200,22 +230,22 @@ router.get('/requests', async (req, res) => {
       // No date filter, just order by requestTime
       query = query.orderBy('requestTime', 'desc');
     }
-    
+
     const snapshot = await query.limit(parseInt(limit, 10)).get();
-    
+
     const logs = snapshot.docs.map(doc => {
       const data = doc.data();
       // ApiFootballService uses 'requestTime' field
       const requestTime = data.requestTime;
       return {
-      logId: doc.id,
+        logId: doc.id,
         ...data,
         requestTime: requestTime?.toDate?.()?.toISOString() || requestTime,
         // Also include as 'timestamp' for model compatibility
         timestamp: requestTime?.toDate?.()?.toISOString() || requestTime,
       };
     });
-    
+
     res.json({
       success: true,
       data: logs,
