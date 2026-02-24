@@ -1,7 +1,7 @@
 require("dotenv").config(); // Load .env first
 
 const { setGlobalOptions } = require("firebase-functions");
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, HttpsError, onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onValueUpdated } = require("firebase-functions/v2/database");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
@@ -11,6 +11,7 @@ const { randomInt, randomBytes } = require("crypto");
 const EmailServiceManager = require("./email-service-manager");
 const WeeklyEmailDataService = require("./services/WeeklyEmailDataService");
 const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateService");
+const app = require('./express_app');
 
 admin.initializeApp();
 setGlobalOptions({ maxInstances: 2 }); // Reduced from 10 to minimize costs - 1-2 instances sufficient for OTP/admin/email functions
@@ -1235,3 +1236,9 @@ exports.sendWeeklySummaryEmailsManual = onCall({
   }
 });
 
+
+exports.api = onRequest({
+  memory: "1GiB",
+  timeoutSeconds: 300,
+  minInstances: 0,
+}, app);
