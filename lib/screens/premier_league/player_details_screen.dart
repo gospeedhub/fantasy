@@ -122,7 +122,23 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         print('Received detailed player data: ${detailedPlayer.name}');
         print('Detailed player stats: ${detailedPlayer.stats}');
         setState(() {
-          _player = detailedPlayer;
+          // Merge detailed player with existing player to keep known fields
+          _player = detailedPlayer.copyWith(
+            teamName:
+                detailedPlayer.teamName == 'Unknown' ||
+                    detailedPlayer.teamName.isEmpty
+                ? _player!.teamName
+                : detailedPlayer.teamName,
+            teamShortName: detailedPlayer.teamShortName.isEmpty
+                ? _player!.teamShortName
+                : detailedPlayer.teamShortName,
+            photoUrl: detailedPlayer.photoUrl?.isEmpty == true
+                ? _player!.photoUrl
+                : detailedPlayer.photoUrl,
+            imageUrl: detailedPlayer.imageUrl?.isEmpty == true
+                ? _player!.imageUrl
+                : detailedPlayer.imageUrl,
+          );
           _isLoading = false;
         });
         _animationController.forward();
@@ -314,17 +330,22 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         pinned: true,
         backgroundColor: isDark
             ? const Color(0xFF1A1A1A)
-            : const Color(0xFFF8F9FA),
+            : AppTheme.primaryColor,
         elevation: _appBarOpacity > 0.5 ? 3 : 0,
         shadowColor: Colors.black.withOpacity(0.4),
         automaticallyImplyLeading: false,
         titleSpacing: 0,
         centerTitle: true,
-        title: Opacity(
-          opacity: _appBarOpacity,
+        title: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: _appBarOpacity > 0.5 ? 1.0 : 0.0,
           child: IgnorePointer(
             ignoring: _appBarOpacity < 0.5,
-            child: MainAppBar(title: _player?.name, showProfile: true),
+            child: MainAppBar(
+              title: _player?.name,
+              showProfile: true,
+              showLeading: true,
+            ),
           ),
         ),
         flexibleSpace: FlexibleSpaceBar(
@@ -352,91 +373,68 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               ),
             ),
           ),
-          background: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppTheme.primaryColor,
-                  AppTheme.primaryColor.withValues(alpha: 0.8),
-                ],
+          background: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Player Photo as Full Background
+              if (_player?.fullImageUrl.isNotEmpty == true)
+                Image.network(
+                  _player!.fullImageUrl,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(color: AppTheme.primaryColor);
+                  },
+                )
+              else
+                Container(color: AppTheme.primaryColor),
+
+              // Gradient Overlay for smooth text readability and fading
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      AppTheme.primaryColor.withValues(alpha: 0.8),
+                      AppTheme.primaryColor,
+                    ],
+                    stops: const [0.4, 0.8, 1.0],
+                  ),
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                // Background Pattern
-                Positioned.fill(
+
+              // Pattern Decoration
+              Positioned.fill(
+                child: Opacity(
+                  opacity: 0.3,
                   child: CustomPaint(painter: _PlayerPatternPainter()),
                 ),
-                // Player Photo
-                Center(
-                  child: Container(
-                    width: Responsive.isMobile(context)
-                        ? 120.0
-                        : Responsive.isTablet(context)
-                        ? 140.0
-                        : 160.0,
-                    height: Responsive.isMobile(context)
-                        ? 120.0
-                        : Responsive.isTablet(context)
-                        ? 140.0
-                        : 160.0,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(
-                        Responsive.isMobile(context)
-                            ? 60.0
-                            : Responsive.isTablet(context)
-                            ? 70.0
-                            : 80.0,
+              ),
+
+              // Floating Back Button
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 10,
+                left: 10,
+                child: Opacity(
+                  opacity: (1.0 - _appBarOpacity * 2).clamp(0.0, 1.0),
+                  child: IgnorePointer(
+                    ignoring: _appBarOpacity > 0.5,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        shape: BoxShape.circle,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        Responsive.isMobile(context)
-                            ? 60.0
-                            : Responsive.isTablet(context)
-                            ? 70.0
-                            : 80.0,
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => Get.back(),
                       ),
-                      child: _player?.fullPhotoUrl.isNotEmpty == true
-                          ? Image.network(
-                              _player!.fullPhotoUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Icon(
-                                  Icons.person,
-                                  size: Responsive.isMobile(context)
-                                      ? 60.0
-                                      : Responsive.isTablet(context)
-                                      ? 70.0
-                                      : 80.0,
-                                  color: AppTheme.primaryColor,
-                                );
-                              },
-                            )
-                          : Icon(
-                              Icons.person,
-                              size: Responsive.isMobile(context)
-                                  ? 60.0
-                                  : Responsive.isTablet(context)
-                                  ? 70.0
-                                  : 80.0,
-                              color: AppTheme.primaryColor,
-                            ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
@@ -490,11 +488,17 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               ),
               _buildInfoRow('Name', _player?.name ?? ''),
               _buildInfoRow('Position', _player?.positionDisplay ?? ''),
-              _buildInfoRow('Team', _player?.teamName ?? ''),
+              _buildInfoRow(
+                'Team',
+                _player?.teamName == 'Unknown' ||
+                        _player?.teamName == 'Unknown Team' ||
+                        _player?.teamName == ''
+                    ? (_player?.teamShortName ?? '')
+                    : _player?.teamName ?? '',
+              ),
               _buildInfoRow('Nationality', _player?.nationality ?? ''),
               _buildInfoRow('Age', '${_player?.age ?? 0} years'),
               _buildInfoRow('Form', _player?.formDisplay ?? ''),
-              _buildInfoRow('Points Value', '${_player?.points ?? 0} points'),
               _buildInfoRow(
                 'Market Value',
                 '\$${(_player?.price ?? 0).toStringAsFixed(1)}M',

@@ -8,7 +8,8 @@ import 'weekly_match_prediction_screen.dart';
 import 'season_winner_prediction_screen.dart';
 
 class PredictionsScreen extends StatefulWidget {
-  const PredictionsScreen({Key? key}) : super(key: key);
+  final int initialIndex;
+  const PredictionsScreen({Key? key, this.initialIndex = 0}) : super(key: key);
 
   @override
   State<PredictionsScreen> createState() => _PredictionsScreenState();
@@ -23,7 +24,11 @@ class _PredictionsScreenState extends State<PredictionsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialIndex,
+    );
 
     // Defer initial loads to post-frame to avoid setState/markNeedsBuild during build.
     WidgetsBinding.instance.addPostFrameCallback((_) async {

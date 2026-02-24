@@ -1,11 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/referral_model.dart';
 import '../services/api_service.dart';
 import '../models/referral_stats_model.dart';
 import '../models/points_transaction_model.dart';
 
-/// Unified ReferralService that uses the unified ApiService
+/// Unified ReferralService that uses the unified ApiService and direct Firestore for reads
 /// This maintains backward compatibility while using the new unified architecture
 class ReferralService {
   static final ApiService _apiService = ApiService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Register user with optional referral code
   Future<Map<String, dynamic>> registerUser({
@@ -18,7 +21,35 @@ class ReferralService {
     );
   }
 
-  /// Get referral statistics
+  // Use direct Firestore streams for real-time data
+
+  /// Stream user document for basic referral stats (invite code, total referrals, level)
+  Stream<DocumentSnapshot<Map<String, dynamic>>> streamUserDoc(String userId) {
+    return _firestore.collection('users').doc(userId).snapshots();
+  }
+
+  /// Stream referral hierarchy for network breakdown
+  Stream<DocumentSnapshot<Map<String, dynamic>>> streamHierarchyDoc(
+    String userId,
+  ) {
+    return _firestore.collection('referralHierarchy').doc(userId).snapshots();
+  }
+
+  /// Stream recent referrals
+  Stream<List<ReferralModel>> streamRecentReferrals(String userId) {
+    return _firestore
+        .collection('referrals')
+        .where('referrerId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) {
+          final docs = snapshot.docs;
+          // Client-side sort if needed, or rely on Firestore default
+          // docs.sort((a, b) => ...); // Optional
+          return docs.map((doc) => ReferralModel.fromMap(doc.data())).toList();
+        });
+  }
+
+  /// Get referral statistics (Legacy fallback)
   Future<ReferralStatsModel?> getReferralStats(String userId) async {
     final data = await _apiService.getReferralStats(userId);
     return data != null ? ReferralStatsModel.fromMap(data) : null;
@@ -45,11 +76,21 @@ class ReferralService {
   }
 
   /// Get points transactions
-  Future<List<PointsTransactionModel>> getPointsTransactions(String userId, {int? limit, int? offset}) async {
-    final data = await _apiService.getPointsTransactions(userId, limit: limit, offset: offset);
+  Future<List<PointsTransactionModel>> getPointsTransactions(
+    String userId, {
+    int? limit,
+    int? offset,
+  }) async {
+    final data = await _apiService.getPointsTransactions(
+      userId,
+      limit: limit,
+      offset: offset,
+    );
     // The API returns a map with 'transactions' key containing the list
     final transactionsList = data['transactions'] as List<dynamic>? ?? [];
-    return transactionsList.map((item) => PointsTransactionModel.fromMap(item)).toList();
+    return transactionsList
+        .map((item) => PointsTransactionModel.fromMap(item))
+        .toList();
   }
 
   /// Register with referral (alias for registerUser)
@@ -85,8 +126,9 @@ class ReferralService {
   /// Check if user is registered in referral system
   Future<bool> isUserRegisteredInReferralSystem(String userId) async {
     try {
-      final stats = await _apiService.getReferralStats(userId);
-      return stats.isNotEmpty;
+      final doc = await _firestore.collection('users').doc(userId).get();
+      // Check if inviteCode exists, which implies registration in referral system
+      return doc.exists && (doc.data()?['inviteCode'] != null);
     } catch (e) {
       return false;
     }

@@ -4,9 +4,9 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/premier_league_player_model.dart';
+import '../models/premier_league_team_model.dart';
 import '../models/team_buildbudget_model.dart';
 import '../models/formation_model.dart';
-import '../models/coach_model.dart';
 import '../models/user_team_model.dart';
 import '../models/draft_team_model.dart';
 import '../services/premier_league_service.dart';
@@ -15,6 +15,7 @@ import '../services/auth_service.dart';
 import '../services/activity_tracking_service.dart';
 import '../services/usage_logging_service.dart';
 import '../services/toast_service.dart';
+import '../services/direct_firestore_service.dart';
 import '../constants/firestore_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -23,13 +24,11 @@ class TeamController extends GetxController {
   // Base storage keys - will be combined with user ID
   static const String _baseStorageKey = 'fantasy_team_selected_players_v4';
   static const String _baseFormationStorageKey = 'fantasy_team_formation_v3';
-  static const String _baseCoachStorageKey = 'fantasy_team_coach_v2';
   static const String _baseTeamNameStorageKey = 'fantasy_team_name_v2';
 
   // Current user-specific storage keys
   String _storageKey = '';
   String _formationStorageKey = '';
-  String _coachStorageKey = '';
   String _teamNameStorageKey = '';
 
   // Budget system (50 points for all team building)
@@ -41,7 +40,8 @@ class TeamController extends GetxController {
   final RxList<PremierLeaguePlayer> selected = <PremierLeaguePlayer>[].obs;
   final RxList<PremierLeaguePlayer> substitutes = <PremierLeaguePlayer>[].obs;
   final Rx<Formation?> selectedFormation = Rx<Formation?>(null);
-  final Rx<Coach?> selectedCoach = Rx<Coach?>(null);
+  final RxList<PremierLeagueTeam> allTeams = <PremierLeagueTeam>[].obs;
+  final RxString selectedManagerName = ''.obs;
   final RxString captainId = ''.obs;
   final RxString viceCaptainId = ''.obs;
   final RxString teamName = 'My Team'.obs;
@@ -158,8 +158,13 @@ class TeamController extends GetxController {
 
     _restoreFromStorage();
     _restoreFormationFromStorage();
-    _restoreCoachFromStorage();
     _restoreTeamNameFromStorage();
+
+    // Ensure default formation is set if none restored
+    if (selectedFormation.value == null) {
+      print('TeamController: No formation restored, setting default 4-4-2');
+      selectedFormation.value = defaultFormation;
+    }
 
     // Initialize team state (direct Firebase query + event listeners)
     initializeTeamState();
@@ -167,8 +172,8 @@ class TeamController extends GetxController {
     ever<List<PremierLeaguePlayer>>(selected, (_) => _persistToStorage());
     ever<List<PremierLeaguePlayer>>(substitutes, (_) => _persistToStorage());
     ever<Formation?>(selectedFormation, (_) => _persistFormationToStorage());
-    ever<Coach?>(selectedCoach, (_) => _persistCoachToStorage());
     ever<String>(teamName, (_) => _persistTeamNameToStorage());
+    ever<String?>(selectedTeamId, (teamId) => _updateManagerFromTeam(teamId));
   }
 
   @override
@@ -187,20 +192,18 @@ class TeamController extends GetxController {
       if (currentUserId.isNotEmpty) {
         _storageKey = '${_baseStorageKey}_$currentUserId';
         _formationStorageKey = '${_baseFormationStorageKey}_$currentUserId';
-        _coachStorageKey = '${_baseCoachStorageKey}_$currentUserId';
         _teamNameStorageKey = '${_baseTeamNameStorageKey}_$currentUserId';
 
         print(
           '🔑 TeamController: Initialized user-specific storage keys for user: $currentUserId',
         );
         print(
-          '🔑 Storage keys: $_storageKey, $_formationStorageKey, $_coachStorageKey, $_teamNameStorageKey',
+          '🔑 Storage keys: $_storageKey, $_formationStorageKey, $_teamNameStorageKey',
         );
       } else {
         // Fallback to base keys if no user ID (shouldn't happen in normal flow)
         _storageKey = _baseStorageKey;
         _formationStorageKey = _baseFormationStorageKey;
-        _coachStorageKey = _baseCoachStorageKey;
         _teamNameStorageKey = _baseTeamNameStorageKey;
 
         print(
@@ -214,7 +217,6 @@ class TeamController extends GetxController {
       // Fallback to base keys
       _storageKey = _baseStorageKey;
       _formationStorageKey = _baseFormationStorageKey;
-      _coachStorageKey = _baseCoachStorageKey;
       _teamNameStorageKey = _baseTeamNameStorageKey;
     }
   }
@@ -229,7 +231,12 @@ class TeamController extends GetxController {
     try {
       // Set transition flag during initialization
       _isTransitioning = true;
-      isTeamDataLoading.value = true;
+
+      // Only show loading if we don't have any data yet to prevent flicker during back navigation
+      if (!hasTeam.value && !hasDraftTeam.value) {
+        isTeamDataLoading.value = true;
+      }
+
       print(
         '[INFO] TeamController: Starting team state check from Firebase...',
       );
@@ -238,7 +245,6 @@ class TeamController extends GetxController {
       if (userId.isEmpty) {
         print('[WARNING] TeamController: No user ID, cannot load team state');
         _isTransitioning = false;
-        isTeamDataLoading.value = false;
         return;
       }
 
@@ -252,6 +258,8 @@ class TeamController extends GetxController {
       _isTransitioning = false;
       isTeamDataLoading.value = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Sanitize data once on initialization
+        _validateAndSanitizeTeamState();
         _validateTeamState();
       });
 
@@ -261,8 +269,16 @@ class TeamController extends GetxController {
       );
     } catch (e) {
       print('[ERROR] TeamController: Error initializing team state: $e');
+      // Only stop loading if it's NOT a permission error (which implies we should wait/retry)
+      if (e.toString().contains('permission-denied')) {
+        print(
+          '[INFO] TeamController: Permission denied, keeping loading state active while waiting for auth update.',
+        );
+      } else {
+        isTeamDataLoading.value = false;
+      }
+    } finally {
       _isTransitioning = false;
-      isTeamDataLoading.value = false;
     }
   }
 
@@ -281,6 +297,21 @@ class TeamController extends GetxController {
         print('[INFO] TeamController: Found saved team in Firebase');
         await _loadTeamFromFirebaseDoc(userTeamDoc);
         return; // Team found, stop here
+      } else if (selected.isNotEmpty) {
+        // LOCAL DATA HINT: We have local data but get() failed. Retry with server.
+        print(
+          '[INFO] TeamController: Local data exists but not found in cache. Retrying from server...',
+        );
+        final serverUserTeamDoc = await _firestore
+            .collection(FirestoreCollections.userTeams)
+            .doc(userId)
+            .get(const GetOptions(source: Source.server));
+
+        if (serverUserTeamDoc.exists) {
+          print('[INFO] TeamController: Found saved team in Firebase (Server)');
+          await _loadTeamFromFirebaseDoc(serverUserTeamDoc);
+          return;
+        }
       }
 
       // Check for draft team (draft_teams collection)
@@ -295,14 +326,32 @@ class TeamController extends GetxController {
         return; // Draft team found, stop here
       }
 
-      // No team found
-      print('[INFO] TeamController: No team or draft found in Firebase');
+      // NO DATA IN FIREBASE - Check local storage as a final fallback
+      print(
+        '[INFO] TeamController: No team or draft in Firebase, checking local storage...',
+      );
+      final localDraft = await DraftTeamService.loadDraftTeam();
+      if (localDraft != null) {
+        print('[SUCCESS] TeamController: Found draft in local storage');
+        _restoreDraftTeamState(localDraft);
+        return;
+      }
+
+      // No team found anywhere
+      print('[INFO] TeamController: No team or draft found - transition now');
       _transitionToNoTeamState();
     } catch (e) {
       print(
         '[ERROR] TeamController: Error checking team state from Firebase: $e',
       );
-      _transitionToNoTeamState();
+
+      // Final fallback on error
+      final localDraft = await DraftTeamService.loadDraftTeam();
+      if (localDraft != null) {
+        _restoreDraftTeamState(localDraft);
+      } else {
+        _transitionToNoTeamState();
+      }
     }
   }
 
@@ -385,39 +434,123 @@ class TeamController extends GetxController {
     await initializeTeamState();
   }
 
-  // Validate team integrity - ensure all players are from the same team
-  bool validateTeamIntegrity(String? expectedTeamId) {
-    if (expectedTeamId == null) {
-      // For general team building, allow mixed teams
-      return true;
-    }
+  // Validate team integrity - ensure max 3 players per team
+  bool validateTeamIntegrity(String? newPlayerTeamId) {
+    if (newPlayerTeamId == null) return true;
 
-    // Check if all selected players are from the same team
+    int count = 0;
     for (final player in selected) {
-      if (player.teamId != expectedTeamId) {
-        debugPrint(
-          '[ERROR] TeamController: Team integrity violation - player ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
-        );
-        return false;
-      }
+      if (player.teamId == newPlayerTeamId) count++;
     }
-
-    // Check substitutes as well
     for (final player in substitutes) {
-      if (player.teamId != expectedTeamId) {
-        debugPrint(
-          '[ERROR] TeamController: Team integrity violation - substitute ${player.name} is from team ${player.teamId}, expected ${expectedTeamId}',
-        );
-        return false;
-      }
+      if (player.teamId == newPlayerTeamId) count++;
     }
 
-    debugPrint(
-      '[SUCCESS] TeamController: Team integrity validated - all players from team $expectedTeamId',
-    );
+    // Max 3 players from the same team
+    if (count >= 3) {
+      debugPrint(
+        '[ERROR] TeamController: Max 3 players from team $newPlayerTeamId allowed.',
+      );
+      return false;
+    }
 
     return true;
   }
+
+  // Get count of players from a specific team
+  int getPlayerCountFromTeam(String teamId) {
+    int count = 0;
+    for (final player in selected) {
+      if (player.teamId == teamId) count++;
+    }
+    for (final player in substitutes) {
+      if (player.teamId == teamId) count++;
+    }
+    return count;
+  }
+
+  // Get total count of players in a specific position
+  int getPositionCount(String position) {
+    int count = 0;
+    for (final player in selected) {
+      if (player.position == position) count++;
+    }
+    for (final player in substitutes) {
+      if (player.position == position) count++;
+    }
+    return count;
+  }
+
+  // Check if position is full in the current FORMATION (Starting XI)
+  bool isFormationPositionFull(String position) {
+    // FAIL-SECURE: If no formation is selected, assume limits are breached to prevent cheating.
+    if (selectedFormation.value == null) {
+      print(
+        '[ERROR] isFormationPositionFull: No formation selected! Blocking addition.',
+      );
+      // Attempt to self-heal but safely defer state modifications to after build phase
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (selectedFormation.value == null) {
+          selectedFormation.value = defaultFormation;
+          print('[INFO] Auto-corrected to default formation.');
+        }
+      });
+      return true; // Block invalid op. User can retry now that default is set.
+    }
+
+    final currentCount = selected.where((p) => p.position == position).length;
+    final limit = selectedFormation.value!.positions[position] ?? 0;
+
+    print(
+      '[DEBUG] Formation Check: ${position}, Current: $currentCount, Limit: $limit (${selectedFormation.value!.name})',
+    );
+
+    return currentCount >= limit;
+  }
+
+  // Check if position is full (Total Squad Limit) - Renamed for clarity
+  bool isSquadPositionFull(String position) {
+    final count = getPositionCount(position);
+    switch (position) {
+      case 'GK':
+        return count >= ScoringSystem.maxGK;
+      case 'DEF':
+        return count >= ScoringSystem.maxDEF;
+      case 'MID':
+        return count >= ScoringSystem.maxMID;
+      case 'FWD':
+        return count >= ScoringSystem.maxFWD;
+      default:
+        return true;
+    }
+  }
+
+  // Smart Filtering Helpers
+  // -----------------------
+
+  // Check if the team limit (3 players) is reached for a specific team
+  bool isTeamLimitReached(String teamId) {
+    if (teamId.isEmpty) return false;
+    final count =
+        selected.where((p) => p.teamId == teamId).length +
+        substitutes.where((p) => p.teamId == teamId).length;
+    return count >= 3;
+  }
+
+  // Check if position limit is reached based on current phase (XI vs Squad)
+  bool isPositionLimitReachedForCurrentPhase(String position) {
+    // Phase 1: Filling Starting XI
+    if (selected.length < 11) {
+      return isFormationPositionFull(position);
+    }
+    // Phase 2: Filling Substitutes
+    else {
+      return isSquadPositionFull(position);
+    }
+  }
+
+  // Deprecated alias for backward compatibility
+  bool isPositionFull(String position) => isSquadPositionFull(position);
 
   // Get the team ID of the current team (returns null if mixed teams)
   String? getCurrentTeamId() {
@@ -468,50 +601,67 @@ class TeamController extends GetxController {
 
       if (isInTeam(player.id) || isInSubstitutes(player.id)) return;
 
-      // Check team integrity - prevent adding players from different teams
-      final currentTeamId = getCurrentTeamId();
-      if (currentTeamId != null && player.teamId != currentTeamId) {
+      // Rule 1: Max 3 Players per Premier League Team
+      if (getPlayerCountFromTeam(player.teamId) >= 3) {
         ToastService.showError(
-          'You can only select players from ${player.teamName}. Clear your team first to select players from a different team.',
-        );
-        debugPrint(
-          '[ERROR] TeamController: Cannot add player ${player.name} from team ${player.teamId} to team $currentTeamId',
+          'You already have 3 players from ${player.teamName}. Limit reached.',
         );
         return;
       }
 
-      // Check if we already have 11 players in starting XI
+      // Rule 2: Check Max Team Size (Starters)
       if (selected.length >= ScoringSystem.maxTeamSize) {
         ToastService.showError(
-          'You can only have ${ScoringSystem.maxTeamSize} players in your starting lineup.',
+          'Your starting XI is full (${ScoringSystem.maxTeamSize} players). Add to substitutes instead.',
         );
         return;
       }
 
-      // Check budget (hardcoded 50-point system)
-      final playerCost = ScoringSystem.getPlayerCost(player.position);
+      // Rule 3: STRICT FORMATION CHECK for Starting XI
+      // We must check if the specific position in the formation is full.
+      print(
+        '[DEBUG] addPlayer: Checking formation limit for ${player.position}...',
+      );
+      print('[DEBUG] Current Formation: ${selectedFormation.value?.name}');
+      print('[DEBUG] Limits: ${selectedFormation.value?.positions}');
 
-      if (remainingBudget < playerCost) {
+      if (isFormationPositionFull(player.position)) {
+        final formationName = selectedFormation.value?.name ?? 'Formation';
+        final limit = selectedFormation.value?.positions[player.position] ?? 0;
+        print('[DEBUG] BLOCKED: Limit reached ($limit) for ${player.position}');
+
         ToastService.showError(
-          'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
+          'Cannot add more ${player.positionDisplay}s to Starting XI. $formationName allows only $limit.',
         );
         return;
       }
 
-      // Check position limits
-      if (!_canAddPlayerToPosition(player.position)) {
+      // Rule 4: Check Total Position Limits (Squad)
+      // Just in case checking formation doesn't cover total squad limits (e.g. if formation is valid but squad is weird)
+      if (isSquadPositionFull(player.position)) {
         ToastService.showError(
-          'Cannot add more ${player.positionDisplay}s to your team.',
+          'Cannot add more ${player.positionDisplay}s. Squad limit reached.',
         );
         return;
+      }
+
+      // Rule 5: Restrict Starting XI to Max 1 Goalkeeper
+      // (Redundant with Formation check usually, but good for safety)
+      if (player.position == 'GK') {
+        final currentGKs = selected.where((p) => p.position == 'GK').length;
+        if (currentGKs >= 1) {
+          ToastService.showError(
+            'You can only have 1 Goalkeeper in your starting XI.',
+          );
+          return;
+        }
       }
 
       // Add player
       selected.add(player);
 
-      // Enhanced snackbar showing remaining positions and budget
-      String message =
-          '${player.name} (${playerCost} points) added to your starting XI!';
+      // Enhanced snackbar showing remaining positions
+      String message = '${player.name} added to your starting XI!';
 
       if (selectedFormation.value != null) {
         final remaining = remainingPositions;
@@ -524,7 +674,7 @@ class TeamController extends GetxController {
         }
       }
 
-      message += '\nBudget remaining: $remainingBudget points';
+      // message += '\nBudget remaining: $remainingBudget points';
 
       // Get.snackbar(
       //   'Player Added',
@@ -595,6 +745,22 @@ class TeamController extends GetxController {
 
     if (isInAnyTeam(player.id)) return;
 
+    // Rule 1: Max 3 Players per Premier League Team
+    if (getPlayerCountFromTeam(player.teamId) >= 3) {
+      ToastService.showError(
+        'You already have 3 players from ${player.teamName}. Limit reached.',
+      );
+      return;
+    }
+
+    // Rule: Must complete Starting XI first
+    if (selected.length < ScoringSystem.maxTeamSize) {
+      ToastService.showWarning(
+        'Please complete your Starting XI (${ScoringSystem.maxTeamSize} players) before adding substitutes.',
+      );
+      return;
+    }
+
     // Check if we already have max substitutes
     if (substitutes.length >= ScoringSystem.maxSubstitutes) {
       ToastService.showError(
@@ -603,12 +769,10 @@ class TeamController extends GetxController {
       return;
     }
 
-    // Check budget (hardcoded 50-point system)
-    final playerCost = ScoringSystem.getPlayerCost(player.position);
-
-    if (remainingBudget < playerCost) {
+    // Rule 3: Check Total Position Limits
+    if (isPositionFull(player.position)) {
       ToastService.showError(
-        'You need $playerCost points to add ${player.name}. You have $remainingBudget points remaining.',
+        'Cannot add more ${player.positionDisplay}s. Position limit reached for full squad.',
       );
       return;
     }
@@ -801,9 +965,9 @@ class TeamController extends GetxController {
         formation: draftData['formation'] != null
             ? Formation.fromJson(draftData['formation'])
             : null,
-        coach: draftData['coach'] != null
-            ? Coach.fromJson(draftData['coach'])
-            : null,
+        managerName:
+            draftData['managerName'] as String? ??
+            (draftData['coach'] != null ? draftData['coach']['name'] : null),
         totalTeamValue: draftData['totalTeamValue']?.toInt() ?? 0,
         remainingBudget: draftData['remainingBudget']?.toInt() ?? 50,
         lastSavedAt: draftData['lastSavedAt'] != null
@@ -853,6 +1017,12 @@ class TeamController extends GetxController {
       selected.clear();
       substitutes.clear();
       print('TeamController: Team cleared successfully');
+
+      // Save the empty state to Firestore immediately
+      await autoSaveDraftTeam();
+
+      // Manually trigger update for GetBuilder listeners
+      update();
 
       ToastService.showSuccess(
         'All players removed. Budget reset to $totalBudget points.',
@@ -909,13 +1079,13 @@ class TeamController extends GetxController {
     selected.clear();
     substitutes.clear();
     selectedFormation.value = null;
-    selectedCoach.value = null;
+    selectedManagerName.value = '';
     teamName.value = 'My Team';
 
     // Clear storage
     _box.remove(_storageKey);
     _box.remove(_formationStorageKey);
-    _box.remove(_coachStorageKey);
+    // Coach storage removal removed
     _box.remove(_teamNameStorageKey);
 
     print('Team data cleared successfully');
@@ -1126,20 +1296,17 @@ class TeamController extends GetxController {
     return spans;
   }
 
-  // Coach management
-  void selectCoach(Coach coach) {
-    // Check if in view mode
-    if (isViewMode.value) {
-      ToastService.showWarning(
-        'You can only view your team during non-drafting periods.',
-      );
+  // Manager management derived from team
+  void _updateManagerFromTeam(String? teamId) {
+    if (teamId == null) {
+      selectedManagerName.value = '';
       return;
     }
-
-    selectedCoach.value = coach;
+    final team = allTeams.firstWhereOrNull((t) => t.id == teamId);
+    selectedManagerName.value = team?.manager ?? '';
   }
 
-  Coach? get currentCoach => selectedCoach.value;
+  String get currentManagerName => selectedManagerName.value;
 
   // Get remaining positions based on effective formation (selected or default)
   Map<String, int> get remainingPositions {
@@ -1196,7 +1363,7 @@ class TeamController extends GetxController {
     return totalRequired > 0 ? totalFilled / totalRequired : 0.0;
   }
 
-  // Check if formation is complete
+  // Check if formation is complete (Starting XI only)
   bool get isFormationComplete {
     final formation = effectiveFormation;
     for (final entry in formation.positions.entries) {
@@ -1207,6 +1374,16 @@ class TeamController extends GetxController {
     }
 
     return true;
+  }
+
+  // Check if entire squad is complete (Starting XI + Substitutes)
+  bool get isSquadComplete {
+    // Must have full starting XI
+    if (!isFormationComplete) return false;
+
+    // Must have full substitutes (Total 16)
+    return (selected.length + substitutes.length) >=
+        ScoringSystem.totalMaxTeamSize;
   }
 
   // Get formation validation message with actionable guidance
@@ -1298,14 +1475,6 @@ class TeamController extends GetxController {
     return Colors.red;
   }
 
-  bool _canAddPlayerToPosition(String position) {
-    final formation = effectiveFormation;
-    final currentCount = selected.where((p) => p.position == position).length;
-    final maxCount = formation.positions[position] ?? 0;
-
-    return currentCount < maxCount;
-  }
-
   // Public method to check if a player can be added to a position
   bool canAddPlayerToPosition(String position) {
     final formation = effectiveFormation;
@@ -1334,6 +1503,10 @@ class TeamController extends GetxController {
       substitutes.length >= ScoringSystem.maxSubstitutes;
   bool get isTeamFull => totalTeamSize >= ScoringSystem.totalMaxTeamSize;
 
+  // Check if team is ready to save (Formation complete + 5 subs)
+  bool get isReadyToSave =>
+      isFormationComplete && substitutes.length == ScoringSystem.maxSubstitutes;
+
   // Get budget breakdown
   Map<String, dynamic> get budgetBreakdown {
     return {
@@ -1352,28 +1525,31 @@ class TeamController extends GetxController {
       'isSubstitutesFull': isSubstitutesFull,
       'isTeamFull': isTeamFull,
       'isLeagueMode': true,
+      'isReadyToSave': isReadyToSave,
     };
   }
 
   // Save general fantasy team (without league ID)
   Future<bool> saveGeneralFantasyTeam() async {
     try {
-      if (!isFormationComplete) {
+      if (!isReadyToSave) {
         print(
-          '[ERROR] TeamController: Cannot save - team formation incomplete',
+          '[ERROR] TeamController: Cannot save - team incomplete (Formation: $isFormationComplete, Subs: ${substitutes.length})',
         );
+        String errorMsg = 'Team incomplete.';
+        if (!isFormationComplete) {
+          errorMsg = formationValidationMessage;
+        } else if (substitutes.length < ScoringSystem.maxSubstitutes) {
+          errorMsg = 'You must select 5 substitutes.';
+        }
+        ToastService.showError(errorMsg);
         return false;
       }
 
       // Validate team integrity - check if all players are from the same team
-      final currentTeamId = getCurrentTeamId();
-      if (currentTeamId == null && selected.isNotEmpty) {
-        ToastService.showError(
-          'Your team contains players from multiple clubs. Please select players from only one team.',
-        );
-        print('[ERROR] TeamController: Cannot save - mixed team detected');
-        return false;
-      }
+      // REMOVED: Mixed teams are now allowed.
+      // final currentTeamId = getCurrentTeamId();
+      // if (currentTeamId == null && selected.isNotEmpty) { ... }
 
       final userId = _getCurrentUserId();
       print('[DEBUG] TeamController: Creating team data with userId: $userId');
@@ -1383,6 +1559,7 @@ class TeamController extends GetxController {
         leagueId: null, // null for general fantasy team
         teamName: teamName.value,
         formation: selectedFormation.value ?? defaultFormation,
+        managerName: selectedManagerName.value,
         selectedPlayers: selected.map((p) => p.id).toList(),
         substitutes: substitutes.map((p) => p.id).toList(),
         captain: captainId.value.isEmpty ? null : captainId.value,
@@ -1438,6 +1615,8 @@ class TeamController extends GetxController {
         } catch (e) {
           print('[WARNING] Failed to log team save to usage logs: $e');
         }
+        // The next screen will trigger a refresh which will eventually set this to false
+        isTeamDataLoading.value = true;
 
         // Don't show snackbar here - let the calling screen handle it
         return true;
@@ -1448,7 +1627,7 @@ class TeamController extends GetxController {
     } catch (e) {
       // Don't show snackbar here - let the calling screen handle it
       print('[ERROR] TeamController: Error saving team: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -1598,6 +1777,43 @@ class TeamController extends GetxController {
     return '${usedBudget} points';
   }
 
+  /// Syncs cached/restored players in the controller with fresh rich data
+  void syncPlayersWithLatestData(List<PremierLeaguePlayer> latestPlayers) {
+    if (latestPlayers.isEmpty) return;
+
+    final playerMap = {for (var p in latestPlayers) p.id: p};
+
+    // Sync selected
+    bool selectedChanged = false;
+    final syncedSelected = selected.map((player) {
+      if (playerMap.containsKey(player.id)) {
+        final freshPlayer = playerMap[player.id]!;
+        if (freshPlayer.teamShortName != player.teamShortName ||
+            freshPlayer.name != player.name) {
+          selectedChanged = true;
+        }
+        return freshPlayer;
+      }
+      return player;
+    }).toList();
+    if (selectedChanged) selected.assignAll(syncedSelected);
+
+    // Sync substitutes
+    bool subsChanged = false;
+    final syncedSubs = substitutes.map((player) {
+      if (playerMap.containsKey(player.id)) {
+        final freshPlayer = playerMap[player.id]!;
+        if (freshPlayer.teamShortName != player.teamShortName ||
+            freshPlayer.name != player.name) {
+          subsChanged = true;
+        }
+        return freshPlayer;
+      }
+      return player;
+    }).toList();
+    if (subsChanged) substitutes.assignAll(syncedSubs);
+  }
+
   void _persistToStorage() {
     final data = {
       'selected': selected.map((p) => p.toJson()).toList(),
@@ -1645,6 +1861,11 @@ class TeamController extends GetxController {
         // Restore captain and vice-captain
         captainId.value = data['captainId'] as String? ?? '';
         viceCaptainId.value = data['viceCaptainId'] as String? ?? '';
+
+        // Sanitize restored data
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _validateAndSanitizeTeamState();
+        });
       } catch (_) {
         // ignore corrupted cache
       }
@@ -1665,33 +1886,30 @@ class TeamController extends GetxController {
         final Map<String, dynamic> data =
             jsonDecode(raw) as Map<String, dynamic>;
         final formation = Formation.fromJson(data);
-        selectedFormation.value = formation;
-      } catch (_) {
-        // ignore corrupted cache
+
+        // Validate formation integrity
+        int totalPositions = 0;
+        formation.positions.forEach((_, count) => totalPositions += count);
+
+        if (totalPositions == 11) {
+          selectedFormation.value = formation;
+          print(
+            '[SUCCESS] TeamController: Restored formation ${formation.name}',
+          );
+        } else {
+          print(
+            '[WARNING] TeamController: Restored formation invalid (total $totalPositions), using default.',
+          );
+          selectedFormation.value = null;
+        }
+      } catch (e) {
+        print('[ERROR] TeamController: Error restoring formation: $e');
+        selectedFormation.value = null;
       }
     }
   }
 
-  void _persistCoachToStorage() {
-    if (selectedCoach.value != null) {
-      final coach = selectedCoach.value!;
-      _box.write(_coachStorageKey, jsonEncode(coach.toJson()));
-    }
-  }
-
-  void _restoreCoachFromStorage() {
-    final raw = _box.read(_coachStorageKey);
-    if (raw is String && raw.isNotEmpty) {
-      try {
-        final Map<String, dynamic> data =
-            jsonDecode(raw) as Map<String, dynamic>;
-        final coach = Coach.fromJson(data);
-        selectedCoach.value = coach;
-      } catch (_) {
-        // ignore corrupted cache
-      }
-    }
-  }
+  // Coach storage methods removed
 
   void _persistTeamNameToStorage() {
     _box.write(_teamNameStorageKey, teamName.value);
@@ -1713,7 +1931,7 @@ class TeamController extends GetxController {
       selected.clear();
       substitutes.clear();
       selectedFormation.value = null;
-      selectedCoach.value = null;
+      selectedManagerName.value = '';
       teamName.value = 'My Team';
       isViewMode.value = false;
       currentSavedTeam.value = null;
@@ -1728,9 +1946,11 @@ class TeamController extends GetxController {
       if (_storageKey.isNotEmpty) {
         _box.remove(_storageKey);
         _box.remove(_formationStorageKey);
-        _box.remove(_coachStorageKey);
         _box.remove(_teamNameStorageKey);
       }
+
+      // Reset initialization flag to allow re-initialization for next user
+      _isInitialized = false;
 
       // Also clear any old global storage keys to prevent data leakage
       _clearOldGlobalStorageKeys();
@@ -1764,7 +1984,7 @@ class TeamController extends GetxController {
   }
 
   /// Reinitialize controller for new user (called when user logs in)
-  void reinitializeForNewUser() {
+  Future<void> reinitializeForNewUser() async {
     try {
       print('🔄 TeamController: Reinitializing for new user...');
 
@@ -1776,11 +1996,10 @@ class TeamController extends GetxController {
 
       _restoreFromStorage();
       _restoreFormationFromStorage();
-      _restoreCoachFromStorage();
       _restoreTeamNameFromStorage();
 
       // Initialize team state for new user
-      initializeTeamState();
+      await initializeTeamState();
 
       print('[SUCCESS] TeamController: Reinitialized for new user');
     } catch (e) {
@@ -1800,7 +2019,7 @@ class TeamController extends GetxController {
         '[DEBUG] TeamController: Current user: ${currentUser?.email ?? 'null'}',
       );
       print('[DEBUG] TeamController: User UID: ${currentUser?.uid ?? 'null'}');
-      print('[DEBUG] TeamController: Is signed in: ${authService.isSignedIn}');
+      // print('[DEBUG] TeamController: Is signed in: ${authService.isSignedIn}');
 
       if (currentUser != null) {
         final userId = currentUser.uid;
@@ -1808,97 +2027,57 @@ class TeamController extends GetxController {
         return userId;
       } else {
         print(
-          '[WARNING] TeamController: No authenticated user found, using fallback ID',
+          '[WARNING] TeamController: No authenticated user found, returning empty string',
         );
-        return 'current_user_id'; // Fallback for development/testing
+        return ''; // Return empty string instead of fallback to avoid permission errors
       }
     } catch (e) {
       print('[ERROR] TeamController: Error getting user ID: $e');
-      print('[ERROR] TeamController: Error stack trace: ${StackTrace.current}');
-      return 'current_user_id'; // Fallback for development/testing
+      return ''; // Return empty string on error
     }
   }
 
   // ==================== DRAFT TEAM FUNCTIONALITY ====================
 
   /// Initialize draft team from saved data
+  /// Initialize draft team from saved data
   Future<void> initializeDraftTeam() async {
     try {
-      // First try to load from Firebase
-      final draftTeam = await _loadDraftTeamFromFirebase();
+      isTeamDataLoading.value = true;
+      // Use DraftTeamService to load (it now handles Firestore and Local)
+      final draftTeam = await DraftTeamService.loadDraftTeam();
+
       if (draftTeam != null) {
-        // Defer reactive updates to avoid build phase conflicts
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          currentDraftTeam.value = draftTeam;
-          _transitionToDraftMode();
-          selectedTeamId.value = draftTeam.teamId;
-        });
-
-        // Restore team state from draft
-        await _restoreFromDraftTeam(draftTeam);
-
-        // Update reactive draft team info silently during initialization
-        await _updateDraftTeamInfoSilently();
+        // Restore using standardized helper
+        await _restoreDraftTeamState(draftTeam);
 
         print(
-          '[SUCCESS] Draft team initialized from Firebase: ${draftTeam.teamName}',
+          '[SUCCESS] Draft team initialized (Firestore/Local): ${draftTeam.teamName}',
         );
       } else {
-        // Fallback to local storage
-        final localDraftTeam = await DraftTeamService.loadDraftTeam();
-        if (localDraftTeam != null) {
-          // Defer reactive updates to avoid build phase conflicts
+        // No draft team found
+        if (!(hasTeam.value && isViewMode.value)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            currentDraftTeam.value = localDraftTeam;
-            _transitionToDraftMode();
-            selectedTeamId.value = localDraftTeam.teamId;
+            _transitionToNoTeamState();
           });
-
-          // Restore team state from draft
-          await _restoreFromDraftTeam(localDraftTeam);
-
-          // Update reactive draft team info silently during initialization
-          await _updateDraftTeamInfoSilently();
-
           print(
-            '[SUCCESS] Draft team initialized from local storage: ${localDraftTeam.teamName}',
+            '[INFO] No draft team found and no complete team - transitioning to no team state',
           );
-        } else {
-          // No draft team found - but check if user has a complete team
-          if (hasTeam.value && isViewMode.value) {
-            // User has a complete team, don't transition to no team state
-            print(
-              '[INFO] No draft team found, but user has complete team - keeping current state',
-            );
-          } else {
-            // User has no complete team either, transition to no team state
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _transitionToNoTeamState();
-            });
-            print(
-              '[INFO] No draft team found and no complete team - transitioning to no team state',
-            );
-          }
         }
       }
     } catch (e) {
       print('[ERROR] Error initializing draft team: $e');
-      // Only transition to no team state if user doesn't have a complete team
       if (!(hasTeam.value && isViewMode.value)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _transitionToNoTeamState();
         });
-        print(
-          '[INFO] Error initializing draft team and no complete team - transitioning to no team state',
-        );
-      } else {
-        print(
-          '[INFO] Error initializing draft team, but user has complete team - keeping current state',
-        );
       }
+    } finally {
+      isTeamDataLoading.value = false;
     }
   }
 
+  /// Auto-save current team state as draft
   /// Auto-save current team state as draft
   Future<void> autoSaveDraftTeam() async {
     try {
@@ -1908,17 +2087,14 @@ class TeamController extends GetxController {
         selectedPlayerIds: selected.map((p) => p.id).toList(),
         substitutePlayerIds: substitutes.map((p) => p.id).toList(),
         formation: selectedFormation.value,
-        coach: selectedCoach.value,
+        managerName: selectedManagerName.value,
         totalTeamValue: usedBudget,
         remainingBudget: remainingBudget,
         lastSavedAt: DateTime.now(),
         isComplete: _isTeamComplete(),
       );
 
-      // Save to Firebase first
-      await _saveDraftTeamToFirebase(draftTeam);
-
-      // Also save to local storage as backup
+      // Save to Firestore and Local Storage (DraftTeamService handles both)
       await DraftTeamService.saveDraftTeam(draftTeam);
 
       currentDraftTeam.value = draftTeam;
@@ -1931,14 +2107,15 @@ class TeamController extends GetxController {
         'playerCount':
             draftTeam.selectedPlayerIds.length, // Accurate starting XI count
         'hasFormation': draftTeam.formation != null,
-        'hasCoach': draftTeam.coach != null,
+        'hasManager': draftTeam.hasManager,
         'totalPlayers':
             draftTeam.selectedPlayerIds.length +
             draftTeam.substitutePlayerIds.length,
+        'isComplete': draftTeam.isComplete,
       };
 
       print(
-        '[SUCCESS] Draft team auto-saved to Firebase: ${draftTeam.teamName} (${draftTeam.selectedPlayerIds.length}/11 players)',
+        '[SUCCESS] Draft team auto-saved (Firestore + Local): ${draftTeam.teamName} (${draftTeam.selectedPlayerIds.length}/11 players)',
       );
     } catch (e) {
       print('[ERROR] Error auto-saving draft team: $e');
@@ -1988,26 +2165,24 @@ class TeamController extends GetxController {
   }
 
   /// Restore team state from draft team
+  /// Restore team state from draft team object
   Future<void> _restoreFromDraftTeam(DraftTeam draftTeam) async {
     try {
-      // Defer reactive updates to avoid build phase conflicts
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Restore basic info
-        teamName.value = draftTeam.teamName;
-        selectedTeamId.value = draftTeam.teamId;
+      // Restore basic info immediately (triggers reactive updates)
+      teamName.value = draftTeam.teamName;
+      selectedTeamId.value = draftTeam.teamId;
 
-        // Restore formation
-        if (draftTeam.formation != null) {
-          selectedFormation.value = draftTeam.formation;
-        }
+      // Restore formation
+      if (draftTeam.formation != null) {
+        selectedFormation.value = draftTeam.formation;
+      }
 
-        // Restore coach
-        if (draftTeam.coach != null) {
-          selectedCoach.value = draftTeam.coach;
-        }
-      });
+      // Restore manager name
+      if (draftTeam.managerName != null) {
+        selectedManagerName.value = draftTeam.managerName!;
+      }
 
-      // Restore players (this doesn't trigger reactive updates)
+      // Restore players (this is async and properly awaited)
       await _restorePlayersFromDraft(draftTeam);
 
       print('[SUCCESS] Team state restored from draft');
@@ -2016,46 +2191,63 @@ class TeamController extends GetxController {
     }
   }
 
-  /// Restore players from draft team
+  /// Create a placeholder player for failed loads
+  PremierLeaguePlayer _createPlaceholderPlayer(String id) {
+    return PremierLeaguePlayer(
+      id: id,
+      name: 'Unknown Player',
+      teamId: '',
+      teamShortName: 'UNK',
+      position: 'MID', // Default to MID to avoid layout issues
+      age: 0,
+      nationality: '',
+      price: 0,
+      photoUrl: '',
+      teamName: 'Unknown',
+      imageUrl: '',
+      points: 0,
+      stats: {},
+    );
+  }
+
+  /// Restore players from draft team using batch loading from Firestore
   Future<void> _restorePlayersFromDraft(DraftTeam draftTeam) async {
     try {
-      final service = Get.find<PremierLeagueService>();
-
-      // Collect all selected players first
-      final selectedPlayers = <PremierLeaguePlayer>[];
-      for (final playerId in draftTeam.selectedPlayerIds) {
-        try {
-          final player = await service.getPlayerDetails(playerId);
-          selectedPlayers.add(player);
-        } catch (e) {
-          print('[ERROR] Error loading player $playerId: $e');
-        }
+      if (!Get.isRegistered<DirectFirestoreService>()) {
+        Get.put(DirectFirestoreService());
       }
+      final firestoreService = Get.find<DirectFirestoreService>();
 
-      // Collect all substitute players first
-      final substitutePlayers = <PremierLeaguePlayer>[];
-      for (final playerId in draftTeam.substitutePlayerIds) {
-        try {
-          final player = await service.getPlayerDetails(playerId);
-          substitutePlayers.add(player);
-        } catch (e) {
-          print('[ERROR] Error loading substitute $playerId: $e');
-        }
-      }
+      final allPlayerIds = [
+        ...draftTeam.selectedPlayerIds,
+        ...draftTeam.substitutePlayerIds,
+      ];
 
-      // Defer reactive updates to avoid build phase conflicts and assign all at once
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Clear current selections
-        selected.clear();
-        substitutes.clear();
+      if (allPlayerIds.isEmpty) return;
 
-        // Assign all players at once (triggers listener only once)
-        selected.assignAll(selectedPlayers);
-        substitutes.assignAll(substitutePlayers);
-      });
+      // Batch load all players from Firestore directly (no backend API hit)
+      final playersData = await firestoreService.getPlayers(allPlayerIds);
+
+      final playerMap = {
+        for (var p in playersData)
+          p['id'] as String: PremierLeaguePlayer.fromJson(p),
+      };
+
+      // Map back to selected/substitutes using the original draft ordering
+      final selectedPlayers = draftTeam.selectedPlayerIds
+          .map((id) => playerMap[id] ?? _createPlaceholderPlayer(id))
+          .toList();
+
+      final substitutePlayers = draftTeam.substitutePlayerIds
+          .map((id) => playerMap[id] ?? _createPlaceholderPlayer(id))
+          .toList();
+
+      // Assign all players at once (triggers listener immediately)
+      selected.assignAll(selectedPlayers);
+      substitutes.assignAll(substitutePlayers);
 
       print(
-        '[SUCCESS] Players restored: ${draftTeam.selectedPlayerIds.length} selected, ${draftTeam.substitutePlayerIds.length} substitutes',
+        '[SUCCESS] Players restored from Firestore: ${selectedPlayers.length} selected, ${substitutePlayers.length} substitutes',
       );
     } catch (e) {
       print('[ERROR] Error restoring players from draft: $e');
@@ -2066,7 +2258,7 @@ class TeamController extends GetxController {
   bool _isTeamComplete() {
     return selected.length == 11 &&
         selectedFormation.value != null &&
-        selectedCoach.value != null &&
+        selectedManagerName.value.isNotEmpty &&
         remainingBudget >= 0;
   }
 
@@ -2107,12 +2299,10 @@ class TeamController extends GetxController {
   }
 
   /// Clear draft team
+  /// Clear draft team
   Future<void> clearDraftTeam() async {
     try {
-      // Clear from Firebase
-      await _deleteDraftTeamFromFirebase();
-
-      // Clear from local storage
+      // Clear from Firebase and local storage
       await DraftTeamService.clearDraftTeam();
 
       currentDraftTeam.value = null;
@@ -2123,7 +2313,7 @@ class TeamController extends GetxController {
       // Clear current team state (this will handle the refund)
       await clearAllTeamData();
 
-      print('[SUCCESS] Draft team cleared from Firebase and local storage');
+      print('[SUCCESS] Draft team cleared from Firestore and local storage');
     } catch (e) {
       print('[ERROR] Error clearing draft team: $e');
     }
@@ -2189,6 +2379,9 @@ class TeamController extends GetxController {
       return;
     }
 
+    // Checking for sanitization here causes build errors if triggered during build.
+    // Sanitization is now handled explicitly during data loading.
+
     // If hasTeam is true, isViewMode should be true
     if (hasTeam.value && !isViewMode.value) {
       print('[WARNING] State inconsistency: hasTeam=true but isViewMode=false');
@@ -2211,6 +2404,91 @@ class TeamController extends GetxController {
       );
       hasDraftTeam.value = false;
       draftTeamInfo.value = null;
+    }
+  }
+
+  /// Sanitize team state to remove duplicates and fix overfilled teams
+  void _validateAndSanitizeTeamState() {
+    bool stateChanged = false;
+
+    // 1. Remove duplicates from Selected (Starting XI)
+    final uniqueSelected = <String>{};
+    final sanitizedSelected = <PremierLeaguePlayer>[];
+    for (final player in selected) {
+      if (!uniqueSelected.contains(player.id)) {
+        uniqueSelected.add(player.id);
+        sanitizedSelected.add(player);
+      } else {
+        stateChanged = true;
+        print(
+          '[SANITIZATION] Removed duplicate player ${player.name} from Starting XI',
+        );
+      }
+    }
+
+    // 2. Remove duplicates from Substitutes
+    final uniqueSubs = <String>{};
+    final sanitizedSubs = <PremierLeaguePlayer>[];
+    for (final player in substitutes) {
+      // Check if already in subs OR in Starting XI
+      if (!uniqueSubs.contains(player.id) &&
+          !uniqueSelected.contains(player.id)) {
+        uniqueSubs.add(player.id);
+        sanitizedSubs.add(player);
+      } else {
+        stateChanged = true;
+        print(
+          '[SANITIZATION] Removed duplicate/overlapping player ${player.name} from Substitutes',
+        );
+      }
+    }
+
+    // 3. Enforce Max Team Size (Starting XI = 11)
+    if (sanitizedSelected.length > ScoringSystem.maxTeamSize) {
+      print(
+        '[SANITIZATION] Starting XI has ${sanitizedSelected.length} players. Trimming to ${ScoringSystem.maxTeamSize}.',
+      );
+      // Move extras to substitutes if there's room, otherwise drop
+      final extras = sanitizedSelected.sublist(ScoringSystem.maxTeamSize);
+      sanitizedSelected.removeRange(
+        ScoringSystem.maxTeamSize,
+        sanitizedSelected.length,
+      );
+
+      for (final extra in extras) {
+        if (sanitizedSubs.length < ScoringSystem.maxSubstitutes) {
+          sanitizedSubs.add(extra);
+          print(
+            '[SANITIZATION] Moved extra player ${extra.name} to Substitutes',
+          );
+        } else {
+          print(
+            '[SANITIZATION] Dropped extra player ${extra.name} (Substitutes full)',
+          );
+        }
+      }
+      stateChanged = true;
+    }
+
+    // 4. Enforce Max Substitutes (Limit = 5)
+    if (sanitizedSubs.length > ScoringSystem.maxSubstitutes) {
+      print(
+        '[SANITIZATION] Substitutes has ${sanitizedSubs.length} players. Trimming to ${ScoringSystem.maxSubstitutes}.',
+      );
+      sanitizedSubs.removeRange(
+        ScoringSystem.maxSubstitutes,
+        sanitizedSubs.length,
+      );
+      stateChanged = true;
+    }
+
+    // Apply changes if needed
+    if (stateChanged) {
+      print('[SANITIZATION] Applying sanitized team state...');
+      selected.assignAll(sanitizedSelected);
+      substitutes.assignAll(sanitizedSubs);
+      _persistToStorage(); // Save clean state
+      ToastService.showInfo('Team data sanitized: duplicates/extras removed.');
     }
   }
 
@@ -2289,10 +2567,18 @@ class TeamController extends GetxController {
     _isTransitioning = true;
     print('[DEBUG] Starting transition to no team state');
 
+    isTeamDataLoading.value = false; // Loading complete (no team found)
     hasTeam.value = false;
     isViewMode.value = false;
     hasDraftTeam.value = false;
     draftTeamInfo.value = null;
+
+    // Clear any phantom players loaded from local storage
+    selected.clear();
+    substitutes.clear();
+    selectedFormation.value = null;
+    selectedManagerName.value = '';
+    teamName.value = 'My Team';
 
     // Defer validation to next frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2300,7 +2586,7 @@ class TeamController extends GetxController {
       _validateTeamState();
     });
 
-    print('[INFO] Transitioned to no team state');
+    print('[INFO] Transitioned to no team state (cleared local data)');
   }
 
   /// Check if user has incomplete draft
@@ -2339,6 +2625,7 @@ class TeamController extends GetxController {
       // Load team data into controller
       teamName.value = userTeam.teamName;
       selectedFormation.value = userTeam.formation;
+      selectedManagerName.value = userTeam.managerName;
 
       // Load players
       final service = Get.find<PremierLeagueService>();
@@ -2371,10 +2658,36 @@ class TeamController extends GetxController {
         _transitionToCompleteTeam();
       }
 
+      // Sanitize loaded data
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _validateAndSanitizeTeamState();
+      });
+
       print('[SUCCESS] TeamController: Team loaded from Firebase');
     } catch (e) {
       print('[ERROR] TeamController: Error loading team from Firebase doc: $e');
+    } finally {
+      isTeamDataLoading.value = false; // Loading complete
     }
+  }
+
+  /// Standardized draft team restoration helper
+  /// Standardized draft team restoration helper
+  Future<void> _restoreDraftTeamState(DraftTeam draftTeam) async {
+    currentDraftTeam.value = draftTeam;
+    _transitionToDraftMode();
+    selectedTeamId.value = draftTeam.teamId;
+
+    // Restore team state from draft objects (awaited)
+    await _restoreFromDraftTeam(draftTeam);
+
+    // Update reactive draft team info silently
+    _updateDraftTeamInfoSilently();
+
+    // Sanitize restored draft data
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _validateAndSanitizeTeamState();
+    });
   }
 
   /// Load draft team from Firebase document snapshot
@@ -2390,24 +2703,16 @@ class TeamController extends GetxController {
       // Convert Firestore data to DraftTeam model
       final draftTeam = DraftTeam.fromJson(data);
 
-      // Defer reactive updates to avoid build phase conflicts
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        currentDraftTeam.value = draftTeam;
-        _transitionToDraftMode();
-        selectedTeamId.value = draftTeam.teamId;
-      });
-
-      // Restore team state from draft
-      await _restoreFromDraftTeam(draftTeam);
-
-      // Update reactive draft team info silently
-      await _updateDraftTeamInfoSilently();
+      // Restore using standardized helper
+      await _restoreDraftTeamState(draftTeam);
 
       print('[SUCCESS] TeamController: Draft team loaded from Firebase');
     } catch (e) {
       print(
         '[ERROR] TeamController: Error loading draft team from Firebase doc: $e',
       );
+    } finally {
+      isTeamDataLoading.value = false; // Loading complete
     }
   }
 
@@ -2432,52 +2737,6 @@ class TeamController extends GetxController {
     }
   }
 
-  /// Load draft team from Firebase (legacy method, kept for backward compatibility)
-  /// NOTE: This is now replaced by direct Firebase queries, but kept for any remaining references
-  Future<DraftTeam?> _loadDraftTeamFromFirebase() async {
-    try {
-      final userId = _getCurrentUserId();
-      if (userId.isEmpty) return null;
-
-      final doc = await _firestore
-          .collection(FirestoreCollections.draftTeams)
-          .doc(userId)
-          .get();
-
-      if (!doc.exists) return null;
-
-      final data = doc.data();
-      if (data == null) return null;
-
-      return DraftTeam.fromJson(data);
-    } catch (e) {
-      print('[ERROR] Error loading draft team from Firebase: $e');
-      return null;
-    }
-  }
-
-  /// Save draft team to Firebase
-  Future<void> _saveDraftTeamToFirebase(DraftTeam draftTeam) async {
-    try {
-      await _apiService.saveDraftTeam(draftTeam.toJson());
-    } catch (e) {
-      print('[ERROR] Error saving draft team to Firebase: $e');
-      throw e;
-    }
-  }
-
-  /// Delete draft team from Firebase
-  Future<void> _deleteDraftTeamFromFirebase() async {
-    try {
-      await _apiService.deleteDraftTeam();
-    } catch (e) {
-      print('[ERROR] Error deleting draft team from Firebase: $e');
-      throw e;
-    }
-  }
-
-  // ==================== STATE MANAGEMENT HELPERS ====================
-
   /// Clear draft team state immediately (synchronous, for use during transitions)
   void _clearDraftTeamStateImmediately() {
     try {
@@ -2489,7 +2748,7 @@ class TeamController extends GetxController {
       selectedTeamId.value = null;
       draftTeamInfo.value = null;
 
-      // Clear from local storage immediately
+      // Clear from local storage and Firestore (via Service)
       DraftTeamService.clearDraftTeam();
 
       print('[SUCCESS] Draft team state cleared immediately');
@@ -2511,21 +2770,14 @@ class TeamController extends GetxController {
       // Set transition flag to prevent validation during clearing
       _isTransitioning = true;
 
-      // Clear from Firebase
-      await _deleteDraftTeamFromFirebase();
+      // Clear from Firebase and Local Storage (DraftTeamService handles both)
+      await DraftTeamService.clearDraftTeam();
 
-      // Clear from local storage (if not already cleared)
-      if (hasDraftTeam.value || draftTeamInfo.value != null) {
-        await DraftTeamService.clearDraftTeam();
-      }
-
-      // Clear reactive state (if not already cleared)
-      if (hasDraftTeam.value || draftTeamInfo.value != null) {
-        currentDraftTeam.value = null;
-        hasDraftTeam.value = false;
-        selectedTeamId.value = null;
-        draftTeamInfo.value = null;
-      }
+      // Clear reactive state
+      currentDraftTeam.value = null;
+      hasDraftTeam.value = false;
+      selectedTeamId.value = null;
+      draftTeamInfo.value = null;
 
       print('[SUCCESS] Draft team state cleared after team save');
     } catch (e) {

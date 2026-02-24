@@ -229,19 +229,22 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
           ? 240.0
           : 280.0,
       pinned: true,
-      backgroundColor: isDark
-          ? const Color(0xFF1A1A1A)
-          : const Color(0xFFF8F9FA),
+      backgroundColor: isDark ? const Color(0xFF1A1A1A) : AppTheme.primaryColor,
       elevation: _appBarOpacity > 0.5 ? 3 : 0,
       shadowColor: Colors.black.withOpacity(0.4),
       automaticallyImplyLeading: false,
       titleSpacing: 0,
       centerTitle: true,
-      title: Opacity(
-        opacity: _appBarOpacity,
+      title: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: _appBarOpacity > 0.5 ? 1.0 : 0.0,
         child: IgnorePointer(
           ignoring: _appBarOpacity < 0.5,
-          child: MainAppBar(title: _team?.name, showProfile: true),
+          child: MainAppBar(
+            title: _team?.name,
+            showProfile: true,
+            showLeading: true,
+          ),
         ),
       ),
       flexibleSpace: FlexibleSpaceBar(
@@ -269,25 +272,66 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
             ),
           ),
         ),
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(
-                  int.parse('0xFF${_team?.primaryColor.replaceAll('#', '')}'),
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Team Colors Background
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(
+                      int.parse(
+                        '0xFF${_team?.primaryColor.replaceAll('#', '')}',
+                      ),
+                    ),
+                    Color(
+                      int.parse(
+                        '0xFF${_team?.secondaryColor.replaceAll('#', '')}',
+                      ),
+                    ),
+                  ],
                 ),
-                Color(
-                  int.parse('0xFF${_team?.secondaryColor.replaceAll('#', '')}'),
-                ),
-              ],
+              ),
             ),
-          ),
-          child: Stack(
-            children: [
-              // Background Pattern
+
+            // Team Logo as Watermark Background Pattern
+            if (_team?.logoUrl != null)
               Positioned.fill(
+                child: Opacity(
+                  opacity: 0.15,
+                  child: Image.network(
+                    _team!.logoUrl,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+
+            // Gradient Overlay for smooth text readability and fading
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.3),
+                    Colors.black.withValues(alpha: 0.9),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
+                ),
+              ),
+            ),
+
+            // Background Pattern (dots/shapes)
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.3,
                 child: CustomPaint(
                   painter: _TeamPatternPainter(
                     primaryColor: Color(
@@ -303,50 +347,30 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   ),
                 ),
               ),
-              // Team Logo
-              Center(
-                child: Container(
-                  width: Responsive.isMobile(context)
-                      ? 80.0
-                      : Responsive.isTablet(context)
-                      ? 100.0
-                      : 120.0,
-                  height: Responsive.isMobile(context)
-                      ? 80.0
-                      : Responsive.isTablet(context)
-                      ? 100.0
-                      : 120.0,
-                  child: Image.network(
-                    _team?.fullLogoUrl ?? '',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(
-                            Responsive.isMobile(context)
-                                ? 40.0
-                                : Responsive.isTablet(context)
-                                ? 50.0
-                                : 60.0,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.sports_soccer,
-                          size: Responsive.isMobile(context)
-                              ? 40.0
-                              : Responsive.isTablet(context)
-                              ? 50.0
-                              : 60.0,
-                          color: AppTheme.primaryColor,
-                        ),
-                      );
-                    },
+            ),
+
+            // Floating Back Button
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 10,
+              left: 10,
+              child: Opacity(
+                opacity: (1.0 - _appBarOpacity * 2).clamp(0.0, 1.0),
+                child: IgnorePointer(
+                  ignoring: _appBarOpacity > 0.5,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Get.back(),
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

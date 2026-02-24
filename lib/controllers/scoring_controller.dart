@@ -11,7 +11,8 @@ class ScoringController extends GetxController {
   final Rx<Map<String, dynamic>> scoringConfig = Rx<Map<String, dynamic>>({});
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
-  final RxList<Map<String, dynamic>> playerStatistics = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> playerStatistics =
+      <Map<String, dynamic>>[].obs;
   final RxList<Map<String, dynamic>> leaderboard = <Map<String, dynamic>>[].obs;
 
   @override
@@ -65,6 +66,7 @@ class ScoringController extends GetxController {
     String? position,
     String? query,
     String? season,
+    int? gameweek,
   }) async {
     try {
       isLoading.value = true;
@@ -75,6 +77,7 @@ class ScoringController extends GetxController {
         position: position,
         query: query,
         season: season,
+        gameweek: gameweek,
       );
       return players;
     } catch (e) {
@@ -126,11 +129,13 @@ class ScoringController extends GetxController {
         key: key,
         season: season,
       );
-      
+
       if (data['leaderboard'] != null) {
-        leaderboard.value = List<Map<String, dynamic>>.from(data['leaderboard']);
+        leaderboard.value = List<Map<String, dynamic>>.from(
+          data['leaderboard'],
+        );
       }
-      
+
       return data;
     } catch (e) {
       errorMessage.value = 'Failed to load leaderboard: $e';
@@ -251,14 +256,14 @@ class ScoringController extends GetxController {
   void clearAllData() {
     try {
       print('[INFO] ScoringController: Clearing all scoring data...');
-      
+
       // Clear all reactive variables
       scoringConfig.value = {};
       isLoading.value = false;
       errorMessage.value = '';
       playerStatistics.clear();
       leaderboard.clear();
-      
+
       print('[SUCCESS] ScoringController: All scoring data cleared');
     } catch (e) {
       print('[ERROR] ScoringController: Error clearing data: $e');

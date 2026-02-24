@@ -220,73 +220,49 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
   Future<void> _loadLeaderboard() async {
     try {
+      // Trigger the controller to update its gameweek listener
+      _rankingsController.updateCurrentGameweek(_selectedWeek);
+
       setState(() {
-        _isLoadingTableContent = true;
         _errorMessage = '';
       });
 
-      // Load weekly data for selected week using unified gameweek rankings
       print(
-        '[INFO] AllWeeksRankingsScreen: Loading weekly data for week $_selectedWeek using unified rankings',
+        '[INFO] AllWeeksRankingsScreen: Requested weekly data for week $_selectedWeek via controller',
       );
-
-      // Use the FirebaseFantasyRankingsController to get weekly rankings
-      final weeklyRankings = _rankingsController.weeklyRankings;
-      print(
-        '[INFO] AllWeeksRankingsScreen: Unified weekly rankings count: ${weeklyRankings.length}',
-      );
-
-      if (weeklyRankings.isNotEmpty) {
-        print(
-          '[SUCCESS] Unified weekly standings loaded: ${weeklyRankings.length} users',
-        );
-
-        setState(() {
-          _leaderboard = weeklyRankings
-              .map(
-                (ranking) => {
-                  'rank': ranking.rank,
-                  'name': ranking.userDisplayName,
-                  'team': ranking.teamName,
-                  'rating': ranking.gameweekPoints,
-                  'image': 'https://via.placeholder.com/40',
-                  'userId': ranking.userId,
-                  'userDisplayName': ranking.userDisplayName,
-                  'captainPoints': 0, // Not available in unified system yet
-                  'benchPoints': 0, // Not available in unified system yet
-                },
-              )
-              .toList();
-
-          // Show only top 20 users in their natural order (no current user filtering)
-          _top20Leaderboard = _leaderboard.take(20).toList();
-          _filteredLeaderboard = List.from(_top20Leaderboard);
-        });
-
-        print('[INFO] Processed leaderboard: ${_leaderboard.length} teams');
-        print('[INFO] Top 20 leaderboard: ${_top20Leaderboard.length} teams');
-      } else {
-        print(
-          '[WARNING] No weekly standings data available for week $_selectedWeek',
-        );
-        // No data available for this week
-        setState(() {
-          _leaderboard = [];
-          _top20Leaderboard = [];
-          _filteredLeaderboard = [];
-          _errorMessage = 'No standings data available for Week $_selectedWeek';
-        });
-      }
     } catch (e) {
       debugPrint('Error loading fantasy league leaderboard: $e');
       setState(() {
         _errorMessage = 'Failed to load leaderboard: $e';
       });
-    } finally {
-      setState(() {
-        _isLoadingTableContent = false;
-        _isLoading = false;
-      });
+    }
+  }
+
+  void _manualMapLeaderboard() {
+    final weeklyRankings = _rankingsController.weeklyRankings;
+    if (weeklyRankings.isNotEmpty) {
+      _leaderboard = weeklyRankings
+          .map(
+            (ranking) => {
+              'rank': ranking.rank,
+              'name': ranking.userDisplayName,
+              'team': ranking.teamName,
+              'rating': ranking.gameweekPoints,
+              'image': 'https://via.placeholder.com/40',
+              'userId': ranking.userId,
+              'userDisplayName': ranking.userDisplayName,
+              'captainPoints': 0,
+              'benchPoints': 0,
+            },
+          )
+          .toList();
+
+      _top20Leaderboard = _leaderboard.take(20).toList();
+      _filteredLeaderboard = List.from(_top20Leaderboard);
+    } else {
+      _leaderboard = [];
+      _top20Leaderboard = [];
+      _filteredLeaderboard = [];
     }
   }
 
@@ -666,399 +642,412 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
 
                             // Scrollable Player List
                             Expanded(
-                              child: _isLoadingTableContent
-                                  ? Center(
-                                      child: SingleChildScrollView(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            CircularProgressIndicator(
-                                              color: AppTheme.primaryColor,
-                                            ),
-                                            SizedBox(height: 16),
-                                            Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 16,
-                                              ),
-                                              child: Text(
-                                                "Loading Week $_selectedWeek data...",
-                                                style: GoogleFonts.poppins(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                  fontSize: 14,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                  : _errorMessage.isNotEmpty
-                                  ? Center(
+                              child: Obx(() {
+                                final isWeeklyLoading =
+                                    _rankingsController.isWeeklyLoading;
+                                final weeklyRankings =
+                                    _rankingsController.weeklyRankings;
+
+                                // Update local lists for searching/filtering if data changed
+                                // We use a little trick here to update local state during Obx build
+                                // or we can just use the controller directly.
+                                // For now, let's just use the controller directly if not searching.
+
+                                List<Map<String, dynamic>> displayList;
+                                if (_searchController.text.isEmpty) {
+                                  displayList = weeklyRankings
+                                      .map(
+                                        (ranking) => {
+                                          'rank': ranking.rank,
+                                          'name': ranking.userDisplayName,
+                                          'team': ranking.teamName,
+                                          'rating': ranking.gameweekPoints,
+                                          'image':
+                                              'https://via.placeholder.com/40',
+                                          'userId': ranking.userId,
+                                          'userDisplayName':
+                                              ranking.userDisplayName,
+                                        },
+                                      )
+                                      .toList();
+                                } else {
+                                  displayList = _filteredLeaderboard;
+                                }
+
+                                if (isWeeklyLoading) {
+                                  return Center(
+                                    child: SingleChildScrollView(
                                       child: Column(
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          Icon(
-                                            Icons.error_outline,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                            size: 48,
+                                          CircularProgressIndicator(
+                                            color: AppTheme.primaryColor,
                                           ),
                                           SizedBox(height: 16),
-                                          Text(
-                                            _errorMessage,
-                                            style: GoogleFonts.poppins(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          SizedBox(height: 16),
-                                          ElevatedButton(
-                                            onPressed: () {
-                                              WidgetsBinding.instance
-                                                  .addPostFrameCallback((_) {
-                                                    _loadLeaderboard();
-                                                  });
-                                            },
-                                            child: const Text('Retry'),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : _filteredLeaderboard.isEmpty
-                                  ? Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.calendar_today,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                            size: 48,
-                                          ),
-                                          SizedBox(height: 16),
-                                          Text(
-                                            "No ranking on Week $_selectedWeek",
-                                            style: GoogleFonts.poppins(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
                                           Padding(
-                                            padding: EdgeInsets.only(top: 8),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                            ),
                                             child: Text(
-                                              "This week's rankings are not available yet",
+                                              "Loading Week $_selectedWeek data...",
                                               style: GoogleFonts.poppins(
                                                 color: Theme.of(
                                                   context,
                                                 ).colorScheme.onSurfaceVariant,
-                                                fontSize: 12,
+                                                fontSize: 14,
                                               ),
+                                              textAlign: TextAlign.center,
                                             ),
                                           ),
                                         ],
                                       ),
-                                    )
-                                  : ListView.builder(
-                                      controller: _scrollController,
-                                      itemCount: _filteredLeaderboard.length,
-                                      itemBuilder: (context, index) {
-                                        final player =
-                                            _filteredLeaderboard[index];
-                                        final isHighlighted =
-                                            index == _highlightedIndex;
-                                        final isSearchedUser =
-                                            _showUserDetails &&
-                                            _currentUserDetails != null &&
-                                            player["name"] ==
-                                                _currentUserDetails!["name"];
-                                        final isNoDataUser =
-                                            player["noData"] == true;
-                                        final isNotFoundUser =
-                                            player["notFound"] == true;
+                                    ),
+                                  );
+                                }
 
-                                        return Stack(
-                                          children: [
-                                            Container(
-                                              decoration: BoxDecoration(
-                                                color: isNotFoundUser
-                                                    ? Colors.red.withOpacity(
-                                                        0.1,
-                                                      )
-                                                    : isHighlighted ||
-                                                          isSearchedUser
-                                                    ? Colors.green.withOpacity(
-                                                        0.2,
-                                                      )
-                                                    : index % 2 == 0
-                                                    ? Theme.of(
+                                if (_errorMessage.isNotEmpty) {
+                                  return Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.error_outline,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                          size: 48,
+                                        ),
+                                        SizedBox(height: 16),
+                                        Text(
+                                          _errorMessage,
+                                          style: GoogleFonts.poppins(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        SizedBox(height: 16),
+                                        ElevatedButton(
+                                          onPressed: _loadLeaderboard,
+                                          child: const Text('Retry'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+
+                                if (displayList.isEmpty) {
+                                  return Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.calendar_today,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                          size: 48,
+                                        ),
+                                        SizedBox(height: 16),
+                                        Text(
+                                          "No ranking on Week $_selectedWeek",
+                                          style: GoogleFonts.poppins(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: EdgeInsets.only(top: 8),
+                                          child: Text(
+                                            "This week's rankings are not available yet",
+                                            style: GoogleFonts.poppins(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+
+                                return ListView.builder(
+                                  controller: _scrollController,
+                                  itemCount: displayList.length,
+                                  itemBuilder: (context, index) {
+                                    final player = displayList[index];
+                                    final isHighlighted =
+                                        index == _highlightedIndex;
+                                    final isSearchedUser =
+                                        _showUserDetails &&
+                                        _currentUserDetails != null &&
+                                        player["name"] ==
+                                            _currentUserDetails!["name"];
+                                    final isNoDataUser =
+                                        player["noData"] == true;
+                                    final isNotFoundUser =
+                                        player["notFound"] == true;
+
+                                    return Stack(
+                                      children: [
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            color: isNotFoundUser
+                                                ? Colors.red.withOpacity(0.1)
+                                                : isHighlighted ||
+                                                      isSearchedUser
+                                                ? Colors.green.withOpacity(0.2)
+                                                : index % 2 == 0
+                                                ? Theme.of(
+                                                    context,
+                                                  ).colorScheme.surface
+                                                : Theme.of(
                                                         context,
-                                                      ).colorScheme.surface
-                                                    : Theme.of(
-                                                            context,
-                                                          ).brightness ==
-                                                          Brightness.dark
-                                                    ? AppTheme.primaryColor
-                                                          .withOpacity(0.05)
-                                                    : AppTheme.primaryColor
-                                                          .withOpacity(0.02),
-                                              ),
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 16,
-                                                vertical: 8,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  // Rank
-                                                  SizedBox(
-                                                    width: 40,
-                                                    child: Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child: Text(
-                                                            isNoDataUser ||
-                                                                    isNotFoundUser
-                                                                ? "--"
-                                                                : player["rank"]
-                                                                      .toString()
-                                                                      .padLeft(
-                                                                        2,
-                                                                        '0',
-                                                                      ),
-                                                            style: GoogleFonts.poppins(
-                                                              color:
-                                                                  isNoDataUser ||
-                                                                      isNotFoundUser
-                                                                  ? Colors
-                                                                        .grey[500]
-                                                                  : isHighlighted ||
-                                                                        isSearchedUser
-                                                                  ? Colors
-                                                                        .green[800]
-                                                                  : Theme.of(
-                                                                          context,
-                                                                        ).brightness ==
-                                                                        Brightness
-                                                                            .dark
-                                                                  ? Colors.white
-                                                                  : AppTheme
-                                                                        .primaryColor,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w600,
-                                                              fontSize: 14,
-                                                            ),
-                                                          ),
+                                                      ).brightness ==
+                                                      Brightness.dark
+                                                ? AppTheme.primaryColor
+                                                      .withOpacity(0.05)
+                                                : AppTheme.primaryColor
+                                                      .withOpacity(0.02),
+                                          ),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 8,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              // Rank
+                                              SizedBox(
+                                                width: 40,
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        isNoDataUser ||
+                                                                isNotFoundUser
+                                                            ? "--"
+                                                            : player["rank"]
+                                                                  .toString()
+                                                                  .padLeft(
+                                                                    2,
+                                                                    '0',
+                                                                  ),
+                                                        style: GoogleFonts.poppins(
+                                                          color:
+                                                              isNoDataUser ||
+                                                                  isNotFoundUser
+                                                              ? Colors.grey[500]
+                                                              : isHighlighted ||
+                                                                    isSearchedUser
+                                                              ? Colors
+                                                                    .green[800]
+                                                              : Theme.of(
+                                                                      context,
+                                                                    ).brightness ==
+                                                                    Brightness
+                                                                        .dark
+                                                              ? Colors.white
+                                                              : AppTheme
+                                                                    .primaryColor,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          fontSize: 14,
                                                         ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  SizedBox(width: 8),
-
-                                                  // Player Picture
-                                                  SizedBox(
-                                                    width: 50,
-                                                    child: CircleAvatar(
-                                                      radius: 18,
-                                                      backgroundColor:
-                                                          isNotFoundUser
-                                                          ? Colors.red[100]
-                                                          : isSearchedUser
-                                                          ? Colors.green[100]
-                                                          : Theme.of(
-                                                                  context,
-                                                                ).brightness ==
-                                                                Brightness.dark
-                                                          ? Colors.grey[700]
-                                                          : Colors.grey[300],
-                                                      child: Icon(
-                                                        isNotFoundUser
-                                                            ? Icons.person_off
-                                                            : Icons.person,
-                                                        color: isNotFoundUser
-                                                            ? Colors.red[700]
-                                                            : isSearchedUser
-                                                            ? Colors.green[700]
-                                                            : Theme.of(
-                                                                    context,
-                                                                  ).brightness ==
-                                                                  Brightness
-                                                                      .dark
-                                                            ? Colors.grey[400]
-                                                            : Colors.grey[600],
-                                                        size: 20,
                                                       ),
                                                     ),
-                                                  ),
-                                                  SizedBox(width: 8),
+                                                  ],
+                                                ),
+                                              ),
+                                              SizedBox(width: 8),
 
-                                                  // Player Info
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Text(
-                                                          isNoDataUser
-                                                              ? "No details in this week"
-                                                              : isNotFoundUser
-                                                              ? player["name"]
-                                                              : player["name"],
-                                                          style: GoogleFonts.poppins(
-                                                            color: isNoDataUser
-                                                                ? Colors
-                                                                      .grey[600]
-                                                                : isNotFoundUser
-                                                                ? Colors
-                                                                      .red[700]
-                                                                : isHighlighted ||
-                                                                      isSearchedUser
-                                                                ? Colors
-                                                                      .green[800]
-                                                                : Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .colorScheme
-                                                                      .onSurface,
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                            fontSize: 14,
-                                                          ),
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          maxLines: 1,
-                                                        ),
-                                                        SizedBox(height: 2),
-                                                        Text(
-                                                          isNoDataUser
-                                                              ? "--"
-                                                              : isNotFoundUser
-                                                              ? player["team"]
-                                                              : player["team"],
-                                                          style: GoogleFonts.poppins(
-                                                            color: isNoDataUser
-                                                                ? Colors
-                                                                      .grey[500]
-                                                                : isNotFoundUser
-                                                                ? Colors
-                                                                      .red[600]
-                                                                : isHighlighted ||
-                                                                      isSearchedUser
-                                                                ? Colors
-                                                                      .green[700]
-                                                                : Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .colorScheme
-                                                                      .onSurfaceVariant,
-                                                            fontSize: 11,
-                                                          ),
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          maxLines: 1,
-                                                        ),
-                                                      ],
+                                              // Player Picture
+                                              SizedBox(
+                                                width: 50,
+                                                child: CircleAvatar(
+                                                  radius: 18,
+                                                  backgroundColor:
+                                                      isNotFoundUser
+                                                      ? Colors.red[100]
+                                                      : isSearchedUser
+                                                      ? Colors.green[100]
+                                                      : Theme.of(
+                                                              context,
+                                                            ).brightness ==
+                                                            Brightness.dark
+                                                      ? Colors.grey[700]
+                                                      : Colors.grey[300],
+                                                  child: Icon(
+                                                    isNotFoundUser
+                                                        ? Icons.person_off
+                                                        : Icons.person,
+                                                    color: isNotFoundUser
+                                                        ? Colors.red[700]
+                                                        : isSearchedUser
+                                                        ? Colors.green[700]
+                                                        : Theme.of(
+                                                                context,
+                                                              ).brightness ==
+                                                              Brightness.dark
+                                                        ? Colors.grey[400]
+                                                        : Colors.grey[600],
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                              ),
+                                              SizedBox(width: 8),
+
+                                              // Player Info
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      isNoDataUser
+                                                          ? "No details in this week"
+                                                          : isNotFoundUser
+                                                          ? player["name"]
+                                                          : player["name"],
+                                                      style: GoogleFonts.poppins(
+                                                        color: isNoDataUser
+                                                            ? Colors.grey[600]
+                                                            : isNotFoundUser
+                                                            ? Colors.red[700]
+                                                            : isHighlighted ||
+                                                                  isSearchedUser
+                                                            ? Colors.green[800]
+                                                            : Theme.of(context)
+                                                                  .colorScheme
+                                                                  .onSurface,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        fontSize: 14,
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      maxLines: 1,
                                                     ),
-                                                  ),
-                                                  SizedBox(width: 8),
+                                                    SizedBox(height: 2),
+                                                    Text(
+                                                      isNoDataUser
+                                                          ? "--"
+                                                          : isNotFoundUser
+                                                          ? player["team"]
+                                                          : player["team"],
+                                                      style: GoogleFonts.poppins(
+                                                        color: isNoDataUser
+                                                            ? Colors.grey[500]
+                                                            : isNotFoundUser
+                                                            ? Colors.red[600]
+                                                            : isHighlighted ||
+                                                                  isSearchedUser
+                                                            ? Colors.green[700]
+                                                            : Theme.of(context)
+                                                                  .colorScheme
+                                                                  .onSurfaceVariant,
+                                                        fontSize: 11,
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      maxLines: 1,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              SizedBox(width: 8),
 
-                                                  // Rating
-                                                  SizedBox(
-                                                    width: 50,
-                                                    child: Container(
-                                                      width: 36,
-                                                      height: 36,
-                                                      decoration: BoxDecoration(
+                                              // Rating
+                                              SizedBox(
+                                                width: 50,
+                                                child: Container(
+                                                  width: 36,
+                                                  height: 36,
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        isNoDataUser ||
+                                                            isNotFoundUser
+                                                        ? Colors.grey[300]
+                                                        : _getPercentileColor(
+                                                            index,
+                                                            _filteredLeaderboard
+                                                                .length,
+                                                          ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: Center(
+                                                    child: Text(
+                                                      isNoDataUser ||
+                                                              isNotFoundUser
+                                                          ? "--"
+                                                          : player["rating"]
+                                                                .toString(),
+                                                      style: GoogleFonts.poppins(
                                                         color:
                                                             isNoDataUser ||
                                                                 isNotFoundUser
-                                                            ? Colors.grey[300]
-                                                            : _getPercentileColor(
-                                                                index,
-                                                                _filteredLeaderboard
-                                                                    .length,
-                                                              ),
-                                                        shape: BoxShape.circle,
+                                                            ? Colors.grey[600]
+                                                            : Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        fontSize: 12,
                                                       ),
-                                                      child: Center(
-                                                        child: Text(
-                                                          isNoDataUser ||
-                                                                  isNotFoundUser
-                                                              ? "--"
-                                                              : player["rating"]
-                                                                    .toString(),
-                                                          style: GoogleFonts.poppins(
-                                                            color:
-                                                                isNoDataUser ||
-                                                                    isNotFoundUser
-                                                                ? Colors
-                                                                      .grey[600]
-                                                                : Colors.white,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            fontSize: 12,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            // Close button for searched user
-                                            if (isSearchedUser)
-                                              Positioned(
-                                                top: 4,
-                                                right: 4,
-                                                child: InkWell(
-                                                  onTap: () {
-                                                    setState(() {
-                                                      _showUserDetails = false;
-                                                      _currentUserDetails =
-                                                          null;
-                                                      _searchController.clear();
-                                                      _filteredLeaderboard =
-                                                          List.from(
-                                                            _top20Leaderboard,
-                                                          ); // Reset to top 20
-                                                    });
-                                                  },
-                                                  child: Container(
-                                                    padding: EdgeInsets.all(4),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.green
-                                                          .withOpacity(0.8),
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                    child: Icon(
-                                                      Icons.close,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).colorScheme.onPrimary,
-                                                      size: 14,
                                                     ),
                                                   ),
                                                 ),
                                               ),
-                                          ],
-                                        );
-                                      },
-                                    ),
+                                            ],
+                                          ),
+                                        ),
+                                        // Close button for searched user
+                                        if (isSearchedUser)
+                                          Positioned(
+                                            top: 4,
+                                            right: 4,
+                                            child: InkWell(
+                                              onTap: () {
+                                                setState(() {
+                                                  _showUserDetails = false;
+                                                  _currentUserDetails = null;
+                                                  _searchController.clear();
+                                                  _filteredLeaderboard =
+                                                      List.from(
+                                                        _top20Leaderboard,
+                                                      ); // Reset to top 20
+                                                });
+                                              },
+                                              child: Container(
+                                                padding: EdgeInsets.all(4),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.green
+                                                      .withOpacity(0.8),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Icon(
+                                                  Icons.close,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.onPrimary,
+                                                  size: 14,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              }),
                             ),
                           ],
                         ),

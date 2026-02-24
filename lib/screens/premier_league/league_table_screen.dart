@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/league_table_controller.dart';
 import '../../models/league_table_model.dart';
 import '../../theme/theme.dart';
-import '../../utils/network_config.dart';
 import '../../utils/responsive.dart';
 
 class LeagueTableScreen extends StatefulWidget {
@@ -388,44 +387,31 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   }
 
   Widget _buildLeaguePositions() {
-    return Center(
+    return Align(
+      alignment: Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: Responsive.maxContentWidth(context),
         ),
         child: Container(
-          margin: Responsive.responsivePadding(context),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildPositionChip('Champions League', Colors.blue, '1-4'),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 8.0
-                      : Responsive.isTablet(context)
-                      ? 10.0
-                      : 12.0,
-                ),
-                _buildPositionChip('Europa League', Colors.purple, '5-6'),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 8.0
-                      : Responsive.isTablet(context)
-                      ? 10.0
-                      : 12.0,
-                ),
-                _buildPositionChip('Conference League', Colors.teal, '7'),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 8.0
-                      : Responsive.isTablet(context)
-                      ? 10.0
-                      : 12.0,
-                ),
-                _buildPositionChip('Relegation', Colors.red, '18-20'),
-              ],
-            ),
+          margin: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
+            vertical: 8.0,
+          ),
+          padding: EdgeInsets.only(
+            bottom: Responsive.responsiveSpacing(context) * 2,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildPositionChip('Champions League', Colors.blue, '1-4'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Europa League', Colors.purple, '5-6'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Conference League', Colors.teal, '7'),
+              SizedBox(height: Responsive.responsiveSpacing(context)),
+              _buildPositionChip('Relegation', Colors.red, '18-20'),
+            ],
           ),
         ),
       ),
@@ -445,11 +431,6 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
             : Responsive.isTablet(context)
             ? 6.0
             : 8.0,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -477,7 +458,9 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
           Text(
             '$label ($positions)',
             style: GoogleFonts.poppins(
-              color: color,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black,
               fontSize: Responsive.responsiveFontSize(
                 context,
                 mobile: 10,
@@ -531,71 +514,6 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
                             final entry = leagueTable.entries[index];
                             return _buildTableRow(entry, index);
                           },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Scroll indicator
-              Positioned(
-                right: Responsive.isMobile(context)
-                    ? 8.0
-                    : Responsive.isTablet(context)
-                    ? 12.0
-                    : 16.0,
-                top: Responsive.isMobile(context)
-                    ? 8.0
-                    : Responsive.isTablet(context)
-                    ? 12.0
-                    : 16.0,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Responsive.isMobile(context)
-                        ? 8.0
-                        : Responsive.isTablet(context)
-                        ? 10.0
-                        : 12.0,
-                    vertical: Responsive.isMobile(context)
-                        ? 4.0
-                        : Responsive.isTablet(context)
-                        ? 6.0
-                        : 8.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[600]!.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.swipe_left,
-                        color: Colors.white,
-                        size: Responsive.isMobile(context)
-                            ? 12.0
-                            : Responsive.isTablet(context)
-                            ? 14.0
-                            : 16.0,
-                      ),
-                      SizedBox(
-                        width: Responsive.isMobile(context)
-                            ? 4.0
-                            : Responsive.isTablet(context)
-                            ? 6.0
-                            : 8.0,
-                      ),
-                      Text(
-                        'Swipe',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 10,
-                            tablet: 11,
-                            desktop: 12,
-                          ),
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -712,9 +630,9 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: entry.teamLogoUrl.isNotEmpty
+                      child: entry.fullLogoUrl.isNotEmpty
                           ? Image.network(
-                              '${NetworkConfig.backendUrl}${entry.teamLogoUrl}',
+                              entry.fullLogoUrl,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) {
                                 return const Icon(

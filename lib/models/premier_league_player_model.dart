@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../utils/network_config.dart';
 
 class PremierLeaguePlayer {
@@ -45,35 +45,35 @@ class PremierLeaguePlayer {
     final id = json['id']?.toString() ?? '';
     final name = json['name'] as String? ?? '';
     final position = json['position'] as String? ?? '';
-    
+
     // Handle team information
     final teamId = json['teamId']?.toString() ?? '';
     final teamShortName = json['teamShortName'] as String? ?? '';
     final teamName = json['teamName'] as String? ?? '';
-    
+
     // Handle nationality and age
     final nationality = json['nationality'] as String? ?? '';
-    final age = json['age'] as int? ?? 0;
-    
+    final age = (json['age'] as num?)?.toInt() ?? 0;
+
     // Handle pricing (mock data uses marketValue)
     double price = 0.0;
     int points = 0;
-    
+
     if (json['marketValue'] != null) {
       // Mock data uses marketValue in euros, convert to price
-      final marketValue = json['marketValue'] as int? ?? 0;
+      final marketValue = (json['marketValue'] as num?)?.toInt() ?? 0;
       price = marketValue / 1000000.0; // Convert to millions
       // Use position-based points instead of price-based
-      points = json['points'] as int? ?? 50; // Default to 50 points
+      points = (json['points'] as num?)?.toInt() ?? 50; // Default to 50 points
     } else {
       price = (json['price'] as num?)?.toDouble() ?? 0.0;
-      points = json['points'] as int? ?? 50; // Default to 50 points
+      points = (json['points'] as num?)?.toInt() ?? 50; // Default to 50 points
     }
-    
+
     // Handle photo URL
     final photoUrl = json['photoUrl'] as String? ?? '';
     final imageUrl = json['imageUrl'] as String? ?? photoUrl;
-    
+
     // Handle stats (mock data doesn't have detailed stats, so create basic ones)
     Map<String, dynamic> stats = {};
     if (json['stats'] != null) {
@@ -81,22 +81,24 @@ class PremierLeaguePlayer {
     } else {
       // Create basic stats from available data
       stats = {
-        'overallRating': json['overallRating'] as int? ?? 70,
-        'marketValue': json['marketValue'] as int? ?? 0,
+        'overallRating': (json['overallRating'] as num?)?.toInt() ?? 70,
+        'marketValue': (json['marketValue'] as num?)?.toInt() ?? 0,
         'pointsColor': json['pointsColor'] as String? ?? '#008000',
       };
     }
-    
+
     // Handle injury status
     final isInjured = json['isInjured'] as bool? ?? false;
     final injuryStatus = json['injuryStatus'] as String? ?? '';
-    
+
     // Handle form (use overall rating as form)
-    final form = json['form'] as int? ?? (json['overallRating'] as int? ?? 5);
-    
+    final form =
+        (json['form'] as num?)?.toInt() ??
+        ((json['overallRating'] as num?)?.toInt() ?? 5);
+
     // Handle total points
-    final totalPoints = json['totalPoints'] as int? ?? 0;
-    
+    final totalPoints = (json['totalPoints'] as num?)?.toInt() ?? 0;
+
     return PremierLeaguePlayer(
       id: id,
       name: name,
@@ -155,7 +157,7 @@ class PremierLeaguePlayer {
         return position;
     }
   }
-  
+
   // Get full image URLs
   String get fullPhotoUrl {
     if (photoUrl?.startsWith('http') == true) return photoUrl!;
@@ -175,7 +177,7 @@ class PremierLeaguePlayer {
     }
     return photoUrl ?? '';
   }
-  
+
   String get fullImageUrl {
     if (imageUrl?.startsWith('http') == true) return imageUrl!;
     if (imageUrl?.startsWith('images/') == true) {
@@ -196,25 +198,25 @@ class PremierLeaguePlayer {
   }
 
   String get positionShort => position;
-  
+
   String get displayName => name;
-  
+
   double get priceDisplay => price;
-  
+
   String get teamDisplay => teamShortName;
-  
+
   bool get isAvailable => !isInjured;
-  
+
   String get formDisplay {
-    if (form >= 8) return '[FIRE]';
-    if (form >= 6) return '[LIGHTNING]';
-    if (form >= 4) return '[MINUS]';
-    return '[DOWN_TREND]';
+    if (form >= 8) return '🔥';
+    if (form >= 6) return '⚡️';
+    if (form >= 4) return '➖';
+    return '📉';
   }
 
   // Points display methods
   String get pointsDisplay => '$points';
-  
+
   // Get points tier for visual representation
   String get pointsTier {
     if (points >= 90) return 'Legendary';
@@ -234,6 +236,44 @@ class PremierLeaguePlayer {
     if (points >= 50) return Colors.green;
     return Colors.grey;
   }
+
+  PremierLeaguePlayer copyWith({
+    String? id,
+    String? name,
+    String? position,
+    String? teamId,
+    String? teamName,
+    String? teamShortName,
+    String? nationality,
+    int? age,
+    double? price,
+    int? points,
+    String? imageUrl,
+    String? photoUrl,
+    Map<String, dynamic>? stats,
+    bool? isInjured,
+    String? injuryStatus,
+    int? form,
+    int? totalPoints,
+  }) {
+    return PremierLeaguePlayer(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      position: position ?? this.position,
+      teamId: teamId ?? this.teamId,
+      teamName: teamName ?? this.teamName,
+      teamShortName: teamShortName ?? this.teamShortName,
+      nationality: nationality ?? this.nationality,
+      age: age ?? this.age,
+      price: price ?? this.price,
+      points: points ?? this.points,
+      imageUrl: imageUrl ?? this.imageUrl,
+      photoUrl: photoUrl ?? this.photoUrl,
+      stats: stats ?? this.stats,
+      isInjured: isInjured ?? this.isInjured,
+      injuryStatus: injuryStatus ?? this.injuryStatus,
+      form: form ?? this.form,
+      totalPoints: totalPoints ?? this.totalPoints,
+    );
+  }
 }
-
-

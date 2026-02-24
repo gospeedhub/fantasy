@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
+import 'package:google_fonts/google_fonts.dart';
 
 /// Service to handle network connectivity with stability checks.
 /// Prevents "flapping" usage by debouncing temporary disconnects.
@@ -23,17 +24,30 @@ class NetworkService extends GetxService {
   // This prevents brief network switches (WiFi -> Data) from triggering offline logic
   static const Duration stabilityDuration = Duration(seconds: 3);
 
+  // Latency threshold for "Slow Internet" (e.g., > 1.5 seconds)
+  static const int slowLatencyThresholdMs = 1500;
+
+  // Timer to re-show offline banner if user dismissed it
+  Timer? _reminderTimer;
+  OverlayEntry? _currentOverlay;
+
   @override
   void onInit() {
     super.onInit();
     _initConnectivityListeners();
-    _performInitialConnectivityCheck();
+    // Delay initial check to ensure Overlay context is ready
+    Future.delayed(
+      const Duration(seconds: 1),
+      _performInitialConnectivityCheck,
+    );
   }
 
   @override
   void onClose() {
     _connectivitySubscription?.cancel();
     _stabilityTimer?.cancel();
+    _reminderTimer?.cancel();
+    _removeBanner();
     super.onClose();
   }
 
@@ -52,45 +66,335 @@ class NetworkService extends GetxService {
       _handleConnectivityChange(results);
     } catch (e) {
       debugPrint('[NetworkService] Initial check failed: $e');
-      // Assume offline if check fails initially
-      _updateStatus(false);
+      _updateStatus(ConnectivityStatus.offline);
     }
   }
 
-  void _handleConnectivityChange(List<ConnectivityResult> results) {
-    // If ANY result is not 'none', we are technically connected
-    bool hasConnection =
+  Future<void> _handleConnectivityChange(
+    List<ConnectivityResult> results,
+  ) async {
+    // 1. Check if interface is available
+    bool hasInterface =
         !results.contains(ConnectivityResult.none) && results.isNotEmpty;
 
-    // For mobile/desktop, we might want to double-check with a ping if it says connected
-    // But for "flapping" prevention, relying on network interface is usually enough first step
-    _updateStatus(hasConnection);
+    if (!hasInterface) {
+      _updateStatus(ConnectivityStatus.offline);
+      return;
+    }
+
+    // 2. If interface exists, check latency and data access
+    final status = await _checkInternetQuality();
+    _updateStatus(status);
   }
 
-  void _updateStatus(bool isNowConnected) {
-    if (isConnected.value == isNowConnected) return;
+  Future<ConnectivityStatus> _checkInternetQuality() async {
+    try {
+      final stopwatch = Stopwatch()..start();
+      final result = await InternetAddress.lookup('google.com');
+      stopwatch.stop();
 
-    print('[NetworkService] Connection state changed: $isNowConnected');
-    isConnected.value = isNowConnected;
-
-    if (isNowConnected) {
-      // If we are back online, cancel any pending "offline" timer and mark stable immediately
-      _stabilityTimer?.cancel();
-      isStable.value = true;
-      print('[NetworkService] Connection RESTORED (Stable: true)');
-    } else {
-      // If we went offline, start a timer. Only mark isStable=false if it STAYS offline.
-      _stabilityTimer?.cancel();
-      print(
-        '[NetworkService] Connection LOST. Waiting ${stabilityDuration.inSeconds}s for stability...',
-      );
-
-      _stabilityTimer = Timer(stabilityDuration, () {
-        if (!isConnected.value) {
-          isStable.value = false;
-          print('[NetworkService] Connection CONFIRMED LOST (Stable: false)');
+      if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
+        if (stopwatch.elapsedMilliseconds > slowLatencyThresholdMs) {
+          return ConnectivityStatus.slow;
         }
-      });
+        return ConnectivityStatus.online;
+      }
+      return ConnectivityStatus.offline;
+    } on SocketException catch (_) {
+      return ConnectivityStatus.offline;
+    }
+  }
+
+  void _updateStatus(ConnectivityStatus newStatus) {
+    bool wasOffline = !isConnected.value;
+
+    if (newStatus == ConnectivityStatus.online) {
+      // Only proceed if we wasn't already online/stable
+      if (isConnected.value && isStable.value) return;
+
+      isConnected.value = true;
+      isStable.value = true;
+      _stabilityTimer?.cancel();
+      _reminderTimer?.cancel();
+
+      if (wasOffline) {
+        _showBanner(ConnectivityStatus.online);
+      } else {
+        _removeBanner(); // Clean up generic red banner if needed
+      }
+      return;
+    }
+
+    // Handle Slow Connection
+    if (newStatus == ConnectivityStatus.slow) {
+      // Only update UI if we weren't already slow
+      // But ensuring isConnected=true is important
+      isConnected.value = true;
+      isStable.value = true;
+
+      _showBanner(ConnectivityStatus.slow);
+      return;
+    }
+
+    // Must be Offline
+    if (isConnected.value == false && isStable.value == false) {
+      // Already offline.
+      return;
+    }
+
+    isConnected.value = false;
+    isStable.value = false;
+    _stabilityTimer?.cancel();
+
+    // Show persistent offline banner
+    _showBanner(ConnectivityStatus.offline, isPersistent: true);
+  }
+
+  // --- Banner & Timer Logic ---
+
+  void _startReminderTimer() {
+    _reminderTimer?.cancel();
+    // Check every 45s. If offline, show temporary reminder.
+    _reminderTimer = Timer.periodic(const Duration(seconds: 45), (timer) {
+      if (!isConnected.value) {
+        _showBanner(
+          ConnectivityStatus.offline,
+          isPersistent: false,
+          isReminder: true,
+        );
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  void _removeBanner() {
+    _currentOverlay?.remove();
+    _currentOverlay = null;
+  }
+
+  void _showBanner(
+    ConnectivityStatus status, {
+    bool isPersistent = false,
+    bool isReminder = false,
+  }) {
+    if (Get.overlayContext == null) return;
+
+    // Remove existing banner for smooth transition
+    _removeBanner();
+
+    late String title;
+    late String message;
+    late Color color;
+    late IconData icon;
+    late Color bgColor;
+
+    // Defaults
+    // Reminder: 10s. Back Online: 3s. Slow: 6s.
+    Duration duration = isPersistent
+        ? Duration.zero
+        : const Duration(seconds: 3);
+    if (isReminder) duration = const Duration(seconds: 15);
+    if (status == ConnectivityStatus.slow)
+      duration = const Duration(seconds: 6);
+
+    switch (status) {
+      case ConnectivityStatus.online:
+        title = 'Back Online';
+        message = 'Internet connection restored';
+        color = Colors.green;
+        icon = Icons.check_circle;
+        bgColor = const Color(0xFF1E1E1E);
+        break;
+      case ConnectivityStatus.offline:
+        title = 'No Internet Connection';
+        message = 'Please check your network settings';
+        color = Colors.redAccent;
+        icon = Icons.wifi_off;
+        bgColor = const Color(0xFF1E1E1E);
+        break;
+      case ConnectivityStatus.slow:
+        title = 'Weak Connection';
+        message = 'Loading may take longer than usual';
+        color = Colors.orangeAccent;
+        icon = Icons.wifi_tethering_error;
+        bgColor = const Color(0xFF1E1E1E);
+        break;
+    }
+
+    // Create & Insert Overlay
+    _currentOverlay = OverlayEntry(
+      builder: (context) => _NetworkBannerWidget(
+        title: title,
+        message: message,
+        icon: icon,
+        accentColor: color,
+        bgColor: bgColor,
+        duration: duration,
+        onDismiss: () {
+          _removeBanner();
+          // If offline banner dismissed, start reminder loop
+          if (status == ConnectivityStatus.offline) {
+            _startReminderTimer();
+          }
+        },
+      ),
+    );
+
+    try {
+      Overlay.of(Get.overlayContext!).insert(_currentOverlay!);
+    } catch (e) {
+      print('[NetworkService] Overlay error: $e');
     }
   }
 }
+
+/// Custom Fade Animation Widget
+class _NetworkBannerWidget extends StatefulWidget {
+  final String title;
+  final String message;
+  final IconData icon;
+  final Color accentColor;
+  final Color bgColor;
+  final Duration duration;
+  final VoidCallback onDismiss;
+
+  const _NetworkBannerWidget({
+    required this.title,
+    required this.message,
+    required this.icon,
+    required this.accentColor,
+    required this.bgColor,
+    required this.duration,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_NetworkBannerWidget> createState() => _NetworkBannerWidgetState();
+}
+
+class _NetworkBannerWidgetState extends State<_NetworkBannerWidget>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _opacity;
+  Timer? _autoDismissTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Fade In (600ms), Fade Out (300ms)
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+      reverseDuration: const Duration(milliseconds: 300),
+    );
+    _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _controller.forward();
+
+    // Auto Dismiss if not persistent (duration > 0)
+    if (widget.duration > Duration.zero) {
+      _autoDismissTimer = Timer(widget.duration, () {
+        _dismiss();
+      });
+    }
+  }
+
+  Future<void> _dismiss() async {
+    _autoDismissTimer?.cancel();
+    await _controller.reverse(); // Fade Out
+    widget.onDismiss();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _autoDismissTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 10,
+      left: 16,
+      right: 16,
+      child: FadeTransition(
+        opacity: _opacity,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: widget.bgColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: widget.accentColor.withOpacity(0.3),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: widget.accentColor.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(widget.icon, color: widget.accentColor, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        widget.message,
+                        style: GoogleFonts.poppins(
+                          color: Colors.white.withOpacity(0.7),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Close button with decent touch target
+                GestureDetector(
+                  onTap: _dismiss,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.all(
+                      8,
+                    ), // Adds padding for touch area
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white70,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum ConnectivityStatus { online, offline, slow }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shimmer/shimmer.dart';
 import 'dart:async';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
@@ -10,8 +11,10 @@ import '../../services/toast_service.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/home_service.dart';
 import '../../controllers/fixtures_controller.dart';
+import '../../utils/network_config.dart';
 import '../premier_league/premier_league_teams_screen.dart';
-import '../league/epl_team_selection_screen.dart';
+// import '../league/epl_team_selection_screen.dart';
+import '../fantasy_team/team_creation_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
 import '../../widgets/home/home_widgets.dart';
 import '../../widgets/home/team_card.dart';
@@ -203,6 +206,12 @@ class HomeScreen extends StatelessWidget {
         // Team management card - shows draft status and team actions
         // Only show if team config exists and showCard is true
         Obx(() {
+          final isLoading = controller.isTeamLoading.value;
+
+          if (isLoading) {
+            return const SizedBox.shrink();
+          }
+
           final teamConfig = controller.cachedTeamConfig;
           final showCard = teamConfig['showCard'] == true;
 
@@ -212,7 +221,7 @@ class HomeScreen extends StatelessWidget {
               onManageTeam: () => Get.toNamed('/team-management'),
               onContinueDraft: () =>
                   _continueDraftTeam(teamConfig['draftInfo']),
-              onStartDraft: () => Get.to(() => const EPLTeamSelectionScreen()),
+              onStartDraft: () => Get.to(() => const TeamCreationScreen()),
             );
           }
           return const SizedBox.shrink();
@@ -273,91 +282,151 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        children: [
-          // Game Week Title at the top
-          Text(
-            controller.cachedCurrentWeek.value.isNotEmpty
-                ? controller.cachedCurrentWeek.value
-                : 'Week 1',
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontSize: Responsive.responsiveFontSize(
-                context,
-                mobile: 14,
-                tablet: 15,
-                desktop: 16,
-              ),
-              fontWeight: FontWeight.bold,
+      child: Obx(() {
+        final isLoading = controller.isPointsLoading.value;
+        // Also treat as loading if data is default '0'/N/A AND we are arguably early in lifecycle
+        // But isPointsLoading should handle it.
+
+        return Column(
+          children: [
+            // Game Week Title at the top
+            isLoading
+                ? Shimmer.fromColors(
+                    baseColor: Colors.white.withOpacity(0.4),
+                    highlightColor: Colors.white.withOpacity(0.8),
+                    child: Container(
+                      width: 80,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  )
+                : controller.cachedCurrentWeek.value.isEmpty
+                ? Shimmer.fromColors(
+                    baseColor: Colors.white.withOpacity(0.4),
+                    highlightColor: Colors.white.withOpacity(0.8),
+                    child: Container(
+                      width: 80,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  )
+                : Text(
+                    controller.cachedCurrentWeek.value,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 14,
+                        tablet: 15,
+                        desktop: 16,
+                      ),
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+            SizedBox(height: Responsive.responsiveSpacing(context)),
+
+            // Your Points, Weekly Rank, and Season Rank in a row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child:
+                      (isLoading || controller.cachedUserPoints.value == '--')
+                      ? _buildShimmerPointsItem(context, 'Your Points')
+                      : PointsGridItem(
+                          label: 'Your Points',
+                          value: controller.cachedUserPoints.value,
+                          isLarge: false,
+                        ),
+                ),
+                Expanded(
+                  child: (isLoading || controller.cachedUserRank.value == '--')
+                      ? _buildShimmerPointsItem(context, 'Weekly Rank')
+                      : PointsGridItem(
+                          label: 'Weekly Rank',
+                          value: controller.cachedUserRank.value,
+                          isLarge: false,
+                        ),
+                ),
+                Expanded(
+                  child:
+                      (isLoading ||
+                          controller.cachedUserSeasonRank.value == '--')
+                      ? _buildShimmerPointsItem(context, 'Season Rank')
+                      : PointsGridItem(
+                          label: 'Season Rank',
+                          value: controller.cachedUserSeasonRank.value,
+                          isLarge: false,
+                        ),
+                ),
+              ],
             ),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: Responsive.responsiveSpacing(context)),
+            SizedBox(height: Responsive.responsiveSpacing(context)),
 
-          // Your Points, Weekly Rank, and Season Rank in a row
-          Row(
-            children: [
-              Expanded(
-                child: PointsGridItem(
-                  label: 'Your Points',
-                  value: controller.cachedUserPoints.value.isNotEmpty
-                      ? controller.cachedUserPoints.value
-                      : '0',
-                  isLarge: false,
-                ),
-              ),
-              SizedBox(width: Responsive.responsiveSpacing(context)),
-              Expanded(
-                child: PointsGridItem(
-                  label: 'Weekly',
-                  value: controller.cachedUserRank.value.isNotEmpty
-                      ? controller.cachedUserRank.value
-                      : 'N/A',
-                  isLarge: false,
-                ),
-              ),
-              SizedBox(width: Responsive.responsiveSpacing(context)),
-              Expanded(
-                child: PointsGridItem(
-                  label: 'Season',
-                  value: controller.cachedUserSeasonRank.value.isNotEmpty
-                      ? controller.cachedUserSeasonRank.value
-                      : 'N/A',
-                  isLarge: false,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: Responsive.responsiveSpacing(context)),
+            // Divider line
+            Container(
+              height: 1,
+              color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
+            ),
+            SizedBox(height: Responsive.responsiveSpacing(context)),
 
-          // Divider line
-          Container(
-            height: 1,
-            color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
-          ),
-          SizedBox(height: Responsive.responsiveSpacing(context)),
+            // Centered action buttons
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ActionButton(
+                  text: 'Invite',
+                  icon: Icons.share,
+                  onTap: () => _sharePoints(),
+                  textColor: AppTheme.brandBlue,
+                ),
+                const SizedBox(width: 12),
+                ActionButton(
+                  text: 'View More',
+                  icon: Icons.arrow_forward,
+                  onTap: () => Get.toNamed('/points-analysis'),
+                  textColor: AppTheme.brandBlue,
+                ),
+              ],
+            ),
+          ],
+        );
+      }),
+    );
+  }
 
-          // Centered action buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ActionButton(
-                text: 'Invite',
-                icon: Icons.share,
-                onTap: () => _sharePoints(),
-                textColor: AppTheme.brandBlue,
-              ),
-              const SizedBox(width: 12),
-              ActionButton(
-                text: 'View More',
-                icon: Icons.arrow_forward,
-                onTap: () => Get.toNamed('/points-analysis'),
-                textColor: AppTheme.brandBlue,
-              ),
-            ],
+  Widget _buildShimmerPointsItem(BuildContext context, String label) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            color: Colors.white.withOpacity(0.8),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 8),
+        Shimmer.fromColors(
+          baseColor: Colors.white.withOpacity(0.4),
+          highlightColor: Colors.white.withOpacity(0.8),
+          child: Container(
+            width: 40,
+            height: 24,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -419,10 +488,14 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Row(
-          children: shortcuts.map((shortcut) {
+          children: shortcuts.asMap().entries.map((entry) {
+            final index = entry.key;
+            final shortcut = entry.value;
+            final isLast = index == shortcuts.length - 1;
+
             return Expanded(
               child: Container(
-                margin: const EdgeInsets.only(right: 12),
+                margin: EdgeInsets.only(right: isLast ? 0 : 12),
                 child: QuickCard(
                   icon: _getIconFromString(
                     shortcut['icon']?.toString() ?? 'sports_soccer',
@@ -983,10 +1056,11 @@ class HomeScreen extends StatelessWidget {
       final teamId = draftInfo['teamId'] as String?;
       final teamName = draftInfo['teamName'] as String?;
 
-      if (teamId != null && teamName != null) {
+      // Validate only teamName is required for mixed teams
+      if (teamName != null && teamName.isNotEmpty) {
         Get.to(
           () => TeamBuilderScreen(
-            selectedTeamId: teamId,
+            selectedTeamId: teamId, // Can be null for mixed teams
             selectedTeamName: teamName,
             bottomNavIndex: 0,
           ),
@@ -994,7 +1068,7 @@ class HomeScreen extends StatelessWidget {
         return;
       }
     }
-    Get.to(() => const EPLTeamSelectionScreen());
+    Get.to(() => const TeamCreationScreen());
   }
 
   /// Shows detailed fixture information in a modal bottom sheet
@@ -1051,12 +1125,26 @@ class HomeScreen extends StatelessWidget {
                             : Colors.grey[200],
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
-                        Icons.sports_soccer,
-                        size: 30,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.grey[400]
-                            : Colors.grey[600],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child:
+                            fixture['homeTeamLogo'] != null &&
+                                fixture['homeTeamLogo'].toString().isNotEmpty
+                            ? Image.network(
+                                fixture['homeTeamLogo'].toString().startsWith(
+                                      'http',
+                                    )
+                                    ? fixture['homeTeamLogo'].toString()
+                                    : '${NetworkConfig.backendUrl}${fixture['homeTeamLogo']}',
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.sports_soccer, size: 30),
+                              )
+                            : const Icon(
+                                Icons.sports_soccer,
+                                size: 30,
+                                color: Colors.grey,
+                              ),
                       ),
                     ),
                   ],
@@ -1088,12 +1176,26 @@ class HomeScreen extends StatelessWidget {
                             : Colors.grey[200],
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
-                        Icons.sports_soccer,
-                        size: 30,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.grey[400]
-                            : Colors.grey[600],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child:
+                            fixture['awayTeamLogo'] != null &&
+                                fixture['awayTeamLogo'].toString().isNotEmpty
+                            ? Image.network(
+                                fixture['awayTeamLogo'].toString().startsWith(
+                                      'http',
+                                    )
+                                    ? fixture['awayTeamLogo'].toString()
+                                    : '${NetworkConfig.backendUrl}${fixture['awayTeamLogo']}',
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.sports_soccer, size: 30),
+                              )
+                            : const Icon(
+                                Icons.sports_soccer,
+                                size: 30,
+                                color: Colors.grey,
+                              ),
                       ),
                     ),
                   ],

@@ -542,7 +542,9 @@ class _RealTimeFantasyRankingsTableState
                     child: TextButton(
                       onPressed: () {
                         // Navigate to all weeks screen with custom transition
-                        Get.toNamed('/all-weeks-rankings');
+                        Get.toNamed('/all-weeks-rankings')?.then(
+                          (_) => _controller.resetViewToCurrentGameweek(),
+                        );
                       },
                       child: Text(
                         'View All',

@@ -70,9 +70,12 @@ void main() async {
     print('[WARNING] [FIREBASE INIT] Starting Firebase initialization...');
     final firebaseStopwatch = Stopwatch()..start();
 
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    // Initialize Firebase first
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
     final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
     print(
       '[SUCCESS] [Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',

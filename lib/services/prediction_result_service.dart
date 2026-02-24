@@ -13,11 +13,17 @@ class PredictionResultService {
     try {
       // Get current user ID
       final currentUser = _authService.user.value;
-      print('[DEBUG] PredictionResultService: AuthService user state: ${currentUser?.uid}');
-      print('[DEBUG] PredictionResultService: AuthService user email: ${currentUser?.email}');
-      
+      print(
+        '[DEBUG] PredictionResultService: AuthService user state: ${currentUser?.uid}',
+      );
+      print(
+        '[DEBUG] PredictionResultService: AuthService user email: ${currentUser?.email}',
+      );
+
       if (currentUser == null) {
-        print('[ERROR] PredictionResultService: User not authenticated - AuthService.user.value is null');
+        print(
+          '[ERROR] PredictionResultService: User not authenticated - AuthService.user.value is null',
+        );
         return PredictionResultState(
           isLoading: false,
           errorMessage: 'User not authenticated',
@@ -36,10 +42,14 @@ class PredictionResultService {
       final seasonPredictions = results[0];
       final weeklyPredictions = results[1];
 
-      print('[PredictionResultService] Loaded ${seasonPredictions.length} season predictions and ${weeklyPredictions.length} weekly predictions');
-      
+      print(
+        '[PredictionResultService] Loaded ${seasonPredictions.length} season predictions and ${weeklyPredictions.length} weekly predictions',
+      );
+
       if (seasonPredictions.isEmpty && weeklyPredictions.isEmpty) {
-        print('[WARNING] PredictionResultService: No predictions found for user $userId');
+        print(
+          '[WARNING] PredictionResultService: No predictions found for user $userId',
+        );
         print('[DEBUG] This could mean:');
         print('[DEBUG] 1. User has not made any predictions yet');
         print('[DEBUG] 2. Predictions exist but for different user ID');
@@ -48,7 +58,7 @@ class PredictionResultService {
 
       // Combine all predictions for the "All" tab
       final allPredictions = [...seasonPredictions, ...weeklyPredictions];
-      
+
       // Sort by creation date (newest first) - manual sorting since we removed orderBy
       allPredictions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
@@ -77,8 +87,10 @@ class PredictionResultService {
           .where('userId', isEqualTo: userId)
           .get();
 
-      print('[DEBUG] _loadSeasonPredictions: Found ${snapshot.docs.length} season predictions');
-      
+      print(
+        '[DEBUG] _loadSeasonPredictions: Found ${snapshot.docs.length} season predictions',
+      );
+
       return snapshot.docs.map((doc) {
         final data = doc.data();
         return PredictionResult(
@@ -91,7 +103,9 @@ class PredictionResultService {
           isCorrect: data['isCorrect'] ?? false,
           pointsAwarded: data['pointsAwarded'] ?? 0,
           createdAt: _parseDateTime(data['createdAt']),
-          updatedAt: data['updatedAt'] != null ? _parseDateTime(data['updatedAt']) : null,
+          updatedAt: data['updatedAt'] != null
+              ? _parseDateTime(data['updatedAt'])
+              : null,
           status: _getPredictionStatus(data),
           iconName: 'emoji_events',
           colorName: 'blue',
@@ -112,15 +126,18 @@ class PredictionResultService {
           .where('userId', isEqualTo: userId)
           .get();
 
-      print('[DEBUG] _loadWeeklyPredictions: Found ${snapshot.docs.length} weekly predictions');
-      
+      print(
+        '[DEBUG] _loadWeeklyPredictions: Found ${snapshot.docs.length} weekly predictions',
+      );
+
       return snapshot.docs.map((doc) {
         final data = doc.data();
         return PredictionResult(
           id: doc.id,
           type: 'weekly',
           title: 'Weekly Prediction',
-          subtitle: '${data['homeTeamName'] ?? 'Home'} vs ${data['awayTeamName'] ?? 'Away'}',
+          subtitle:
+              '${data['homeTeamName'] ?? 'Home'} vs ${data['awayTeamName'] ?? 'Away'}',
           prediction: _formatMatchPrediction(data),
           actualResult: _formatActualMatchResult(data), // Add actual result
           predictedHomeScore: data['predictedHomeScore'],
@@ -130,12 +147,18 @@ class PredictionResultService {
           isCorrect: data['isCorrect'] ?? false,
           pointsAwarded: data['pointsAwarded'] ?? 0,
           createdAt: _parseDateTime(data['createdAt']),
-          updatedAt: data['updatedAt'] != null ? _parseDateTime(data['updatedAt']) : null,
+          updatedAt: data['updatedAt'] != null
+              ? _parseDateTime(data['updatedAt'])
+              : null,
           status: _getPredictionStatus(data),
           iconName: 'sports_soccer',
           colorName: 'orange',
-          moreOptions: data['moreOptions'] ?? data['advancedPredictions'], // Handle both field names
-          actualMoreOptions: _formatActualMoreOptions(data), // Add actual more options
+          moreOptions:
+              data['moreOptions'] ??
+              data['advancedPredictions'], // Handle both field names
+          actualMoreOptions: _formatActualMoreOptions(
+            data,
+          ), // Add actual more options
         );
       }).toList();
     } catch (e) {
@@ -146,33 +169,116 @@ class PredictionResultService {
 
   /// Determine prediction status based on data
   String _getPredictionStatus(Map<String, dynamic> data) {
-    // For seasonal predictions, check if season has finished
+    // For seasonal predictions
     if (data['predictedTeamName'] != null) {
-      // This is a seasonal prediction
       if (data['isCorrect'] == true) return 'correct';
-      // Only mark as incorrect if we have actual team name AND isCorrect is false
-      if (data['isCorrect'] == false && data['actualTeamName'] != null && data['actualTeamName'].toString().isNotEmpty) {
+      if (data['isCorrect'] == false &&
+          data['actualTeamName'] != null &&
+          data['actualTeamName'].toString().isNotEmpty) {
         return 'incorrect';
       }
-      return 'pending'; // Season hasn't finished yet or no actual result
+      return 'pending';
     }
-    
-    // For weekly predictions, check if match has finished
-    if (data['isCorrect'] == true) return 'correct';
-    if (data['isCorrect'] == false && data['actualResult'] != null) return 'incorrect';
+
+    // For weekly predictions
+    // robustly derive the outcome for both prediction and actual
+    final predictedOutcome = _deriveOutcome(data, isActual: false);
+    final actualOutcome = _deriveOutcome(data, isActual: true);
+
+    // If we have both outcomes, compare them
+    if (predictedOutcome != 'UNKNOWN' && actualOutcome != 'UNKNOWN') {
+      return predictedOutcome == actualOutcome ? 'correct' : 'incorrect';
+    }
+
+    // If we rely on manual string matching (fallback)
+    final predictedResult = data['predictedResult'];
+    final actualResult = data['actualResult'];
+
+    if (actualResult != null || _hasActualScores(data)) {
+      // If we have actual data but failed to match outcomes via parsing:
+
+      // 1. Exact string match fallback
+      if (predictedResult != null &&
+          actualResult != null &&
+          predictedResult.toString() == actualResult.toString()) {
+        return 'correct';
+      }
+
+      // 2. Trust isCorrect if it's explicitly true (as a last resort safety net)
+      // mostly for edge cases where our parsing logic might fail but backend knew better
+      if (data['isCorrect'] == true) return 'correct';
+
+      // Otherwise, if we have actual results but couldn't match them, it's incorrect
+      return 'incorrect';
+    }
+
     return 'pending';
+  }
+
+  bool _hasActualScores(Map<String, dynamic> data) {
+    return data['actualHomeScore'] != null && data['actualAwayScore'] != null;
+  }
+
+  String _deriveOutcome(Map<String, dynamic> data, {required bool isActual}) {
+    final homeKey = isActual ? 'actualHomeScore' : 'predictedHomeScore';
+    final awayKey = isActual ? 'actualAwayScore' : 'predictedAwayScore';
+    final resultKey = isActual ? 'actualResult' : 'predictedResult';
+
+    // 1. Try Scores
+    final home = data[homeKey];
+    final away = data[awayKey];
+    if (home != null && away != null) {
+      final h = int.tryParse(home.toString());
+      final a = int.tryParse(away.toString());
+      if (h != null && a != null) {
+        if (h > a) return 'HOME_WIN';
+        if (a > h) return 'AWAY_WIN';
+        return 'DRAW';
+      }
+    }
+
+    // 2. Try Result String
+    final result = data[resultKey];
+    if (result != null) {
+      return _parseResultString(result.toString());
+    }
+
+    return 'UNKNOWN';
+  }
+
+  String _parseResultString(String result) {
+    // Try to parse "Home - Away" score format first (e.g. "2-1")
+    if (result.contains('-')) {
+      final parts = result.split('-');
+      if (parts.length == 2) {
+        final home = int.tryParse(parts[0].trim());
+        final away = int.tryParse(parts[1].trim());
+        if (home != null && away != null) {
+          if (home > away) return 'HOME_WIN';
+          if (away > home) return 'AWAY_WIN';
+          return 'DRAW';
+        }
+      }
+    }
+
+    final upper = result.toUpperCase();
+    if (upper.contains('HOME')) return 'HOME_WIN';
+    if (upper.contains('AWAY')) return 'AWAY_WIN';
+    if (upper.contains('DRAW')) return 'DRAW';
+
+    return 'UNKNOWN';
   }
 
   /// Format match prediction score
   String _formatMatchPrediction(Map<String, dynamic> data) {
     final homeScore = data['predictedHomeScore'];
     final awayScore = data['predictedAwayScore'];
-    
+
     // If both scores are provided, show them
     if (homeScore != null && awayScore != null) {
       return '$homeScore - $awayScore';
     }
-    
+
     // Otherwise, show just the result
     final result = data['predictedResult'] ?? 'UNKNOWN';
     return result.replaceAll('_', ' ');
@@ -182,12 +288,12 @@ class PredictionResultService {
   String _formatActualMatchResult(Map<String, dynamic> data) {
     final actualHomeScore = data['actualHomeScore'];
     final actualAwayScore = data['actualAwayScore'];
-    
+
     // If both actual scores are provided, show them
     if (actualHomeScore != null && actualAwayScore != null) {
       return '$actualHomeScore - $actualAwayScore';
     }
-    
+
     // Otherwise, show just the actual result
     final actualResult = data['actualResult'] ?? 'UNKNOWN';
     return actualResult.replaceAll('_', ' ');
@@ -197,33 +303,35 @@ class PredictionResultService {
   Map<String, dynamic>? _formatActualMoreOptions(Map<String, dynamic> data) {
     final matchStats = data['matchStats'];
     final moreOptions = data['moreOptions'] ?? data['advancedPredictions'];
-    
+
     if (moreOptions == null || moreOptions.isEmpty) {
       return null;
     }
-    
+
     final actualHomeScore = data['actualHomeScore'] ?? 0;
     final actualAwayScore = data['actualAwayScore'] ?? 0;
     final totalGoals = actualHomeScore + actualAwayScore;
     final bothTeamsScored = actualHomeScore > 0 && actualAwayScore > 0;
-    
+
     // Only include actual results for options that were actually predicted
     final actualResults = <String, dynamic>{};
-    
+
     if (moreOptions.containsKey('totalGoals')) {
       actualResults['totalGoals'] = totalGoals;
     }
-    
+
     if (moreOptions.containsKey('bothTeamsToScore')) {
       actualResults['bothTeamsToScore'] = bothTeamsScored;
     }
-    
+
     if (moreOptions.containsKey('corners')) {
       // Try to get corners from matchStats, or use a default value
-      final corners = matchStats != null ? (matchStats['totalCorners'] ?? 0) : 0;
+      final corners = matchStats != null
+          ? (matchStats['totalCorners'] ?? 0)
+          : 0;
       actualResults['corners'] = corners;
     }
-    
+
     return actualResults.isNotEmpty ? actualResults : null;
   }
 
@@ -233,27 +341,32 @@ class PredictionResultService {
       print('[WARNING] _parseDateTime: timestamp is null, using current time');
       return DateTime.now();
     }
-    
+
     // Handle Firestore Timestamp objects
     if (timestamp is Map<String, dynamic>) {
-      if (timestamp.containsKey('_seconds') && timestamp.containsKey('_nanoseconds')) {
+      if (timestamp.containsKey('_seconds') &&
+          timestamp.containsKey('_nanoseconds')) {
         return DateTime.fromMillisecondsSinceEpoch(
-          (timestamp['_seconds'] as int) * 1000 + 
-          ((timestamp['_nanoseconds'] as int) / 1000000).round()
+          (timestamp['_seconds'] as int) * 1000 +
+              ((timestamp['_nanoseconds'] as int) / 1000000).round(),
         );
       }
     }
-    
+
     // Handle ISO8601 strings (from prediction models)
     if (timestamp is String) {
       try {
         return DateTime.parse(timestamp);
       } catch (e) {
-        print('[WARNING] _parseDateTime: Failed to parse ISO8601 string "$timestamp": $e');
+        print(
+          '[WARNING] _parseDateTime: Failed to parse ISO8601 string "$timestamp": $e',
+        );
       }
     }
-    
-    print('[WARNING] _parseDateTime: Unknown timestamp format, using current time. Type: ${timestamp.runtimeType}, Value: $timestamp');
+
+    print(
+      '[WARNING] _parseDateTime: Unknown timestamp format, using current time. Type: ${timestamp.runtimeType}, Value: $timestamp',
+    );
     return DateTime.now();
   }
 

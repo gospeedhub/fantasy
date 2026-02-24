@@ -169,7 +169,7 @@ class HomeService extends GetxService {
         await _smartInviteService.shareSmartInviteLink(
           referrerId: currentUser.uid,
           inviteCode: referralController!.stats.value!.inviteCode!,
-          customMessage: 'Join me on Fantasy League!',
+          customMessage: 'Join me on GoSpeed Hub!',
         );
       } else {
         throw Exception('User or invite code not available');

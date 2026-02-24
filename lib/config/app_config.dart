@@ -1,9 +1,9 @@
 class AppConfig {
   // App Store URLs - Update these with your actual app store URLs
   static const String androidPlayStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.fantasy.league';
+      'https://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub';
   static const String iosAppStoreUrl =
-      'https://apps.apple.com/app/fantasy-league/id1234567890';
+      'https://apps.apple.com/app/fantasy-league/id6740682229';
 
   // Web landing page URL - Update this to point to your hosted landing page
   static const String webLandingPageUrl =
@@ -13,23 +13,25 @@ class AppConfig {
   static const String customScheme = 'fantasyleague://';
 
   // App information
-  static const String appName = 'Fantasy League';
+  static const String appName = 'GoSpeed Hub';
   static const String appDescription =
       'The Ultimate Fantasy Football Experience';
 
   // Package names and app IDs
-  static const String androidPackageName = 'com.fantasy.league';
-  static const String iosAppId = '1234567890';
+  static const String androidPackageName = 'com.ifemwireless.gospeedhub';
+  static const String iosAppId =
+      '6740682229'; // Example ID, might be different in production
 
   // Firebase project configuration
-  static const String firebaseProjectId = 'your-firebase-project-id';
-  static const String firebaseWebClientId = 'your-web-client-id';
+  static const String firebaseProjectId = 'fantasy-league-b583f';
+  static const String firebaseWebClientId =
+      '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com';
 
   // Deep link domains
   static const List<String> deepLinkDomains = [
     'gospeedhub.com',
+    'fantasy-league-b583f.web.app',
     'fantasyleague.page.link',
-    'fantasyleague.app.link',
   ];
 
   // Social media and marketing URLs

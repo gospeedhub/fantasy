@@ -30,7 +30,8 @@ import '../screens/predictions/season_winner_prediction_screen.dart';
 import '../screens/predictions/weekly_match_prediction_screen.dart';
 
 import '../screens/fantasy_team/team_statistics_screen.dart';
-import '../screens/league/epl_team_selection_screen.dart';
+// import '../screens/league/epl_team_selection_screen.dart';
+import '../screens/fantasy_team/team_creation_screen.dart';
 import '../screens/fantasy_team/team_management_screen.dart';
 import '../screens/team_performance/team_performance_screen.dart';
 import '../screens/awards/awards_screen.dart';
@@ -97,6 +98,7 @@ class AppRoutes {
   static const helpFAQ = '/support/faq';
   static const contactSupport = '/support/contact';
   static const aboutApp = '/support/about';
+  static const teamCreation = '/team/create';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -124,7 +126,7 @@ class AppRoutes {
       },
     ),
 
-    GetPage(name: eplTeamSelection, page: () => const EPLTeamSelectionScreen()),
+    // GetPage(name: eplTeamSelection, page: () => const EPLTeamSelectionScreen()), // Deprecated
     GetPage(name: teamManagement, page: () => const TeamManagementScreen()),
     // GetPage(name: fantasyTeamBuilder, page: () => const FantasyTeamBuilderScreen()),
     GetPage(
@@ -206,5 +208,8 @@ class AppRoutes {
     GetPage(name: helpFAQ, page: () => const HelpFAQScreen()),
     GetPage(name: contactSupport, page: () => const ContactSupportScreen()),
     GetPage(name: aboutApp, page: () => const AboutAppScreen()),
+
+    // Team Creation Route
+    GetPage(name: teamCreation, page: () => const TeamCreationScreen()),
   ];
 }

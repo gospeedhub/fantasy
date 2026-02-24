@@ -384,7 +384,7 @@ class InviteScreen extends StatelessWidget {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          stats.inviteCode ?? 'N/A',
+                                          stats.inviteCode ?? 'Not available',
                                           style: GoogleFonts.poppins(
                                             fontSize:
                                                 Responsive.responsiveFontSize(
@@ -461,7 +461,7 @@ class InviteScreen extends StatelessWidget {
                                                         inviteCode:
                                                             stats.inviteCode,
                                                         customMessage:
-                                                            'Join me on Fantasy League!',
+                                                            'Join me on GoSpeed Hub!',
                                                       );
                                                 } else {
                                                   // User or invite code not available, show error
