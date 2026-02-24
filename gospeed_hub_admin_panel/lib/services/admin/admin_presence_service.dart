@@ -12,7 +12,6 @@ import 'admin_auth_service.dart';
 /// and mirrors the status into Firestore for querying from the admin panel.
 class AdminPresenceService extends GetxService with WidgetsBindingObserver {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-
   StreamSubscription<AdminUser?>? _adminSubscription;
   StreamSubscription<String>? _docIdSubscription;
   Timer? _heartbeatTimer;
