@@ -83,18 +83,18 @@ service cloud.firestore {
     }
     
     // ============================================================================
-    // COLLECTION: gameweekStandings (see lib/constants/firestore_collections.dart)
+    // COLLECTION: gameweekRankings (see lib/constants/firestore_collections.dart)
     // ============================================================================
     // Gameweek standings - allow read for all authenticated users (needed for fantasy rankings)
     // Allow both document reads and collection-level queries (snapshots)
-    match /gameweekStandings/{gameweekId} {
+    match /gameweekRankings/{gameweekId} {
       allow read: if request.auth != null;
       allow list: if request.auth != null; // Allow collection queries
       allow write: if false; // Only backend can update gameweek standings
     }
     
     // Allow collection-level queries for gameweek standings (for subcollections if any)
-    match /gameweekStandings/{document=**} {
+    match /gameweekRankings/{document=**} {
       allow read: if request.auth != null;
       allow list: if request.auth != null;
       allow write: if false;
@@ -415,16 +415,10 @@ service cloud.firestore {
       allow write: if false; // No subcollections
     }
     
-    // Default deny all other documents, but allow admins to read
-    match /{document=**} {
-      allow read: if isAdmin(); // Admins can read any document
-      allow write: if false;
-    }
-
     // Catch-all for all documents not explicitly matched above
     match /{document=**} {
       allow read, write, delete: if isAdmin();
-}
+    }
 
   }
 }

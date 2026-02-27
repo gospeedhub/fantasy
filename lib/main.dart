@@ -1,7 +1,11 @@
 // import 'package:fantasy_league/controllers/fixtures_controller.dart';
 import 'dart:ui';
+import 'dart:async';
+
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -56,339 +60,407 @@ import 'controllers/drafting_points_controller.dart';
 import 'controllers/unified_points_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/firebase_fantasy_rankings_controller.dart';
+import 'utils/app_logger.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // Use runZonedGuarded to intercept and suppress prints in production
+  runZonedGuarded(
+    () async {
+      usePathUrlStrategy();
+      WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables
-  try {
-    await dotenv.load(fileName: ".env");
-    print('[SUCCESS] Environment variables loaded successfully');
-  } catch (e) {
-    print('[WARNING] Could not load .env file: $e');
-    // Continue anyway - will use fallback values
-  }
+      // Global log suppression for production
+      if (!AppConfig.enableDebugLogging) {
+        // 1. Override debugPrint from Flutter foundation
+        debugPrint = (String? message, {int? wrapWidth}) {};
 
-  // Initialize Firebase first
-  try {
-    print('[WARNING] [FIREBASE INIT] Starting Firebase initialization...');
-    final firebaseStopwatch = Stopwatch()..start();
+        // 2. Standard print calls will be intercepted by the ZoneSpecification below
+        print('[INFO] Logging suppressed for production environment');
+      }
 
-    // Initialize Firebase first
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      // Load environment variables
+      try {
+        await dotenv.load(fileName: ".env");
+        AppLogger.success('Environment variables loaded successfully');
+      } catch (e) {
+        AppLogger.warning('Could not load .env file: $e');
+      }
 
-      // Connect to emulators if in development mode
-      if (NetworkConfig.isDevelopment) {
-        print(
-          '[INFO] [Firebase Init] Development mode detected, connecting to emulators...',
+      // Initialize Firebase first
+      try {
+        AppLogger.info('[FIREBASE INIT] Starting Firebase initialization...');
+        final firebaseStopwatch = Stopwatch()..start();
+
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          );
+
+          // Connect to emulators if in development mode
+          if (NetworkConfig.isDevelopment) {
+            AppLogger.info(
+              '[Firebase Init] Development mode detected, connecting to emulators...',
+            );
+            const String host = 'localhost';
+            try {
+              await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+              FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+              FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+              AppLogger.success(
+                '[Firebase Init] Connected to Firebase Emulators',
+              );
+            } catch (e) {
+              AppLogger.error(
+                '[Firebase Init] Failed to connect to emulators: $e',
+              );
+            }
+          }
+        }
+
+        final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
+        AppLogger.success(
+          '[Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
         );
-        const String host = 'localhost';
+        // Firebase App Check removed for now to avoid initialization issues
+        AppLogger.warning(
+          '[Firebase Init] Firebase App Check skipped (will add back later if needed)',
+        );
+
+        // Wait a bit to ensure Firebase is fully ready
+        AppLogger.info(
+          '[Firebase Init] Waiting 500ms for Firebase to be fully ready...',
+        );
+        await Future.delayed(const Duration(milliseconds: 500));
+        AppLogger.success('[Firebase Init] Firebase ready delay completed');
+
+        // Initialize Analytics and Crashlytics
         try {
-          await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-          FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-          FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
-          print('[SUCCESS] [Firebase Init] Connected to Firebase Emulators');
+          // Initialize Firebase Analytics
+          final analytics = FirebaseAnalytics.instance;
+          await analytics.setAnalyticsCollectionEnabled(true);
+          AppLogger.success('Firebase Analytics initialized and enabled');
+
+          // Set up Crashlytics error handling (Only for non-web platforms)
+          if (!kIsWeb) {
+            try {
+              FlutterError.onError =
+                  FirebaseCrashlytics.instance.recordFlutterFatalError;
+
+              // Pass all uncaught asynchronous errors to Crashlytics
+              PlatformDispatcher.instance.onError = (error, stack) {
+                FirebaseCrashlytics.instance.recordError(
+                  error,
+                  stack,
+                  fatal: true,
+                );
+                return true;
+              };
+              AppLogger.success('Firebase Crashlytics initialized');
+            } catch (crashlyticsError) {
+              AppLogger.error(
+                'Failed to initialize Crashlytics delegates: $crashlyticsError',
+              );
+            }
+          } else {
+            AppLogger.info('Firebase Crashlytics is skipped for Web');
+          }
+
+          AppLogger.success('Firebase Analytics initialized');
         } catch (e) {
-          print('[ERROR] [Firebase Init] Failed to connect to emulators: $e');
+          AppLogger.error('Error initializing Analytics/Crashlytics: $e');
+        }
+      } catch (e) {
+        AppLogger.error('Error during Firebase initialization: $e');
+        // Continue anyway - some features might not work
+      }
+
+      // Initialize local storage
+      try {
+        await GetStorage.init();
+        AppLogger.success('GetStorage initialized');
+      } catch (e) {
+        AppLogger.error('Error initializing GetStorage: $e');
+      }
+
+      // Initialize services as singletons (always register these)
+      try {
+        Get.put(NetworkService(), permanent: true);
+        AppLogger.success('NetworkService initialized');
+
+        Get.put(AuthService(), permanent: true);
+        AppLogger.success('AuthService initialized');
+
+        Get.put(PresenceService(), permanent: true);
+        AppLogger.success('PresenceService initialized');
+
+        Get.put(ApiService(), permanent: true);
+        AppLogger.success('ApiService initialized');
+
+        Get.put(ReferralService(), permanent: true);
+        AppLogger.success('ReferralService initialized');
+
+        Get.put(AppLaunchService(), permanent: true);
+        AppLogger.success('AppLaunchService initialized');
+
+        // Ensure ProfilePictureService is registered and available
+        final profilePictureService = ProfilePictureService();
+        Get.put(profilePictureService, permanent: true);
+        AppLogger.success('ProfilePictureService initialized');
+
+        // Initialize deep link and smart invite services
+        final deepLinkService = DeepLinkService();
+        Get.put(deepLinkService, permanent: true);
+        AppLogger.success('DeepLinkService initialized');
+
+        Get.put(SmartInviteService(), permanent: true);
+        AppLogger.success('SmartInviteService initialized');
+
+        Get.put(PremierLeagueService(), permanent: true);
+        AppLogger.success('PremierLeagueService initialized');
+
+        Get.put(NotificationService(), permanent: true);
+        AppLogger.success('NotificationService initialized');
+
+        Get.put(FCMService(), permanent: true);
+        AppLogger.success('FCMService initialized');
+
+        Get.put(NotificationHandler(), permanent: true);
+        AppLogger.success('NotificationHandler initialized');
+
+        Get.put(SettingsService(), permanent: true);
+        AppLogger.success('SettingsService initialized');
+
+        Get.put(PointsAnalysisService(), permanent: true);
+        AppLogger.success('PointsAnalysisService initialized');
+
+        Get.put(UnifiedPointsService(), permanent: true);
+        AppLogger.success('UnifiedPointsService initialized');
+
+        Get.put(DirectFirestoreService(), permanent: true);
+        AppLogger.success('DirectFirestoreService initialized');
+
+        Get.put(GameweekFirestoreService(), permanent: true);
+        AppLogger.success('GameweekFirestoreService initialized');
+
+        Get.put(SessionTrackingService(), permanent: true);
+        AppLogger.success('SessionTrackingService initialized');
+
+        Get.put(ActivityTrackingService(), permanent: true);
+        AppLogger.success('ActivityTrackingService initialized');
+
+        Get.put(WelcomeBackDialogService(), permanent: true);
+        AppLogger.success('WelcomeBackDialogService initialized');
+
+        Get.put(HomeService(), permanent: true);
+        AppLogger.success('HomeService initialized');
+
+        Get.put(UsageLoggingService(), permanent: true);
+        AppLogger.success('UsageLoggingService initialized');
+
+        // Initialize controllers (depend on services) - with individual error handling
+        try {
+          Get.put(TeamController(), permanent: true);
+          AppLogger.success('TeamController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize TeamController: $e');
+        }
+
+        try {
+          Get.put(TeamManagementController(), permanent: true);
+          AppLogger.success('TeamManagementController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize TeamManagementController: $e');
+        }
+
+        try {
+          Get.put(PointsController(), permanent: true);
+          AppLogger.success('PointsController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize PointsController: $e');
+        }
+
+        try {
+          Get.put(ReferralController(), permanent: true);
+          AppLogger.success('ReferralController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize ReferralController: $e');
+        }
+
+        try {
+          Get.put(ScoringController(), permanent: true);
+          AppLogger.success('ScoringController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize ScoringController: $e');
+        }
+
+        try {
+          Get.put(PredictionController(), permanent: true);
+          AppLogger.success('PredictionController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize PredictionController: $e');
+        }
+
+        try {
+          Get.put(WeeklyPerformanceController(), permanent: true);
+          AppLogger.success('WeeklyPerformanceController initialized');
+        } catch (e) {
+          AppLogger.error(
+            'Failed to initialize WeeklyPerformanceController: $e',
+          );
+        }
+
+        try {
+          Get.put(NotificationController(), permanent: true);
+          AppLogger.success('NotificationController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize NotificationController: $e');
+        }
+
+        try {
+          Get.put(SettingsController(), permanent: true);
+          AppLogger.success('SettingsController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize SettingsController: $e');
+        }
+
+        try {
+          Get.put(DraftingPointsController(), permanent: true);
+          AppLogger.success('DraftingPointsController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize DraftingPointsController: $e');
+        }
+
+        try {
+          Get.put(UnifiedPointsController(), permanent: true);
+          AppLogger.success('UnifiedPointsController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize UnifiedPointsController: $e');
+        }
+
+        try {
+          Get.put(ProfileController(), permanent: true);
+          AppLogger.success('ProfileController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize ProfileController: $e');
+        }
+
+        try {
+          Get.put(FirebaseFantasyRankingsController(), permanent: true);
+          AppLogger.success('FirebaseFantasyRankingsController initialized');
+        } catch (e) {
+          AppLogger.error(
+            'Failed to initialize FirebaseFantasyRankingsController: $e',
+          );
+        }
+
+        try {
+          Get.put(FixturesController(), permanent: true);
+          AppLogger.success('FixturesController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize FixturesController: $e');
+        }
+
+        try {
+          Get.put(HomeController(), permanent: true);
+          AppLogger.success('HomeController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize HomeController: $e');
+        }
+
+        try {
+          Get.put(PointsAnalysisService(), permanent: true);
+          AppLogger.success('PointsAnalysisService initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize PointsAnalysisService: $e');
+        }
+
+        try {
+          Get.put(FirebaseStandingsController(), permanent: true);
+          AppLogger.success('FirebaseStandingsController initialized');
+        } catch (e) {
+          AppLogger.error(
+            'Failed to initialize FirebaseStandingsController: $e',
+          );
+        }
+
+        // Initialize deep linking system
+        _initializeDeepLinking(deepLinkService);
+
+        // Initialize team state after all controllers are ready
+        try {
+          final teamController = Get.find<TeamController>();
+          teamController.initializeTeamState();
+          AppLogger.success('TeamController state initialization started');
+        } catch (e) {
+          AppLogger.error('Failed to initialize TeamController state: $e');
+        }
+
+        AppLogger.success(
+          'All services and controllers initialized successfully',
+        );
+      } catch (e) {
+        AppLogger.error('Error during service initialization: $e');
+        // Try to register at least the essential services
+        try {
+          Get.put(AuthService(), permanent: true);
+          AppLogger.success('AuthService registered as fallback');
+        } catch (fallbackError) {
+          AppLogger.error(
+            'Critical: Could not register AuthService: $fallbackError',
+          );
         }
       }
-    }
-    final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
-    print(
-      '[SUCCESS] [Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
-    );
 
-    // Firebase App Check removed for now to avoid initialization issues
-    print(
-      '[WARNING] [Firebase Init] Firebase App Check skipped (will add back later if needed)',
-    );
-
-    // Wait a bit to ensure Firebase is fully ready
-    print(
-      '[LOADING] [Firebase Init] Waiting 500ms for Firebase to be fully ready...',
-    );
-    await Future.delayed(const Duration(milliseconds: 500));
-    print('[SUCCESS] [Firebase Init] Firebase ready delay completed');
-
-    // Initialize Analytics and Crashlytics
-    try {
-      // Initialize Firebase Analytics
-      final analytics = FirebaseAnalytics.instance;
-      await analytics.setAnalyticsCollectionEnabled(true);
-      print('[SUCCESS] Firebase Analytics initialized and enabled');
-
-      // Set up Crashlytics error handling
-      FlutterError.onError =
-          FirebaseCrashlytics.instance.recordFlutterFatalError;
-
-      // Pass all uncaught asynchronous errors to Crashlytics
-      PlatformDispatcher.instance.onError = (error, stack) {
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-        return true;
-      };
-
-      print('[SUCCESS] Firebase Analytics and Crashlytics initialized');
-    } catch (e) {
-      print('[ERROR] Error initializing Analytics/Crashlytics: $e');
-    }
-  } catch (e) {
-    print('[ERROR] Error during Firebase initialization: $e');
-    // Continue anyway - some features might not work
-  }
-
-  // Initialize local storage
-  try {
-    await GetStorage.init();
-    print('[SUCCESS] GetStorage initialized');
-  } catch (e) {
-    print('[ERROR] Error initializing GetStorage: $e');
-  }
-
-  // Initialize services as singletons (always register these)
-  try {
-    Get.put(NetworkService(), permanent: true);
-    print('[SUCCESS] NetworkService initialized');
-
-    Get.put(AuthService(), permanent: true);
-    print('[SUCCESS] AuthService initialized');
-
-    Get.put(PresenceService(), permanent: true);
-    print('[SUCCESS] PresenceService initialized');
-
-    Get.put(ApiService(), permanent: true);
-    print('[SUCCESS] ApiService initialized');
-
-    Get.put(ReferralService(), permanent: true);
-    print('[SUCCESS] ReferralService initialized');
-
-    Get.put(AppLaunchService(), permanent: true);
-    print('[SUCCESS] AppLaunchService initialized');
-
-    // Get.put(FixturesController(), permanent: true);
-    // print('[SUCCESS] FixturesController initialized');
-    // Ensure ProfilePictureService is registered and available
-    final profilePictureService = ProfilePictureService();
-    Get.put(profilePictureService, permanent: true);
-    print('[SUCCESS] ProfilePictureService initialized');
-
-    // Initialize deep link and smart invite services
-    final deepLinkService = DeepLinkService();
-    Get.put(deepLinkService, permanent: true);
-    print('[SUCCESS] DeepLinkService initialized');
-
-    Get.put(SmartInviteService(), permanent: true);
-    print('[SUCCESS] SmartInviteService initialized');
-
-    Get.put(PremierLeagueService(), permanent: true);
-    print('[SUCCESS] PremierLeagueService initialized');
-
-    Get.put(NotificationService(), permanent: true);
-    print('[SUCCESS] NotificationService initialized');
-
-    Get.put(FCMService(), permanent: true);
-    print('[SUCCESS] FCMService initialized');
-
-    Get.put(NotificationHandler(), permanent: true);
-    print('[SUCCESS] NotificationHandler initialized');
-
-    Get.put(SettingsService(), permanent: true);
-    print('[SUCCESS] SettingsService initialized');
-
-    Get.put(PointsAnalysisService(), permanent: true);
-    print('[SUCCESS] PointsAnalysisService initialized');
-
-    Get.put(UnifiedPointsService(), permanent: true);
-    print('[SUCCESS] UnifiedPointsService initialized');
-
-    Get.put(DirectFirestoreService(), permanent: true);
-    print('[SUCCESS] DirectFirestoreService initialized');
-
-    Get.put(GameweekFirestoreService(), permanent: true);
-    print('[SUCCESS] GameweekFirestoreService initialized');
-
-    Get.put(SessionTrackingService(), permanent: true);
-    print('[SUCCESS] SessionTrackingService initialized');
-
-    Get.put(ActivityTrackingService(), permanent: true);
-    print('[SUCCESS] ActivityTrackingService initialized');
-
-    Get.put(WelcomeBackDialogService(), permanent: true);
-    print('[SUCCESS] WelcomeBackDialogService initialized');
-
-    Get.put(HomeService(), permanent: true);
-    print('[SUCCESS] HomeService initialized');
-
-    Get.put(UsageLoggingService(), permanent: true);
-    print('[SUCCESS] UsageLoggingService initialized');
-
-    // Initialize controllers (depend on services) - with individual error handling
-    try {
-      Get.put(TeamController(), permanent: true);
-      print('[SUCCESS] TeamController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize TeamController: $e');
-    }
-
-    try {
-      Get.put(TeamManagementController(), permanent: true);
-      print('[SUCCESS] TeamManagementController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize TeamManagementController: $e');
-    }
-
-    try {
-      Get.put(PointsController(), permanent: true);
-      print('[SUCCESS] PointsController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize PointsController: $e');
-    }
-
-    try {
-      Get.put(ReferralController(), permanent: true);
-      print('[SUCCESS] ReferralController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize ReferralController: $e');
-    }
-
-    try {
-      Get.put(ScoringController(), permanent: true);
-      print('[SUCCESS] ScoringController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize ScoringController: $e');
-    }
-
-    try {
-      Get.put(PredictionController(), permanent: true);
-      print('[SUCCESS] PredictionController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize PredictionController: $e');
-    }
-
-    try {
-      Get.put(WeeklyPerformanceController(), permanent: true);
-      print('[SUCCESS] WeeklyPerformanceController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize WeeklyPerformanceController: $e');
-    }
-
-    try {
-      Get.put(NotificationController(), permanent: true);
-      print('[SUCCESS] NotificationController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize NotificationController: $e');
-    }
-
-    try {
-      Get.put(SettingsController(), permanent: true);
-      print('[SUCCESS] SettingsController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize SettingsController: $e');
-    }
-
-    try {
-      Get.put(DraftingPointsController(), permanent: true);
-      print('[SUCCESS] DraftingPointsController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize DraftingPointsController: $e');
-    }
-
-    try {
-      Get.put(UnifiedPointsController(), permanent: true);
-      print('[SUCCESS] UnifiedPointsController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize UnifiedPointsController: $e');
-    }
-
-    try {
-      Get.put(ProfileController(), permanent: true);
-      print('[SUCCESS] ProfileController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize ProfileController: $e');
-    }
-
-    try {
-      Get.put(FirebaseFantasyRankingsController(), permanent: true);
-      print('[SUCCESS] FirebaseFantasyRankingsController initialized');
-    } catch (e) {
-      print(
-        '[ERROR] Failed to initialize FirebaseFantasyRankingsController: $e',
-      );
-    }
-
-    try {
-      Get.put(FixturesController(), permanent: true);
-      print('[SUCCESS] FixturesController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize FixturesController: $e');
-    }
-
-    try {
-      Get.put(HomeController(), permanent: true);
-      print('[SUCCESS] HomeController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize HomeController: $e');
-    }
-
-    try {
-      Get.put(PointsAnalysisService(), permanent: true);
-      print('[SUCCESS] PointsAnalysisService initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize PointsAnalysisService: $e');
-    }
-
-    try {
-      Get.put(FirebaseStandingsController(), permanent: true);
-      print('[SUCCESS] FirebaseStandingsController initialized');
-    } catch (e) {
-      print('[ERROR] Failed to initialize FirebaseStandingsController: $e');
-    }
-
-    // Initialize deep linking system
-    _initializeDeepLinking(deepLinkService);
-
-    // Initialize team state after all controllers are ready
-    try {
-      final teamController = Get.find<TeamController>();
-      teamController.initializeTeamState();
-      print('[SUCCESS] TeamController state initialization started');
-    } catch (e) {
-      print('[ERROR] Failed to initialize TeamController state: $e');
-    }
-
-    print('[SUCCESS] All services and controllers initialized successfully');
-  } catch (e) {
-    print('[ERROR] Error during service initialization: $e');
-    // Try to register at least the essential services
-    try {
-      Get.put(AuthService(), permanent: true);
-      print('[SUCCESS] AuthService registered as fallback');
-    } catch (fallbackError) {
-      print('[ERROR] Critical: Could not register AuthService: $fallbackError');
-    }
-  }
-
-  runApp(const MyApp());
+      runApp(const MyApp());
+    },
+    (Object error, StackTrace stack) {
+      if (AppConfig.enableDebugLogging) {
+        debugPrint('Uncaught error in zoned region: $error');
+        debugPrint(stack.toString());
+      }
+      if (!kIsWeb) {
+        try {
+          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        } catch (crashlyticsError) {
+          debugPrint(
+            'Failed to record error in Crashlytics: $crashlyticsError',
+          );
+        }
+      }
+    },
+    zoneSpecification: ZoneSpecification(
+      print: (Zone self, ZoneDelegate parent, Zone zone, String message) {
+        // Only allow prints in debug mode OR if it's a critical initialization log
+        if (AppConfig.enableDebugLogging) {
+          parent.print(zone, message);
+        }
+      },
+    ),
+  );
 }
 
 /// Initialize deep linking system
 void _initializeDeepLinking(DeepLinkService deepLinkService) {
-  print('[DEEPLINKING] Initializing deep linking system...');
+  AppLogger.info('Initializing deep linking system...', tag: 'DEEPLINKING');
 
   try {
     // TODO: Add Firebase Dynamic Links initialization here
     // For now, we'll just log that the service is ready
 
-    print('[DEEPLINKING] Deep linking system initialized');
-    print('[DEEPLINKING] Custom scheme: ${AppConfig.customScheme}');
-    print('[DEEPLINKING] Web landing page: ${AppConfig.webLandingPageUrl}');
+    AppLogger.success('Deep linking system initialized', tag: 'DEEPLINKING');
+    AppLogger.info(
+      'Custom scheme: ${AppConfig.customScheme}',
+      tag: 'DEEPLINKING',
+    );
+    AppLogger.info(
+      'Web landing page: ${AppConfig.webLandingPageUrl}',
+      tag: 'DEEPLINKING',
+    );
 
     // Test the deep linking service
     deepLinkService.testDeepLinking();
   } catch (e) {
-    print('[ERROR] Error initializing deep linking: $e');
+    AppLogger.error('Error initializing deep linking: $e');
   }
 }
 
@@ -404,7 +476,7 @@ class MyApp extends StatelessWidget {
         ? ThemeMode.light
         : ThemeMode.dark;
 
-    print('[INFO] App initial theme mode: $themeMode');
+    AppLogger.info('App initial theme mode: $themeMode');
 
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
@@ -416,7 +488,7 @@ class MyApp extends StatelessWidget {
       translations: AppTranslations(),
       locale: const Locale('en'),
       fallbackLocale: const Locale('en'),
-      initialRoute: AppRoutes.splash,
+      initialRoute: kIsWeb ? AppRoutes.auth : AppRoutes.splash,
       getPages: AppRoutes.routes,
       // Automatically track screen views with Firebase Analytics and usage logging
       navigatorObservers: [

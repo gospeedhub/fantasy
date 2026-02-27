@@ -971,7 +971,7 @@ class RealTimeScoringService {
           // Add to gameweek standings using the same approach as WeeklyPointsService
           const safeSeason = season.replace(/\//g, '-'); // Replace / with - for Firestore compatibility
           const gameweekDocId = `${gameweek}_${safeSeason}`;
-          const gameweekDocRef = this.db.collection('gameweekStandings').doc(gameweekDocId);
+          const gameweekDocRef = this.db.collection('gameweekRankings').doc(gameweekDocId);
 
           const gameweekDocSnapshot = await gameweekDocRef.get();
 
@@ -1667,29 +1667,33 @@ class RealTimeScoringService {
   }
 
   /**
-   * Get users with a specific player
+   * Get users with a specific player (Optimized with Firestore queries)
    */
   async getUsersWithPlayer(playerId, season = '2025/26') {
     try {
-      const snapshot = await this.db
+      console.log(`[QUERY] Fetching users with player ${playerId} for season ${season}`);
+
+      // Query 1: Users having the player in selectedPlayers (Starting XI)
+      const selectedSnapshot = await this.db
         .collection('userTeams')
         .where('season', '==', season)
+        .where('selectedPlayers', 'array-contains', playerId)
         .get();
 
-      const userIds = [];
-      snapshot.forEach(doc => {
-        const teamData = doc.data();
-        const allPlayers = [
-          ...(teamData.selectedPlayers || []),
-          ...(teamData.substitutes || [])
-        ];
+      // Query 2: Users having the player in substitutes (Bench)
+      const substitutesSnapshot = await this.db
+        .collection('userTeams')
+        .where('season', '==', season)
+        .where('substitutes', 'array-contains', playerId)
+        .get();
 
-        if (allPlayers.includes(playerId)) {
-          userIds.push(doc.id);
-        }
-      });
+      const userIds = new Set();
 
-      return userIds;
+      selectedSnapshot.forEach(doc => userIds.add(doc.id));
+      substitutesSnapshot.forEach(doc => userIds.add(doc.id));
+
+      console.log(`[SUCCESS] Found ${userIds.size} users with player ${playerId} via targeted queries`);
+      return Array.from(userIds);
     } catch (error) {
       console.error(`[ERROR] Error getting users with player ${playerId}:`, error);
       return [];

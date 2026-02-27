@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 
 /// Service to handle network connectivity with stability checks.
 /// Prevents "flapping" usage by debouncing temporary disconnects.
@@ -88,35 +89,60 @@ class NetworkService extends GetxService {
   }
 
   Future<ConnectivityStatus> _checkInternetQuality() async {
-    try {
-      final stopwatch = Stopwatch()..start();
-      final result = await InternetAddress.lookup('google.com');
-      stopwatch.stop();
+    // On Web, we cannot reliably ping/head external domains due to CORS.
+    // connectivity_plus already handles window.navigator.onLine for us on web,
+    // so we trust the interface check and skip the quality probe.
+    if (kIsWeb) return ConnectivityStatus.online;
 
-      if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-        if (stopwatch.elapsedMilliseconds > slowLatencyThresholdMs) {
-          return ConnectivityStatus.slow;
+    // Retry mechanism: Try up to 2 times
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      try {
+        final stopwatch = Stopwatch()..start();
+        // Use Google's dedicated 204 connectivity test
+        final response = await http
+            .head(Uri.parse('https://www.gstatic.com/generate_204'))
+            .timeout(const Duration(seconds: 5));
+        stopwatch.stop();
+
+        print(
+          '[NetworkService] Generate204 check took ${stopwatch.elapsedMilliseconds}ms (Attempt $attempt)',
+        );
+
+        // 204 No Content is the expected success response
+        if (response.statusCode >= 200 && response.statusCode < 400) {
+          if (stopwatch.elapsedMilliseconds > slowLatencyThresholdMs) {
+            print('[NetworkService] Result: SLOW');
+            return ConnectivityStatus.slow;
+          }
+          print('[NetworkService] Result: ONLINE');
+          return ConnectivityStatus.online;
         }
-        return ConnectivityStatus.online;
+
+        print(
+          '[NetworkService] Result: OFFLINE (Unexpected status: ${response.statusCode})',
+        );
+      } catch (e) {
+        print(
+          '[NetworkService] Result: Offline on attempt $attempt (Error: $e)',
+        );
       }
-      return ConnectivityStatus.offline;
-    } on SocketException catch (_) {
-      return ConnectivityStatus.offline;
     }
+
+    // If all attempts failed
+    return ConnectivityStatus.offline;
   }
 
   void _updateStatus(ConnectivityStatus newStatus) {
     bool wasOffline = !isConnected.value;
 
     if (newStatus == ConnectivityStatus.online) {
-      // Only proceed if we wasn't already online/stable
-      if (isConnected.value && isStable.value) return;
-
       isConnected.value = true;
       isStable.value = true;
       _stabilityTimer?.cancel();
       _reminderTimer?.cancel();
 
+      // We remove the return guard here so the banner is always
+      // cleaned up properly when online is confirmed.
       if (wasOffline) {
         _showBanner(ConnectivityStatus.online);
       } else {

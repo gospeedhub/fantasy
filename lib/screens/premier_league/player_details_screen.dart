@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_player_model.dart';
+import '../../models/premier_league_team_model.dart';
 import '../../services/apifootbal_premier_league_service.dart';
 import '../../services/api_football_config_service.dart';
 import '../../services/toast_service.dart';
@@ -26,7 +29,10 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   double _appBarOpacity = 0.0;
 
   PremierLeaguePlayer? _player;
+  PremierLeagueTeam? _team;
   bool _isLoading = true;
+  bool _isSlowConnection = false;
+  Timer? _slowConnectionTimer;
   Map<String, dynamic> _dataSourceInfo = {};
 
   @override
@@ -44,7 +50,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       final double offset = _scrollController.offset;
       final double expandedHeight = Responsive.isMobile(context)
           ? 250.0
-          : (Responsive.isTablet(context) ? 280.0 : 300.0);
+          : (Responsive.isTablet(context) ? 320.0 : 380.0);
       final double collapseThreshold = expandedHeight - kToolbarHeight - 20;
 
       double newOpacity = 0.0;
@@ -88,13 +94,24 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
       if (args is PremierLeaguePlayer) {
         print('Player data received: ${args.name} (ID: ${args.id})');
-        print('Player stats: ${args.stats}');
         _player = args;
         _loadPlayerDetails();
+      } else if (args is Map) {
+        print('Map arguments received: $args');
+        if (args.containsKey('player') &&
+            args['player'] is PremierLeaguePlayer) {
+          _player = args['player'];
+          if (args.containsKey('team') && args['team'] is PremierLeagueTeam) {
+            _team = args['team'];
+            print('Team data received for branding: ${_team?.name}');
+          }
+          _loadPlayerDetails();
+        } else {
+          print('Invalid Map arguments: Missing or invalid player');
+          Get.back();
+        }
       } else {
         print('Invalid arguments type: ${args.runtimeType}');
-        print('Arguments content: $args');
-        ToastService.showError('No player data provided.');
         Get.back();
       }
     } catch (e) {
@@ -107,12 +124,23 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   @override
   void dispose() {
+    _slowConnectionTimer?.cancel();
     _animationController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   Future<void> _loadPlayerDetails() async {
+    // Start a timer to detect slow connections (10 seconds)
+    _slowConnectionTimer?.cancel();
+    _slowConnectionTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted && _isLoading) {
+        setState(() {
+          _isSlowConnection = true;
+        });
+      }
+    });
+
     try {
       if (_player != null) {
         print('Loading detailed player data for ID: ${_player!.id}');
@@ -120,7 +148,24 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
         final detailedPlayer = await _service.getPlayerDetails(_player!.id);
         print('Received detailed player data: ${detailedPlayer.name}');
-        print('Detailed player stats: ${detailedPlayer.stats}');
+
+        // Only fetch team if result wasn't already passed in via arguments
+        if (_team == null) {
+          try {
+            if (detailedPlayer.teamId.isNotEmpty &&
+                detailedPlayer.teamId != '0') {
+              final fetchedTeam = await _service.getTeamById(
+                detailedPlayer.teamId,
+              );
+              setState(() {
+                _team = fetchedTeam;
+              });
+            }
+          } catch (e) {
+            print('Error fetching team for player details: $e');
+          }
+        }
+
         setState(() {
           // Merge detailed player with existing player to keep known fields
           _player = detailedPlayer.copyWith(
@@ -140,20 +185,18 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                 : detailedPlayer.imageUrl,
           );
           _isLoading = false;
+          _isSlowConnection = false;
         });
+        _slowConnectionTimer?.cancel();
         _animationController.forward();
-
-        // Show data source info
-        // final dataSource = _dataSourceInfo['dataSource'] ?? 'Unknown';
-        // ToastService.showSuccess(
-        //   'Loaded ${detailedPlayer.name} from $dataSource.',
-        // );
       }
     } catch (e) {
       print('Error loading player details: $e');
       setState(() {
         _isLoading = false;
+        _isSlowConnection = false;
       });
+      _slowConnectionTimer?.cancel();
       ToastService.showError(
         'Failed to load player details. Please try again.',
       );
@@ -169,7 +212,40 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
       if (_player == null) {
         print('PlayerDetailsScreen: _player is null, showing skeleton');
-        return const PlayerDetailsSkeleton();
+        return Stack(
+          children: [
+            const PlayerDetailsSkeleton(),
+            if (_isSlowConnection)
+              Positioned(
+                bottom: 50,
+                left: 0,
+                right: 0,
+                child: Responsive.centeredContainer(
+                  context: context,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.7),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Text(
+                      'Taking longer than normal to load info...',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ).animate().fadeIn().slideY(begin: 0.1, end: 0),
+                ),
+              ),
+          ],
+        );
       }
 
       return Scaffold(
@@ -319,22 +395,25 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
   Widget _buildSliverAppBar() {
     try {
-      final bool isDark = Theme.of(context).brightness == Brightness.dark;
+      // Fetch team colors with defaults
+      final hexPrimary = _team?.primaryColor.replaceAll('#', '') ?? '1e40af';
+      final hexSecondary =
+          _team?.secondaryColor.replaceAll('#', '') ?? 'ffffff';
+      final Color primaryColor = Color(int.parse('0xFF$hexPrimary'));
+      final Color secondaryColor = Color(int.parse('0xFF$hexSecondary'));
+
+      final expandedHeight = Responsive.isMobile(context)
+          ? 250.0
+          : (Responsive.isTablet(context) ? 320.0 : 380.0);
 
       return SliverAppBar(
-        expandedHeight: Responsive.isMobile(context)
-            ? 250.0
-            : Responsive.isTablet(context)
-            ? 280.0
-            : 300.0,
+        expandedHeight: expandedHeight,
         pinned: true,
-        backgroundColor: isDark
-            ? const Color(0xFF1A1A1A)
-            : AppTheme.primaryColor,
-        elevation: _appBarOpacity > 0.5 ? 3 : 0,
-        shadowColor: Colors.black.withOpacity(0.4),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         automaticallyImplyLeading: false,
         titleSpacing: 0,
+        toolbarHeight: 72,
         centerTitle: true,
         title: AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
@@ -376,20 +455,117 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
           background: Stack(
             fit: StackFit.expand,
             children: [
-              // Player Photo as Full Background
-              if (_player?.fullImageUrl.isNotEmpty == true)
-                Image.network(
-                  _player!.fullImageUrl,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(color: AppTheme.primaryColor);
-                  },
-                )
-              else
-                Container(color: AppTheme.primaryColor),
+              // Vibrant Team Colors Gradient Background (matches TeamDetailsScreen)
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [primaryColor, secondaryColor.withOpacity(0.7)],
+                  ),
+                ),
+              ),
 
-              // Gradient Overlay for smooth text readability and fading
+              // Subtle Pattern Overlay
+              Positioned.fill(
+                child: Opacity(
+                  opacity: 0.15,
+                  child: CustomPaint(painter: _PlayerPatternPainter()),
+                ),
+              ),
+
+              // Centered Circular Profile with Badge
+              Center(
+                child: Opacity(
+                  opacity: (1.0 - _appBarOpacity * 1.2).clamp(0.0, 1.0),
+                  child: Container(
+                    margin: EdgeInsets.only(
+                      bottom: 40,
+                      top: MediaQuery.of(context).padding.top + 20,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        // Round Player Photo Container
+                        Container(
+                          width: Responsive.isMobile(context) ? 140 : 180,
+                          height: Responsive.isMobile(context) ? 140 : 180,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(color: Colors.white, width: 4),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.3),
+                                blurRadius: 15,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: _player?.fullImageUrl.isNotEmpty == true
+                                ? Hero(
+                                    tag: 'player_${_player!.id}',
+                                    child: Image.network(
+                                      _player!.fullImageUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                            return const Icon(
+                                              Icons.person,
+                                              size: 80,
+                                              color: Colors.grey,
+                                            );
+                                          },
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.person,
+                                    size: 80,
+                                    color: Colors.grey,
+                                  ),
+                          ),
+                        ),
+
+                        // Team Badge Overlay
+                        if (_team?.logoUrl != null)
+                          Positioned(
+                            bottom: 5,
+                            right: 5,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: primaryColor,
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Image.network(
+                                _team!.logoUrl,
+                                height: Responsive.isMobile(context) ? 36 : 48,
+                                width: Responsive.isMobile(context) ? 36 : 48,
+                                fit: BoxFit.contain,
+                                errorBuilder: (c, e, s) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // Bottom Shadow Fade for text readability
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -397,19 +573,11 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      AppTheme.primaryColor.withValues(alpha: 0.8),
-                      AppTheme.primaryColor,
+                      Colors.black.withOpacity(0.3),
+                      Colors.black.withOpacity(0.6),
                     ],
-                    stops: const [0.4, 0.8, 1.0],
+                    stops: const [0.5, 0.8, 1.0],
                   ),
-                ),
-              ),
-
-              // Pattern Decoration
-              Positioned.fill(
-                child: Opacity(
-                  opacity: 0.3,
-                  child: CustomPaint(painter: _PlayerPatternPainter()),
                 ),
               ),
 
@@ -423,7 +591,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     ignoring: _appBarOpacity > 0.5,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.3),
+                        color: Colors.black.withOpacity(0.3),
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
@@ -458,7 +626,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       return Card(
         elevation: 4,
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
@@ -514,7 +682,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       return Card(
         elevation: 4,
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: const Padding(
@@ -581,7 +749,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     if (_isLoading) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -595,7 +763,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     return Card(
       elevation: 4,
       color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          ? Colors.grey[800]?.withOpacity(0.3)
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -722,7 +890,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     if (_isLoading) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -736,7 +904,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     return Card(
       elevation: 4,
       color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          ? Colors.grey[800]?.withOpacity(0.3)
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -936,7 +1104,7 @@ class _PlayerPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.1)
+      ..color = Colors.white.withOpacity(0.1)
       ..strokeWidth = 1;
 
     // Draw grid pattern

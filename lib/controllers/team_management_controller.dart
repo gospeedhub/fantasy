@@ -6,6 +6,7 @@ import '../models/draft_team_model.dart';
 import '../services/auth_service.dart';
 import '../services/premier_league_service.dart';
 import '../services/api_service.dart';
+import '../services/unified_points_service.dart';
 import '../constants/firestore_collections.dart';
 
 /// Controller for managing team display and statistics
@@ -619,6 +620,9 @@ class TeamManagementController extends GetxController {
 
       if (selectedGameweek.value == 0 ||
           selectedGameweek.value == currentGameweek.value) {
+        // Refresh gameweek info as well to ensure it's up to date
+        await _loadGameweekInfo();
+
         final teamDoc = await FirebaseFirestore.instance
             .collection(FirestoreCollections.teamManagementStats)
             .doc(_currentUserId!)
@@ -640,35 +644,79 @@ class TeamManagementController extends GetxController {
     }
   }
 
-  /// Load current and available gameweeks
-  Future<void> _loadGameweekInfo() async {
+  /// Load current and available gameweeks with retry logic
+  Future<void> _loadGameweekInfo({int retryCount = 0}) async {
     try {
       final apiService = ApiService();
 
-      // Get current gameweek
-      final gwData = await apiService.getCurrentGameweek();
-      currentGameweek.value = gwData['current'] ?? 0;
+      // Get current gameweek from various sources for robustness
+      int latestGw = 0;
 
-      // Get available history weeks
-      final history = await apiService.getGameweeksWithHistory();
+      try {
+        // 1. Try ApiService
+        final gwData = await apiService.getCurrentGameweek();
+        latestGw = gwData['current'] ?? 0;
+      } catch (e) {
+        print('[WARNING] Failed to fetch current gameweek from API: $e');
+      }
 
-      // Ensure current week is in the list even if no history doc exists yet
-      if (currentGameweek.value > 0 &&
-          !history.contains(currentGameweek.value)) {
-        history.add(currentGameweek.value);
+      // 2. Try UnifiedPointsService if API failed or returned 0
+      if (latestGw == 0) {
+        try {
+          final unifiedService = Get.find<UnifiedPointsService>();
+          latestGw = unifiedService.currentGameweek.value;
+          print(
+            '[INFO] Got current gameweek from UnifiedPointsService: $latestGw',
+          );
+        } catch (_) {}
+      }
+
+      // 3. Last fallback if still 0
+      if (latestGw == 0) latestGw = 1;
+
+      currentGameweek.value = latestGw;
+
+      // Get available history weeks from API (specific weeks with standings)
+      List<int> history = [];
+      try {
+        history = await apiService.getGameweeksWithHistory();
+      } catch (e) {
+        print('[WARNING] Failed to fetch history weeks from API: $e');
+      }
+
+      // NEW: Ensure ALL weeks from 1 to currentGameweek are available
+      // This fixes the issue where only "Total" and the current week were shown
+      for (int i = 1; i <= currentGameweek.value; i++) {
+        if (!history.contains(i)) {
+          history.add(i);
+        }
       }
 
       history.sort((a, b) => b.compareTo(a)); // Sort descending
       availableGameweeks.assignAll(history);
 
       print(
-        '[DEBUG] Gameweek info loaded: Current=${currentGameweek.value}, Available=${availableGameweeks.length}',
+        '[DEBUG] Gameweek info loaded: Current=${currentGameweek.value}, Total Available=${availableGameweeks.length} (Weeks: $availableGameweeks)',
       );
     } catch (e) {
-      print('[ERROR] Failed to load gameweek info: $e');
-      // Minimal fallback
+      print(
+        '[ERROR] Failed to load gameweek info (attempt ${retryCount + 1}): $e',
+      );
+
+      // Retry logic: up to 3 times with exponential backoff
+      if (retryCount < 3) {
+        final delay = Duration(seconds: (retryCount + 1) * 2);
+        print('[DEBUG] Retrying gameweek info load in ${delay.inSeconds}s...');
+        await Future.delayed(delay);
+        return _loadGameweekInfo(retryCount: retryCount + 1);
+      }
+
+      // Final fallback if all retries fail
       if (currentGameweek.value == 0) currentGameweek.value = 1;
-      if (availableGameweeks.isEmpty) availableGameweeks.assignAll([1]);
+      if (availableGameweeks.isEmpty) {
+        availableGameweeks.assignAll([1]);
+        print('[WARNING] Using fallback gameweek info (Week 1 only)');
+      }
     }
   }
 

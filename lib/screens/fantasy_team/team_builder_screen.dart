@@ -12,13 +12,13 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../controllers/team_controller.dart';
 import '../../controllers/team_management_controller.dart';
+import '../../routes/app_router.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/direct_firestore_service.dart';
 import '../../services/activity_tracking_service.dart';
 import '../../services/toast_service.dart';
 import 'team_preview_screen.dart';
 import '../../widgets/main_app_bar.dart';
-import '../../routes/app_router.dart';
 
 class TeamBuilderScreen extends StatefulWidget {
   final String? leagueId;
@@ -458,9 +458,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
                       await Future.delayed(const Duration(milliseconds: 300));
                       Get.offAllNamed(
-                        '/main',
-                        arguments: {'initialIndex': 1},
-                      ); // Navigate to MainScreen with My Team tab
+                        AppRoutes.teamManagement,
+                      ); // Navigate to MainScreen with My Team tab (mapping handled in router)
                     } else {
                       // Show error message
                       ToastService.showError(
@@ -562,10 +561,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             : 16,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withValues(alpha: 0.05),
+        color: AppTheme.primaryColor.withOpacity(0.05),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          color: AppTheme.primaryColor.withOpacity(0.1),
           width: 1,
         ),
       ),
@@ -633,7 +632,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withValues(alpha: 0.3),
+              color: AppTheme.primaryColor.withOpacity(0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -733,130 +732,137 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       highlightColor: highlightColor,
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            // Instruction Header Shimmer
-            Container(
-              height: 60,
-              margin: EdgeInsets.fromLTRB(
-                Responsive.isMobile(context) ? 16 : 32,
-                12,
-                Responsive.isMobile(context) ? 16 : 32,
-                8,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.maxContentWidth(context),
             ),
+            child: Column(
+              children: [
+                // Instruction Header Shimmer
+                Container(
+                  height: 60,
+                  margin: EdgeInsets.fromLTRB(
+                    Responsive.isMobile(context) ? 16 : 32,
+                    12,
+                    Responsive.isMobile(context) ? 16 : 32,
+                    8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
 
-            // Search and Filters Shimmer
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: Responsive.isMobile(context) ? 16 : 32,
-                vertical: 8,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                // Search and Filters Shimmer
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isMobile(context) ? 16 : 32,
+                    vertical: 8,
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 100,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 110,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Player Cards Shimmer
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: Responsive.responsivePadding(context),
-              itemCount: 6,
-              itemBuilder: (context, index) {
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 100,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 120,
-                                height: 16,
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 100,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 110,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Player Cards Shimmer
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: Responsive.responsivePadding(context),
+                  itemCount: 6,
+                  itemBuilder: (context, index) {
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: const BoxDecoration(
                                 color: Colors.white,
+                                shape: BoxShape.circle,
                               ),
-                              const SizedBox(height: 8),
-                              Row(
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Container(
-                                    width: 40,
-                                    height: 12,
+                                    width: 120,
+                                    height: 16,
                                     color: Colors.white,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    width: 60,
-                                    height: 12,
-                                    color: Colors.white,
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 12,
+                                        color: Colors.white,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 60,
+                                        height: 12,
+                                        color: Colors.white,
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              width: 70,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Container(
-                          width: 70,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1145,10 +1151,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                      color: AppTheme.primaryColor.withOpacity(0.3),
                       width: 1,
                     ),
                   ),
@@ -1189,7 +1195,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   BoxShadow(
                     color: Theme.of(
                       context,
-                    ).colorScheme.shadow.withValues(alpha: 0.05),
+                    ).colorScheme.shadow.withOpacity(0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -1288,7 +1294,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   BoxShadow(
                     color: Theme.of(
                       context,
-                    ).colorScheme.shadow.withValues(alpha: 0.05),
+                    ).colorScheme.shadow.withOpacity(0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -1730,7 +1736,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           ],
         ),
         content: SizedBox(
-          width: double.maxFinite,
+          width: Responsive.maxContentWidth(context),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -2511,7 +2517,7 @@ class _PlayerCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(25),
                   border: Border.all(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                    color: AppTheme.primaryColor.withOpacity(0.3),
                     width: 2,
                   ),
                 ),
@@ -2601,7 +2607,7 @@ class _PlayerCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: _getPositionColorFromPlayerCard(
                               player.position,
-                            ).withValues(alpha: 0.1),
+                            ).withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -2701,13 +2707,13 @@ class _PlayerCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isPositionFull
-                              ? Colors.red.withValues(alpha: 0.1)
-                              : Colors.green.withValues(alpha: 0.1),
+                              ? Colors.red.withOpacity(0.1)
+                              : Colors.green.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: isPositionFull
-                                ? Colors.red.withValues(alpha: 0.3)
-                                : Colors.green.withValues(alpha: 0.3),
+                                ? Colors.red.withOpacity(0.3)
+                                : Colors.green.withOpacity(0.3),
                             width: 1,
                           ),
                         ),
@@ -2782,8 +2788,8 @@ class _PlayerCard extends StatelessWidget {
                                 ? Colors.red
                                 : (canAdd ? AppTheme.accentColor : Colors.grey),
                             foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.grey.withValues(
-                              alpha: 0.5,
+                            disabledBackgroundColor: Colors.grey.withOpacity(
+                              0.5,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -2854,8 +2860,8 @@ class _PlayerCard extends StatelessWidget {
                                 ? Colors.grey
                                 : const Color.fromARGB(255, 103, 167, 40),
                             foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.grey.withValues(
-                              alpha: 0.5,
+                            disabledBackgroundColor: Colors.grey.withOpacity(
+                              0.5,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),

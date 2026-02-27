@@ -13,6 +13,7 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/football_pitch_widget.dart';
 import '../../controllers/team_management_controller.dart';
+import '../../routes/app_router.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
   final bool isViewMode; // Whether this is viewing an already saved team
@@ -617,18 +618,17 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
 
                                         if (success) {
                                           // Show success message
-                                          ToastService.showSuccess(
-                                            'Team "${teamController.teamName.value}" saved successfully!',
-                                          );
+                                          // ToastService.showSuccess(
+                                          //   'Team "${teamController.teamName.value}" saved successfully!',
+                                          // );
 
                                           // Wait a moment for the snackbar to show, then navigate to main screen with My Team tab
                                           await Future.delayed(
                                             const Duration(milliseconds: 300),
                                           );
                                           Get.offAllNamed(
-                                            '/main',
-                                            arguments: {'initialIndex': 1},
-                                          ); // Navigate to MainScreen with My Team tab
+                                            AppRoutes.teamManagement,
+                                          ); // Navigate to MainScreen with My Team tab (mapping handled in router)
                                         } else {
                                           // Show error message
                                           ToastService.showError(
@@ -719,11 +719,11 @@ class _CoachSection extends StatelessWidget {
           padding: Responsive.responsivePadding(context),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.blue.withValues(alpha: 0.2)
-                : Colors.blue.withValues(alpha: 0.1),
+                ? Colors.blue.withOpacity(0.2)
+                : Colors.blue.withOpacity(0.1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.blue.withValues(alpha: 0.3),
+              color: Colors.blue.withOpacity(0.3),
               width: 1,
             ),
           ),
@@ -758,11 +758,11 @@ class _CoachSection extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.orange.withValues(alpha: 0.2)
-              : Colors.orange.withValues(alpha: 0.1),
+              ? Colors.orange.withOpacity(0.2)
+              : Colors.orange.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.orange.withValues(alpha: 0.3),
+            color: Colors.orange.withOpacity(0.3),
             width: 1,
           ),
         ),
@@ -832,11 +832,11 @@ class _SubstitutesSection extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.purple.withValues(alpha: 0.2)
-                : Colors.purple.withValues(alpha: 0.1),
+                ? Colors.purple.withOpacity(0.2)
+                : Colors.purple.withOpacity(0.1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.purple.withValues(alpha: 0.3),
+              color: Colors.purple.withOpacity(0.3),
               width: 1,
             ),
           ),
@@ -862,11 +862,11 @@ class _SubstitutesSection extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.purple.withValues(alpha: 0.2)
-              : Colors.purple.withValues(alpha: 0.1),
+              ? Colors.purple.withOpacity(0.2)
+              : Colors.purple.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.purple.withValues(alpha: 0.3),
+            color: Colors.purple.withOpacity(0.3),
             width: 1,
           ),
         ),
@@ -892,7 +892,7 @@ class _SubstitutesSection extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.purple.withValues(alpha: 0.2),
+                    color: Colors.purple.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -916,7 +916,7 @@ class _SubstitutesSection extends StatelessWidget {
                       color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Colors.purple.withValues(alpha: 0.3),
+                        color: Colors.purple.withOpacity(0.3),
                         width: 1,
                       ),
                     ),
@@ -935,7 +935,7 @@ class _SubstitutesSection extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: Colors.purple.withValues(alpha: 0.3),
+                                    color: Colors.purple.withOpacity(0.3),
                                     width: 2,
                                   ),
                                 ),
@@ -1002,7 +1002,7 @@ class _SubstitutesSection extends StatelessWidget {
                                         decoration: BoxDecoration(
                                           color: _getPositionColor(
                                             player.position,
-                                          ).withValues(alpha: 0.1),
+                                          ).withOpacity(0.1),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -1306,7 +1306,7 @@ class _PlayerTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: color.withValues(alpha: 0.3),
+                  color: color.withOpacity(0.3),
                   width: 2,
                 ),
               ),
@@ -1364,7 +1364,7 @@ class _PlayerTile extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.1),
+                        color: color.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(

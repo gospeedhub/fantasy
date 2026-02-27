@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
@@ -10,20 +11,24 @@ import 'network_service.dart';
 
 /// Tracks user presence in real-time using Firebase Realtime Database
 /// and mirrors the status into Firestore for querying from the admin panel.
-class PresenceService extends GetxService with WidgetsBindingObserver {
+class PresenceService extends GetxService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   late final NetworkService _networkService;
 
+  static const _channel = MethodChannel('com.ifemwireless.gospeedhub/presence');
+
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<bool>? _networkSubscription;
-  String? _currentUserId;
   AppLifecycleState _currentAppState = AppLifecycleState.resumed;
+  AppLifecycleListener? _lifecycleListener;
+  String? _currentUserId;
 
   @override
   void onClose() {
-    WidgetsBinding.instance.removeObserver(this);
+    print('[PresenceService] onClose() called - cleaning up');
+    _lifecycleListener?.dispose();
     _authSubscription?.cancel();
     _networkSubscription?.cancel();
     super.onClose();
@@ -33,7 +38,22 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     print('[PresenceService] ========== onInit() called ==========');
-    WidgetsBinding.instance.addObserver(this);
+
+    _lifecycleListener = AppLifecycleListener(
+      onStateChange: (state) {
+        print('[PresenceService] Lifecycle Changed (Listener): $state');
+        _currentAppState = state;
+        if (_currentUserId != null) {
+          if (state == AppLifecycleState.resumed) {
+            _markOnline();
+          } else if (state == AppLifecycleState.paused ||
+              state == AppLifecycleState.inactive ||
+              state == AppLifecycleState.hidden) {
+            _markOfflineImmediate();
+          }
+        }
+      },
+    );
 
     // Find NetworkService (should be initialized in main.dart)
     try {
@@ -89,6 +109,22 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
 
     // React to auth state changes so presence tracking follows the session.
     _authSubscription = _auth.authStateChanges().listen(_handleAuthChange);
+
+    // Set up native-to-flutter channel for backgrounding fallback
+    _channel.setMethodCallHandler((call) async {
+      print('[PresenceService] Native call received: ${call.method}');
+      if (call.method == 'onBackground') {
+        print('[PresenceService] Native BACKGROUND signal received');
+        if (_currentUserId != null) {
+          _markOfflineImmediate();
+        }
+      } else if (call.method == 'onForeground') {
+        print('[PresenceService] Native FOREGROUND signal received');
+        if (_currentUserId != null) {
+          _markOnline();
+        }
+      }
+    });
   }
 
   Future<void> _handleAuthChange(User? user) async {
@@ -121,6 +157,9 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
 
     _currentUserId = user.uid;
     print('[PresenceService] User logged in: ${user.uid}');
+
+    // Sync UID to native side for termination hook
+    _syncUidToNative(user.uid);
 
     // Mark online in Firestore
     await _markOnline();
@@ -162,13 +201,14 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
 
     _currentUserId = uid;
 
+    // CRITICAL: Sync UID to native for termination hook on app start
+    await _syncUidToNative(uid);
+
     // Mark online immediately when tracking starts (app is active)
     print('[PresenceService] [SUCCESS] User validated - marking online');
     await _markOnline();
 
-    print(
-      '[PresenceService] [SUCCESS] Tracking started - using lifecycle events',
-    );
+    print('[PresenceService] [SUCCESS] Tracking started - UID: $uid');
   }
 
   Future<void> _stopTracking() async {
@@ -177,6 +217,7 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
     // 1. Mark offline immediately while we still have the context
     if (_currentUserId != null) {
       _markOfflineImmediate();
+      _syncUidToNative(null);
     }
 
     _currentUserId = null;
@@ -189,6 +230,7 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
     print('[PresenceService] manualDisconnect() called');
     final uid = _currentUserId;
     if (uid != null) {
+      _syncUidToNative(null);
       await _markOffline();
     }
   }
@@ -199,20 +241,19 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
 
     print('[PresenceService] [INFO] Attempting to mark online for user: $uid');
 
-    // Update Firestore
+    // Update Firestore using set(merge: true) for maximum reliability
     try {
       final docRef = _firestore.collection(FirestoreCollections.users).doc(uid);
-      final docSnapshot = await docRef.get();
+      await docRef.set({
+        'isOnline': true,
+        'lastSeen': FieldValue.serverTimestamp(),
+        'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+        'presence_source': 'PresenceService',
+      }, SetOptions(merge: true));
 
-      if (docSnapshot.exists) {
-        await docRef.update({
-          'isOnline': true,
-          'lastSeen': FieldValue.serverTimestamp(),
-        });
-        print(
-          '[PresenceService] [SUCCESS] Successfully updated Firestore presence status to online',
-        );
-      }
+      print(
+        '[PresenceService] [SUCCESS] Updated Firestore presence: ONLINE ($uid)',
+      );
     } catch (e) {
       print(
         '[PresenceService] [ERROR] Error updating presence status in Firestore: $e',
@@ -243,31 +284,7 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    print(
-      '[PresenceService] ========== App Lifecycle Changed: $state ==========',
-    );
-    _currentAppState = state;
-
-    switch (state) {
-      case AppLifecycleState.resumed:
-        if (_currentUserId != null) {
-          _markOnline();
-        }
-        break;
-
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-        if (_currentUserId != null) {
-          // Send immediate offline signal (explicit write)
-          _markOfflineImmediate();
-        }
-        break;
-    }
-  }
+  // Removed standard WidgetsBindingObserver method
 
   void _markOfflineImmediate() {
     final uid = _currentUserId;
@@ -278,16 +295,32 @@ class PresenceService extends GetxService with WidgetsBindingObserver {
     // CRITICAL: Update Firestore immediately (fire and forget)
     final docRef = _firestore.collection(FirestoreCollections.users).doc(uid);
     docRef
-        .update({'isOnline': false, 'lastSeen': FieldValue.serverTimestamp()})
+        .update({
+          'isOnline': false,
+          'lastSeen': FieldValue.serverTimestamp(),
+          'presence_source': 'PresenceService_IMMEDIATE_OFFLINE',
+        })
         .then((_) {
           print(
-            '[PresenceService] [SUCCESS] Firestore immediate offline update completed',
+            '[PresenceService] [SUCCESS] Firestore immediate offline update completed ($uid)',
           );
         })
         .catchError((e) {
           print(
-            '[PresenceService] [ERROR] Firestore immediate offline error: $e',
+            '[PresenceService] [ERROR] Firestore immediate offline error: $e ($uid)',
           );
         });
+  }
+
+  Future<void> _syncUidToNative(String? uid) async {
+    try {
+      await _channel.invokeMethod('updateUid', {
+        'uid': uid,
+        'collection': FirestoreCollections.users,
+      });
+      print('[PresenceService] Synced UID to native: $uid (users)');
+    } catch (e) {
+      print('[PresenceService] Error syncing UID to native: $e');
+    }
   }
 }

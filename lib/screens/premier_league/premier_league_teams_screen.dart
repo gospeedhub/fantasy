@@ -86,8 +86,9 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       final updatedTeams = await _service.getAllTeams();
 
       setState(() {
-        _teams = updatedTeams;
-        _filteredTeams = updatedTeams;
+        _teams = updatedTeams
+          ..sort((a, b) => a.leaguePosition.compareTo(b.leaguePosition));
+        _filteredTeams = _teams;
         _cities = [
           'All',
           ...updatedTeams.map((t) => t.city).toSet().toList()..sort(),
@@ -102,7 +103,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
         _isLoading = false;
         _hasError = true;
       });
-      ToastService.showError('Failed to load teams. Please try again.');
+      // ToastService.showError('Failed to load teams. Please try again.');
     }
   }
 
@@ -170,7 +171,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
               BoxShadow(
                 color: Theme.of(
                   context,
-                ).colorScheme.shadow.withValues(alpha: 0.1),
+                ).colorScheme.shadow.withOpacity(0.1),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -255,13 +256,13 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
                     border: Border.all(
                       color: Theme.of(
                         context,
-                      ).colorScheme.outline.withValues(alpha: 0.3),
+                      ).colorScheme.outline.withOpacity(0.3),
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: Theme.of(
                           context,
-                        ).colorScheme.shadow.withValues(alpha: 0.05),
+                        ).colorScheme.shadow.withOpacity(0.05),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -424,8 +425,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
               childAspectRatio: Responsive.isMobile(context)
                   ? 0.8
                   : Responsive.isTablet(context)
-                  ? 0.85
-                  : 0.9,
+                  ? 0.75
+                  : 0.8,
               crossAxisSpacing: Responsive.isMobile(context)
                   ? 16.0
                   : Responsive.isTablet(context)
@@ -469,14 +470,14 @@ class _TeamCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey[800]?.withValues(alpha: 0.3)
+              ? Colors.grey[800]?.withOpacity(0.3)
               : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Theme.of(
                 context,
-              ).colorScheme.shadow.withValues(alpha: 0.1),
+              ).colorScheme.shadow.withOpacity(0.1),
               blurRadius: 10,
               offset: const Offset(0, 5),
             ),
@@ -509,7 +510,7 @@ class _TeamCard extends StatelessWidget {
                         fit: BoxFit.cover,
                         alignment: Alignment.centerRight,
                         colorFilter: ColorFilter.mode(
-                          Colors.black.withValues(alpha: 0.45),
+                          Colors.black.withOpacity(0.45),
                           BlendMode.dstATop,
                         ),
                       )
@@ -524,7 +525,7 @@ class _TeamCard extends StatelessWidget {
                   // Position badge - moved to left for balance
                   Positioned(
                     top: 10,
-                    left: 10,
+                    right: 10,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -533,7 +534,7 @@ class _TeamCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.surface.withValues(alpha: 0.9),
+                        ).colorScheme.surface.withOpacity(0.9),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -556,7 +557,7 @@ class _TeamCard extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                         fontSize: 22,
                         letterSpacing: 1.5,
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Colors.white.withOpacity(0.9),
                         shadows: const [
                           Shadow(
                             blurRadius: 4.0,
@@ -570,10 +571,11 @@ class _TeamCard extends StatelessWidget {
                 ],
               ),
             ),
-            // Team info
+
+            // team info
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(12), // Increased from 6 to 12
+                padding: const EdgeInsets.all(10), // Reduced from 12 to 10
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment:
@@ -589,9 +591,9 @@ class _TeamCard extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             fontSize: Responsive.responsiveFontSize(
                               context,
-                              mobile: 18, // Increased from 15 to 22
-                              tablet: 24,
-                              desktop: 26,
+                              mobile: 16,
+                              tablet: 20, // Reduced from 24
+                              desktop: 22, // Reduced from 26
                             ),
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
@@ -604,9 +606,9 @@ class _TeamCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: Responsive.responsiveFontSize(
                               context,
-                              mobile: 14, // Increased from 10 to 14
-                              tablet: 15,
-                              desktop: 16,
+                              mobile: 10,
+                              tablet: 14, // Reduced from 15
+                              desktop: 15, // Reduced from 16
                             ),
                             color:
                                 Theme.of(context).brightness == Brightness.dark
@@ -691,10 +693,10 @@ class _TeamCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: team.goalDifference >= 0
                             ? (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.green.withValues(alpha: 0.2)
+                                  ? Colors.green.withOpacity(0.2)
                                   : Colors.green[50])
                             : (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.red.withValues(alpha: 0.2)
+                                  ? Colors.red.withOpacity(0.2)
                                   : Colors.red[50]),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
@@ -708,7 +710,7 @@ class _TeamCard extends StatelessWidget {
                         'GD: ${team.goalDifference >= 0 ? '+' : ''}${team.goalDifference}',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
-                          fontSize: 12, // Increased from 8 to 12
+                          fontSize: 10, // Increased from 8 to 12
                           fontWeight: FontWeight.bold,
                           color: team.goalDifference >= 0
                               ? Colors.green[700]
@@ -763,9 +765,9 @@ class _StatItem extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: Responsive.responsiveFontSize(
               context,
-              mobile: 16, // Increased from 10 to 16
-              tablet: 18,
-              desktop: 20,
+              mobile: 16,
+              tablet: 16, // Reduced from 18
+              desktop: 18, // Reduced from 20
             ),
             color: color,
             fontWeight: FontWeight.bold,

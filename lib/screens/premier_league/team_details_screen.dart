@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/premier_league_team_model.dart';
@@ -27,9 +29,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   Map<String, dynamic>? _teamStats;
   List<PremierLeaguePlayer> _teamPlayers = [];
+  PremierLeagueTeam? _team;
   bool _isLoadingStats = true;
   bool _isLoadingPlayers = true;
-  PremierLeagueTeam? _team;
+  bool _isSlowConnection = false;
+  Timer? _slowConnectionTimer;
   Map<String, dynamic> _dataSourceInfo = {};
 
   @override
@@ -46,8 +50,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     _scrollController.addListener(() {
       final double offset = _scrollController.offset;
       final double expandedHeight = Responsive.isMobile(context)
-          ? 200.0
-          : (Responsive.isTablet(context) ? 240.0 : 280.0);
+          ? 250.0
+          : (Responsive.isTablet(context) ? 320.0 : 380.0);
       final double collapseThreshold = expandedHeight - kToolbarHeight - 20;
 
       double newOpacity = 0.0;
@@ -93,12 +97,23 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
   @override
   void dispose() {
+    _slowConnectionTimer?.cancel();
     _animationController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   Future<void> _loadTeamData() async {
+    // Start a timer to detect slow connections (10 seconds)
+    _slowConnectionTimer?.cancel();
+    _slowConnectionTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted && (_isLoadingStats || _isLoadingPlayers)) {
+        setState(() {
+          _isSlowConnection = true;
+        });
+      }
+    });
+
     try {
       print('Loading team data for team ID: ${_team!.id}');
       print('Using data source: ${_dataSourceInfo['dataSource']}');
@@ -118,7 +133,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         _teamPlayers = players;
         _isLoadingStats = false;
         _isLoadingPlayers = false;
+        _isSlowConnection = false;
       });
+      _slowConnectionTimer?.cancel();
       _animationController.forward();
 
       // Show data source info
@@ -135,7 +152,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       setState(() {
         _isLoadingStats = false;
         _isLoadingPlayers = false;
+        _isSlowConnection = false;
       });
+      _slowConnectionTimer?.cancel();
       // Get.snackbar(
       //   'Error',
       //   'Failed to load team data: $e',
@@ -155,8 +174,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       print('Player object type: ${player.runtimeType}');
       print('Player ID type: ${player.id.runtimeType}');
 
-      // Test the navigation
-      final result = Get.toNamed('/player-details', arguments: player);
+      // Pass both player and team for immediate branding
+      final result = Get.toNamed(
+        '/player-details',
+        arguments: {'player': player, 'team': _team},
+      );
       print('Navigation result: $result');
     } catch (e) {
       print('Error navigating to player details: $e');
@@ -168,7 +190,40 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   @override
   Widget build(BuildContext context) {
     if (_team == null) {
-      return const TeamDetailsSkeleton();
+      return Stack(
+        children: [
+          const TeamDetailsSkeleton(),
+          if (_isSlowConnection)
+            Positioned(
+              bottom: 50,
+              left: 0,
+              right: 0,
+              child: Responsive.centeredContainer(
+                context: context,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.7),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    'Taking longer than normal to load info...',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ).animate().fadeIn().slideY(begin: 0.1, end: 0),
+              ),
+            ),
+        ],
+      );
     }
 
     return Scaffold(
@@ -220,20 +275,24 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   }
 
   Widget _buildSliverAppBar() {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // Fetch team colors with defaults
+    final hexPrimary = _team?.primaryColor.replaceAll('#', '') ?? '1e40af';
+    final hexSecondary = _team?.secondaryColor.replaceAll('#', '') ?? 'ffffff';
+    final Color primaryColor = Color(int.parse('0xFF$hexPrimary'));
+    final Color secondaryColor = Color(int.parse('0xFF$hexSecondary'));
+
+    final expandedHeight = Responsive.isMobile(context)
+        ? 250.0
+        : (Responsive.isTablet(context) ? 320.0 : 380.0);
 
     return SliverAppBar(
-      expandedHeight: Responsive.isMobile(context)
-          ? 200.0
-          : Responsive.isTablet(context)
-          ? 240.0
-          : 280.0,
+      expandedHeight: expandedHeight,
       pinned: true,
-      backgroundColor: isDark ? const Color(0xFF1A1A1A) : AppTheme.primaryColor,
-      elevation: _appBarOpacity > 0.5 ? 3 : 0,
-      shadowColor: Colors.black.withOpacity(0.4),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       automaticallyImplyLeading: false,
       titleSpacing: 0,
+      toolbarHeight: 72,
       centerTitle: true,
       title: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
@@ -275,44 +334,70 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         background: Stack(
           fit: StackFit.expand,
           children: [
-            // Team Colors Background
+            // Vibrant Team Colors Gradient Background
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(
-                      int.parse(
-                        '0xFF${_team?.primaryColor.replaceAll('#', '')}',
-                      ),
-                    ),
-                    Color(
-                      int.parse(
-                        '0xFF${_team?.secondaryColor.replaceAll('#', '')}',
-                      ),
-                    ),
-                  ],
+                  colors: [primaryColor, secondaryColor.withOpacity(0.7)],
                 ),
               ),
             ),
 
-            // Team Logo as Watermark Background Pattern
-            if (_team?.logoUrl != null)
-              Positioned.fill(
-                child: Opacity(
-                  opacity: 0.15,
-                  child: Image.network(
-                    _team!.logoUrl,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const SizedBox.shrink(),
+            // Subtle Background Pattern (marks/dots)
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.2,
+                child: CustomPaint(
+                  painter: _TeamPatternPainter(
+                    primaryColor: primaryColor,
+                    secondaryColor: secondaryColor,
                   ),
                 ),
               ),
+            ),
 
-            // Gradient Overlay for smooth text readability and fading
+            // Main Logo - Centered and Hero'd
+            Center(
+              child: Opacity(
+                opacity: (1.0 - _appBarOpacity * 1.2).clamp(0.0, 1.0),
+                child: Container(
+                  margin: EdgeInsets.only(
+                    bottom: 40,
+                    top: MediaQuery.of(context).padding.top + 20,
+                  ),
+                  constraints: BoxConstraints(
+                    maxWidth: Responsive.isMobile(context) ? 140 : 180,
+                    maxHeight: Responsive.isMobile(context) ? 140 : 180,
+                  ),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 20,
+                        spreadRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Hero(
+                    tag: 'team_logo_${_team?.id}',
+                    child: Image.network(
+                      _team?.logoUrl ?? '',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.shield,
+                        size: 80,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Bottom Shadow Fade for text readability
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -320,31 +405,10 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withValues(alpha: 0.3),
-                    Colors.black.withValues(alpha: 0.9),
+                    Colors.black.withOpacity(0.3),
+                    Colors.black.withOpacity(0.6),
                   ],
-                  stops: const [0.0, 0.6, 1.0],
-                ),
-              ),
-            ),
-
-            // Background Pattern (dots/shapes)
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.3,
-                child: CustomPaint(
-                  painter: _TeamPatternPainter(
-                    primaryColor: Color(
-                      int.parse(
-                        '0xFF${_team?.primaryColor.replaceAll('#', '')}',
-                      ),
-                    ),
-                    secondaryColor: Color(
-                      int.parse(
-                        '0xFF${_team?.secondaryColor.replaceAll('#', '')}',
-                      ),
-                    ),
-                  ),
+                  stops: const [0.5, 0.8, 1.0],
                 ),
               ),
             ),
@@ -359,7 +423,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   ignoring: _appBarOpacity > 0.5,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.3),
+                      color: Colors.black.withOpacity(0.3),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -380,7 +444,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     return Card(
       elevation: 4,
       color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          ? Colors.grey[800]?.withOpacity(0.3)
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -495,7 +559,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     if (_isLoadingStats) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -507,7 +571,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     if (_teamStats == null) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -535,7 +599,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     return Card(
       elevation: 4,
       color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          ? Colors.grey[800]?.withOpacity(0.3)
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -820,7 +884,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     if (_isLoadingPlayers) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -832,7 +896,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     if (_teamPlayers.isEmpty) {
       return Card(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withValues(alpha: 0.3)
+            ? Colors.grey[800]?.withOpacity(0.3)
             : null,
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -844,7 +908,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     return Card(
       elevation: 4,
       color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withValues(alpha: 0.3)
+          ? Colors.grey[800]?.withOpacity(0.3)
           : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -917,7 +981,7 @@ class _PlayerListItem extends StatelessWidget {
             width: 42, // Reduced from 45 to 42
             height: 42, // Reduced from 45 to 42
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
+              color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(21), // Adjusted for new size
             ),
             child: ClipRRect(
@@ -983,7 +1047,7 @@ class _PlayerListItem extends StatelessWidget {
                             : 4.0,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        color: AppTheme.primaryColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1119,7 +1183,7 @@ class _TeamPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.3)
+      ..color = primaryColor.withOpacity(0.3)
       ..strokeWidth = 2;
 
     // Draw diagonal lines pattern

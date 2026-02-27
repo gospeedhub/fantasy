@@ -16,6 +16,7 @@ import '../../utils/network_config.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../services/auth_service.dart';
+import '../../routes/app_router.dart';
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;
@@ -159,15 +160,27 @@ class _MainScreenState extends State<MainScreen> {
   void _onBottomNavTap(int index) {
     if (index == _currentIndex) return;
 
-    setState(() {
-      _currentIndex = index;
-    });
+    String route;
+    switch (index) {
+      case 0:
+        route = AppRoutes.home;
+        break;
+      case 1:
+        route = AppRoutes.teamManagement;
+        break;
+      case 2:
+        route = AppRoutes.referralStats;
+        break;
+      case 3:
+        route = AppRoutes.profile;
+        break;
+      default:
+        route = AppRoutes.home;
+    }
 
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
+    // Use Get.offNamed to update the URL without adding to the history stack if switching between main tabs
+    // This provides a cleaner "tabs" experience in the browser
+    Get.offNamed(route);
   }
 
   void _onPageChanged(int index) {

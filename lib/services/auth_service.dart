@@ -16,6 +16,7 @@ import 'session_tracking_service.dart';
 import 'usage_logging_service.dart';
 import 'toast_service.dart';
 import 'presence_service.dart';
+import '../routes/app_router.dart';
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -805,7 +806,14 @@ class AuthService extends GetxController {
     try {
       print('[INFO] AuthService: Starting optimized sign out process...');
 
-      // Log logout to usage logs before ending session
+      // 1. Mark as logging out to prevent redirection loops
+      isLoggingOut.value = true;
+      isAdmin.value = false;
+
+      // 2. Immediate navigation for responsiveness
+      Get.offAllNamed(kIsWeb ? AppRoutes.auth : AppRoutes.login);
+
+      // 3. Log logout if possible
       try {
         if (Get.isRegistered<UsageLoggingService>()) {
           final usageLogging = Get.find<UsageLoggingService>();
@@ -816,107 +824,45 @@ class AuthService extends GetxController {
           );
         }
       } catch (e) {
-        print('[WARNING] Failed to log logout to usage logs: $e');
+        print('[WARNING] Failed to log logout: $e');
       }
 
       await _endSessionTracking('sign_out');
 
-      // Set logout flag to prevent AuthWrapper interference
-      isLoggingOut.value = true;
-      isAdmin.value = false;
-
-      // Phase 1: Immediate UI feedback - navigate first
-      print('[INFO] AuthService: Providing immediate UI feedback...');
-      Get.offAllNamed('/auth');
-
-      // Phase 2: Clear state progressively in background
-      print('[INFO] AuthService: Clearing state progressively...');
+      // 4. Background cleanup
       Future.microtask(() async {
         try {
-          // 0. Explicitly mark presence as offline BEFORE signing out
-          // This ensures the update is sent while the user is still authenticated
-          try {
-            if (Get.isRegistered<PresenceService>()) {
-              print(
-                '[INFO] AuthService: Calling PresenceService.manualDisconnect()',
-              );
-              await Get.find<PresenceService>().manualDisconnect();
-            }
-          } catch (e) {
-            print('[WARNING] AuthService: Failed to disconnect presence: $e');
+          // Disconnect presence while still authenticated
+          if (Get.isRegistered<PresenceService>()) {
+            await Get.find<PresenceService>().manualDisconnect();
           }
 
-          // Clear all user state including FCM tokens
+          // Clear local states
           await StateClearService.clearAllUserState();
 
-          // Sign out from Google and Firebase
+          // Sign out from providers
           await _googleSignIn.signOut();
           await _auth.signOut();
 
-          // Wait a moment for auth state to propagate
-          await Future.delayed(const Duration(milliseconds: 500));
-
-          // Clear logout flag after successful sign out
-          isLoggingOut.value = false;
-
-          print(
-            '[SUCCESS] AuthService: Background sign out completed successfully',
-          );
-        } catch (e) {
-          print('[ERROR] AuthService: Error in background sign out: $e');
-          // If background sign out fails, try immediate clearing as fallback
-          try {
-            await StateClearService.clearAllUserState();
-            await _googleSignIn.signOut();
-            await _auth.signOut();
-
-            // Wait a moment for auth state to propagate
-            await Future.delayed(const Duration(milliseconds: 500));
-
-            // Clear logout flag after fallback sign out
-            isLoggingOut.value = false;
-
-            print('[SUCCESS] AuthService: Fallback sign out completed');
-          } catch (fallbackError) {
-            print(
-              '[ERROR] AuthService: Fallback sign out also failed: $fallbackError',
-            );
-
-            // Clear logout flag even on failure to prevent stuck state
-            isLoggingOut.value = false;
+          // Wait for user property to update (Firebase auth state change)
+          int pollCount = 0;
+          while (user.value != null && pollCount < 10) {
+            await Future.delayed(const Duration(milliseconds: 100));
+            pollCount++;
           }
+
+          print('[SUCCESS] AuthService: Background cleanup complete');
+        } catch (e) {
+          print('[ERROR] AuthService: Background sign out cleanup failed: $e');
+        } finally {
+          // Always reset the flag to allow future logins
+          isLoggingOut.value = false;
         }
       });
-
-      print(
-        '[SUCCESS] AuthService: Sign out initiated with immediate UI feedback',
-      );
-
-      print(
-        '[SUCCESS] AuthService: Sign out initiated with immediate UI feedback',
-      );
     } catch (e) {
-      print('[ERROR] AuthService: Error during sign out initiation: $e');
-      // Fallback to immediate clearing if progressive approach fails
-      try {
-        await StateClearService.clearAllUserState();
-        await _googleSignIn.signOut();
-        await _auth.signOut();
-
-        // Wait a moment for auth state to propagate
-        await Future.delayed(const Duration(milliseconds: 500));
-
-        // Clear logout flag after fallback sign out
-        isLoggingOut.value = false;
-
-        Get.offAllNamed('/auth');
-        print('[SUCCESS] AuthService: Fallback sign out completed');
-      } catch (fallbackError) {
-        print('[ERROR] AuthService: Complete sign out failure: $fallbackError');
-        // Clear logout flag even on failure to prevent stuck state
-        isLoggingOut.value = false;
-        ToastService.showError('Error signing out. Please try again.');
-      }
+      print('[ERROR] AuthService: Critical error during sign out: $e');
+      isLoggingOut.value = false;
+      Get.offAllNamed(kIsWeb ? AppRoutes.auth : AppRoutes.login);
     }
   }
 

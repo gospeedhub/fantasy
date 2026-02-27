@@ -173,31 +173,33 @@ class _PremierLeagueStandingsTabState extends State<PremierLeagueStandingsTab>
   }
 
   Widget _buildLeaguePositions() {
-    return Align(
-      alignment: Alignment.centerLeft,
+    return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: Responsive.maxContentWidth(context),
         ),
-        child: Container(
-          margin: EdgeInsets.symmetric(
-            horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
-            vertical: 8.0,
-          ),
-          padding: EdgeInsets.only(
-            bottom: Responsive.responsiveSpacing(context) * 2,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildPositionChip('Champions League', Colors.blue, '1-4'),
-              SizedBox(height: Responsive.responsiveSpacing(context)),
-              _buildPositionChip('Europa League', Colors.purple, '5-6'),
-              SizedBox(height: Responsive.responsiveSpacing(context)),
-              _buildPositionChip('Conference League', Colors.teal, '7'),
-              SizedBox(height: Responsive.responsiveSpacing(context)),
-              _buildPositionChip('Relegation', Colors.red, '18-20'),
-            ],
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            margin: EdgeInsets.symmetric(
+              horizontal: Responsive.isMobile(context) ? 16.0 : 24.0,
+              vertical: 8.0,
+            ),
+            padding: EdgeInsets.only(
+              bottom: Responsive.responsiveSpacing(context) * 2,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildPositionChip('Champions League', Colors.blue, '1-4'),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Europa League', Colors.purple, '5-6'),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Conference League', Colors.teal, '7'),
+                SizedBox(height: Responsive.responsiveSpacing(context)),
+                _buildPositionChip('Relegation', Colors.red, '18-20'),
+              ],
+            ),
           ),
         ),
       ),

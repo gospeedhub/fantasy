@@ -6,6 +6,7 @@ import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../utils/network_config.dart';
+import '../../utils/responsive.dart';
 
 class LiveMatchUpdatesScreen extends StatefulWidget {
   const LiveMatchUpdatesScreen({Key? key}) : super(key: key);
@@ -90,37 +91,37 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
           onRefresh: () async {
             await _predictionController.updateLiveMatches();
           },
-          child: ListView.builder(
-            physics:
-                const AlwaysScrollableScrollPhysics(), // Forces pull-to-refresh to work even if list is short
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: leagueNames.isEmpty ? 2 : leagueNames.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return _buildTopHeader();
-              }
+          child: Responsive.centeredContainer(
+            context: context,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: leagueNames.isEmpty ? 2 : leagueNames.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return _buildTopHeader();
+                }
 
-              // Final check: if still loading and no matches, but somehow it reached here
-              if (isLoading && liveMatches.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
+                if (isLoading && liveMatches.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              // Show empty state if not loading and no matches
-              if (!isLoading && leagueNames.isEmpty && index == 1) {
-                return SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.6,
-                  child: _buildEmptyState(),
-                );
-              }
+                if (!isLoading && leagueNames.isEmpty && index == 1) {
+                  return SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.6,
+                    child: _buildEmptyState(),
+                  );
+                }
 
-              if (leagueNames.isNotEmpty) {
-                final leagueName = leagueNames[index - 1];
-                final matches = groupedMatches[leagueName]!;
-                return _buildLeagueSection(leagueName, matches);
-              }
+                if (leagueNames.isNotEmpty) {
+                  final leagueName = leagueNames[index - 1];
+                  final matches = groupedMatches[leagueName]!;
+                  return _buildLeagueSection(leagueName, matches);
+                }
 
-              return const SizedBox.shrink();
-            },
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         );
       }),
@@ -131,7 +132,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: Responsive.responsivePadding(
+        context,
+      ).copyWith(bottom: 24, top: 24),
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF161B2E) : Colors.white,
@@ -203,7 +206,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         // League Header
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: Responsive.responsivePadding(
+            context,
+          ).copyWith(bottom: 12, top: 12),
           color: isDark ? const Color(0xFF1C2235) : Colors.white,
           child: Row(
             children: [
@@ -262,7 +267,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         match['minute'] != null;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: Responsive.responsivePadding(
+        context,
+      ).copyWith(bottom: 16, top: 16),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -430,36 +437,39 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     return Shimmer.fromColors(
       baseColor: baseColor,
       highlightColor: highlightColor,
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: 5,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Container(
-              height: 60,
-              margin: const EdgeInsets.only(bottom: 16),
-              color: Colors.white,
+      child: Responsive.centeredContainer(
+        context: context,
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: 5,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Container(
+                height: 60,
+                margin: const EdgeInsets.only(bottom: 16),
+                color: Colors.white,
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Column(
+                children: [
+                  Container(
+                    height: 40,
+                    width: double.infinity,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    height: 100,
+                    width: double.infinity,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
             );
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12.0),
-            child: Column(
-              children: [
-                Container(
-                  height: 40,
-                  width: double.infinity,
-                  color: Colors.white,
-                ),
-                const SizedBox(height: 2),
-                Container(
-                  height: 100,
-                  width: double.infinity,
-                  color: Colors.white,
-                ),
-              ],
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }

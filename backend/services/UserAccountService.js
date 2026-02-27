@@ -28,7 +28,7 @@ const USER_DATA_COLLECTIONS = [
   { collection: 'teamPerformanceHistory', userIdField: 'userId', description: 'Team Performance History' },
   // Nested array collections - skipped for speed (regenerated regularly)
   { collection: 'gameweekRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
-  { collection: 'gameweekStandings', userIdField: 'userId', isNestedArray: true, arrayField: 'standings' },
+  { collection: 'gameweekRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
   { collection: 'seasonalRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
 ];
 
@@ -47,13 +47,13 @@ class UserAccountService {
   async deleteUserAccount(userId) {
     try {
       console.log(`[DELETE] UserAccountService: Starting account deletion for user ${userId}`);
-      
+
       // Get user data first to check what needs to be deleted
       const userDoc = await this.db.collection('users').doc(userId).get();
       if (!userDoc.exists) {
         throw new Error('User document not found');
       }
-      
+
       const userData = userDoc.data();
       console.log(`[INFO] UserAccountService: Deleting user: ${userData.email || userData.displayName || userId}`);
 
@@ -110,12 +110,12 @@ class UserAccountService {
           deletedCollections.push('referralHierarchy');
           deletedCounts['referralHierarchy'] = 1;
         })
-        .catch(() => {}) // Ignore - might not exist
+        .catch(() => { }) // Ignore - might not exist
     );
 
     // 3. Delete profile picture (fire and forget)
     if (photoURL) {
-      this.deleteProfilePicture(photoURL).catch(() => {});
+      this.deleteProfilePicture(photoURL).catch(() => { });
     }
 
     // 4. Delete from all collections in parallel
@@ -145,7 +145,7 @@ class UserAccountService {
     const duration = Date.now() - startTime;
     console.log(`[SUCCESS] UserAccountService: Deletion completed in ${duration}ms`);
     console.log(`   Collections: ${deletedCollections.length}, Total docs: ${Object.values(deletedCounts).reduce((a, b) => a + b, 0)}`);
-    
+
     if (errors.length > 0) {
       console.warn(`[WARNING] UserAccountService: ${errors.length} errors:`, errors.map(e => e.collection));
     }
@@ -189,7 +189,7 @@ class UserAccountService {
    */
   async deleteProfilePicture(photoURL) {
     if (!photoURL) return;
-    
+
     try {
       const urlParts = photoURL.split('/');
       const fileName = urlParts[urlParts.length - 1];

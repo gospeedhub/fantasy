@@ -61,7 +61,7 @@ class EnhancedPremierLeagueService {
 
       final response = await http
           .get(uriWithParams, headers: {'Content-Type': 'application/json'})
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -143,8 +143,18 @@ class EnhancedPremierLeagueService {
               founded: team['founded']?.toString() ?? '0',
               logoUrl: team['logo'] ?? '',
               crestUrl: team['logo'] ?? '',
-              primaryColor: team['primaryColor'] ?? team['primary_color'] ?? '#1e40af',
-              secondaryColor: team['secondaryColor'] ?? team['secondary_color'] ?? '#ffffff',
+              primaryColor:
+                  team['primaryColor'] ??
+                  team['primary_color'] ??
+                  teamData['primaryColor'] ??
+                  teamData['primary_color'] ??
+                  '#1e40af',
+              secondaryColor:
+                  team['secondaryColor'] ??
+                  team['secondary_color'] ??
+                  teamData['secondaryColor'] ??
+                  teamData['secondary_color'] ??
+                  '#ffffff',
               leaguePosition: 0,
               points: 0,
               gamesPlayed: 0,
@@ -210,6 +220,8 @@ class EnhancedPremierLeagueService {
         final data = await _makeBackendRequest(
           '/teams',
           queryParams: {'teamId': teamId},
+          basePath:
+              '/api/premier-league', // IMPORTANT: Branded colors are in this base path
         );
 
         if (data['response'] != null && (data['response'] as List).isNotEmpty) {
@@ -242,9 +254,17 @@ class EnhancedPremierLeagueService {
             logoUrl: team['logo'] ?? '',
             crestUrl: team['logo'] ?? '',
             primaryColor:
-                team['primaryColor'] ?? team['primary_color'] ?? '#1e40af',
+                team['primaryColor'] ??
+                team['primary_color'] ??
+                teamData['primaryColor'] ??
+                teamData['primary_color'] ??
+                '#1e40af',
             secondaryColor:
-                team['secondaryColor'] ?? team['secondary_color'] ?? '#ffffff',
+                team['secondaryColor'] ??
+                team['secondary_color'] ??
+                teamData['secondaryColor'] ??
+                teamData['secondary_color'] ??
+                '#ffffff',
             leaguePosition: 0,
             points: 0,
             gamesPlayed: 0,
