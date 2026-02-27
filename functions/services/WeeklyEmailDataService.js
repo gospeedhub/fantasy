@@ -22,10 +22,10 @@ class WeeklyEmailDataService {
 
       // Get weekly stats from gameweekBreakdown
       const weeklyStats = await this.getWeeklyStats(userId, gameweek);
-      
+
       // Get team performance (keep for player details)
       const teamPerformance = await this.getTeamPerformance(userId, gameweek);
-      
+
       // Get upcoming fixtures
       const upcomingFixtures = await this.getUpcomingFixtures(gameweek + 1);
 
@@ -33,26 +33,26 @@ class WeeklyEmailDataService {
         // User Personalization
         displayName: userPointsData.displayName || "Manager",
         email: userPointsData.email || "unknown@example.com",
-        
+
         // Gameweek Info
         gameweek: gameweek,
         gameweekDates: await this.formatGameweekDates(gameweek),
-        
+
         // User Stats (NEW: Using userPoints data)
         weeklyPoints: weeklyStats.weeklyPoints || 0,
         totalPoints: userPointsData.totalPoints || 0,
         weeklyPosition: weeklyStats.weeklyPosition || "N/A", // CHANGED: weekly position instead of league position
         rankChange: weeklyStats.rankChange || "N/A",
-        
+
         // Team Performance
         teamName: userPointsData.teamName || "Your Team",
         players: teamPerformance.players || [],
-        
+
         // Upcoming Fixtures
         nextGameweek: gameweek + 1,
         nextGameweekDates: await this.formatGameweekDates(gameweek + 1),
         fixtures: upcomingFixtures || [],
-        
+
         // Unsubscribe link
         unsubscribeLink: `https://your-app.com/unsubscribe?token=${await this.generateUnsubscribeToken(userId)}`
       };
@@ -149,10 +149,10 @@ class WeeklyEmailDataService {
       // Get user's team - try both document ID formats
       const currentSeason = await this.getCurrentSeason();
       const safeSeason = currentSeason.replace(/\//g, '-');
-      
+
       // First try the season-specific format: userId_season
       let teamDoc = await this.db.collection('userTeams').doc(`${userId}_${safeSeason}`).get();
-      
+
       // If not found, try the simple userId format
       if (!teamDoc.exists) {
         teamDoc = await this.db.collection('userTeams').doc(userId).get();
@@ -163,7 +163,7 @@ class WeeklyEmailDataService {
 
       const teamData = teamDoc.data();
       const teamName = teamData.teamName || "Your Team";
-      
+
       // Get selected players
       const selectedPlayers = teamData.selectedPlayers || [];
       const captain = teamData.captain;
@@ -246,11 +246,11 @@ class WeeklyEmailDataService {
       // Get current season from gameweek or default
       const currentSeason = await this.getCurrentSeason();
       const safeSeason = currentSeason.replace(/\//g, '-');
-      
+
       // Get current gameweek standings document: {gameweek}_{season}
       const standingsDocId = `${gameweek}_${safeSeason}`;
       const standingsDoc = await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .doc(standingsDocId)
         .get();
 
@@ -260,11 +260,11 @@ class WeeklyEmailDataService {
       }
 
       const standingsData = standingsDoc.data();
-      const standings = standingsData.standings || [];
+      const standings = standingsData.rankings || standingsData.standings || [];
 
       // Find user's position in current standings
       const userIndex = standings.findIndex(entry => entry.userId === userId);
-      
+
       if (userIndex === -1) {
         console.log(`[WARNING] User ${userId} not found in gameweek ${gameweek} standings`);
         return { position: "N/A", rankChange: "N/A" };
@@ -278,15 +278,15 @@ class WeeklyEmailDataService {
         const prevGameweek = gameweek - 1;
         const prevStandingsDocId = `${prevGameweek}_${safeSeason}`;
         const prevStandingsDoc = await this.db
-          .collection('gameweekStandings')
+          .collection('gameweekRankings')
           .doc(prevStandingsDocId)
           .get();
 
         if (prevStandingsDoc.exists) {
           const prevStandingsData = prevStandingsDoc.data();
-          const prevStandings = prevStandingsData.standings || [];
+          const prevStandings = prevStandingsData.rankings || prevStandingsData.standings || [];
           const prevUserIndex = prevStandings.findIndex(entry => entry.userId === userId);
-          
+
           if (prevUserIndex !== -1) {
             const prevPosition = prevUserIndex + 1;
             const change = prevPosition - currentPosition;
@@ -327,7 +327,7 @@ class WeeklyEmailDataService {
       // Get all unique team IDs from fixtures
       const teamIds = new Set();
       const fixtures = [];
-      
+
       for (const doc of fixturesQuery.docs) {
         const fixture = doc.data();
         teamIds.add(fixture.homeTeamId);
@@ -337,15 +337,15 @@ class WeeklyEmailDataService {
 
       // Batch fetch all team names
       const teamNames = await this.getTeamNamesBatch(Array.from(teamIds));
-      
+
       const processedFixtures = [];
-      
+
       for (const { doc, fixture } of fixtures) {
         try {
           // Get team names from cached data
           const homeTeamName = teamNames[fixture.homeTeamId] || `Team ${fixture.homeTeamId}`;
           const awayTeamName = teamNames[fixture.awayTeamId] || `Team ${fixture.awayTeamId}`;
-          
+
           // Format kickoff time
           let kickoffFormatted = 'TBD';
           if (fixture.kickoff) {
@@ -358,7 +358,7 @@ class WeeklyEmailDataService {
               minute: '2-digit'
             });
           }
-          
+
           processedFixtures.push({
             homeTeam: homeTeamName,
             awayTeam: awayTeamName,
@@ -366,7 +366,7 @@ class WeeklyEmailDataService {
             matchId: fixture.matchId || doc.id,
             status: fixture.status || 'SCHEDULED'
           });
-          
+
         } catch (error) {
           console.error(`[ERROR] Error processing fixture ${doc.id}:`, error);
           // Add fixture with fallback names
@@ -417,7 +417,7 @@ class WeeklyEmailDataService {
           const kickoffDate = new Date(fixtureData.kickoff);
           const gameweekStart = new Date(kickoffDate);
           gameweekStart.setDate(gameweekStart.getDate() - kickoffDate.getDay()); // Start of week
-          
+
           const gameweekEnd = new Date(gameweekStart);
           gameweekEnd.setDate(gameweekEnd.getDate() + 6);
 
@@ -428,12 +428,12 @@ class WeeklyEmailDataService {
       // Fallback: calculate based on current season
       const currentSeason = await this.getCurrentSeason();
       const seasonYear = parseInt(currentSeason.split('/')[0]); // e.g., 2025 from "2025/26"
-      
+
       // Premier League typically starts in August
       const seasonStart = new Date(`${seasonYear}-08-17`);
       const gameweekStart = new Date(seasonStart);
       gameweekStart.setDate(gameweekStart.getDate() + (gameweek - 1) * 7);
-      
+
       const gameweekEnd = new Date(gameweekStart);
       gameweekEnd.setDate(gameweekEnd.getDate() + 6);
 
@@ -456,7 +456,7 @@ class WeeklyEmailDataService {
       }
 
       const teamNames = {};
-      
+
       // Process in batches of 10 to avoid Firestore limits
       const batchSize = 10;
       for (let i = 0; i < teamIds.length; i += batchSize) {
@@ -466,22 +466,22 @@ class WeeklyEmailDataService {
             const teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
             if (teamDoc.exists) {
               const teamData = teamDoc.data();
-              const teamName = teamData.name || 
-                     teamData.teamName || 
-                     teamData.displayName || 
-                     teamData.shortName || 
-                     teamData.fullName || 
-                     null;
+              const teamName = teamData.name ||
+                teamData.teamName ||
+                teamData.displayName ||
+                teamData.shortName ||
+                teamData.fullName ||
+                null;
               teamNames[teamId] = teamName;
             }
           } catch (error) {
             console.warn(`[WARNING] Could not get team name for ${teamId}:`, error.message);
           }
         });
-        
+
         await Promise.all(promises);
       }
-      
+
       return teamNames;
     } catch (error) {
       console.error(`[ERROR] Error getting team names batch:`, error);
@@ -501,18 +501,18 @@ class WeeklyEmailDataService {
       }
 
       const teamDoc = await this.db.collection('teams').doc(teamId.toString()).get();
-      
+
       if (teamDoc.exists) {
         const teamData = teamDoc.data();
-        
+
         // Try multiple possible field names for team name
-        const teamName = teamData.name || 
-               teamData.teamName || 
-               teamData.displayName || 
-               teamData.shortName || 
-               teamData.fullName || 
-               null;
-        
+        const teamName = teamData.name ||
+          teamData.teamName ||
+          teamData.displayName ||
+          teamData.shortName ||
+          teamData.fullName ||
+          null;
+
         return teamName;
       } else {
         return null;
@@ -531,14 +531,14 @@ class WeeklyEmailDataService {
     try {
       // Try to get from a season collection or config
       const seasonDoc = await this.db.collection('config').doc('currentSeason').get();
-      
+
       if (seasonDoc.exists) {
         return seasonDoc.data().season || '2025/26';
       }
 
-      // Try to get season from gameweekStandings collection
+      // Try to get season from gameweekRankings collection
       const standingsSnapshot = await this.db
-        .collection('gameweekStandings')
+        .collection('gameweekRankings')
         .limit(1)
         .get();
 
@@ -570,7 +570,7 @@ class WeeklyEmailDataService {
       const now = new Date();
       const year = now.getFullYear();
       const month = now.getMonth() + 1; // 0-based
-      
+
       // Premier League season runs August to May
       if (month >= 8) {
         return `${year}/${(year + 1).toString().slice(-2)}`;
@@ -602,7 +602,7 @@ class WeeklyEmailDataService {
     try {
       // NEW APPROACH: Get from API-based system config
       const systemConfigDoc = await this.db.collection('systemConfig').doc('gameweekConfig').get();
-      
+
       if (systemConfigDoc.exists) {
         const currentGameweek = systemConfigDoc.data().currentGameweek;
         if (currentGameweek && currentGameweek > 0) {
@@ -612,7 +612,7 @@ class WeeklyEmailDataService {
       }
 
       console.log(`[WARNING] No API gameweek found, trying legacy gameweeks collection...`);
-      
+
       // LEGACY: Try old gameweek collection
       const gameweekDoc = await this.db.collection('gameweeks').doc('current').get();
       if (gameweekDoc.exists) {
@@ -622,7 +622,7 @@ class WeeklyEmailDataService {
       }
 
       console.log(`[WARNING] No gameweek config found, calculating from date...`);
-      
+
       // FALLBACK: Calculate based on current date
       const currentSeason = await this.getCurrentSeason();
       const seasonYear = parseInt(currentSeason.split('/')[0]); // e.g., 2025 from "2025/26"
@@ -630,7 +630,7 @@ class WeeklyEmailDataService {
       const now = new Date();
       const weeksSinceStart = Math.floor((now - seasonStart) / (7 * 24 * 60 * 60 * 1000));
       const calculatedGameweek = Math.max(1, weeksSinceStart + 1);
-      
+
       console.log(`[WARNING] Using calculated gameweek: ${calculatedGameweek}`);
       return calculatedGameweek;
 

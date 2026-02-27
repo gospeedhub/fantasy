@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../constants/firestore_collections.dart';
@@ -10,22 +11,36 @@ import 'admin_auth_service.dart';
 
 /// Tracks admin online presence using Firebase Realtime Database
 /// and mirrors the status into Firestore for querying from the admin panel.
-class AdminPresenceService extends GetxService with WidgetsBindingObserver {
+class AdminPresenceService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   StreamSubscription<AdminUser?>? _adminSubscription;
   StreamSubscription<String>? _docIdSubscription;
-  Timer? _heartbeatTimer;
+  AppLifecycleListener? _lifecycleListener;
   AdminUser? _currentAdmin;
   String? _currentAdminId;
   String? _currentAdminDocId;
   bool _isTracking = false;
   AdminAuthService? _adminAuthService;
+  static const _channel = MethodChannel('com.ifemwireless.gospeedhub/presence');
 
   @override
   void onInit() {
     super.onInit();
     print('[AdminPresence] ========== onInit() called ==========');
-    WidgetsBinding.instance.addObserver(this);
+
+    _lifecycleListener = AppLifecycleListener(
+      onStateChange: (state) {
+        print('[AdminPresence] Lifecycle Changed (Listener): $state');
+        if (!_isTracking) return;
+        if (state == AppLifecycleState.resumed) {
+          _markOnline();
+        } else if (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.hidden) {
+          _markOfflineImmediate();
+        }
+      },
+    );
 
     // Delay slightly to ensure AdminAuthService is ready
     Future.delayed(const Duration(milliseconds: 500), () {
@@ -142,6 +157,22 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print(
       '[AdminPresence] [INFO] _listenToAdminChanges() completed, listening to observables',
     );
+
+    // Set up native-to-flutter channel for backgrounding/foregrounding fallback
+    _channel.setMethodCallHandler((call) async {
+      print('[AdminPresence] Native call received: ${call.method}');
+      if (call.method == 'onBackground') {
+        print('[AdminPresence] Native BACKGROUND signal received');
+        if (_isTracking && _currentAdminId != null) {
+          _markOfflineImmediate();
+        }
+      } else if (call.method == 'onForeground') {
+        print('[AdminPresence] Native FOREGROUND signal received');
+        if (_isTracking && _currentAdminId != null) {
+          _markOnline();
+        }
+      }
+    });
   }
 
   Future<void> _handleAdminChange(AdminUser? admin) async {
@@ -197,6 +228,9 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print('[AdminPresence] Admin UID: $_currentAdminId');
     _isTracking = true;
 
+    // SYNC TO NATIVE for termination hook
+    _syncUidToNative(_currentAdminDocId);
+
     final uid = _currentAdminId;
 
     if (uid == null) {
@@ -208,22 +242,6 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     // Mark online immediately
     print('[AdminPresence] Marking online immediately...');
     await _markOnline();
-
-    // Start periodic heartbeat to keep status fresh (every 30 seconds)
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (_isTracking &&
-          _currentAdminId != null &&
-          _currentAdminDocId != null) {
-        print('[AdminPresence] Heartbeat: marking online...');
-        _markOnline();
-      } else {
-        print(
-          '[AdminPresence] Heartbeat: skipping (isTracking: $_isTracking, uid: $_currentAdminId, docId: $_currentAdminDocId)',
-        );
-      }
-    });
-    print('[AdminPresence] [INFO] Heartbeat timer started (30s interval)');
   }
 
   /// Prepare for logout by marking offline immediately while still authenticated
@@ -254,16 +272,19 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     print('[AdminPresence] Current admin: ${_currentAdmin?.email ?? "null"}');
     print('[AdminPresence] Doc ID: ${_currentAdminDocId ?? "null"}');
 
-    // Stop heartbeat first
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
-    print('[AdminPresence] Heartbeat timer cancelled');
+    // // Stop heartbeat first
+    // _heartbeatTimer?.cancel();
+    // _heartbeatTimer = null;
+    // print('[AdminPresence] Heartbeat timer cancelled');
 
     // Mark offline before cleaning up
     if (_currentAdminId != null && _currentAdminDocId != null) {
       print('[AdminPresence] Marking offline before stopping tracking...');
       await _markOffline();
     }
+
+    // SYNC TO NATIVE (clear)
+    _syncUidToNative(null);
 
     _isTracking = false;
     _currentAdmin = null;
@@ -295,6 +316,8 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
         'isOnline': true,
         'lastSeen': FieldValue.serverTimestamp(),
         'lastLoginAt': FieldValue.serverTimestamp(),
+        'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+        'presence_source': 'AdminPresenceService',
       };
 
       print('[AdminPresence] ========== FIRESTORE UPDATE START ==========');
@@ -357,6 +380,8 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
                 'lastSeen': FieldValue.serverTimestamp(),
                 'lastLoginAt': FieldValue.serverTimestamp(),
                 'email': _currentAdmin?.email,
+                'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+                'presence_source': 'AdminPresenceService_FALLBACK',
               });
           print('[AdminPresence] [INFO] Document created successfully');
         } catch (createError) {
@@ -390,6 +415,7 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
       final updateData = {
         'isOnline': false,
         'lastSeen': FieldValue.serverTimestamp(),
+        'presence_source': 'AdminPresenceService_OFFLINE',
       };
 
       print('[AdminPresence] Updating Firestore document: adminUsers/$docId');
@@ -412,42 +438,7 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    print('[AdminPresence] ========== App Lifecycle Changed ==========');
-    print('[AdminPresence] New state: $state');
-    print('[AdminPresence] Is tracking: $_isTracking');
-    print('[AdminPresence] Current admin: ${_currentAdmin?.email ?? "null"}');
-    print('[AdminPresence] Doc ID: ${_currentAdminDocId ?? "null"}');
-
-    if (!_isTracking) {
-      print(
-        '[AdminPresence] [WARNING] Not tracking, skipping lifecycle handling',
-      );
-      return;
-    }
-
-    switch (state) {
-      case AppLifecycleState.resumed:
-        print('[AdminPresence] [INFO] App resumed - marking online');
-        _markOnline();
-        break;
-
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-        // For all background/termination states, mark offline immediately
-        print(
-          '[AdminPresence] [WARNING] App going to background/terminated ($state) - marking offline IMMEDIATELY',
-        );
-        // Mark offline immediately without waiting - fire and forget
-        // This ensures the update happens even if the app is terminated
-        _markOfflineImmediate();
-        break;
-    }
-    print('[AdminPresence] ========== Lifecycle Change Handled ==========');
-  }
+  // Removed standard WidgetsBindingObserver method
 
   /// Mark offline immediately without waiting for async operations
   /// This is critical for app termination scenarios
@@ -470,6 +461,8 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
     final updateData = {
       'isOnline': false,
       'lastSeen': FieldValue.serverTimestamp(),
+      'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+      'presence_source': 'AdminPresenceService_IMMEDIATE_OFFLINE',
     };
 
     _firestore
@@ -537,11 +530,22 @@ class AdminPresenceService extends GetxService with WidgetsBindingObserver {
 
   @override
   void onClose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _lifecycleListener?.dispose();
     _adminSubscription?.cancel();
     _docIdSubscription?.cancel();
-    _heartbeatTimer?.cancel();
     _stopTracking();
     super.onClose();
+  }
+
+  Future<void> _syncUidToNative(String? docId) async {
+    try {
+      await _channel.invokeMethod('updateUid', {
+        'uid': docId,
+        'collection': 'adminUsers',
+      });
+      print('[AdminPresence] Synced UID to native: $docId (adminUsers)');
+    } catch (e) {
+      print('[AdminPresence] Error syncing UID to native: $e');
+    }
   }
 }

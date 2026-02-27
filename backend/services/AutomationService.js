@@ -1376,7 +1376,7 @@ class AutomationService {
         requiredGameweeks: relevantGameweeks
       },
       'seasonalRankings': {
-        dependencies: ['gameweekStandings'], // Now depends directly on standings
+        dependencies: ['gameweekRankings'], // Depends on gameweek rankings data
         canCalculate: true,
         requiredGameweeks: [currentGameweek]
       }
@@ -1467,7 +1467,7 @@ class AutomationService {
           query = query.where('gameweek', '==', gameweek).where('season', '==', season).limit(1);
           break;
 
-        case 'gameweekStandings':
+        case 'gameweekRankings':
           const safeSeason = season.replace(/\//g, '-');
           const standingsDocId = `${gameweek}_${safeSeason}`;
           const doc = await this.db.collection(collection).doc(standingsDocId).get();
@@ -1561,7 +1561,7 @@ class AutomationService {
   sortByDependencies(missingData) {
     const dependencyOrder = [
       'weekly_player_points',    // Step 1: Assign player points
-      'gameweekStandings',       // Step 2: Create standings from player points
+      'gameweekRankings',       // Step 2: Create standings from player points
       'user_season_totals',      // Step 3: Update season totals
       'teamScores',             // Step 4: Update team scores
       'seasonalRankings'        // Step 5: Calculate seasonal rankings
@@ -1659,7 +1659,7 @@ class AutomationService {
           result = await this.realTimeScoring.updateTeamScores(gameweek, season);
           break;
 
-        case 'gameweekStandings':
+        case 'gameweekRankings':
           // Create standings directly from weekly_player_points
           result = await this.weeklyPointsService.calculateRealWeeklyStandings(gameweek, season);
           break;

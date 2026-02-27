@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart'; // Add kIsWeb
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../routes/app_router.dart'; // Add AppRoutes
 
 class AppLaunchService extends GetxController {
   static const String _isFirstLaunchKey = 'is_first_launch';
@@ -61,6 +63,11 @@ class AppLaunchService extends GetxController {
 
   /// Determines the next route after splash screen
   String getNextRoute() {
+    if (kIsWeb) {
+      // For Web, we prioritize the smart AuthWrapper (which shows Landing Page or Home)
+      return AppRoutes.auth;
+    }
+
     if (isFirstLaunch.value) {
       // First time opening the app - show onboarding
       return '/onboarding';
@@ -68,13 +75,15 @@ class AppLaunchService extends GetxController {
       // App has been opened before but onboarding not completed - show onboarding
       return '/onboarding';
     } else {
-      // App has been opened before and onboarding completed - go directly to auth
-      return '/auth';
+      // App has been opened before and onboarding completed - go to smart auth wrapper
+      return AppRoutes.auth;
     }
   }
 
   /// Checks if onboarding should be shown
   bool get shouldShowOnboarding {
+    if (kIsWeb)
+      return false; // Web usually doesn't need traditional mobile onboarding
     return isFirstLaunch.value || !hasCompletedOnboarding.value;
   }
 }

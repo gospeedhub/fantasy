@@ -21,7 +21,7 @@ class NetworkConfig {
       _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5001';
 
   // Production backend URL for web platform
-  static const String _productionBackendUrl = 'https://fantasy.gilgaltech.com';
+  static const String _productionBackendUrl = 'https://api-c6avn4mf2q-uc.a.run.app/';
 
   // Hosted backend URL - loaded from .env file (fallback)
   static String get _hostedURL =>

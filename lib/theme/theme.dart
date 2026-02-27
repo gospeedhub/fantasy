@@ -37,15 +37,15 @@ class AppTheme {
       surface: Colors.white,
       onSurface: Colors.black87,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       elevation: 0,
-      backgroundColor: primaryColor,
+      backgroundColor: Colors.transparent,
       centerTitle: false,
-      iconTheme: IconThemeData(color: Colors.white),
-      titleTextStyle: TextStyle(
+      iconTheme: const IconThemeData(color: Colors.black87),
+      titleTextStyle: GoogleFonts.poppins(
         fontSize: 20,
         fontWeight: FontWeight.w700,
-        color: Colors.white,
+        color: Colors.black87,
       ),
     ),
     cardTheme: CardThemeData(
@@ -142,17 +142,17 @@ class AppTheme {
       onError: Colors.black,
       shadow: Colors.black,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       elevation: 0,
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: Colors.transparent,
       foregroundColor: Colors.white,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      titleTextStyle: GoogleFonts.poppins(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: Colors.white,
       ),
-      iconTheme: IconThemeData(color: Colors.white),
+      iconTheme: const IconThemeData(color: Colors.white),
     ),
     cardTheme: CardThemeData(
       color: const Color(0xFF1E1E1E),

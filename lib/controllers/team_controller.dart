@@ -1024,9 +1024,9 @@ class TeamController extends GetxController {
       // Manually trigger update for GetBuilder listeners
       update();
 
-      ToastService.showSuccess(
-        'All players removed. Budget reset to $totalBudget points.',
-      );
+      // ToastService.showSuccess(
+      //   'All players removed. Budget reset to $totalBudget points.',
+      // );
     } catch (error) {
       print('TeamController: Error clearing team: $error');
       ToastService.showError('Failed to clear team. Please try again.');

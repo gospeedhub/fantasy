@@ -143,15 +143,18 @@ class UsersAdminService extends GetxController {
   /// Get total count of all users (regular + admin)
   Future<Map<String, int>> getUserCounts() async {
     try {
-      final regularUsersSnapshot = await _firestore.collection('users').get();
-      final adminUsersSnapshot = await _firestore
+      final regularUsersQuery = await _firestore
+          .collection('users')
+          .count()
+          .get();
+      final adminUsersQuery = await _firestore
           .collection('adminUsers')
+          .count()
           .get();
 
-      final totalUsers =
-          regularUsersSnapshot.docs.length + adminUsersSnapshot.docs.length;
-      final adminCount = adminUsersSnapshot.docs.length;
-      final normalCount = regularUsersSnapshot.docs.length;
+      final normalCount = regularUsersQuery.count ?? 0;
+      final adminCount = adminUsersQuery.count ?? 0;
+      final totalUsers = normalCount + adminCount;
 
       final counts = {
         'total': totalUsers,

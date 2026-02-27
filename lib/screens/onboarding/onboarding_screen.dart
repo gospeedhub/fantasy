@@ -6,6 +6,7 @@ import '../../widgets/progress_indicator.dart';
 import 'onboarding_slide.dart';
 import '../../theme/theme.dart';
 import '../../services/app_launch_service.dart';
+import '../../routes/app_router.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -41,12 +42,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onSkip() {
     _completeOnboarding();
-    Get.offAllNamed('/auth');
+    Get.offAllNamed(AppRoutes.register);
   }
 
   void _onGetStarted() {
     _completeOnboarding();
-    Get.offAllNamed('/auth');
+    Get.offAllNamed(AppRoutes.register);
   }
 
   void _completeOnboarding() {
@@ -86,8 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   TextButton(
                     onPressed: _onSkip,
                     style: TextButton.styleFrom(
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onSurface,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
                       textStyle: GoogleFonts.poppins(
                         fontSize: Responsive.responsiveFontSize(
                           context,
@@ -153,18 +153,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: Responsive.isMobile(context)
                             ? double.infinity
                             : Responsive.isTablet(context)
-                                ? 360
-                                : 320,
-                        height:
-                            Responsive.isMobile(context) ? 56 : 52,
+                            ? 360
+                            : 320,
+                        height: Responsive.isMobile(context) ? 56 : 52,
                         child: ElevatedButton(
                           onPressed: () {
                             if (_currentPage == slides.length - 1) {
                               _onGetStarted();
                             } else {
                               _controller.nextPage(
-                                duration:
-                                    const Duration(milliseconds: 400),
+                                duration: const Duration(milliseconds: 400),
                                 curve: Curves.easeInOut,
                               );
                             }
@@ -182,8 +180,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 ? 'Get Started'
                                 : 'Next',
                             style: GoogleFonts.poppins(
-                              fontSize:
-                                  Responsive.responsiveFontSize(
+                              fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 17,
                                 tablet: 16,

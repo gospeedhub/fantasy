@@ -10,6 +10,7 @@ class ConnectivityService extends GetxController {
   final RxBool isChecking = false.obs;
 
   Timer? _monitoringTimer;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _isMonitoring = false;
   final Connectivity _connectivity = Connectivity();
 
@@ -108,7 +109,9 @@ class ConnectivityService extends GetxController {
     });
 
     // Also listen to connectivity stream for immediate updates
-    _connectivity.onConnectivityChanged.listen((results) {
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
+      results,
+    ) {
       // Trigger a check when network interface changes
       checkConnectivity().then((status) {
         if (onConnectivityChanged != null) {
@@ -121,6 +124,8 @@ class ConnectivityService extends GetxController {
   void stopMonitoring() {
     _monitoringTimer?.cancel();
     _monitoringTimer = null;
+    _connectivitySubscription?.cancel();
+    _connectivitySubscription = null;
     _isMonitoring = false;
   }
 

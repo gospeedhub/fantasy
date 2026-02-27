@@ -376,22 +376,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 ),
               ),
 
-              // Divider
-              Container(
-                height: 30,
-                width: 1,
-                color: Theme.of(context).colorScheme.outline,
-              ),
+              // // Divider
+              // Container(
+              //   height: 30,
+              //   width: 1,
+              //   color: Theme.of(context).colorScheme.outline,
+              // ),
 
-              // Percentile Section
-              Expanded(
-                child: _buildHeaderItem(
-                  'Percentile',
-                  '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
-                  Icons.trending_up,
-                  Colors.green[600]!,
-                ),
-              ),
+              // // Percentile Section
+              // Expanded(
+              //   child: _buildHeaderItem(
+              //     'Percentile',
+              //     '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
+              //     Icons.trending_up,
+              //     Colors.green[600]!,
+              //   ),
+              // ),
             ],
           ),
         ),
