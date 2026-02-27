@@ -6,6 +6,9 @@ import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
@@ -13,6 +16,7 @@ import 'theme/theme.dart';
 import 'routes/app_router.dart';
 import 'services/auth_service.dart';
 import 'services/api_service.dart';
+import 'utils/network_config.dart';
 import 'services/referral_service.dart';
 import 'services/app_launch_service.dart';
 import 'services/network_service.dart';
@@ -75,6 +79,22 @@ void main() async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+
+      // Connect to emulators if in development mode
+      if (NetworkConfig.isDevelopment) {
+        print(
+          '[INFO] [Firebase Init] Development mode detected, connecting to emulators...',
+        );
+        const String host = 'localhost';
+        try {
+          await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+          FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+          FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+          print('[SUCCESS] [Firebase Init] Connected to Firebase Emulators');
+        } catch (e) {
+          print('[ERROR] [Firebase Init] Failed to connect to emulators: $e');
+        }
+      }
     }
     final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
     print(

@@ -3,11 +3,11 @@ class WeeklyEmailTemplateService {
    * Generate HTML email template with dynamic data
    * @param {Object} emailData - Email data object
    * @param {string} displayName - User's display name
-   * @returns {string} HTML email content
+   * @return {string} HTML email content
    */
   generateHTMLTemplate(emailData, displayName) {
     const greeting = displayName || "Manager";
-    
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -221,18 +221,18 @@ class WeeklyEmailTemplateService {
       <h3 class="section-title">Your Squad Performance</h3>
       <table class="performance-table">
         <tr><th>Player</th><th>Points</th></tr>
-        ${emailData.players.map(player => `
-          <tr><td>${player.name}${player.isCaptain ? ' (C)' : ''}${player.isViceCaptain ? ' (VC)' : ''}</td><td>${player.points}</td></tr>
-        `).join('')}
+        ${emailData.players.map((player) => `
+          <tr><td>${player.name}${player.isCaptain ? " (C)" : ""}${player.isViceCaptain ? " (VC)" : ""}</td><td>${player.points}</td></tr>
+        `).join("")}
       </table>
 
       <!-- Upcoming Matches -->
       <h3 class="section-title">Next Gameweek Preview</h3>
       <table class="matches-table">
         <tr><th>Fixture</th><th>Time</th></tr>
-        ${emailData.fixtures.map(fixture => `
+        ${emailData.fixtures.map((fixture) => `
           <tr><td>${fixture.homeTeam} vs ${fixture.awayTeam}</td><td>${fixture.kickoff}</td></tr>
-        `).join('')}
+        `).join("")}
       </table>
     </div>
 
@@ -256,11 +256,11 @@ class WeeklyEmailTemplateService {
    * Generate plain text version of the email
    * @param {Object} emailData - Email data object
    * @param {string} displayName - User's display name
-   * @returns {string} Plain text email content
+   * @return {string} Plain text email content
    */
   generateTextVersion(emailData, displayName) {
     const greeting = displayName || "Manager";
-    
+
     return `
 Hello ${greeting},
 
@@ -273,10 +273,10 @@ Your Performance:
 - Rank Change: ${emailData.rankChange}
 
 Team: ${emailData.teamName}
-${emailData.players.map(p => `${p.name}${p.isCaptain ? ' (C)' : ''}${p.isViceCaptain ? ' (VC)' : ''}: ${p.points} pts`).join('\n')}
+${emailData.players.map((p) => `${p.name}${p.isCaptain ? " (C)" : ""}${p.isViceCaptain ? " (VC)" : ""}: ${p.points} pts`).join("\n")}
 
 Next Gameweek ${emailData.nextGameweek}:
-${emailData.fixtures.map(f => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).join('\n')}
+${emailData.fixtures.map((f) => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).join("\n")}
 
     Unsubscribe: #
 

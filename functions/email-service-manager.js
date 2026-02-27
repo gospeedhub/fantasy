@@ -16,20 +16,20 @@ class EmailServiceManager {
   getDefaultService() {
     // Prefer native Gmail transporter first; fall back to SendGrid
     if (this.gmailService.isConfigured()) {
-      return 'gmail';
+      return "gmail";
     } else if (this.sendGridService.isConfigured()) {
-      return 'sendgrid';
+      return "sendgrid";
     }
-    return 'none';
+    return "none";
   }
 
   setService(serviceName) {
-    if (serviceName === 'sendgrid' && this.sendGridService.isConfigured()) {
-      this.currentService = 'sendgrid';
+    if (serviceName === "sendgrid" && this.sendGridService.isConfigured()) {
+      this.currentService = "sendgrid";
       console.log("✅ Switched to SendGrid service");
       return true;
-    } else if (serviceName === 'gmail' && this.gmailService.isConfigured()) {
-      this.currentService = 'gmail';
+    } else if (serviceName === "gmail" && this.gmailService.isConfigured()) {
+      this.currentService = "gmail";
       console.log("✅ Switched to Gmail service");
       return true;
     } else {
@@ -47,13 +47,13 @@ class EmailServiceManager {
       current: this.currentService,
       gmail: {
         configured: this.gmailService.isConfigured(),
-        available: this.gmailService.isConfigured()
+        available: this.gmailService.isConfigured(),
       },
       sendgrid: {
         configured: this.sendGridService.isConfigured(),
-        available: this.sendGridService.isConfigured()
+        available: this.sendGridService.isConfigured(),
       },
-      available: this.isAnyServiceConfigured()
+      available: this.isAnyServiceConfigured(),
     };
   }
 
@@ -65,9 +65,9 @@ class EmailServiceManager {
     console.log(`📧 Sending OTP to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendOTP(email, otp, displayName);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendOTP(email, otp, displayName);
       } else {
         throw new Error("No email service configured");
@@ -82,9 +82,9 @@ class EmailServiceManager {
     console.log(`📧 Sending password reset OTP to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendPasswordResetOTP(email, otp);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendPasswordResetOTP(email, otp);
       } else {
         throw new Error("No email service configured");
@@ -95,12 +95,12 @@ class EmailServiceManager {
     }
   }
 
-  async sendAdminInvite(email, inviteLink, role = 'admin') {
+  async sendAdminInvite(email, inviteLink, role = "admin") {
     console.log(`📧 Sending admin invite to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendAdminInvite(email, inviteLink, role);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendAdminInvite(email, inviteLink, role);
       } else {
         throw new Error("No email service configured");
@@ -111,12 +111,12 @@ class EmailServiceManager {
     }
   }
 
-  async sendAdminAccountDetails(email, password, role = 'admin', displayName = 'Admin', baseUrl = null) {
+  async sendAdminAccountDetails(email, password, role = "admin", displayName = "Admin", baseUrl = null) {
     console.log(`📧 Sending admin account details to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendAdminAccountDetails(email, password, role, displayName, baseUrl);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendAdminAccountDetails(email, password, role, displayName, baseUrl);
       } else {
         throw new Error("No email service configured");
@@ -127,12 +127,12 @@ class EmailServiceManager {
     }
   }
 
-  async sendPasswordResetLink(email, resetLink, displayName = 'Admin') {
+  async sendPasswordResetLink(email, resetLink, displayName = "Admin") {
     console.log(`📧 Sending password reset link to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendPasswordResetLink(email, resetLink, displayName);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendPasswordResetLink(email, resetLink, displayName);
       } else {
         throw new Error("No email service configured");
@@ -145,18 +145,18 @@ class EmailServiceManager {
 
   // Service switching functions
   switchToSendGrid() {
-    return this.setService('sendgrid');
+    return this.setService("sendgrid");
   }
 
   switchToGmail() {
-    return this.setService('gmail');
+    return this.setService("gmail");
   }
 
   // Get available services
   getAvailableServices() {
     const services = [];
-    if (this.gmailService.isConfigured()) services.push('gmail');
-    if (this.sendGridService.isConfigured()) services.push('sendgrid');
+    if (this.gmailService.isConfigured()) services.push("gmail");
+    if (this.sendGridService.isConfigured()) services.push("sendgrid");
     return services;
   }
 
@@ -172,9 +172,9 @@ class EmailServiceManager {
     console.log(`📧 Sending weekly summary to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === 'sendgrid') {
+      if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
-      } else if (this.currentService === 'gmail') {
+      } else if (this.currentService === "gmail") {
         return await this.gmailService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
       } else {
         throw new Error("No email service configured");

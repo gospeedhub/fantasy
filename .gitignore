@@ -58,7 +58,7 @@ backend/.env
 backend/serviceAccountKey.json
 backend/*.key
 backend/*.pem
-
+backend/serviceAccountKey_old.json
 # Node.js dependencies
 **/node_modules/
 **/package-lock.json

@@ -11,14 +11,6 @@
     },
     "hosting": [
         {
-            "public": "web",
-            "ignore": [
-                "firebase.json",
-                "**/.*",
-                "**/node_modules/**"
-            ]
-        },
-        {
             "target": "app",
             "public": "build/web",
             "ignore": [
@@ -91,46 +83,10 @@
             ]
         }
     ],
-    "dynamicLinks": {
-        "shortDynamicLinks": {
-            "android": {
-                "packageName": "com.fantasy.league"
-            },
-            "ios": {
-                "bundleId": "com.fantasy.league"
-            }
-        }
-    },
-    "flutter": {
-        "platforms": {
-            "android": {
-                "default": {
-                    "projectId": "gospeed-hub",
-                    "appId": "1:282329571833:android:99ab766ef97c6366301d28",
-                    "fileOutput": "android/app/google-services.json"
-                }
-            },
-            "dart": {
-                "lib/firebase_options.dart": {
-                    "projectId": "gospeed-hub",
-                    "configurations": {
-                        "android": "1:282329571833:android:99ab766ef97c6366301d28",
-                        "ios": "1:282329571833:ios:bc76b623ed10d153301d28",
-                        "web": "1:282329571833:web:fa3ece16f68b6802301d28"
-                    }
-                }
-            },
-            "ios": {
-                "default": {
-                    "projectId": "gospeed-hub",
-                    "appId": "1:282329571833:ios:bc76b623ed10d153301d28",
-                    "uploadDebugSymbols": true,
-                    "fileOutput": "ios/Runner/GoogleService-Info.plist"
-                }
-            }
-        }
-    },
     "emulators": {
+        "auth": {
+            "port": 9099
+        },
         "functions": {
             "port": 5001
         },
@@ -138,7 +94,7 @@
             "port": 8080
         },
         "hosting": {
-            "port": 5001
+            "port": 5005
         },
         "storage": {
             "port": 9199
