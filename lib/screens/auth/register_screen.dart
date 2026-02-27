@@ -12,10 +12,18 @@ import '../../widgets/otp_countdown_timer.dart';
 import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../utils/validators.dart';
+import '../../routes/app_router.dart';
 import 'tutorial_gate_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final bool isDialog;
+  final VoidCallback? onSwitchToLogin;
+
+  const RegisterScreen({
+    super.key,
+    this.isDialog = false,
+    this.onSwitchToLogin,
+  });
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -52,6 +60,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
+
+    // If user is already logged in, redirect to home
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // ONLY redirect if user is logged in AND we are not currently in a logout process
+      if (_authService.user.value != null && !_authService.isLoggingOut.value) {
+        Get.offAllNamed(AppRoutes.home);
+      }
+    });
+
     // Ensure ReferralController is available
     try {
       _referralController = Get.find<ReferralController>();
@@ -918,7 +935,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => Get.toNamed('/login'),
+                        onPressed: () {
+                          if (widget.isDialog) {
+                            widget.onSwitchToLogin?.call();
+                          } else {
+                            Get.offNamed(AppRoutes.login);
+                          }
+                        },
                         child: Text(
                           'Sign in',
                           style: GoogleFonts.poppins(
@@ -976,10 +999,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (referralSuccess) {
-        // ToastService.showSuccess(
-        //   'Account created successfully! You are now logged in.',
-        // );
-        // Navigation is handled automatically by AuthWrapper listening to user state changes
+        // Explicitly navigate to home
+        print(
+          '[INFO] [RegisterScreen] Registration successful, navigating to home...',
+        );
+        Get.offAllNamed(AppRoutes.home);
       } else {
         ToastService.showInfo(
           'Your account was created but there was an issue with the referral system. You can still use the app normally.',
@@ -1067,20 +1091,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           );
         }
 
-        // Navigation is handled automatically by AuthWrapper listening to user state changes
-        // But only if we're on the /auth route
-        if (Get.currentRoute == '/auth') {
-          print(
-            'RegisterScreen: On /auth route, AuthWrapper should handle navigation',
-          ); // Debug print
-        } else {
-          print(
-            'RegisterScreen: NOT on /auth route, manual navigation needed',
-          ); // Debug print
-          // If we're not on /auth route, manually navigate to main (not /home)
-          // to ensure bottom navigation bar is visible
-          Get.offAllNamed('/main');
-        }
+        // Explicitly navigate to home
+        print(
+          '[INFO] [RegisterScreen] OTP registration successful, navigating to home...',
+        );
+        Get.offAllNamed(AppRoutes.home);
         return true;
       } else {
         print(

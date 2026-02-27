@@ -421,7 +421,10 @@ class UserPointsService {
 
       console.log(`[SUCCESS] Updated points for user ${userId}: ${source} = ${points} (Delta: ${delta})`);
 
-      // Automatically update ranking after points change
+      // OPTIMIZATION: Removed real-time ranking update on every point change
+      // Deferring this to periodic batch updates or gameweek completion events
+      // to drastically reduce Firestore read/scan operations.
+      /*
       if (delta !== 0) {
         console.log(`[RANKING] Triggering ranking update for user ${userId}`);
         try {
@@ -429,9 +432,9 @@ class UserPointsService {
           console.log(`[SUCCESS] Ranking updated for user ${userId}`);
         } catch (rankingError) {
           console.error(`[ERROR] Failed to update ranking for user ${userId}:`, rankingError);
-          // Don't throw error - points update was successful
         }
       }
+      */
 
       return {
         success: true,
@@ -621,33 +624,96 @@ class UserPointsService {
    * Update user ranking based on total points
    * @param {String} userId - User ID
    * @returns {Promise<void>}
+   * @deprecated Use recalculateAllGlobalRankings for better efficiency
    */
   async updateUserRanking(userId) {
+    // ... existing implementation remains for compatibility but shouldn't be called in loops
     try {
       const userPoints = await this.getUserTotalPoints(userId);
-
-      // Count users with higher points (for ranking)
       const higherPointsQuery = await this.db.collection('userPoints')
         .where('totalPoints', '>', userPoints)
         .count()
         .get();
 
       const rank = higherPointsQuery.data().count + 1;
-
-      // Get total users for percentile
       const totalUsersQuery = await this.db.collection('userPoints').count().get();
       const totalUsers = totalUsersQuery.data().count;
       const percentile = totalUsers > 0 ? ((totalUsers - rank + 1) / totalUsers) * 100 : 0;
 
-      // Update user's rank
       await this.db.collection('userPoints').doc(userId).update({
         rank,
-        percentile: Math.round(percentile * 100) / 100
+        percentile: Math.round(percentile * 100) / 100,
+        lastRankUpdate: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      console.log(`[RANKING] Updated rank for user ${userId}: ${rank}/${totalUsers} (${percentile.toFixed(1)}%)`);
+      console.log(`[RANKING] Updated rank for user ${userId}: ${rank}/${totalUsers}`);
     } catch (error) {
       console.error('[ERROR] Error updating user ranking:', error);
+    }
+  }
+
+  /**
+   * Recalculate global rankings for ALL users in one efficient pass
+   * This is much more efficient than updating users individually as it avoids N collection-wide scans.
+   * @returns {Promise<Object>} Results of the batch update
+   */
+  async recalculateAllGlobalRankings() {
+    try {
+      console.log('[RANKING] Starting batch global ranking recalculation...');
+
+      const snapshot = await this.db.collection('userPoints').get();
+      if (snapshot.empty) {
+        return { success: true, count: 0 };
+      }
+
+      const userRecords = [];
+      snapshot.forEach(doc => {
+        userRecords.push({
+          id: doc.id,
+          totalPoints: doc.data().totalPoints || 0
+        });
+      });
+
+      // Sort by points descending
+      userRecords.sort((a, b) => b.totalPoints - a.totalPoints);
+
+      const totalUsers = userRecords.length;
+      let batch = this.db.batch();
+      let batchCount = 0;
+
+      for (let i = 0; i < userRecords.length; i++) {
+        const record = userRecords[i];
+        const rank = i + 1;
+        const percentile = totalUsers > 0 ? ((totalUsers - rank + 1) / totalUsers) * 100 : 0;
+
+        const userRef = this.db.collection('userPoints').doc(record.id);
+        batch.update(userRef, {
+          rank,
+          percentile: Math.round(percentile * 100) / 100,
+          lastGlobalRankUpdate: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        batchCount++;
+
+        // Firestore batches are limited to 500 operations
+        if (batchCount >= 500) {
+          await batch.commit();
+          console.log(`[RANKING] Committed batch of 500 ranking updates`);
+          batch = this.db.batch();
+          batchCount = 0;
+        }
+      }
+
+      // Final commit for any remaining
+      if (batchCount > 0) {
+        await batch.commit();
+        console.log(`[RANKING] Committed final batch of ${batchCount} ranking updates`);
+      }
+
+      return { success: true, count: totalUsers };
+    } catch (error) {
+      console.error('[ERROR] Error in batch ranking recalculation:', error);
+      return { success: false, error: error.message };
     }
   }
 

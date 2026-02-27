@@ -91,8 +91,15 @@ class PremierLeagueTeam {
             '#${(r << 16 | g << 8 | b).toRadixString(16).padLeft(6, '0')}';
       }
     } else {
-      primaryColor = json['primaryColor'] as String? ?? '#000000';
-      secondaryColor = json['secondaryColor'] as String? ?? '#FFFFFF';
+      // More robust check for Firestore color fields
+      primaryColor =
+          json['primaryColor'] as String? ??
+          json['primary_color'] as String? ??
+          '#1e40af'; // Default to blue
+      secondaryColor =
+          json['secondaryColor'] as String? ??
+          json['secondary_color'] as String? ??
+          '#ffffff';
     }
 
     // Handle badge/logo URLs

@@ -26,7 +26,9 @@ class FirestoreCollections {
 
   // League and standings
   static const String standings = 'standings';
-  static const String gameweekStandings = 'gameweekStandings';
+
+  /// @deprecated Use [gameweekRankings] instead. Kept for backward compatibility only.
+  static const String gameweekStandings = 'gameweekRankings';
   static const String seasonalRankings = 'seasonalRankings';
 
   // Referral system
@@ -50,8 +52,10 @@ class FirestoreCollections {
   static const String systemConfig = 'systemConfig';
   static const String cronJobLogs = 'cronJobLogs';
   static const String serverMetrics = 'serverMetrics';
-  static const String appUsageLogs = 'appUsageLogs'; // Legacy - not used, see usageLogs below
-  static const String usageLogs = 'usageLogs'; // Application usage logs collection
+  static const String appUsageLogs =
+      'appUsageLogs'; // Legacy - not used, see usageLogs below
+  static const String usageLogs =
+      'usageLogs'; // Application usage logs collection
   static const String adminInvites = 'adminInvites';
 
   // Video collections

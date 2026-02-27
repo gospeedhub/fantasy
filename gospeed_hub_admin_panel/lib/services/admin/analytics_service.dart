@@ -302,14 +302,16 @@ class AnalyticsService extends GetxController {
         .limit(limit)
         .get();
 
+    final List<String> userIds = snapshot.docs.map((doc) => doc.id).toList();
+    final userProfiles = await _getBatchUserProfiles(userIds);
+
     final List<TopUser> topUsers = [];
     int rank = 1;
 
     for (var doc in snapshot.docs) {
       final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
       final userId = doc.id;
-
-      final userProfile = await _getUserProfile(userId);
+      final userProfile = userProfiles[userId] ?? {};
 
       final currentRank = rank;
       final previousRank = data['previousRank'] as int? ?? currentRank;
@@ -421,14 +423,23 @@ class AnalyticsService extends GetxController {
     int limit,
   ) async {
     final List<TopUser> topUsers = [];
+    final List<String> userIds = rankings
+        .take(limit)
+        .map((r) => r['userId'] as String? ?? '')
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    final userProfiles = await _getBatchUserProfiles(userIds);
+
     for (final ranking in rankings.take(limit)) {
       final userId = ranking['userId'] as String? ?? '';
       if (userId.isEmpty) continue;
 
-      final userProfile = await _getUserProfile(
-        userId,
-        fallbackName: ranking['displayName'] as String?,
-      );
+      final userProfile = userProfiles[userId] ?? {};
+      final displayName =
+          userProfile['displayName'] ??
+          ranking['displayName'] as String? ??
+          'Unknown';
 
       final currentRank =
           (ranking['rank'] as num?)?.toInt() ?? topUsers.length + 1;
@@ -438,7 +449,7 @@ class AnalyticsService extends GetxController {
       topUsers.add(
         TopUser(
           userId: userId,
-          displayName: userProfile['displayName'] ?? 'Unknown',
+          displayName: displayName,
           email: userProfile['email'] ?? '',
           photoURL: userProfile['photoURL'],
           overallPoints: 0,
@@ -466,14 +477,23 @@ class AnalyticsService extends GetxController {
         .cast<Map<String, dynamic>>();
 
     final List<TopUser> topUsers = [];
+    final List<String> userIds = rankings
+        .take(limit)
+        .map((r) => r['userId'] as String? ?? '')
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    final userProfiles = await _getBatchUserProfiles(userIds);
+
     for (final ranking in rankings.take(limit)) {
       final userId = ranking['userId'] as String? ?? '';
       if (userId.isEmpty) continue;
 
-      final userProfile = await _getUserProfile(
-        userId,
-        fallbackName: ranking['displayName'] as String?,
-      );
+      final userProfile = userProfiles[userId] ?? {};
+      final displayName =
+          userProfile['displayName'] ??
+          ranking['displayName'] as String? ??
+          'Unknown';
 
       final currentRank =
           (ranking['rank'] as num?)?.toInt() ?? topUsers.length + 1;
@@ -483,7 +503,7 @@ class AnalyticsService extends GetxController {
       topUsers.add(
         TopUser(
           userId: userId,
-          displayName: userProfile['displayName'] ?? 'Unknown',
+          displayName: displayName,
           email: userProfile['email'] ?? '',
           photoURL: userProfile['photoURL'],
           overallPoints: 0,
@@ -758,8 +778,10 @@ class AnalyticsService extends GetxController {
         }
       }
 
-      // Calculate averages and get user profiles
+      // Calculate averages and get user profiles in batch
       final heavyUsers = <HeavySessionUser>[];
+      final List<String> userIds = userStats.keys.toList();
+      final userProfiles = await _getBatchUserProfiles(userIds);
 
       for (var entry in userStats.entries) {
         final userId = entry.key;
@@ -772,8 +794,8 @@ class AnalyticsService extends GetxController {
             ? totalDuration ~/ sessionCount
             : 0;
 
-        // Get user profile
-        final profile = await _getUserProfile(userId);
+        // Get user profile from batch
+        final profile = userProfiles[userId] ?? {};
 
         // Get last active time from sessions
         DateTime? lastActiveAt;
@@ -865,13 +887,22 @@ class AnalyticsService extends GetxController {
       // Convert to SessionRecord objects
       final sessions = <SessionRecord>[];
 
+      // Batch fetch user profiles
+      final List<String> userIds = sessionsSnapshot.docs
+          .map((doc) => doc.data()['userId'] as String?)
+          .where((id) => id != null)
+          .cast<String>()
+          .toSet()
+          .toList();
+      final userProfiles = await _getBatchUserProfiles(userIds);
+
       for (var doc in sessionsSnapshot.docs) {
         final data = doc.data();
         final userId = data['userId'] as String?;
         if (userId == null) continue;
 
-        // Get user profile
-        final profile = await _getUserProfile(userId);
+        // Get user profile from batch
+        final profile = userProfiles[userId] ?? {};
 
         final startedAt = data['startedAt'];
         DateTime? startedAtDate;
@@ -914,30 +945,43 @@ class AnalyticsService extends GetxController {
     }
   }
 
-  Future<Map<String, String?>> _getUserProfile(
-    String userId, {
-    String? fallbackName,
-  }) async {
+  /// Batch fetch user profiles to avoid N+1 reads
+  Future<Map<String, Map<String, String?>>> _getBatchUserProfiles(
+    List<String> userIds,
+  ) async {
+    if (userIds.isEmpty) return {};
+
+    // Remove duplicates
+    final uniqueIds = userIds.toSet().toList();
+    final Map<String, Map<String, String?>> results = {};
+
     try {
-      final userDoc = await _firestore.collection('users').doc(userId).get();
-      if (userDoc.exists) {
-        final data = userDoc.data() ?? {};
-        return {
-          'displayName':
-              data['displayName'] as String? ?? fallbackName ?? 'Unknown',
-          'email': data['email'] as String? ?? '',
-          'photoURL': data['photoURL'] as String?,
-        };
+      // Firestore document paths can't be empty, and we should split into batches of 10 for getAll if needed
+      // or just use Future.wait with individual gets which is still better than serial gets.
+      // Actually, Future.wait is parallel and often preferred for small batches in Flutter/Firestore.
+
+      final docRefs = uniqueIds
+          .map((id) => _firestore.collection('users').doc(id))
+          .toList();
+
+      // Use Future.wait for parallel execution
+      final snapshots = await Future.wait(docRefs.map((ref) => ref.get()));
+
+      for (var doc in snapshots) {
+        if (doc.exists) {
+          final data = doc.data() ?? {};
+          results[doc.id] = {
+            'displayName': data['displayName'] as String? ?? 'Unknown',
+            'email': data['email'] as String? ?? '',
+            'photoURL': data['photoURL'] as String?,
+          };
+        }
       }
     } catch (e) {
-      print('Error fetching user profile for $userId: $e');
+      print('Error batch fetching user profiles: $e');
     }
 
-    return {
-      'displayName': fallbackName ?? 'Unknown',
-      'email': '',
-      'photoURL': null,
-    };
+    return results;
   }
 
   String _calculateTrend(int currentRank, int? previousRank) {

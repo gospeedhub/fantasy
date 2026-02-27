@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import '../screens/splash/splash_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -6,7 +7,7 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/tutorial_gate_screen.dart';
-import '../screens/home/home_screen.dart';
+// import '../screens/home/home_screen.dart'; // Mapped to MainScreen
 
 import '../screens/fantasy_team/team_builder_screen.dart';
 import '../screens/fantasy_team/team_preview_screen.dart';
@@ -16,11 +17,11 @@ import '../screens/premier_league/player_details_screen.dart';
 import '../screens/premier_league/league_table_screen.dart';
 import '../screens/leaderboards/leaderboards_screen.dart';
 import '../screens/leaderboards/all_weeks_rankings_screen.dart';
-import '../screens/profile/profile_screen.dart';
+// import '../screens/profile/profile_screen.dart'; // Mapped to MainScreen
 import '../widgets/auth_wrapper.dart';
 
 import '../screens/referral/invite_screen.dart';
-import '../screens/referral/referral_stats_screen.dart';
+// import '../screens/referral/referral_stats_screen.dart'; // Mapped to MainScreen
 import '../screens/scoring/players_list_screen.dart';
 
 import '../screens/predictions/prediction_dashboard_screen.dart';
@@ -32,7 +33,7 @@ import '../screens/predictions/weekly_match_prediction_screen.dart';
 import '../screens/fantasy_team/team_statistics_screen.dart';
 // import '../screens/league/epl_team_selection_screen.dart';
 import '../screens/fantasy_team/team_creation_screen.dart';
-import '../screens/fantasy_team/team_management_screen.dart';
+// import '../screens/fantasy_team/team_management_screen.dart'; // Mapped to MainScreen
 import '../screens/team_performance/team_performance_screen.dart';
 import '../screens/awards/awards_screen.dart';
 
@@ -46,9 +47,10 @@ import '../screens/legal/data_deletion_screen.dart';
 import '../screens/support/help_faq_screen.dart';
 import '../screens/support/contact_support_screen.dart';
 import '../screens/support/about_app_screen.dart';
+import '../screens/landing/landing_page_screen.dart';
 
 class AppRoutes {
-  static const splash = '/';
+  static const splash = kIsWeb ? '/splash' : '/';
   static const onboarding = '/onboarding';
   static const login = '/login';
   static const register = '/register';
@@ -64,7 +66,7 @@ class AppRoutes {
   static const teamDetails = '/team-details';
   static const playerDetails = '/player-details';
   static const profile = '/profile';
-  static const auth = '/auth';
+  static const auth = kIsWeb ? '/' : '/auth';
   static const referralInvite = '/referral/invite';
   static const referralStats = '/referral/stats';
   static const playersList = '/scoring/players';
@@ -99,6 +101,7 @@ class AppRoutes {
   static const contactSupport = '/support/contact';
   static const aboutApp = '/support/about';
   static const teamCreation = '/team/create';
+  static const landing = '/landing';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -108,7 +111,7 @@ class AppRoutes {
     GetPage(name: register, page: () => const RegisterScreen()),
     GetPage(name: forgotPassword, page: () => const ForgotPasswordScreen()),
     GetPage(name: resetPassword, page: () => const ResetPasswordScreen()),
-    GetPage(name: home, page: () => const HomeScreen()),
+    GetPage(name: home, page: () => const MainScreen(initialIndex: 0)),
 
     GetPage(
       name: main,
@@ -127,7 +130,10 @@ class AppRoutes {
     ),
 
     // GetPage(name: eplTeamSelection, page: () => const EPLTeamSelectionScreen()), // Deprecated
-    GetPage(name: teamManagement, page: () => const TeamManagementScreen()),
+    GetPage(
+      name: teamManagement,
+      page: () => const MainScreen(initialIndex: 1),
+    ),
     // GetPage(name: fantasyTeamBuilder, page: () => const FantasyTeamBuilderScreen()),
     GetPage(
       name: teamBuilder,
@@ -154,9 +160,9 @@ class AppRoutes {
     ),
     GetPage(name: teamDetails, page: () => const TeamDetailsScreen()),
     GetPage(name: playerDetails, page: () => const PlayerDetailsScreen()),
-    GetPage(name: profile, page: () => const ProfileScreen()),
+    GetPage(name: profile, page: () => const MainScreen(initialIndex: 3)),
     GetPage(name: referralInvite, page: () => const InviteScreen()),
-    GetPage(name: referralStats, page: () => const ReferralStatsScreen()),
+    GetPage(name: referralStats, page: () => const MainScreen(initialIndex: 2)),
     GetPage(name: playersList, page: () => const PlayersListScreen()),
     GetPage(name: predictions, page: () => const PredictionsScreen()),
     GetPage(
@@ -211,5 +217,6 @@ class AppRoutes {
 
     // Team Creation Route
     GetPage(name: teamCreation, page: () => const TeamCreationScreen()),
+    GetPage(name: landing, page: () => const LandingPageScreen()),
   ];
 }

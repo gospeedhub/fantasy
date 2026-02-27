@@ -20,8 +20,8 @@ class DirectFirestoreService extends GetxService {
   final Map<String, Map<String, dynamic>> _userTeamCache = {};
   final Map<String, List<Map<String, dynamic>>> _playerStatsCache = {};
 
-  // Cache expiration (5 minutes)
-  static const Duration _cacheExpiration = Duration(minutes: 5);
+  // Cache expiration (15 minutes) - OPTIMIZATION: Increased from 5 to 15 mins to reduce reads
+  static const Duration _cacheExpiration = Duration(minutes: 15);
   final Map<String, DateTime> _cacheTimestamps = {};
 
   @override
@@ -148,42 +148,58 @@ class DirectFirestoreService extends GetxService {
   /// Get ALL players from Firestore (for team builder)
   Future<List<Map<String, dynamic>>> getAllPlayers() async {
     try {
-      print('[INFO] DirectFirestoreService: Fetching players BY TEAM (Batch Mode)');
+      print(
+        '[INFO] DirectFirestoreService: Fetching players BY TEAM (Batch Mode)',
+      );
 
       // 1. Fetch All Teams First
       final teamsSnapshot = await _firestore.collection('teams').get();
       final teamsList = teamsSnapshot.docs.map((doc) => doc.data()).toList();
-      
+
       if (teamsList.isEmpty) {
-        print('[WARNING] No teams found. Falling back to fetching all players.');
+        print(
+          '[WARNING] No teams found. Falling back to fetching all players.',
+        );
         // Fallback to old method if no teams exist
         final snapshot = await _firestore.collection('players').get();
-        return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+        return snapshot.docs
+            .map((doc) => doc.data() as Map<String, dynamic>)
+            .toList();
       }
 
-      print('[INFO] Found ${teamsList.length} teams. Starting parallel player fetches...');
+      print(
+        '[INFO] Found ${teamsList.length} teams. Starting parallel player fetches...',
+      );
 
       // 2. Parallel Fetch: Query players for each team
       // This ensures that every player we get is DEFINITELY associated with that team
       List<Future<List<Map<String, dynamic>>>> futures = [];
 
       for (final teamData in teamsList) {
-        final teamId = teamData['id']?.toString() ?? teamData['team_id']?.toString();
+        final teamId =
+            teamData['id']?.toString() ?? teamData['team_id']?.toString();
         if (teamId == null) continue;
 
         // Extract Authoritative Team Details
-        final authTeamName = teamData['name'] ?? teamData['teamName'] ?? teamData['team_name'] ?? 'Unknown Team';
-        final authTeamShortName = teamData['shortName'] ?? 
-                                  teamData['short_name'] ?? 
-                                  teamData['code'] ?? 
-                                  teamData['abbreviation'] ?? 
-                                  _deriveShortName(authTeamName); // Fallback to derivation if missing in Team Doc
+        final authTeamName =
+            teamData['name'] ??
+            teamData['teamName'] ??
+            teamData['team_name'] ??
+            'Unknown Team';
+        final authTeamShortName =
+            teamData['shortName'] ??
+            teamData['short_name'] ??
+            teamData['code'] ??
+            teamData['abbreviation'] ??
+            _deriveShortName(
+              authTeamName,
+            ); // Fallback to derivation if missing in Team Doc
 
         // Create Future for this team's players
         futures.add(() async {
           try {
             // Query using string ID to match backend
-            // Note: We use execute the query for both string and potentially int if needed, 
+            // Note: We use execute the query for both string and potentially int if needed,
             // but backend says it uses string.
             final qSnapshot = await _firestore
                 .collection('players')
@@ -200,33 +216,41 @@ class DirectFirestoreService extends GetxService {
               normalizedData['teamName'] = authTeamName;
               normalizedData['teamShortName'] = authTeamShortName;
               normalizedData['teamId'] = teamId;
-              
+
               // Normalize other fields
-               normalizedData['position'] =
-                data['position'] ?? data['element_type'];
-               normalizedData['photoUrl'] =
-                data['photoUrl'] ??
-                data['photo_url'] ??
-                data['image_url'] ??
-                data['imageUrl'];
-               normalizedData['points'] = data['points'] ?? data['total_points'];
-               normalizedData['id'] = doc.id;
+              normalizedData['position'] =
+                  data['position'] ?? data['element_type'];
+              normalizedData['photoUrl'] =
+                  data['photoUrl'] ??
+                  data['photo_url'] ??
+                  data['image_url'] ??
+                  data['imageUrl'];
+              normalizedData['points'] = data['points'] ?? data['total_points'];
+              normalizedData['id'] = doc.id;
 
               return normalizedData;
             }).toList();
           } catch (e) {
-            print('[ERROR] Failed to fetch players for team $authTeamName ($teamId): $e');
+            print(
+              '[ERROR] Failed to fetch players for team $authTeamName ($teamId): $e',
+            );
             return <Map<String, dynamic>>[];
           }
         }());
       }
 
       // 3. Wait for all queries to complete and flatten results
-      final List<List<Map<String, dynamic>>> results = await Future.wait(futures);
-      final List<Map<String, dynamic>> allPlayers = results.expand((x) => x).toList();
+      final List<List<Map<String, dynamic>>> results = await Future.wait(
+        futures,
+      );
+      final List<Map<String, dynamic>> allPlayers = results
+          .expand((x) => x)
+          .toList();
 
-      print('[SUCCESS] DirectFirestoreService: Fetched ${allPlayers.length} total players via Team Batching');
-      
+      print(
+        '[SUCCESS] DirectFirestoreService: Fetched ${allPlayers.length} total players via Team Batching',
+      );
+
       // 4. (Optional) Check for unassigned players?
       // The user requested "fetch by teams", so we implicitly filter out unassigned players.
       // This is GOOD behavior for the game.
@@ -340,12 +364,20 @@ class DirectFirestoreService extends GetxService {
         '[STATUS] DirectFirestoreService: Fetching players with stats for ${playerIds.length} players',
       );
 
+      // 1. Fetch all players in batch
       final players = await getPlayers(playerIds);
-      final playersWithStats = <Map<String, dynamic>>[];
 
+      // 2. Fetch all stats in parallel
+      final statsResults = await getPlayersStatistics(
+        playerIds,
+        season: '2025/26',
+      );
+
+      // 3. Combine results
+      final playersWithStats = <Map<String, dynamic>>[];
       for (final player in players) {
         final playerId = player['id'] as String;
-        final stats = await getPlayerStatistics(playerId, season: '2024/25');
+        final stats = statsResults[playerId];
 
         playersWithStats.add({
           ...player,
@@ -361,6 +393,33 @@ class DirectFirestoreService extends GetxService {
     } catch (e) {
       print('[ERROR] Error fetching players with stats: $e');
       return [];
+    }
+  }
+
+  /// Get multiple players' statistics in parallel (Optimization)
+  Future<Map<String, Map<String, dynamic>?>> getPlayersStatistics(
+    List<String> playerIds, {
+    String season = '2025/26',
+  }) async {
+    try {
+      final results = <String, Map<String, dynamic>?>{};
+      final futures = <String, Future<Map<String, dynamic>?>>{};
+
+      for (final id in playerIds) {
+        futures[id] = getPlayerStatistics(id, season: season);
+      }
+
+      final statsList = await Future.wait(futures.values);
+      final keys = futures.keys.toList();
+
+      for (int i = 0; i < keys.length; i++) {
+        results[keys[i]] = statsList[i];
+      }
+
+      return results;
+    } catch (e) {
+      print('[ERROR] Error fetching multiple player statistics: $e');
+      return {};
     }
   }
 
@@ -608,6 +667,9 @@ class DirectFirestoreService extends GetxService {
         return null;
       }
 
+      final playerIds = teamPlayers.map((p) => p['id'] as String).toList();
+      final statsResults = await getPlayersStatistics(playerIds);
+
       int totalGoals = 0;
       int totalAssists = 0;
       int totalPoints = 0;
@@ -615,7 +677,7 @@ class DirectFirestoreService extends GetxService {
 
       for (final player in teamPlayers) {
         final playerId = player['id'] as String;
-        final playerStats = await getPlayerStatistics(playerId);
+        final playerStats = statsResults[playerId];
 
         if (playerStats != null) {
           final fantasy = playerStats['fantasy'] as Map<String, dynamic>?;

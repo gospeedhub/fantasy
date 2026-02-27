@@ -14,10 +14,18 @@ import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
+import '../../routes/app_router.dart';
 import 'tutorial_gate_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool isDialog;
+  final VoidCallback? onSwitchToRegister;
+
+  const LoginScreen({
+    super.key,
+    this.isDialog = false,
+    this.onSwitchToRegister,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -52,6 +60,15 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+
+    // If user is already logged in, redirect to home
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // ONLY redirect if user is logged in AND we are not currently in a logout process
+      if (_authService.user.value != null && !_authService.isLoggingOut.value) {
+        Get.offAllNamed(AppRoutes.home);
+      }
+    });
+
     // Ensure ReferralController is available
     try {
       _referralController = Get.find<ReferralController>();
@@ -778,7 +795,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => Get.toNamed('/register'),
+                          onPressed: () {
+                            if (widget.isDialog) {
+                              widget.onSwitchToRegister?.call();
+                            } else {
+                              Get.offNamed(AppRoutes.register);
+                            }
+                          },
                           style: TextButton.styleFrom(
                             padding: EdgeInsets.symmetric(
                               horizontal: Responsive.responsiveSpacing(context),
@@ -901,10 +924,8 @@ class _LoginScreenState extends State<LoginScreen> {
         print(
           'LoginScreen: NOT on /auth route, manual navigation needed',
         ); // Debug print
-        // If we're not on /auth route, manually navigate to main (not /home)
-        // to ensure bottom navigation bar is visible
         if (result != null) {
-          Get.offAllNamed('/main');
+          Get.offAllNamed(AppRoutes.home);
         }
       }
     } on FirebaseAuthException catch (e) {
@@ -1179,9 +1200,19 @@ class _LoginScreenState extends State<LoginScreen> {
             // Don't show snackbar for referral errors to avoid delayed messages
           }
         }
+
+        // Explicitly navigate to home for existing users
+        // New users are handled inside the tutorial completion logic
+        if (!isNewUser) {
+          print(
+            '[INFO] [LoginScreen] Existing user signed in, navigating to home...',
+          );
+          Get.offAllNamed(AppRoutes.home);
+        }
       }
 
-      // Navigation is handled automatically by AuthWrapper listening to user state changes
+      // Navigation is handled automatically by AuthWrapper ONLY if on /auth route.
+      // Since we are on a direct /login route, we handle it explicitly above.
     } catch (e) {
       print('Google Sign-in error: $e');
       // Don't show snackbar here as AuthService already handles error messages
@@ -1332,7 +1363,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ); // Debug print
           // If we're not on /auth route, manually navigate to main (not /home)
           // to ensure bottom navigation bar is visible
-          Get.offAllNamed('/main');
+          Get.offAllNamed(AppRoutes.home);
         }
       } else {
         print(

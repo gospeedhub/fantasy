@@ -286,6 +286,17 @@ class _WeeklyTab extends StatelessWidget {
     this.onRefresh,
   });
 
+  Widget _constrained(BuildContext context, Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hPad = Responsive.responsiveHorizontalPadding(context);
@@ -301,32 +312,43 @@ class _WeeklyTab extends StatelessWidget {
         slivers: [
           // Banner
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2.5, hPad.right, sp),
-              child: _BannerHeader(
-                title: 'Weekly Prizes',
-                subtitle:
-                    'Compete every week for real cash prizes and exclusive badges.',
-                icon: Icons.calendar_today,
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad.left,
+                  sp * 2.5,
+                  hPad.right,
+                  sp,
+                ),
+                child: _BannerHeader(
+                  title: 'Weekly Prizes',
+                  subtitle:
+                      'Compete every week for real cash prizes and exclusive badges.',
+                  icon: Icons.calendar_today,
+                ),
               ),
             ),
           ),
 
           // ── Weekly Winners selection ───────────────────────────────────
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _SectionHeader(
-                      title: 'Weekly Winners',
-                      icon: Icons.emoji_events,
-                      color: Colors.amber[700]!,
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _SectionHeader(
+                        title: 'Weekly Winners',
+                        icon: Icons.emoji_events,
+                        color: Colors.amber[700]!,
+                      ),
                     ),
-                  ),
-                  if (availableWeeks.isNotEmpty) _buildWeekSelector(context),
-                ],
+                    if (availableWeeks.isNotEmpty) _buildWeekSelector(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -336,45 +358,66 @@ class _WeeklyTab extends StatelessWidget {
           // ── Prize card section ──────────────────────────────────────────
           if (awards.isNotEmpty) ...[
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
-                child: _SectionHeader(
-                  title: 'Prize Breakdown',
-                  icon: Icons.card_giftcard,
-                  color: AppTheme.accentColor,
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                  child: _SectionHeader(
+                    title: 'Prize Breakdown',
+                    icon: Icons.card_giftcard,
+                    color: AppTheme.accentColor,
+                  ),
                 ),
               ),
             ),
-            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
-                    crossAxisSpacing: sp * 2,
-                    mainAxisSpacing: sp * 2,
+            SliverToBoxAdapter(
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad.left,
+                    0,
+                    hPad.right,
+                    sp * 3,
                   ),
-                  itemCount: awards.length,
-                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverList.separated(
-                  itemCount: awards.length,
-                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
-                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                  child:
+                      Responsive.isDesktop(context) ||
+                          Responsive.isTablet(context)
+                      ? GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisExtent: Responsive.isTablet(context)
+                                    ? 450
+                                    : 480,
+                                crossAxisSpacing: sp * 2,
+                                mainAxisSpacing: sp * 2,
+                              ),
+                          itemCount: awards.length,
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: awards.length,
+                          separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        ),
                 ),
               ),
+            ),
           ] else ...[
             SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyAwardsPlaceholder(
-                title: 'No Weekly Awards',
-                message:
-                    'Weekly prize definitions will appear here once added.',
+              child: _constrained(
+                context,
+                _EmptyAwardsPlaceholder(
+                  title: 'No Weekly Awards',
+                  message:
+                      'Weekly prize definitions will appear here once added.',
+                ),
               ),
             ),
           ],
@@ -421,26 +464,26 @@ class _WeeklyTab extends StatelessWidget {
         .where((w) => w.gameweek == selectedWeek)
         .toList();
 
-    if (winnersForWeek.isNotEmpty) {
-      return SliverPadding(
-        padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
-        sliver: SliverList.separated(
-          itemCount: winnersForWeek.length,
-          separatorBuilder: (_, __) => SizedBox(height: sp),
-          itemBuilder: (_, i) => _WinnerTile(winner: winnersForWeek[i]),
-        ),
-      );
-    } else {
-      return SliverToBoxAdapter(
-        child: Padding(
+    return SliverToBoxAdapter(
+      child: _constrained(
+        context,
+        Padding(
           padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
-          child: _EmptyWinnerPlaceholder(
-            message:
-                'Winners will be displayed here as each Week is finalized.',
-          ),
+          child: winnersForWeek.isNotEmpty
+              ? ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: winnersForWeek.length,
+                  separatorBuilder: (_, __) => SizedBox(height: sp),
+                  itemBuilder: (_, i) => _WinnerTile(winner: winnersForWeek[i]),
+                )
+              : _EmptyWinnerPlaceholder(
+                  message:
+                      'Winners will be displayed here as each Week is finalized.',
+                ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -463,6 +506,17 @@ class _SeasonTab extends StatelessWidget {
     this.onRefresh,
   });
 
+  Widget _constrained(BuildContext context, Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hPad = Responsive.responsiveHorizontalPadding(context);
@@ -478,160 +532,218 @@ class _SeasonTab extends StatelessWidget {
         slivers: [
           // Banner
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2.5, hPad.right, sp),
-              child: _BannerHeader(
-                title: 'Season Grand Prizes',
-                subtitle:
-                    'Compete for the ultimate fantasy football glory and life-changing prizes.',
-                icon: Icons.emoji_events,
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad.left,
+                  sp * 2.5,
+                  hPad.right,
+                  sp,
+                ),
+                child: _BannerHeader(
+                  title: 'Season Grand Prizes',
+                  subtitle:
+                      'Compete for the ultimate fantasy football glory and life-changing prizes.',
+                  icon: Icons.emoji_events,
+                ),
               ),
             ),
           ),
 
-          // ── Season winner ───────────────────────────────────────────────
+          // ── Season winner ──────────────────────────────────────────────
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
-              child: _SectionHeader(
-                title: 'Season Champion',
-                subtitle:
-                    'The ultimate winner of the GoSpeedHub Fantasy League.',
-                icon: Icons.workspace_premium,
-                color: Colors.amber[700]!,
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'Season Champion',
+                  subtitle:
+                      'The ultimate winner of the GoSpeedHub Fantasy League.',
+                  icon: Icons.workspace_premium,
+                  color: Colors.amber[700]!,
+                ),
               ),
             ),
           ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
-            sliver: SliverToBoxAdapter(
-              child: seasonWinners.isNotEmpty
-                  ? Column(
-                      children: seasonWinners
-                          .map(
-                            (w) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _WinnerTile(
-                                winner: w,
-                                prominent: w.rank == 1,
+          SliverToBoxAdapter(
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+                child: seasonWinners.isNotEmpty
+                    ? Column(
+                        children: seasonWinners
+                            .map(
+                              (w) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _WinnerTile(
+                                  winner: w,
+                                  prominent: w.rank == 1,
+                                ),
                               ),
-                            ),
-                          )
-                          .toList(),
-                    )
-                  : _EmptyWinnerPlaceholder(
-                      message:
-                          'The Season Champion will be crowned at the end of the competition!',
-                    ),
+                            )
+                            .toList(),
+                      )
+                    : _EmptyWinnerPlaceholder(
+                        message:
+                            'The Season Champion will be crowned at the end of the competition!',
+                      ),
+              ),
             ),
           ),
 
           // ── Prediction winner ───────────────────────────────────────────
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
-              child: _SectionHeader(
-                title: 'Crystal Ball Award Winner',
-                subtitle:
-                    'Recognizing the earliest and most accurate champion prediction.',
-                icon: Icons.psychology,
-                color: Colors.purple[600]!,
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'Crystal Ball Award Winner',
+                  subtitle:
+                      'Recognizing the earliest and most accurate champion prediction.',
+                  icon: Icons.psychology,
+                  color: Colors.purple[600]!,
+                ),
               ),
             ),
           ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
-            sliver: SliverToBoxAdapter(
-              child: predictionWinners.isNotEmpty
-                  ? Column(
-                      children: predictionWinners
-                          .map(
-                            (w) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _PredictionWinnerTile(winner: w),
-                            ),
-                          )
-                          .toList(),
-                    )
-                  : _EmptyWinnerPlaceholder(
-                      message:
-                          'Prize for the user who predicted the champion earliest and correctly.',
-                    ),
+          SliverToBoxAdapter(
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+                child: predictionWinners.isNotEmpty
+                    ? Column(
+                        children: predictionWinners
+                            .map(
+                              (w) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _PredictionWinnerTile(winner: w),
+                              ),
+                            )
+                            .toList(),
+                      )
+                    : _EmptyWinnerPlaceholder(
+                        message:
+                            'Prize for the user who predicted the champion earliest and correctly.',
+                      ),
+              ),
             ),
           ),
 
-          // ── Season Standing Prizes ──────────────────────────────────────
+          // ── Season Standing Prizes ──────────────────────────────────
           if (awards.isNotEmpty) ...[
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
-                child: _SectionHeader(
-                  title: 'Season Standing Prizes',
-                  icon: Icons.military_tech,
-                  color: AppTheme.accentColor,
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                  child: _SectionHeader(
+                    title: 'Season Standing Prizes',
+                    icon: Icons.military_tech,
+                    color: AppTheme.accentColor,
+                  ),
                 ),
               ),
             ),
-            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
-                    crossAxisSpacing: sp * 2,
-                    mainAxisSpacing: sp * 2,
+            SliverToBoxAdapter(
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad.left,
+                    0,
+                    hPad.right,
+                    sp * 3,
                   ),
-                  itemCount: awards.length,
-                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverList.separated(
-                  itemCount: awards.length,
-                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
-                  itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                  child:
+                      Responsive.isDesktop(context) ||
+                          Responsive.isTablet(context)
+                      ? GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisExtent: Responsive.isTablet(context)
+                                    ? 450
+                                    : 480,
+                                crossAxisSpacing: sp * 2,
+                                mainAxisSpacing: sp * 2,
+                              ),
+                          itemCount: awards.length,
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: awards.length,
+                          separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        ),
                 ),
               ),
+            ),
           ],
 
           // ── Prediction Prizes ───────────────────────────────────────────
           if (predictionAwards.isNotEmpty) ...[
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
-                child: _SectionHeader(
-                  title: 'Seasonal Prediction Prizes',
-                  icon: Icons.psychology_outlined,
-                  color: Colors.purple[600]!,
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                  child: _SectionHeader(
+                    title: 'Seasonal Prediction Prizes',
+                    icon: Icons.psychology_outlined,
+                    color: Colors.purple[600]!,
+                  ),
                 ),
               ),
             ),
-            if (Responsive.isDesktop(context) || Responsive.isTablet(context))
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: Responsive.isTablet(context) ? 450 : 480,
-                    crossAxisSpacing: sp * 2,
-                    mainAxisSpacing: sp * 2,
+            SliverToBoxAdapter(
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad.left,
+                    0,
+                    hPad.right,
+                    sp * 3,
                   ),
-                  itemCount: predictionAwards.length,
-                  itemBuilder: (_, i) => _AwardCard(award: predictionAwards[i]),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 3),
-                sliver: SliverList.separated(
-                  itemCount: predictionAwards.length,
-                  separatorBuilder: (_, __) => SizedBox(height: sp * 2),
-                  itemBuilder: (_, i) => _AwardCard(award: predictionAwards[i]),
+                  child:
+                      Responsive.isDesktop(context) ||
+                          Responsive.isTablet(context)
+                      ? GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisExtent: Responsive.isTablet(context)
+                                    ? 450
+                                    : 480,
+                                crossAxisSpacing: sp * 2,
+                                mainAxisSpacing: sp * 2,
+                              ),
+                          itemCount: predictionAwards.length,
+                          itemBuilder: (_, i) =>
+                              _AwardCard(award: predictionAwards[i]),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: predictionAwards.length,
+                          separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                          itemBuilder: (_, i) =>
+                              _AwardCard(award: predictionAwards[i]),
+                        ),
                 ),
               ),
+            ),
           ],
 
           if (awards.isEmpty &&
@@ -640,10 +752,13 @@ class _SeasonTab extends StatelessWidget {
               predictionWinners.isEmpty) ...[
             SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyAwardsPlaceholder(
-                title: 'No Season Awards Yet',
-                message:
-                    'Season prizes and winners will appear here once finalized.',
+              child: _constrained(
+                context,
+                _EmptyAwardsPlaceholder(
+                  title: 'No Season Awards Yet',
+                  message:
+                      'Season prizes and winners will appear here once finalized.',
+                ),
               ),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/main_app_bar.dart';
 import '../../models/user_team_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/point_analysis_model.dart';
@@ -40,22 +41,37 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   List<WeeklyPoints> _weeklyData = [];
   List<PointSource> _pointSources = [];
   List<DataSource> _dataSources = [];
+  final ScrollController _scrollController = ScrollController();
+  double _appBarOpacity = 0.0;
 
   @override
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
     _fadeIn = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
+    _scrollController.addListener(_onScroll);
     _initializeTeam();
+  }
+
+  void _onScroll() {
+    final offset = _scrollController.offset;
+    final newOpacity = (offset / 100).clamp(0.0, 1.0);
+    if (newOpacity != _appBarOpacity) {
+      setState(() {
+        _appBarOpacity = newOpacity;
+      });
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _animationController.dispose();
     super.dispose();
   }
@@ -73,7 +89,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
         Get.back();
       }
     } catch (e) {
-      ToastService.showError('Failed to load team data. Please try again.');
+      // ToastService.showError('Failed to load team data. Please try again.');
       Get.back();
     }
   }
@@ -207,6 +223,7 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : CustomScrollView(
+              controller: _scrollController,
               slivers: [
                 _buildSliverAppBar(),
                 SliverToBoxAdapter(
@@ -388,46 +405,51 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
     return SliverAppBar(
       expandedHeight: 200,
       pinned: true,
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      iconTheme: const IconThemeData(color: Colors.white),
-      elevation: 8,
-
-      shadowColor: Theme.of(context).colorScheme.shadow,
-
-      flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.pin,
-        titlePadding: EdgeInsetsDirectional.only(
-          start: Responsive.responsiveHorizontalPadding(context).left,
-          end: Responsive.responsiveHorizontalPadding(context).right,
-          bottom: Responsive.responsiveSpacing(context) * 1.5,
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '$teamName • Statistics',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  color: Theme.of(context).colorScheme.surface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: Responsive.responsiveFontSize(
-                    context,
-                    mobile: 16,
-                    tablet: 18,
-                    desktop: 20,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      automaticallyImplyLeading: false,
+      titleSpacing: 0,
+      toolbarHeight: 72,
+      title: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: _appBarOpacity > 0.5 ? 1.0 : 0.0,
+        child: IgnorePointer(
+          ignoring: _appBarOpacity < 0.5,
+          child: MainAppBar(
+            titleWidget: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    teamName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w700,
+                      fontSize: Responsive.responsiveFontSize(
+                        context,
+                        mobile: 16,
+                        tablet: 18,
+                        desktop: 20,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                _PointsChip(points: points),
+              ],
             ),
-            SizedBox(width: Responsive.responsiveSpacing(context)),
-            _PointsChip(points: points), // compact pill for points
-          ],
+            showProfile: true,
+            showLeading: true,
+            showLogo: false,
+          ),
         ),
+      ),
+      flexibleSpace: FlexibleSpaceBar(
+        collapseMode: CollapseMode.pin,
         background: Stack(
           fit: StackFit.expand,
           children: [
-            // Gradient background
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -438,7 +460,6 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
                     AppTheme.primaryColor.withOpacity(0.85),
                     AppTheme.accentColor.withOpacity(0.65),
                   ],
-                  stops: const [0.0, 0.6, 1.0],
                 ),
               ),
             ),
@@ -473,17 +494,6 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
               ),
             ),
           ],
-        ),
-      ),
-      leading: Container(
-        margin: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Get.back(),
         ),
       ),
     );

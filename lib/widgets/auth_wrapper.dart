@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart'; // Add kIsWeb
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import '../screens/auth/login_screen.dart';
+import '../screens/landing/landing_page_screen.dart'; // Add LandingPageScreen
+import '../routes/app_router.dart';
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
@@ -21,20 +24,26 @@ class AuthWrapper extends StatelessWidget {
         'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut',
       ); // Debug print
 
-      // If user is logging out, show login screen and stay there
       if (isLoggingOut) {
         print(
-          'AuthWrapper: User is logging out, showing login screen',
+          'AuthWrapper: User is logging out, showing ${kIsWeb ? 'landing page' : 'login screen'}',
         ); // Debug print
-        return const LoginScreen();
+        return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
 
       // Only navigate to home if user exists AND is not logging out
       if (user != null && !isLoggingOut) {
-        // User is signed in, navigate to main screen first
-        print('AuthWrapper: User signed in, navigating to main'); // Debug print
+        // User is signed in, check if it's a valid session (optional check but safer)
+        if (user.uid.isEmpty) {
+          return kIsWeb ? const LandingPageScreen() : const LoginScreen();
+        }
+
+        print('AuthWrapper: User signed in, navigating to home'); // Debug print
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Get.offAllNamed('/main');
+          // Double check logout flag before final navigation
+          if (!authService.isLoggingOut.value) {
+            Get.offAllNamed(AppRoutes.home);
+          }
         });
         // Return simple loading screen while navigation happens
         return Scaffold(
@@ -62,11 +71,11 @@ class AuthWrapper extends StatelessWidget {
           ),
         );
       } else {
-        // User is not signed in or is logging out, show login screen
+        // User is not signed in or is logging out, show landing page for web or login screen for mobile
         print(
-          'AuthWrapper: No user or logging out, showing login screen',
+          'AuthWrapper: No user or logging out, showing ${kIsWeb ? 'landing page' : 'login screen'}',
         ); // Debug print
-        return const LoginScreen();
+        return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
     });
   }

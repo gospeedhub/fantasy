@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppConfig {
   // App Store URLs - Update these with your actual app store URLs
   static const String androidPlayStoreUrl =
@@ -84,19 +86,19 @@ class AppConfig {
   static const Duration referralStatsCacheDuration = Duration(minutes: 5);
   static const Duration teamDataCacheDuration = Duration(minutes: 10);
 
-  // Debug configuration
-  static const bool enableDebugLogging = true;
-  static const bool enableAnalytics = true;
-  static const bool enableCrashReporting = true;
-
   // Environment-specific configuration
   static const String environment = String.fromEnvironment(
     'ENVIRONMENT',
     defaultValue: 'development',
   );
-  static const bool isProduction = environment == 'production';
+  static const bool isProduction = kReleaseMode || environment == 'production';
   static const bool isDevelopment = environment == 'development';
   static const bool isStaging = environment == 'staging';
+
+  // Debug configuration
+  static const bool enableDebugLogging = !isProduction;
+  static const bool enableAnalytics = true;
+  static const bool enableCrashReporting = true;
 
   // Get the appropriate app store URL based on platform
   static String getAppStoreUrl(String platform) {

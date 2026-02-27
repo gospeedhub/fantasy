@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
@@ -23,6 +24,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool hideSettingsOption;
   final bool useProfileAsBack;
   final PreferredSizeWidget? bottom;
+  final Widget? titleWidget;
 
   const MainAppBar({
     super.key,
@@ -39,11 +41,12 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.hideSettingsOption = false,
     this.useProfileAsBack = false,
     this.bottom,
+    this.titleWidget,
   });
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(60 + 4.0 + (bottom?.preferredSize.height ?? 0));
+      Size.fromHeight(60 + 12.0 + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {
@@ -60,86 +63,116 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppBar(
-          elevation: 3,
-          shadowColor: Colors.black.withOpacity(0.5),
-          centerTitle: true,
-          automaticallyImplyLeading: false,
-          leading: isHome
-              ? Padding(
-                  padding: const EdgeInsets.only(left: 8.0),
-                  child: buildLogo(context, iconOnly: false),
-                )
-              : (Responsive.isMobile(context) &&
-                    Navigator.of(context).canPop() &&
-                    !showLeading)
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(left: 8.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (showLeading && Navigator.of(context).canPop())
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6.0),
-                          child: IconButton(
-                            icon: const Icon(Icons.arrow_back),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                      if (!Responsive.isMobile(context) ||
-                          !Navigator.of(context).canPop())
-                        buildLogo(
-                          context,
-                          iconOnly: isMobile && Navigator.of(context).canPop(),
-                        ),
-                    ],
-                  ),
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface.withOpacity(0.92),
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).dividerColor.withOpacity(0.15),
+              ),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: AppBar(
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                backgroundColor: Colors.transparent,
+                iconTheme: IconThemeData(
+                  color: AppTheme.getOnSurfaceColor(context),
                 ),
-          leadingWidth: isHome
-              ? (Responsive.isMobile(context)
-                    ? 140
-                    : 180) // Increase mobile home width for logo text
-              : (Responsive.isMobile(context)
-                    ? (Navigator.of(context).canPop()
-                          ? (showLeading
-                                ? 72
-                                : 0) // Increased to 72 to prevent overflow (8+48+6 = 62 > 56)
-                          : 56)
-                    : (Navigator.of(context).canPop() ? 220 : 180)),
-          title: isHome
-              ? (showStats &&
-                        !Responsive.isMobile(context) &&
-                        homeController != null
-                    ? _buildCenterStats(context, homeController)
-                    : null)
-              : (title != null
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          title!,
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 18,
-                              tablet: 20,
-                              desktop: 22,
-                            ),
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
+                centerTitle: true,
+                automaticallyImplyLeading: false,
+                leading: isHome
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 24.0),
+                        child: buildLogo(context, iconOnly: false),
                       )
-                    : null),
-          actions: [
-            if (actions != null) ...actions!,
-            if (showProfile && authService != null)
-              buildRightActions(context, authService),
-            const SizedBox(width: 24),
-          ],
-          bottom: bottom,
+                    : (Responsive.isMobile(context) &&
+                          Navigator.of(context).canPop() &&
+                          !showLeading)
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 20.0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (showLeading && Navigator.of(context).canPop())
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6.0),
+                                child: IconButton(
+                                  icon: const Icon(Icons.arrow_back),
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                              ),
+                            if (!Responsive.isMobile(context) ||
+                                !Navigator.of(context).canPop())
+                              buildLogo(
+                                context,
+                                iconOnly:
+                                    isMobile && Navigator.of(context).canPop(),
+                              ),
+                          ],
+                        ),
+                      ),
+                leadingWidth: isHome
+                    ? (Responsive.isMobile(context)
+                          ? 220
+                          : 280) // Increased from 260
+                    : (Responsive.isMobile(context)
+                          ? (Navigator.of(context).canPop()
+                                ? (showLeading ? 100 : 0)
+                                : 80)
+                          : (Navigator.of(context).canPop()
+                                ? 300 // Increased from 260 to prevent text overflow
+                                : 240)), // Increased from 220
+                title: isHome
+                    ? (showStats &&
+                              !Responsive.isMobile(context) &&
+                              homeController != null
+                          ? _buildCenterStats(context, homeController)
+                          : null)
+                    : (titleWidget ??
+                          (title != null
+                              ? FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    title!,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 18,
+                                        tablet: 20,
+                                        desktop: 22,
+                                      ),
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.getOnSurfaceColor(
+                                        context,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : null)),
+                actions: [
+                  if (actions != null) ...actions!,
+                  if (showProfile && authService != null)
+                    buildRightActions(context, authService),
+                  const SizedBox(width: 32),
+                ],
+                bottom: bottom,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 4.0),
       ],
@@ -178,30 +211,17 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           if (showText) ...[
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'GoSpeed',
-                  style: GoogleFonts.bebasNeue(
-                    fontSize: isTablet ? 18 : 22,
-                    fontWeight: FontWeight.bold,
-                    color: const Color.fromARGB(255, 77, 218, 25),
-                    height: 1.0,
-                  ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'GoSpeed Hub',
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: isTablet ? 18 : 20,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
-                Text(
-                  'Hub',
-                  style: GoogleFonts.bebasNeue(
-                    fontSize: isTablet ? 14 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.accentColor,
-                    height: 1.0,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ],
@@ -214,16 +234,16 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
       final isLoading = controller.isPointsLoading.value;
       if (isLoading) {
         return Shimmer.fromColors(
-          baseColor: Colors.white.withOpacity(0.4),
-          highlightColor: Colors.white.withOpacity(0.8),
+          baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
+          highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildShimmerStatItem(),
+              _buildShimmerStatItem(context),
               _buildDivider(context),
-              _buildShimmerStatItem(),
+              _buildShimmerStatItem(context),
               _buildDivider(context),
-              _buildShimmerStatItem(),
+              _buildShimmerStatItem(context),
             ],
           ),
         );
@@ -256,7 +276,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     });
   }
 
-  Widget _buildShimmerStatItem() {
+  Widget _buildShimmerStatItem(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
@@ -267,7 +287,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
             width: 40,
             height: 14,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.getOnSurfaceColor(context).withOpacity(0.5),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -276,7 +296,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
             width: 30,
             height: 10,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.getOnSurfaceColor(context).withOpacity(0.5),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -306,7 +326,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppTheme.getOnSurfaceColor(context),
                 ),
               ),
             ],
@@ -316,7 +336,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w500,
-              color: Colors.white,
+              color: AppTheme.getOnSurfaceColor(context),
             ),
           ),
         ],
@@ -328,7 +348,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       height: 24,
       width: 1,
-      color: Colors.white.withOpacity(0.15),
+      color: AppTheme.getOnSurfaceColor(context).withOpacity(0.15),
     );
   }
 
@@ -352,7 +372,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white,
+                      color: AppTheme.getOnSurfaceVariantColor(context),
                     ),
                   ),
                   Text(
@@ -360,7 +380,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppTheme.getOnSurfaceColor(context),
                     ),
                   ),
                 ],
@@ -402,6 +422,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               }
             },
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 CircleAvatar(
                   radius: 20,
@@ -426,8 +447,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                             }
                             return 'U';
                           }(),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppTheme.getOnSurfaceColor(context),
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
                           ),
@@ -438,15 +459,19 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                   right: -2,
                   bottom: -2,
                   child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(
+                      color: AppTheme.getOnSurfaceColor(context),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.surface,
+                        width: 1.5,
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down,
-                      size: 12,
-                      color: Colors.black,
+                      size: 10,
+                      color: Theme.of(context).colorScheme.surface,
                     ),
                   ),
                 ),
