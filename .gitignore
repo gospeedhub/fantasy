@@ -189,3 +189,5 @@ archive/
 scripts/
 testing/
 .fvmrc
+lib/firebase_options.dart
+gospeed_hub_admin_panel/lib/firebase_options.dart
