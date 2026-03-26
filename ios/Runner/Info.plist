@@ -87,7 +87,7 @@
 	<!-- Note: Replace 'gospeedhub.com' with your actual domain -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:fantasy-league-b583f.web.app</string>
+		<string>applinks:gospeed-hub.web.app</string>
 	</array>
 </dict>
 </plist>

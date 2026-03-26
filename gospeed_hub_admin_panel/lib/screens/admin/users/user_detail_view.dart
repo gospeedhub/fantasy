@@ -119,55 +119,100 @@ class UserDetailView extends StatelessWidget {
             ),
           ),
         ),
-        PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert),
-          onSelected: (value) => _handleAction(context, controller, value),
-          itemBuilder: (context) {
-            final isAdmin = controller.userData.value?['isAdmin'] == true;
-            final items = <PopupMenuItem<String>>[];
+        Obx(() {
+          if (!controller.canManageUser) return const SizedBox.shrink();
+          
+          return PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) => _handleAction(context, controller, value),
+            itemBuilder: (context) {
+              final isAdmin = controller.userData.value?['isAdmin'] == true;
+              final isSuspended = controller.isSuspended;
+              final isBanned = controller.isBanned;
+              
+              final items = <PopupMenuItem<String>>[];
 
-            // Only show "Invite as Admin" for non-admin users
-            if (!isAdmin && !isAdminUser) {
-              items.add(
-                const PopupMenuItem(
-                  value: 'invite_admin',
-                  child: Row(
-                    children: [
-                      Icon(Icons.person_add, color: Colors.blue),
-                      SizedBox(width: 8),
-                      Text('Invite as Admin'),
-                    ],
+              // Only show "Invite as Admin" for non-admin users
+              if (!isAdmin && !isAdminUser) {
+                items.add(
+                  const PopupMenuItem(
+                    value: 'invite_admin',
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_add, color: Colors.blue),
+                        SizedBox(width: 8),
+                        Text('Invite as Admin'),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            items.addAll([
-              const PopupMenuItem(
-                value: 'suspend',
-                child: Row(
-                  children: [
-                    Icon(Icons.pause_circle_outline, color: Colors.orange),
-                    SizedBox(width: 8),
-                    Text('Suspend User'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'ban',
-                child: Row(
-                  children: [
-                    Icon(Icons.block, color: Colors.red),
-                    SizedBox(width: 8),
-                    Text('Ban User'),
-                  ],
-                ),
-              ),
-            ]);
+              if (isBanned) {
+                items.add(
+                  const PopupMenuItem(
+                    value: 'unban',
+                    child: Row(
+                      children: [
+                        Icon(Icons.lock_open, color: Colors.green),
+                        SizedBox(width: 8),
+                        Text('Unban User'),
+                      ],
+                    ),
+                  ),
+                );
+              } else if (isSuspended) {
+                items.addAll([
+                  const PopupMenuItem(
+                    value: 'unsuspend',
+                    child: Row(
+                      children: [
+                        Icon(Icons.play_circle_outline, color: Colors.green),
+                        SizedBox(width: 8),
+                        Text('Unsuspend User'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'ban',
+                    child: Row(
+                      children: [
+                        Icon(Icons.block, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('Ban User'),
+                      ],
+                    ),
+                  ),
+                ]);
+              } else {
+                items.addAll([
+                  const PopupMenuItem(
+                    value: 'suspend',
+                    child: Row(
+                      children: [
+                        Icon(Icons.pause_circle_outline, color: Colors.orange),
+                        SizedBox(width: 8),
+                        Text('Suspend User'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'ban',
+                    child: Row(
+                      children: [
+                        Icon(Icons.block, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('Ban User'),
+                      ],
+                    ),
+                  ),
+                ]);
+              }
 
-            return items;
-          },
-        ),
+              return items;
+            },
+          );
+        }),
       ],
     );
   }
@@ -524,12 +569,42 @@ class UserDetailView extends StatelessWidget {
                 const SizedBox(width: 16),
                 // Account Status
                 Expanded(
-                  child: _buildCompactInfoItem(
-                    'Account Status',
-                    isActive ? 'Active' : 'Inactive',
-                    Icons.check_circle,
-                    valueColor: isActive ? Colors.green : Colors.red,
-                  ),
+                  child: Obx(() {
+                    String statusText = 'Active';
+                    Color statusColor = Colors.green;
+                    IconData statusIcon = Icons.check_circle;
+
+                    if (controller.isBanned) {
+                      statusText = 'Banned';
+                      statusColor = Colors.red;
+                      statusIcon = Icons.block;
+                    } else if (controller.isSuspended) {
+                      final suspendedUntil = controller.userData.value?['suspendedUntil'];
+                      if (suspendedUntil != null) {
+                        final date = _parseTimestamp(suspendedUntil);
+                        if (date != null) {
+                          statusText = 'Suspended until ${DateFormat('MMM d, y').format(date)}';
+                        } else {
+                          statusText = 'Suspended';
+                        }
+                      } else {
+                        statusText = 'Suspended';
+                      }
+                      statusColor = Colors.orange;
+                      statusIcon = Icons.pause_circle_filled;
+                    } else if (!isActive) {
+                      statusText = 'Inactive';
+                      statusColor = Colors.grey;
+                      statusIcon = Icons.remove_circle;
+                    }
+
+                    return _buildCompactInfoItem(
+                      'Account Status',
+                      statusText,
+                      statusIcon,
+                      valueColor: statusColor,
+                    );
+                  }),
                 ),
               ],
             ),
@@ -1409,8 +1484,14 @@ class UserDetailView extends StatelessWidget {
       case 'suspend':
         _showSuspendDialog(context, controller);
         break;
+      case 'unsuspend':
+        _showUnsuspendDialog(context, controller);
+        break;
       case 'ban':
         _showBanDialog(context, controller);
+        break;
+      case 'unban':
+        _showUnbanDialog(context, controller);
         break;
     }
   }
@@ -1508,6 +1589,15 @@ class UserDetailView extends StatelessWidget {
     UserDetailController controller,
   ) {
     final reasonController = TextEditingController();
+    Duration? selectedDuration = const Duration(days: 7);
+    
+    final durations = {
+      '24 Hours': const Duration(hours: 24),
+      '3 Days': const Duration(days: 3),
+      '7 Days': const Duration(days: 7),
+      '30 Days': const Duration(days: 30),
+      'Permanent': null,
+    };
 
     showDialog(
       context: context,
@@ -1518,6 +1608,23 @@ class UserDetailView extends StatelessWidget {
           children: [
             Text(
               'Are you sure you want to suspend ${controller.getDisplayName()}?',
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: '7 Days',
+              decoration: const InputDecoration(
+                labelText: 'Duration',
+                prefixIcon: Icon(Icons.timer_outlined),
+              ),
+              items: durations.keys.map((String key) {
+                return DropdownMenuItem<String>(
+                  value: key,
+                  child: Text(key),
+                );
+              }).toList(),
+              onChanged: (value) {
+                selectedDuration = durations[value!];
+              },
             ),
             const SizedBox(height: 16),
             TextField(
@@ -1542,10 +1649,42 @@ class UserDetailView extends StatelessWidget {
                 return;
               }
               Navigator.of(ctx).pop();
-              await controller.suspendUser(reasonController.text.trim());
+              await controller.suspendUser(
+                reasonController.text.trim(),
+                duration: selectedDuration,
+              );
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
             child: const Text('Suspend'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showUnsuspendDialog(
+    BuildContext context,
+    UserDetailController controller,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unsuspend User'),
+        content: Text(
+          'Are you sure you want to unsuspend ${controller.getDisplayName()}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await controller.unsuspendUser();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            child: const Text('Unsuspend'),
           ),
         ],
       ),
@@ -1592,7 +1731,36 @@ class UserDetailView extends StatelessWidget {
               await controller.banUser(reasonController.text.trim());
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Ban'),
+            child: const Text('Ban Permanently'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showUnbanDialog(
+    BuildContext context,
+    UserDetailController controller,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unban User'),
+        content: Text(
+          'Are you sure you want to unban ${controller.getDisplayName()}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await controller.unbanUser();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            child: const Text('Unban'),
           ),
         ],
       ),

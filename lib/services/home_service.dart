@@ -161,19 +161,7 @@ class HomeService extends GetxService {
   /// Share points/invite link using smart invite service
   Future<void> sharePointsInvite() async {
     try {
-      final currentUser = _authService.currentUser;
-      final referralController = _safeFind<ReferralController>();
-
-      if (currentUser != null &&
-          referralController?.stats.value?.inviteCode != null) {
-        await _smartInviteService.shareSmartInviteLink(
-          referrerId: currentUser.uid,
-          inviteCode: referralController!.stats.value!.inviteCode!,
-          customMessage: 'Join me on GoSpeed Hub!',
-        );
-      } else {
-        throw Exception('User or invite code not available');
-      }
+      await _smartInviteService.shareInvite();
     } catch (e) {
       print('Error sharing invite link: $e');
       rethrow;

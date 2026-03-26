@@ -238,7 +238,7 @@ class WeeklyEmailTemplateService {
 
     <!-- Footer -->
     <div class="footer">
-      <img src="https://firebasestorage.googleapis.com/v0/b/fantasy-league-b583f.firebasestorage.app/o/icon.png?alt=media&token=77394a1e-2d77-4113-bfec-f173294b9ff5" alt="GoSpeed Hub Logo" class="footer-logo">
+      <img src="https://firebasestorage.googleapis.com/v0/b/gospeed-hub.firebasestorage.app/o/icon.png?alt=media" alt="GoSpeed Hub Logo" class="footer-logo">
       <a href="#">Unsubscribe</a>
       <div class="footer-text">
         You're receiving this because you're part of the Fantasy Weekly League.

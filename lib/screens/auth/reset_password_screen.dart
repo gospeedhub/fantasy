@@ -30,19 +30,25 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   void initState() {
     super.initState();
+    // Add listeners to enable/disable reset button reactively
+    newPasswordController.addListener(_onPasswordChanged);
+    confirmPasswordController.addListener(_onPasswordChanged);
+    
     // Use a safer approach to get arguments
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeEmail();
     });
   }
 
+  void _onPasswordChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _initializeEmail() {
     try {
       final args = Get.arguments;
-      print('ResetPasswordScreen: Get.arguments = $args'); // Debug print
-      print(
-        'ResetPasswordScreen: Get.arguments type = ${args.runtimeType}',
-      ); // Debug print
 
       if (args is String) {
         _userEmail.value = args;
@@ -52,24 +58,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         _userEmail.value = '';
       }
 
-      print(
-        'ResetPasswordScreen: Received email: ${_userEmail.value}',
-      ); // Debug print
-
       if (_userEmail.value.isEmpty) {
         // Keep user on this screen and show message instead of popping back
-        print(
-          'ResetPasswordScreen: No email provided, staying on screen',
-        ); // Debug print
         ToastService.showError('Email missing. Please go back and try again.');
       } else {
-        print(
-          'ResetPasswordScreen: Email received, staying on screen',
-        ); // Debug print
         _isInitialized.value = true; // Trigger rebuild to show the form
       }
     } catch (e) {
-      print('ResetPasswordScreen: Error getting arguments: $e'); // Debug print
       _userEmail.value = '';
       ToastService.showError(
         'Failed to initialize password reset. Please try again.',
@@ -187,6 +182,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                       ),
                       child: TextField(
+                        key: const Key('reset_password_new_field'),
                         controller: newPasswordController,
                         obscureText: _obscureNewPassword.value,
                         keyboardType: TextInputType.visiblePassword,
@@ -222,6 +218,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                       ),
                       child: TextField(
+                        key: const Key('reset_password_confirm_field'),
                         controller: confirmPasswordController,
                         obscureText: _obscureConfirmPassword.value,
                         keyboardType: TextInputType.visiblePassword,
@@ -288,6 +285,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
                     // Reset Button
                     CustomButton(
+                      key: const Key('reset_password_button'),
                       text: 'Reset Password',
                       backgroundColor: AppTheme.accentColor,
                       textColor: Colors.white,

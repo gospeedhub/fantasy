@@ -11,6 +11,7 @@ import '../../../services/admin/admin_invite_service.dart';
 import '../../../services/toast_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/responsive.dart';
+import '../../../routes/app_router.dart';
 
 /// Admin registration screen for web
 /// Only accessible by existing admins or for initial setup
@@ -33,7 +34,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
     scopes: ['email', 'profile'],
     hostedDomain: '',
     clientId: kIsWeb
-        ? '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com'
+        ? '282329571833-v5r1130mqe7ut83vsj6tu1muhi6c997q.apps.googleusercontent.com'
         : null,
   );
 
@@ -175,7 +176,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
     if (redirect) {
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) {
-          Get.offAllNamed('/admin/login');
+          Get.offAllNamed(AppRoutes.adminLogin);
         }
       });
     }
@@ -380,6 +381,28 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
         print(
           '[ADMIN REGISTER] ${isExistingUser ? 'Updated' : 'Created'} adminUsers document: $userId with role: $role',
         );
+
+        // Also create/update a basic document in the 'users' collection 
+        // to ensure unified user counting and search works at scale.
+        try {
+          final userData = <String, dynamic>{
+            'uid': userId,
+            'email': email.toLowerCase(),
+            'displayName': displayName.isNotEmpty ? displayName : (auth.currentUser?.displayName ?? ''),
+            'userType': 'admin',
+            'isAdmin': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+          if (!isExistingUser) {
+            userData['createdAt'] = FieldValue.serverTimestamp();
+            userData['isSuspended'] = false;
+            userData['isBanned'] = false;
+          }
+          await firestore.collection('users').doc(userId).set(userData, SetOptions(merge: true));
+          print('[ADMIN REGISTER] Unified user document created/updated in users collection for $userId');
+        } catch (e) {
+          print('[ADMIN REGISTER] WARNING: Failed to create unified user document: $e');
+        }
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           throw Exception(
@@ -420,8 +443,10 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
               : 'Admin account created successfully',
         );
         // Navigate to admin login/dashboard
-        // If user was already signed in, they'll stay signed in and AdminAuthService will detect the role change
-        Get.offNamed('/admin/login');
+        // Since the user is already signed in to Firebase, we can go straight to dashboard
+        // if the AdminAuthService is initialized and has detected the new admin role.
+        // Navigate to admin login/dashboard
+        Get.offAllNamed(AppRoutes.adminDashboard);
       }
     } on FirebaseAuthException catch (e) {
       String message = 'An error occurred during registration';
@@ -574,33 +599,48 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
         return;
       }
 
-      // Sign in with Google
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      User? user;
 
-      if (googleUser == null) {
-        // User cancelled Google sign-in
-        if (mounted) {
-          setState(() {
-            _isGoogleSignInLoading = false;
-          });
+      if (kIsWeb) {
+        // Use Firebase Auth's native popup for Web to avoid redirect_uri_mismatch errors
+        final googleProvider = GoogleAuthProvider();
+        googleProvider.addScope('email');
+        googleProvider.addScope('profile');
+
+        final UserCredential userCredential = await FirebaseAuth.instance
+            .signInWithPopup(googleProvider);
+        user = userCredential.user;
+      } else {
+        // Mobile flow using google_sign_in package
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+        if (googleUser == null) {
+          // User cancelled Google sign-in
+          if (mounted) {
+            setState(() {
+              _isGoogleSignInLoading = false;
+            });
+          }
+          return;
         }
-        return;
+
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        final FirebaseAuth auth = FirebaseAuth.instance;
+        final userCredential = await auth.signInWithCredential(credential);
+        user = userCredential.user;
       }
-
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final FirebaseAuth auth = FirebaseAuth.instance;
-      final userCredential = await auth.signInWithCredential(credential);
-      final user = userCredential.user;
 
       if (user == null) {
         throw Exception('Failed to sign in with Google');
       }
+
+      final FirebaseAuth auth = FirebaseAuth.instance;
 
       // Validate email matches invite email
       if (user.email?.toLowerCase() != invite.email.toLowerCase()) {
@@ -664,6 +704,27 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
         print(
           '[ADMIN REGISTER] ${isExistingAdmin ? 'Updated' : 'Created'} adminUsers document via Google: $email ($userId)',
         );
+
+        // Also create/update a basic document in the 'users' collection 
+        try {
+          final userData = <String, dynamic>{
+            'uid': userId,
+            'email': email,
+            'displayName': displayName.isNotEmpty ? displayName : (user.displayName ?? ''),
+            'userType': 'admin',
+            'isAdmin': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+          if (!isExistingAdmin) {
+            userData['createdAt'] = FieldValue.serverTimestamp();
+            userData['isSuspended'] = false;
+            userData['isBanned'] = false;
+          }
+          await firestore.collection('users').doc(userId).set(userData, SetOptions(merge: true));
+          print('[ADMIN REGISTER] Unified user document created/updated via Google in users collection for $userId');
+        } catch (e) {
+          print('[ADMIN REGISTER] WARNING: Failed to create unified user document via Google: $e');
+        }
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
           throw Exception(
@@ -690,7 +751,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
               ? 'Your account has been elevated to admin role'
               : 'Admin account created successfully',
         );
-        Get.offNamed('/admin/login');
+        Get.offAllNamed(AppRoutes.adminDashboard);
       }
     } catch (e) {
       print('[ADMIN REGISTER] Google sign-in error: $e');
@@ -750,7 +811,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: () => Get.offAllNamed('/admin/login'),
+                onPressed: () => Get.offAllNamed(AppRoutes.adminLogin),
                 child: const Text('Back to Login'),
               ),
             ],

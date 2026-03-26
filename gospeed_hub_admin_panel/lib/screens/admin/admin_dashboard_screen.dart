@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../utils/responsive.dart';
 import '../../theme/theme.dart';
+import '../../routes/app_router.dart';
 import '../../controllers/admin/admin_dashboard_controller.dart';
 import '../../widgets/admin/admin_sidebar.dart';
 // TODO: Uncomment when Current Gameweek section is enabled
@@ -41,7 +42,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    Get.put(AdminDashboardController());
+    final controller = Get.put(AdminDashboardController());
+    controller.navigateToScreen = _onItemSelected;
   }
 
   final List<Widget> _screens = [
@@ -431,7 +433,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         print('Error during logout: $e');
         ToastService.showError('Logout failed: $e');
       }
-      Get.offAllNamed('/admin/login');
+      Get.offAllNamed(AppRoutes.adminLogin);
       return;
     }
     setState(() {
@@ -649,18 +651,21 @@ class _DashboardContent extends StatelessWidget {
         'value': controller.totalUsers.value.toString(),
         'icon': Icons.groups_rounded,
         'color': const Color(0xFF5B8DEF),
+        'screenIndex': 1, // Users screen
       },
       {
         'title': 'Online Users',
         'value': controller.onlineUsers.value.toString(),
         'icon': Icons.wifi_tethering_rounded,
         'color': const Color(0xFF2CC08C),
+        'screenIndex': 1, // Users screen (admins can filter by online)
       },
       {
         'title': 'Total Teams',
         'value': controller.totalTeams.value.toString(),
         'icon': Icons.diversity_3_rounded,
         'color': const Color(0xFFFFA53B),
+        'screenIndex': null, // No dedicated screen
       },
       {
         'title': 'Cron Jobs',
@@ -668,12 +673,14 @@ class _DashboardContent extends StatelessWidget {
             '${controller.activeCronJobs.value}/${controller.totalCronJobs.value}',
         'icon': Icons.schedule_rounded,
         'color': const Color(0xFF3BC8EF),
+        'screenIndex': 6, // Cron Jobs screen
       },
       {
         'title': 'API Quota',
         'value': '${controller.apiQuotaUsage.value.toStringAsFixed(1)}%',
         'icon': Icons.auto_graph_rounded,
         'color': const Color(0xFF9B51E0),
+        'screenIndex': 5, // API Usage screen
       },
       {
         'title': 'Server Health',
@@ -682,15 +689,20 @@ class _DashboardContent extends StatelessWidget {
         'color': controller.serverHealthy.value
             ? const Color(0xFF4CAF50)
             : const Color(0xFFE53935),
+        'screenIndex': 8, // Server Metrics screen
       },
     ];
 
     Widget buildCard(Map<String, dynamic> data) {
+      final screenIndex = data['screenIndex'] as int?;
       return _buildKPICard(
         data['title'] as String,
         data['value'] as String,
         data['icon'] as IconData,
         data['color'] as Color,
+        onTap: screenIndex != null
+            ? () => controller.navigateToScreen?.call(screenIndex)
+            : null,
       );
     }
 
@@ -804,10 +816,15 @@ class _DashboardContent extends StatelessWidget {
     );
   }
 
-  Widget _buildKPICard(String title, String value, IconData icon, Color color) {
+  Widget _buildKPICard(
+    String title,
+    String value,
+    IconData icon,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Responsive height based on screen size
         final height = Responsive.isMobile(context)
             ? 116.0
             : Responsive.isTablet(context)
@@ -816,71 +833,89 @@ class _DashboardContent extends StatelessWidget {
 
         return SizedBox(
           height: height,
-          child: Container(
-            width: constraints.maxWidth,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade300),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12.withOpacity(0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Title and icon row at top
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 15,
-                            tablet: 16,
-                            desktop: 16,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black54,
-                        ),
-                        softWrap: true,
-                      ),
+              child: Container(
+                width: constraints.maxWidth,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade300),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black12.withOpacity(0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
-                    const SizedBox(width: 8),
-                    Icon(icon, color: color, size: 32),
                   ],
                 ),
-                const SizedBox(height: 8),
-                // Value at bottom - responsive font size to fit in one line
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: Responsive.isMobile(context)
-                          ? 22.0
-                          : Responsive.isTablet(context)
-                          ? 24.0
-                          : 28.0,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: Responsive.responsiveFontSize(
+                                context,
+                                mobile: 15,
+                                tablet: 16,
+                                desktop: 16,
+                              ),
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black54,
+                            ),
+                            softWrap: true,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, color: color, size: 32),
+                            if (onTap != null) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: Colors.grey[400],
+                                size: 12,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: TextStyle(
+                          fontSize: Responsive.isMobile(context)
+                              ? 22.0
+                              : Responsive.isTablet(context)
+                              ? 24.0
+                              : 28.0,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );

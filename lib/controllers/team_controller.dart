@@ -1645,6 +1645,14 @@ class TeamController extends GetxController {
         teamName.value = existingTeam.teamName;
         selectedFormation.value = existingTeam.formation;
 
+        // Load manager name with fallback
+        final authService = Get.find<AuthService>();
+        if (existingTeam.managerName.isNotEmpty) {
+          selectedManagerName.value = existingTeam.managerName;
+        } else {
+          selectedManagerName.value = authService.user.value?.displayName ?? '';
+        }
+
         // Clear existing data first to prevent duplicates
         selected.clear();
         substitutes.clear();

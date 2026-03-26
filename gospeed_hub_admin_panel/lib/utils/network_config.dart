@@ -1,27 +1,36 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class NetworkConfig {
   // Helper to safely get env variable
   static String? _getEnv(String key) {
-    // Check if there's a compile-time override first
-    if (const bool.fromEnvironment('USE_HOSTED_SERVER') &&
-        key == 'USE_HOSTED_SERVER') {
-      return 'true';
-    }
-    if (const String.fromEnvironment('BACKEND_URL').isNotEmpty &&
-        key == 'BACKEND_URL') {
-      return const String.fromEnvironment('BACKEND_URL');
+    // Rely on compile-time overrides via --dart-define
+    if (key == 'USE_HOSTED_SERVER') {
+      return const bool.fromEnvironment(
+            'USE_HOSTED_SERVER',
+            defaultValue: false,
+          )
+          ? 'true'
+          : 'false';
     }
 
-    try {
-      if (!dotenv.isInitialized) return null;
-      return dotenv.env[key];
-    } catch (e) {
-      return null;
+    if (key == 'BACKEND_URL') {
+      final value = const String.fromEnvironment('BACKEND_URL');
+      return value.isNotEmpty ? value : null;
     }
+
+    if (key == 'LOCALHOST_URL') {
+      final value = const String.fromEnvironment('LOCALHOST_URL');
+      return value.isNotEmpty ? value : null;
+    }
+
+    if (key == 'LOCAL_IP_URL') {
+      final value = const String.fromEnvironment('LOCAL_IP_URL');
+      return value.isNotEmpty ? value : null;
+    }
+
+    return null;
   }
 
   // Development configuration - loaded from .env file
@@ -32,7 +41,8 @@ class NetworkConfig {
       _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5001';
 
   // Production backend URL for web platform
-  static const String _productionBackendUrl = 'https://api-c6avn4mf2q-uc.a.run.app/';
+  static const String _productionBackendUrl =
+      'https://us-central1-gospeed-hub.cloudfunctions.net/api';
 
   // Hosted backend URL - loaded from .env file (fallback)
   static String get _hostedURL =>

@@ -11,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import 'package:get/get.dart';
 import '../../widgets/main_app_bar.dart';
+import '../../routes/app_router.dart';
 import 'dart:async';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   int _resendCooldown = 0;
   int _timerResetCounter = 0; // Counter to force new timer instance
   String _userEmail = '';
+  Timer? _resendTimer;
 
   @override
   void initState() {
@@ -39,7 +41,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _startResendCooldown() {
     _canResend = false;
     _resendCooldown = 60; // 1 minute cooldown
-    Timer.periodic(const Duration(seconds: 1), (timer) {
+    _resendTimer?.cancel();
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
         setState(() {
           if (_resendCooldown > 0) {
@@ -140,6 +143,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   if (!_codeSent) ...[
                     // Email Input
                     CustomTextField(
+                      key: const Key('forgot_password_email_field'),
                       controller: emailController,
                       label: 'Email Address',
                       icon: Icons.email,
@@ -148,6 +152,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: 24),
                     Obx(
                       () => CustomButton(
+                        key: const Key('forgot_password_send_button'),
                         text: _authService.isLoading.value
                             ? 'Sending...'
                             : 'Send Verification Code',
@@ -161,6 +166,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ] else ...[
                     // OTP Input
                     CustomTextField(
+                      key: const Key('forgot_password_otp_field'),
                       controller: otpController,
                       label: 'Verification Code',
                       icon: Icons.security,
@@ -196,6 +202,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       // Manual resend button
                       Obx(
                         () => CustomButton(
+                          key: const Key('forgot_password_resend_button'),
                           text: _authService.isLoading.value
                               ? 'Sending...'
                               : _canResend
@@ -214,6 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: 24),
                     Obx(
                       () => CustomButton(
+                        key: const Key('forgot_password_verify_button'),
                         text: 'Verify Code',
                         backgroundColor: AppTheme.accentColor,
                         textColor: Colors.white,
@@ -250,25 +258,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       final ok = await _authService.requestPasswordResetOtp(email);
       if (ok) {
         // Only start timer and cooldown on successful OTP sending
-        print(
-          'ForgotPasswordScreen: Initial OTP sent successfully, incrementing _timerResetCounter from $_timerResetCounter',
-        );
         setState(() {
           _codeSent = true;
           _userEmail = email;
           _timerResetCounter++; // Force new timer instance for initial OTP
         });
-        print(
-          'ForgotPasswordScreen: _timerResetCounter incremented to $_timerResetCounter for initial OTP',
-        );
         _startResendCooldown();
       } else {
         // Don't start timer if there was an error (auth service returned false)
-        print('Password reset OTP sending failed');
       }
     } catch (e) {
       // Don't start timer if there was an error
-      print('Error sending password reset OTP: $e');
     }
   }
 
@@ -285,10 +285,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
     if (verificationId != null) {
       // Navigate to reset password screen with email
-      print(
-        'ForgotPasswordScreen: Navigating to reset-password with email: $_userEmail',
-      ); // Debug print
-      Get.to(() => const ResetPasswordScreen(), arguments: _userEmail);
+      Get.toNamed(AppRoutes.resetPassword, arguments: _userEmail);
     }
   }
 
@@ -329,6 +326,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     emailController.dispose();
     otpController.dispose();
     super.dispose();

@@ -206,10 +206,14 @@ class WeeklyMatchPrediction {
       actualAwayScore: json['actualAwayScore'] as int?,
       advancedPredictions: json['advancedPredictions'] as Map<String, dynamic>?,
       predictionOdds: json['predictionOdds'] != null
-          ? Map<String, double>.from(json['predictionOdds'])
+          ? (json['predictionOdds'] as Map<String, dynamic>).map(
+              (k, v) => MapEntry(k, (v as num).toDouble()),
+            )
           : null,
       predictionConfidence: json['predictionConfidence'] != null
-          ? Map<String, int>.from(json['predictionConfidence'])
+          ? (json['predictionConfidence'] as Map<String, dynamic>).map(
+              (k, v) => MapEntry(k, (v as num).toInt()),
+            )
           : null,
       predictionType: json['predictionType'] as String?,
     );

@@ -32,16 +32,9 @@ class _PredictionsScreenState extends State<PredictionsScreen>
 
     // Defer initial loads to post-frame to avoid setState/markNeedsBuild during build.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await Future.wait([
-          _predictionController.getUpcomingMatchesForPrediction(),
-          _predictionController.getWeeklyMatchPredictionsByLeague(),
-          _predictionController.getSeasonWinnerPrediction(),
-          _predictionController.getPredictionStats(),
-        ]);
-      } catch (e) {
-        debugPrint("[ERROR] PredictionsScreen init load error: $e");
-      }
+      // Use the centralized orchestrator to load all data at once
+      // This prevents race conditions and redundant loading from child screens
+      await _predictionController.loadAllPredictionData(forceRefresh: true);
     });
   }
 

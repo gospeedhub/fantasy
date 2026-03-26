@@ -35,39 +35,11 @@ class _SeasonWinnerPredictionScreenState
   String? _selectedTeamId;
   String? _selectedTeamName;
 
-  // Track if data has been loaded to prevent reloads on tab switches
-  bool _hasLoadedData = false;
 
   @override
   bool get wantKeepAlive => true;
 
-  @override
-  void initState() {
-    super.initState();
-    // Defer loading to the end of first frame to avoid build-time Obx updates.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!_hasLoadedData) {
-        await _loadData();
-        _hasLoadedData = true;
-      }
-    });
-  }
 
-  Future<void> _loadData() async {
-    try {
-      await Future.wait([
-        _predictionController.getSeasonWinnerPrediction(),
-        _predictionController.getPremierLeagueTeams(),
-      ]);
-    } catch (e) {
-      debugPrint('[ERROR] SeasonWinner: load error: $e');
-      if (mounted) {
-        ToastService.showError(
-          'Failed to load season prediction data. Please try again.',
-        );
-      }
-    }
-  }
 
   @override
   void dispose() {
@@ -157,7 +129,8 @@ class _SeasonWinnerPredictionScreenState
             ? const MainAppBar(title: 'Season Winner', showSearch: false)
             : null,
         body: RefreshIndicator(
-          onRefresh: _loadData,
+          onRefresh: () =>
+              _predictionController.loadAllPredictionData(forceRefresh: true),
           color: AppTheme.primaryColor,
           backgroundColor: Theme.of(context).colorScheme.surface,
           child: SingleChildScrollView(

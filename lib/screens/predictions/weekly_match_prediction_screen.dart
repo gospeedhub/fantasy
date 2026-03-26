@@ -50,7 +50,6 @@ class _WeeklyMatchPredictionScreenState
   final Map<String, bool> _showMoreOptions = {};
 
   // Track if data has been loaded to prevent reloads on tab switches
-  bool _hasLoadedData = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -58,11 +57,7 @@ class _WeeklyMatchPredictionScreenState
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!_hasLoadedData) {
-        await _loadData();
-        _hasLoadedData = true;
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       _startCountdownTimers();
     });
   }
@@ -79,18 +74,6 @@ class _WeeklyMatchPredictionScreenState
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    try {
-      await _predictionController.loadAllPredictionData();
-    } catch (e) {
-      debugPrint('[ERROR] Error loading data: $e');
-      if (mounted) {
-        ToastService.showError(
-          'Failed to load prediction data. Please try again.',
-        );
-      }
-    }
-  }
 
   void _startCountdownTimers() {
     _countdownTimer?.cancel();
@@ -225,7 +208,8 @@ class _WeeklyMatchPredictionScreenState
         final isWindowOpen = _predictionController.isPredictionWindowOpen();
 
         return RefreshIndicator(
-          onRefresh: _loadData,
+          onRefresh: () =>
+              _predictionController.loadAllPredictionData(forceRefresh: true),
           color: AppTheme.primaryColor,
           backgroundColor: Theme.of(context).colorScheme.surface,
           child: SingleChildScrollView(

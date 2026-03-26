@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../services/admin/admin_auth_service.dart';
 import '../../../services/toast_service.dart';
 import '../../../widgets/shared/custom_button.dart';
+import '../../../routes/app_router.dart';
 
 class AdminResetPasswordScreen extends StatefulWidget {
   const AdminResetPasswordScreen({super.key});
@@ -77,7 +78,7 @@ class _AdminResetPasswordScreenState extends State<AdminResetPasswordScreen> {
       );
 
       if (success && mounted) {
-        Get.offAllNamed('/admin/login');
+        Get.offAllNamed(AppRoutes.adminLogin);
       }
     } catch (e) {
       // Error handled by service
@@ -134,7 +135,7 @@ class _AdminResetPasswordScreenState extends State<AdminResetPasswordScreen> {
           const SizedBox(height: 24),
           CustomButton(
             text: 'Back to Login',
-            onPressed: () => Get.offAllNamed('/admin/login'),
+            onPressed: () => Get.offAllNamed(AppRoutes.adminLogin),
           ),
         ],
       );

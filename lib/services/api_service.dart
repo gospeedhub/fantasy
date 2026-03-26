@@ -56,8 +56,28 @@ class ApiService {
     return await _getCurrentUserId();
   }
 
+  // Simple token cache to prevent multiple concurrent getIdToken() calls
+  String? _cachedToken;
+  DateTime? _tokenCacheTime;
+  Future<Map<String, String>>? _pendingAuthHeaders;
+
   /// Get authentication headers for authenticated requests
   Future<Map<String, String>> get _authHeaders async {
+    // If there's an active request for headers, wait for it
+    if (_pendingAuthHeaders != null) {
+      return await _pendingAuthHeaders!;
+    }
+
+    _pendingAuthHeaders = _getAuthHeadersInternal();
+    try {
+      final headers = await _pendingAuthHeaders!;
+      return headers;
+    } finally {
+      _pendingAuthHeaders = null;
+    }
+  }
+
+  Future<Map<String, String>> _getAuthHeadersInternal() async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
@@ -65,14 +85,37 @@ class ApiService {
         throw Exception('User not authenticated');
       }
 
-      final token = await user.getIdToken();
+      // Check cache (valid for 30 seconds)
+      if (_cachedToken != null &&
+          _tokenCacheTime != null &&
+          DateTime.now().difference(_tokenCacheTime!) <
+              const Duration(seconds: 30)) {
+        return {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_cachedToken',
+          'user-id': user.uid,
+        };
+      }
+
+      // Get fresh token with timeout
+      final token = await user.getIdToken().timeout(
+        const Duration(seconds: 15),
+        onTimeout: () {
+          print('[ERROR] ApiService: getIdToken timed out');
+          // If we have an expired token, try it anyway as a last resort
+          if (_cachedToken != null) return _cachedToken!;
+          throw Exception('Authentication token request timed out');
+        },
+      );
+
+      _cachedToken = token;
+      _tokenCacheTime = DateTime.now();
+
       final headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
-        'user-id': user.uid, // Add user ID to headers
+        'user-id': user.uid,
       };
-      print('[DEBUG] ApiService: Auth headers created for user: ${user.uid}');
-      print('[DEBUG] ApiService: User email: ${user.email}');
       return headers;
     } catch (e) {
       print('[ERROR] ApiService: Error getting auth headers: $e');
@@ -87,9 +130,15 @@ class ApiService {
     bool requiresAuth = true,
   }) async {
     return await _makeRequestWithRetry(() async {
-      final url = Uri.parse(
-        '${NetworkConfig.backendUrl}$endpoint',
-      ).replace(queryParameters: queryParams);
+      var url = Uri.parse('${NetworkConfig.backendUrl}$endpoint');
+
+      // Preserve existing query parameters from endpoint and merge with queryParams
+      if (queryParams != null && queryParams.isNotEmpty) {
+        final Map<String, dynamic> params = Map.from(url.queryParameters);
+        params.addAll(queryParams);
+        url = url.replace(queryParameters: params);
+      }
+
       final headers = requiresAuth
           ? await _authHeaders
           : {'Content-Type': 'application/json'};
@@ -1390,6 +1439,14 @@ class ApiService {
       return List<Map<String, dynamic>>.from(data['data']);
     }
     throw Exception('Failed to fetch upcoming matches for predictions');
+  }
+
+  /// Recalculate user points from sources (Data recovery)
+  Future<Map<String, dynamic>> recalculateUserPoints(String userId) async {
+    final data = await _post('$_pointsBaseUrl/recalculate/$userId');
+    // The unified response handler in _handleResponse already returns the JSON body
+    // If it reached here with success, it means the status was 2xx
+    return data ?? {};
   }
 
   /// Get prediction statistics

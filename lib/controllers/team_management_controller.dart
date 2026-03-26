@@ -254,20 +254,30 @@ class TeamManagementController extends GetxController {
       teamName.value = teamData['teamName'] ?? 'My Team';
 
       // Load manager name if available
-      if (teamData.containsKey('managerName')) {
-        selectedManagerName.value = teamData['managerName'] ?? '';
-      } else if (teamData.containsKey('coach')) {
+      if (teamData.containsKey('managerName') &&
+          teamData['managerName'] != null &&
+          teamData['managerName'].toString().isNotEmpty) {
+        selectedManagerName.value = teamData['managerName'];
+      } else if (teamData.containsKey('coach') && teamData['coach'] != null) {
         // Legacy fallback
         try {
           final coachData = teamData['coach'];
-          if (coachData is Map && coachData.containsKey('name')) {
-            selectedManagerName.value = coachData['name'] ?? '';
+          if (coachData is Map &&
+              coachData.containsKey('name') &&
+              coachData['name'] != null &&
+              coachData['name'].toString().isNotEmpty) {
+            selectedManagerName.value = coachData['name'];
+          } else {
+            selectedManagerName.value =
+                _authService.user.value?.displayName ?? '';
           }
         } catch (e) {
           print('[ERROR] Error parsing legacy coach name: $e');
+          selectedManagerName.value =
+              _authService.user.value?.displayName ?? '';
         }
       } else {
-        selectedManagerName.value = '';
+        selectedManagerName.value = _authService.user.value?.displayName ?? '';
       }
       hasTeam.value = true;
 
@@ -347,20 +357,30 @@ class TeamManagementController extends GetxController {
       teamName.value = data['teamName'] ?? 'My Team';
 
       // Load manager name if available
-      if (data.containsKey('managerName')) {
-        selectedManagerName.value = data['managerName'] ?? '';
-      } else if (data.containsKey('coach')) {
+      if (data.containsKey('managerName') &&
+          data['managerName'] != null &&
+          data['managerName'].toString().isNotEmpty) {
+        selectedManagerName.value = data['managerName'];
+      } else if (data.containsKey('coach') && data['coach'] != null) {
         // Legacy fallback
         try {
           final coachData = data['coach'];
-          if (coachData is Map && coachData.containsKey('name')) {
-            selectedManagerName.value = coachData['name'] ?? '';
+          if (coachData is Map &&
+              coachData.containsKey('name') &&
+              coachData['name'] != null &&
+              coachData['name'].toString().isNotEmpty) {
+            selectedManagerName.value = coachData['name'];
+          } else {
+            selectedManagerName.value =
+                _authService.user.value?.displayName ?? '';
           }
         } catch (e) {
           print('[ERROR] Error parsing legacy coach from user teams doc: $e');
+          selectedManagerName.value =
+              _authService.user.value?.displayName ?? '';
         }
       } else {
-        selectedManagerName.value = '';
+        selectedManagerName.value = _authService.user.value?.displayName ?? '';
       }
 
       final selectedPlayerIds = List<String>.from(

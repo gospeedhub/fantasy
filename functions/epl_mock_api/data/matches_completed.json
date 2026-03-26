@@ -1,0 +1,362 @@
+[
+  {
+    "matchId": 1,
+    "fixtureId": 1,
+    "homeTeamId": 1,
+    "awayTeamId": 20,
+    "homeGoals": 3,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 2,
+    "fixtureId": 2,
+    "homeTeamId": 2,
+    "awayTeamId": 19,
+    "homeGoals": 4,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 3,
+    "fixtureId": 3,
+    "homeTeamId": 3,
+    "awayTeamId": 18,
+    "homeGoals": 5,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 4,
+    "fixtureId": 4,
+    "homeTeamId": 4,
+    "awayTeamId": 17,
+    "homeGoals": 3,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 5,
+    "fixtureId": 5,
+    "homeTeamId": 5,
+    "awayTeamId": 16,
+    "homeGoals": 2,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 6,
+    "fixtureId": 6,
+    "homeTeamId": 6,
+    "awayTeamId": 15,
+    "homeGoals": 4,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 7,
+    "fixtureId": 7,
+    "homeTeamId": 7,
+    "awayTeamId": 14,
+    "homeGoals": 0,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 8,
+    "fixtureId": 8,
+    "homeTeamId": 8,
+    "awayTeamId": 13,
+    "homeGoals": 5,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 9,
+    "fixtureId": 9,
+    "homeTeamId": 9,
+    "awayTeamId": 12,
+    "homeGoals": 5,
+    "awayGoals": 5,
+    "status": "FT"
+  },
+  {
+    "matchId": 10,
+    "fixtureId": 10,
+    "homeTeamId": 10,
+    "awayTeamId": 11,
+    "homeGoals": 2,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 11,
+    "fixtureId": 11,
+    "homeTeamId": 19,
+    "awayTeamId": 1,
+    "homeGoals": 0,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 12,
+    "fixtureId": 12,
+    "homeTeamId": 18,
+    "awayTeamId": 20,
+    "homeGoals": 0,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 13,
+    "fixtureId": 13,
+    "homeTeamId": 17,
+    "awayTeamId": 2,
+    "homeGoals": 5,
+    "awayGoals": 5,
+    "status": "FT"
+  },
+  {
+    "matchId": 14,
+    "fixtureId": 14,
+    "homeTeamId": 16,
+    "awayTeamId": 3,
+    "homeGoals": 5,
+    "awayGoals": 5,
+    "status": "FT"
+  },
+  {
+    "matchId": 15,
+    "fixtureId": 15,
+    "homeTeamId": 15,
+    "awayTeamId": 4,
+    "homeGoals": 4,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 16,
+    "fixtureId": 16,
+    "homeTeamId": 14,
+    "awayTeamId": 5,
+    "homeGoals": 0,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 17,
+    "fixtureId": 17,
+    "homeTeamId": 13,
+    "awayTeamId": 6,
+    "homeGoals": 0,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 18,
+    "fixtureId": 18,
+    "homeTeamId": 12,
+    "awayTeamId": 7,
+    "homeGoals": 4,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 19,
+    "fixtureId": 19,
+    "homeTeamId": 11,
+    "awayTeamId": 8,
+    "homeGoals": 5,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 20,
+    "fixtureId": 20,
+    "homeTeamId": 10,
+    "awayTeamId": 9,
+    "homeGoals": 2,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 21,
+    "fixtureId": 21,
+    "homeTeamId": 1,
+    "awayTeamId": 18,
+    "homeGoals": 1,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 22,
+    "fixtureId": 22,
+    "homeTeamId": 19,
+    "awayTeamId": 17,
+    "homeGoals": 5,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 23,
+    "fixtureId": 23,
+    "homeTeamId": 20,
+    "awayTeamId": 16,
+    "homeGoals": 2,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 24,
+    "fixtureId": 24,
+    "homeTeamId": 2,
+    "awayTeamId": 15,
+    "homeGoals": 3,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 25,
+    "fixtureId": 25,
+    "homeTeamId": 3,
+    "awayTeamId": 14,
+    "homeGoals": 4,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 26,
+    "fixtureId": 26,
+    "homeTeamId": 4,
+    "awayTeamId": 13,
+    "homeGoals": 5,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 27,
+    "fixtureId": 27,
+    "homeTeamId": 5,
+    "awayTeamId": 12,
+    "homeGoals": 2,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 28,
+    "fixtureId": 28,
+    "homeTeamId": 6,
+    "awayTeamId": 11,
+    "homeGoals": 1,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 29,
+    "fixtureId": 29,
+    "homeTeamId": 7,
+    "awayTeamId": 10,
+    "homeGoals": 2,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 30,
+    "fixtureId": 30,
+    "homeTeamId": 8,
+    "awayTeamId": 9,
+    "homeGoals": 4,
+    "awayGoals": 2,
+    "status": "FT"
+  },
+  {
+    "matchId": 31,
+    "fixtureId": 31,
+    "homeTeamId": 17,
+    "awayTeamId": 1,
+    "homeGoals": 2,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 32,
+    "fixtureId": 32,
+    "homeTeamId": 16,
+    "awayTeamId": 18,
+    "homeGoals": 4,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 33,
+    "fixtureId": 33,
+    "homeTeamId": 15,
+    "awayTeamId": 19,
+    "homeGoals": 5,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 34,
+    "fixtureId": 34,
+    "homeTeamId": 14,
+    "awayTeamId": 20,
+    "homeGoals": 2,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 35,
+    "fixtureId": 35,
+    "homeTeamId": 13,
+    "awayTeamId": 2,
+    "homeGoals": 5,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 36,
+    "fixtureId": 36,
+    "homeTeamId": 12,
+    "awayTeamId": 3,
+    "homeGoals": 1,
+    "awayGoals": 4,
+    "status": "FT"
+  },
+  {
+    "matchId": 37,
+    "fixtureId": 37,
+    "homeTeamId": 11,
+    "awayTeamId": 4,
+    "homeGoals": 2,
+    "awayGoals": 0,
+    "status": "FT"
+  },
+  {
+    "matchId": 38,
+    "fixtureId": 38,
+    "homeTeamId": 10,
+    "awayTeamId": 5,
+    "homeGoals": 4,
+    "awayGoals": 1,
+    "status": "FT"
+  },
+  {
+    "matchId": 39,
+    "fixtureId": 39,
+    "homeTeamId": 9,
+    "awayTeamId": 6,
+    "homeGoals": 3,
+    "awayGoals": 3,
+    "status": "FT"
+  },
+  {
+    "matchId": 40,
+    "fixtureId": 40,
+    "homeTeamId": 8,
+    "awayTeamId": 7,
+    "homeGoals": 5,
+    "awayGoals": 3,
+    "status": "FT"
+  }
+]

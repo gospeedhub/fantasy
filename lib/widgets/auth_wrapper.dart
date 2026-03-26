@@ -17,47 +17,38 @@ class AuthWrapper extends StatelessWidget {
 
     return Obx(() {
       final user = authService.user.value;
-
       final isLoggingOut = authService.isLoggingOut.value;
 
       print(
         'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut',
-      ); // Debug print
+      );
 
       if (isLoggingOut) {
-        print(
-          'AuthWrapper: User is logging out, showing ${kIsWeb ? 'landing page' : 'login screen'}',
-        ); // Debug print
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
 
       // Only navigate to home if user exists AND is not logging out
       if (user != null && !isLoggingOut) {
-        // User is signed in, check if it's a valid session (optional check but safer)
         if (user.uid.isEmpty) {
           return kIsWeb ? const LandingPageScreen() : const LoginScreen();
         }
 
-        print('AuthWrapper: User signed in, navigating to home'); // Debug print
+        print('AuthWrapper: User signed in, navigating to home');
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Double check logout flag before final navigation
           if (!authService.isLoggingOut.value) {
             Get.offAllNamed(AppRoutes.home);
           }
         });
-        // Return simple loading screen while navigation happens
+
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
           body: Center(
             child: TweenAnimationBuilder<Offset>(
               duration: const Duration(milliseconds: 1500),
               tween: Tween(begin: const Offset(0, 1), end: Offset.zero),
-              curve: Curves.easeOut, // smoother effect
+              curve: Curves.easeOut,
               builder: (context, offset, child) {
-                return Transform.translate(
-                  offset: offset * 50, // slide distance (50px)
-                  child: child,
-                );
+                return Transform.translate(offset: offset * 50, child: child);
               },
               child: Text(
                 'Setting up your experience...',
@@ -71,10 +62,6 @@ class AuthWrapper extends StatelessWidget {
           ),
         );
       } else {
-        // User is not signed in or is logging out, show landing page for web or login screen for mobile
-        print(
-          'AuthWrapper: No user or logging out, showing ${kIsWeb ? 'landing page' : 'login screen'}',
-        ); // Debug print
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
     });

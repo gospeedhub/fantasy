@@ -1,0 +1,331 @@
+{"users": [
+{
+  "localId": "2yOQ9MEwrSWrpHmkKJv8Ip5Aaem2",
+  "email": "nashonnsemwa@gmail.com",
+  "emailVerified": true,
+  "displayName": "Nashon Nsemwa",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocLJi6H4nAFQ09iCLWUQCT-yWXQVDS5K-ObDWr3titDZ8mOoHg=s96-c",
+  "lastSignedInAt": "1774454276353",
+  "createdAt": "1763039827105",
+  "disabled": false,
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "109365211808859653375",
+      "email": "nashonnsemwa@gmail.com",
+      "displayName": "Nashon Nsemwa",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocLJi6H4nAFQ09iCLWUQCT-yWXQVDS5K-ObDWr3titDZ8mOoHg=s96-c"
+    }
+  ]
+},
+{
+  "localId": "41ApchblGLO3v44WPhBD7bSvRsH2",
+  "email": "otisumude@gmail.com",
+  "emailVerified": true,
+  "displayName": "Otis Umude",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocKUk03e7Z__efpx2SSYGgsU3uA5y1ba7Z83B2sTjw2fflqA=s96-c",
+  "lastSignedInAt": "1774473049760",
+  "createdAt": "1773435971563",
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "102416369628466161000",
+      "email": "otisumude@gmail.com",
+      "displayName": "Otis Umude",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocKUk03e7Z__efpx2SSYGgsU3uA5y1ba7Z83B2sTjw2fflqA=s96-c"
+    }
+  ]
+},
+{
+  "localId": "8Cq8sC7vMNXZdUgiXATU9PNjVjf1",
+  "email": "staphordbengesi@gmail.com",
+  "emailVerified": true,
+  "displayName": "Staphord",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocI7IHIAdySPqJIHvzLpnAU6pDWQUExuHwHWFo0w073FgrfAKhg=s96-c",
+  "lastSignedInAt": "1774105298962",
+  "createdAt": "1757100796262",
+  "disabled": false,
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "115960886686626633351",
+      "email": "staphordbengesi@gmail.com",
+      "displayName": "Staphord Bengesi",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocI7IHIAdySPqJIHvzLpnAU6pDWQUExuHwHWFo0w073FgrfAKhg=s96-c"
+    }
+  ]
+},
+{
+  "localId": "AXp4FbsHLxdZa8LDRt0fCbosZwg1",
+  "email": "sbengesi@bowiestate.edu",
+  "emailVerified": false,
+  "passwordHash": "7VB7wR8bwNuOpEh9O7QwTyxwMRITPkM2bYggPJDw0BWX6QeWolbyiZmdHsbwKSESLXdD9s++v47nW1j42sGqyQ==",
+  "salt": "0e/0xUokBjxrsQ==",
+  "displayName": "staphord",
+  "createdAt": "1774124195475",
+  "disabled": false,
+  "customAttributes": "{\"role\":\"super_admin\",\"admin\":true}",
+  "providerUserInfo": []
+},
+{
+  "localId": "BMH2mAM5TvYsIcvtAOTjuklD9Af2",
+  "email": "triplerainbow07@gmail.com",
+  "emailVerified": true,
+  "displayName": "Triple Rainbow",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocL8SkvJ6iYzenXXb-_FLmHdhgzbVT3CKZqFaXeNhXnkSpE61A=s96-c",
+  "lastSignedInAt": "1774452887983",
+  "createdAt": "1755290134723",
+  "disabled": false,
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "104109027049950288751",
+      "email": "triplerainbow07@gmail.com",
+      "displayName": "Triple Rainbow",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocL8SkvJ6iYzenXXb-_FLmHdhgzbVT3CKZqFaXeNhXnkSpE61A=s96-c"
+    }
+  ]
+},
+{
+  "localId": "FQwFCLwucFhWfVdbZJPDJw8INWG2",
+  "email": "jm@gmail.com",
+  "emailVerified": false,
+  "displayName": "mwaka",
+  "lastSignedInAt": "1763996988707",
+  "createdAt": "1763996988707",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "J3EpIs1VroOwtqTMLL9hV0LF3vh1",
+  "email": "josephjmwaka@gmail.com",
+  "emailVerified": true,
+  "passwordHash": "XV2alGBew+gEglDnZMiuctZ+XnNqjKJXgBJr/72JIpOfX7+VwD81JUZ0KiQZA5XV9Wu7kHjRS0YuwVoCr5n5Tw==",
+  "salt": "lweTjQF9bNAc8A==",
+  "displayName": "Joseph",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIlGhfTK4lNkIK8FVOzmVHtxhKXPcb1eOJtaL6v4_DAccR8xQ=s96-c",
+  "lastSignedInAt": "1774477339313",
+  "createdAt": "1774102638298",
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "110454613761700258242",
+      "email": "josephjmwaka@gmail.com",
+      "displayName": "Joseph Mwaka",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIlGhfTK4lNkIK8FVOzmVHtxhKXPcb1eOJtaL6v4_DAccR8xQ=s96-c"
+    }
+  ]
+},
+{
+  "localId": "Kz1u1nh9isW58prYyHxj6O8FjLi1",
+  "email": "admin@gmail.com",
+  "emailVerified": false,
+  "passwordHash": "w+cNtbtMs/n6fHs1l4Dz2d/Ppf6Rp6XMRo/8i70uzcVMPU9g11AMXx6pjRuqJg0qs7mfDsl2yfkQ4ip+TYgNcg==",
+  "salt": "n1xUyBovMX449A==",
+  "displayName": "Admin User",
+  "lastSignedInAt": "1774433107190",
+  "createdAt": "1764106007921",
+  "disabled": false,
+  "customAttributes": "{\"role\":\"super_admin\",\"admin\":true}",
+  "providerUserInfo": []
+},
+{
+  "localId": "M3U6FuVtv4hWpCldkiCJKijeUbH3",
+  "email": "nsemwanashon@gmail.com",
+  "emailVerified": true,
+  "displayName": "Nashon Nsemwa",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIf2UsDK3iPadGxMgpW-0hujboPo2bB3UE1V9O25tXqDr9-MA=s96-c",
+  "lastSignedInAt": "1757932982962",
+  "createdAt": "1756804059567",
+  "disabled": false,
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "108190081982654488893",
+      "email": "nsemwanashon@gmail.com",
+      "displayName": "Nashon Nsemwa",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIf2UsDK3iPadGxMgpW-0hujboPo2bB3UE1V9O25tXqDr9-MA=s96-c"
+    }
+  ]
+},
+{
+  "localId": "NjHMvcPzT8OznbqXrx2Zqn4VftD2",
+  "email": "williambundala54@gmail.com",
+  "emailVerified": true,
+  "passwordHash": "pA2rRTRK7HZQRq0AEsQpf2DdfXZ82kIphvzv1qKcATizimIud7jjZ/29/FYbdMlK1TAU7PTiXw1lPKfUQncNww==",
+  "salt": "QacCTM6cYyMt2g==",
+  "displayName": "William Bundala FD",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocISQ9jRARU5EXGnELYkXleCDHnEWnq8WXDP-H-dxuXwIbbd8A=s96-c",
+  "lastSignedInAt": "1774110124320",
+  "createdAt": "1774106236955",
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "102789115463011812626",
+      "email": "williambundala54@gmail.com",
+      "displayName": "William Bundala",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocISQ9jRARU5EXGnELYkXleCDHnEWnq8WXDP-H-dxuXwIbbd8A=s96-c"
+    }
+  ]
+},
+{
+  "localId": "QX3FqlDHnMbgPFzeWH6160XFM5r1",
+  "email": "wangelestdesalt@gmail.com",
+  "emailVerified": false,
+  "displayName": "Nasri",
+  "lastSignedInAt": "1770061997603",
+  "createdAt": "1770060697666",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "SF02ZpIOThNxhulsRYhgPl6tdia2",
+  "email": "tester@test.com",
+  "emailVerified": false,
+  "displayName": "testee",
+  "lastSignedInAt": "1757069322560",
+  "createdAt": "1757069322560",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "TlnPym86HTfJriqkQjCtD69FGBx1",
+  "email": "doubenitamara@gmail.com",
+  "emailVerified": false,
+  "passwordHash": "ilXtQRv9eegym9orRyu2kDpGds1ctBHsmmO9YoZjc3L2A8YIyxjD2IBdtO4RXbc4D3DpHD3nxV5RIb5i3hxr1Q==",
+  "salt": "5fIqq+hybbaRMw==",
+  "displayName": "Doubeni Tamara",
+  "lastSignedInAt": "1773515456108",
+  "createdAt": "1773515456108",
+  "providerUserInfo": []
+},
+{
+  "localId": "XmsJgA9SJSV8olNLQstyZRWnPcE3",
+  "email": "comevisitusa@gmail.com",
+  "emailVerified": true,
+  "displayName": "Visiting USA",
+  "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocInBw0dhUH33YrC7wsfdI331-QlmVlJ6R1rXgYBfWh8iDsChgc=s96-c",
+  "lastSignedInAt": "1763078063963",
+  "createdAt": "1763078063963",
+  "disabled": false,
+  "providerUserInfo": [
+    {
+      "providerId": "google.com",
+      "rawId": "104248770864422996065",
+      "email": "comevisitusa@gmail.com",
+      "displayName": "Visiting USA",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocInBw0dhUH33YrC7wsfdI331-QlmVlJ6R1rXgYBfWh8iDsChgc=s96-c"
+    }
+  ]
+},
+{
+  "localId": "br6BeCJajUO7kTVFsNPp6bTmzoH2",
+  "email": "jm5@gmail.com",
+  "emailVerified": false,
+  "displayName": "jm5",
+  "lastSignedInAt": "1767188375781",
+  "createdAt": "1767188375781",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "gzzmkIVLcVR9GKG1r2wvOct9FZu1",
+  "email": "otis.umude@i-fem.com",
+  "emailVerified": false,
+  "passwordHash": "zDv3UbXST1zcdLj+OZ3Z0LgYmCzu4LL0MoB/MEadwmVfcHvx7r8qeFGmC2VfGLeh12Rowk4p8a5A6ESVBtDMRA==",
+  "salt": "AoWXOMD6sPNFcA==",
+  "displayName": "Otis Umude",
+  "lastSignedInAt": "1774379513739",
+  "createdAt": "1774379513739",
+  "providerUserInfo": []
+},
+{
+  "localId": "iR158EKtakMB0GxyrLHC1aMGa152",
+  "email": "victoryprotect@yahoo.com",
+  "emailVerified": false,
+  "passwordHash": "pwfVJhs5G3TXsUCESVmuIKMDaF0/FsxyVFOsdraSVpIMDLF+zTTS5mCcdttNsne98mXFRSdrOPi51UDzfLcijQ==",
+  "salt": "tTyFPnDF8MPd1w==",
+  "displayName": "victory",
+  "lastSignedInAt": "1773491650401",
+  "createdAt": "1773491650401",
+  "providerUserInfo": []
+},
+{
+  "localId": "iThKf5jmBFdlb69zaI1enujWOCC2",
+  "email": "nshon.dev@gmail.com",
+  "emailVerified": true,
+  "displayName": "nshon.dev@gmail.com",
+  "createdAt": "1774445185760",
+  "disabled": false
+},
+{
+  "localId": "iiwgOkGwCqc5Sqf6J8vXa23bLoV2",
+  "email": "josepholome@gmail.com",
+  "emailVerified": false,
+  "passwordHash": "yWI3VTpzTApHzZ2nbcDcAC/6+ooSAZFu4YtgTan7ZLUPyZA6KQgtIv6bZfk2rBkTxtNIEO+1iKEuoDM5mNXvpA==",
+  "salt": "20m7133yombw4w==",
+  "displayName": "Jossy",
+  "lastSignedInAt": "1774456394321",
+  "createdAt": "1774456394321",
+  "providerUserInfo": []
+},
+{
+  "localId": "jJBKWcgEgXhyhCLxgXlp3DQBBKv2",
+  "email": "jtest2@gmail.com",
+  "emailVerified": false,
+  "passwordHash": "vQxFB8cZg2vuSeSG+M7HFBT8zv+ZqhWqO23xdkdE7GvQ4vz43m1fsWL8STO4A2/Q6cTGkiOqCruNP4wDB90hTQ==",
+  "salt": "SsfeMU3p5hRqKQ==",
+  "displayName": "test2",
+  "lastSignedInAt": "1774485596376",
+  "createdAt": "1774485596376",
+  "providerUserInfo": []
+},
+{
+  "localId": "jRsQBLEheZWneSFhNwzIHM7ZDmp1",
+  "email": "jm1@gmail.com",
+  "emailVerified": false,
+  "displayName": "mwaka",
+  "lastSignedInAt": "1764013534662",
+  "createdAt": "1764013534662",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "kursfKt8IDdjATU6kF89obybVSx1",
+  "email": "jtest@gmail.com",
+  "emailVerified": false,
+  "passwordHash": "J8qOL06R5YZE36vcKNj6eRQi3Zh3e3AL4Zz+hbtrY0H/tJxaP2rcOhz1naIUqX4YOUAdodTpLtbOMgT7rODGxw==",
+  "salt": "YrwqMhdtqcu/9Q==",
+  "displayName": "jtest",
+  "lastSignedInAt": "1774487041546",
+  "createdAt": "1774486176888",
+  "providerUserInfo": []
+},
+{
+  "localId": "nYPO2U0HkvRQANDWZgfN7pKTO6f2",
+  "email": "info@i-fem.com",
+  "emailVerified": false,
+  "displayName": "test",
+  "lastSignedInAt": "1761868053038",
+  "createdAt": "1761868053038",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "sffL2tAd1bbYMnqggejDnEeXqVC2",
+  "email": "naxhonjn@gmail.com",
+  "emailVerified": true,
+  "displayName": "shon v",
+  "createdAt": "1774447744938",
+  "disabled": false
+},
+{
+  "localId": "xWIEoi053SgQyPxOOkegwOLAc3X2",
+  "email": "william@runwei.io",
+  "emailVerified": false,
+  "displayName": "William",
+  "lastSignedInAt": "1770060602398",
+  "createdAt": "1770060602398",
+  "disabled": false,
+  "providerUserInfo": []
+}]}

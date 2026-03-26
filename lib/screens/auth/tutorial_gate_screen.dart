@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../services/connectivity_service.dart';
@@ -214,6 +216,17 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
         _videoPlayerReady = false;
         _showPoorNetworkMessage = false;
       });
+    }
+
+    // On Web, the standard YoutubePlayerController can crash due to addJavaScriptHandler
+    if (kIsWeb) {
+      if (mounted) {
+        setState(() {
+          _videoPlayerReady = true;
+          _videoSetupFailed = false;
+        });
+      }
+      return;
     }
 
     final controller = YoutubePlayerController(
@@ -461,7 +474,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
           ),
         ],
       );
-    } else if (!_isUsingUploadedVideo && _youtubeController != null) {
+    } else if (!_isUsingUploadedVideo && _youtubeController != null && !kIsWeb) {
       return YoutubePlayerBuilder(
         onEnterFullScreen: () {
           // Optional: Log analytics or lock orientation manually if the plugin fails to
@@ -477,6 +490,31 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
           ),
         ),
         builder: (context, player) => player,
+      );
+    } else if (!_isUsingUploadedVideo && kIsWeb && _uploadedVideo != null) {
+      // Simple fallback for Web to avoid inappwebview crashes
+      return Container(
+        color: Colors.black,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.play_circle_fill, color: Colors.white, size: 64),
+              const SizedBox(height: 16),
+              const Text(
+                'Video playback is optimized for mobile.',
+                style: TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => url_launcher.launchUrl(
+                  Uri.parse('https://www.youtube.com/watch?v=${_uploadedVideo!.youtubeVideoId}'),
+                ),
+                child: const Text('Watch on YouTube'),
+              ),
+            ],
+          ),
+        ),
       );
     }
     return _buildVideoPlaceholder();

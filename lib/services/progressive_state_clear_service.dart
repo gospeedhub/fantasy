@@ -242,6 +242,11 @@ class ProgressiveStateClearService {
       ];
 
       for (final key in keysToRemove) {
+        // Double check we don't accidentally remove pre-auth invitation data
+        if (key == 'pending_invite_code' || key == 'pending_inviter_data') {
+          continue;
+        }
+
         if (_storage.hasData(key)) {
           _storage.remove(key);
           print('[INFO] Removed storage key: $key');
@@ -265,6 +270,11 @@ class ProgressiveStateClearService {
 
   /// Check if a storage key is user-specific
   static bool _isUserSpecificKey(String key) {
+    // Specifically protect pre-authentication invitation data
+    if (key == 'pending_invite_code' || key == 'pending_inviter_data') {
+      return false;
+    }
+
     final userSpecificPatterns = [
       'user_',
       'fantasy_',

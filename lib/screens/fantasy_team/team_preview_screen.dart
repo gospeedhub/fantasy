@@ -14,6 +14,7 @@ import '../../utils/responsive.dart';
 import '../../widgets/football_pitch_widget.dart';
 import '../../controllers/team_management_controller.dart';
 import '../../routes/app_router.dart';
+import '../../services/auth_service.dart';
 
 class TeamPreviewScreen extends StatefulWidget {
   final bool isViewMode; // Whether this is viewing an already saved team
@@ -162,8 +163,14 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
       teamController.teamName.value = team.teamName;
       // Load formation
       teamController.selectedFormation.value = team.formation;
-      // Load manager name
-      teamController.selectedManagerName.value = team.managerName;
+      // Load manager name with fallback
+      if (team.managerName.isNotEmpty) {
+        teamController.selectedManagerName.value = team.managerName;
+      } else {
+        final authService = Get.find<AuthService>();
+        teamController.selectedManagerName.value =
+            authService.user.value?.displayName ?? '';
+      }
 
       // 1. Try to load from "Fast & Rich" source (teamManagementStats)
       final allPlayers = <PremierLeaguePlayer>[];
@@ -186,20 +193,34 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
             );
             final data = statsDoc.data()!;
 
-            // Load manager name if available in stats
             if (data.containsKey('managerName') &&
-                data['managerName'] != null) {
+                data['managerName'] != null &&
+                data['managerName'].toString().isNotEmpty) {
               teamController.selectedManagerName.value = data['managerName'];
             } else if (data.containsKey('coach') && data['coach'] != null) {
               // Legacy fallback
               try {
                 final coachData = data['coach'];
-                if (coachData is Map && coachData.containsKey('name')) {
+                if (coachData is Map &&
+                    coachData.containsKey('name') &&
+                    coachData['name'] != null &&
+                    coachData['name'].toString().isNotEmpty) {
                   teamController.selectedManagerName.value = coachData['name'];
+                } else {
+                  final authService = Get.find<AuthService>();
+                  teamController.selectedManagerName.value =
+                      authService.user.value?.displayName ?? '';
                 }
               } catch (e) {
                 print('[ERROR] TeamPreview: Failed to parse legacy coach: $e');
+                final authService = Get.find<AuthService>();
+                teamController.selectedManagerName.value =
+                    authService.user.value?.displayName ?? '';
               }
+            } else {
+              final authService = Get.find<AuthService>();
+              teamController.selectedManagerName.value =
+                  authService.user.value?.displayName ?? '';
             }
 
             final playersData = List<Map<String, dynamic>>.from(
@@ -722,10 +743,7 @@ class _CoachSection extends StatelessWidget {
                 ? Colors.blue.withOpacity(0.2)
                 : Colors.blue.withOpacity(0.1),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.blue.withOpacity(0.3),
-              width: 1,
-            ),
+            border: Border.all(color: Colors.blue.withOpacity(0.3), width: 1),
           ),
           child: Row(
             children: [
@@ -761,10 +779,7 @@ class _CoachSection extends StatelessWidget {
               ? Colors.orange.withOpacity(0.2)
               : Colors.orange.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.orange.withOpacity(0.3),
-            width: 1,
-          ),
+          border: Border.all(color: Colors.orange.withOpacity(0.3), width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -835,10 +850,7 @@ class _SubstitutesSection extends StatelessWidget {
                 ? Colors.purple.withOpacity(0.2)
                 : Colors.purple.withOpacity(0.1),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.purple.withOpacity(0.3),
-              width: 1,
-            ),
+            border: Border.all(color: Colors.purple.withOpacity(0.3), width: 1),
           ),
           child: Row(
             children: [
@@ -865,10 +877,7 @@ class _SubstitutesSection extends StatelessWidget {
               ? Colors.purple.withOpacity(0.2)
               : Colors.purple.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.purple.withOpacity(0.3),
-            width: 1,
-          ),
+          border: Border.all(color: Colors.purple.withOpacity(0.3), width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1305,10 +1314,7 @@ class _PlayerTile extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: color.withOpacity(0.3),
-                  width: 2,
-                ),
+                border: Border.all(color: color.withOpacity(0.3), width: 2),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),

@@ -4,11 +4,13 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import '../../models/admin/admin_invite_model.dart';
 import '../../services/admin/users_admin_service.dart';
 import '../../services/admin/admin_invite_service.dart';
-import '../../services/admin/admin_services_init.dart';
+import '../../services/admin/admin_auth_service.dart';
 import '../../services/admin/admin_error_handler.dart';
 import '../../services/toast_service.dart';
+import '../../routes/app_router.dart';
 
 /// Controller for user management
 class UsersManagementController extends GetxController {
@@ -29,8 +31,9 @@ class UsersManagementController extends GetxController {
     _inviteService = Get.find<AdminInviteService>();
 
     loadUserCounts();
-    loadUsers();
+    _listenToUsers(); // Replaces loadUsers()
     _listenToOnlineUsers();
+    _listenToPendingInvites();
   }
 
   final RxList<Map<String, dynamic>> users = <Map<String, dynamic>>[].obs;
@@ -49,11 +52,19 @@ class UsersManagementController extends GetxController {
   final RxInt currentPage = 0.obs;
   final int pageSize = 25;
 
+  // Pending Admin Invites
+  final RxList<AdminInvite> pendingInvites = <AdminInvite>[].obs;
+  final RxBool isLoadingInvites = false.obs;
+
+  StreamSubscription<List<Map<String, dynamic>>>? _usersSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _onlineUsersSubscription;
+  StreamSubscription<List<AdminInvite>>? _pendingInvitesSubscription;
 
   @override
   void onClose() {
+    _usersSubscription?.cancel();
     _onlineUsersSubscription?.cancel();
+    _pendingInvitesSubscription?.cancel();
     super.onClose();
   }
 
@@ -68,37 +79,47 @@ class UsersManagementController extends GetxController {
     }
   }
 
-  Future<void> loadUsers() async {
-    try {
-      isLoading.value = true;
-      List<Map<String, dynamic>> usersList;
-
-      if (selectedFilter.value == 'online') {
-        // Filter to show only online users
-        final allUsers = await _service.getUsers(
-          searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
-          userType: null, // Get all users first
-        );
+  void _listenToUsers() {
+    isLoading.value = true;
+    _usersSubscription?.cancel();
+    
+    // Check if we are in 'online' filter mode
+    if (selectedFilter.value == 'online') {
+      _usersSubscription = _service.usersStream(
+        searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
+        userType: null, // Get all types, filter later
+      ).listen((allUsers) {
         final onlineIds = onlineUsers.map((u) => u['id'] as String).toSet();
-        usersList = allUsers.where((user) {
+        users.value = allUsers.where((user) {
           final userId = user['id'] as String?;
           return userId != null && onlineIds.contains(userId);
         }).toList();
-      } else {
-        usersList = await _service.getUsers(
-          searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
-          userType: selectedFilter.value == 'all' ? null : selectedFilter.value,
-        );
-      }
-
-      users.value = usersList;
-      currentPage.value = 0;
-    } catch (e) {
-      print('Error loading users: $e');
-      ToastService.showError('Failed to load users');
-    } finally {
-      isLoading.value = false;
+        isLoading.value = false;
+        currentPage.value = 0;
+      }, onError: (e) {
+        print('Error in users stream: $e');
+        isLoading.value = false;
+      });
+    } else {
+      _usersSubscription = _service.usersStream(
+        searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
+        userType: selectedFilter.value == 'all' ? null : selectedFilter.value,
+      ).listen((userList) {
+        users.value = userList;
+        isLoading.value = false;
+        // Don't reset page if it's a real-time update, 
+        // but search/filter changes usually reset.
+        // We'll reset only if searching.
+      }, onError: (e) {
+        print('Error in users stream: $e');
+        isLoading.value = false;
+      });
     }
+  }
+
+  // Backwards compatibility or manual refresh
+  Future<void> loadUsers() async {
+    _listenToUsers();
   }
 
   void _listenToOnlineUsers() {
@@ -113,47 +134,53 @@ class UsersManagementController extends GetxController {
     );
   }
 
-  void search(String query) {
-    searchQuery.value = query;
-    // Load in background without showing loading indicator
-    _loadUsersInBackground();
+
+  void _listenToPendingInvites() {
+    isLoadingInvites.value = true;
+    _pendingInvitesSubscription?.cancel();
+    
+    _pendingInvitesSubscription = _inviteService.pendingInvitesStream().listen(
+      (invites) {
+        pendingInvites.value = invites;
+        isLoadingInvites.value = false;
+      },
+      onError: (error) {
+        print('Error listening to pending invites: $error');
+        isLoadingInvites.value = false;
+      },
+    );
   }
 
-  /// Load users in background without showing loading indicator
-  Future<void> _loadUsersInBackground() async {
+  /// Manually refresh all relevant admin data
+  Future<void> refreshData() async {
+    await loadUserCounts();
+    _listenToUsers();
+    _listenToOnlineUsers();
+    _listenToPendingInvites();
+  }
+
+  Future<void> cancelAdminInvite(AdminInvite invite) async {
     try {
-      // Don't set isLoading - load silently in background
-      List<Map<String, dynamic>> usersList;
-
-      if (selectedFilter.value == 'online') {
-        // Filter to show only online users
-        final allUsers = await _service.getUsers(
-          searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
-          userType: null, // Get all users first
-        );
-        final onlineIds = onlineUsers.map((u) => u['id'] as String).toSet();
-        usersList = allUsers.where((user) {
-          final userId = user['id'] as String?;
-          return userId != null && onlineIds.contains(userId);
-        }).toList();
-      } else {
-        usersList = await _service.getUsers(
-          searchQuery: searchQuery.value.isEmpty ? null : searchQuery.value,
-          userType: selectedFilter.value == 'all' ? null : selectedFilter.value,
-        );
-      }
-
-      users.value = usersList;
-      currentPage.value = 0;
+      await _inviteService.cancelInvite(invite.token);
+      ToastService.showSuccess('Invitation to ${invite.email} cancelled.');
     } catch (e) {
-      print('Error loading users in background: $e');
-      // Don't show error toast for background loading to avoid interrupting user
+      print('Error cancelling invite: $e');
+      ToastService.showError('Failed to cancel invitation: $e');
     }
   }
 
+  void search(String query) {
+    searchQuery.value = query;
+    currentPage.value = 0;
+    _listenToUsers();
+  }
+
+
+
   void setFilter(String filter) {
     selectedFilter.value = filter;
-    loadUsers();
+    currentPage.value = 0;
+    _listenToUsers();
   }
 
   Future<void> deleteUser(Map<String, dynamic> user) async {
@@ -163,7 +190,7 @@ class UsersManagementController extends GetxController {
     try {
       await _service.deleteUser(userId: userId, isAdmin: isAdminUser);
       ToastService.showSuccess('User removed successfully');
-      await loadUsers();
+      // No need to loadUsers() anymore as stream handles it live!
       await loadUserCounts();
     } catch (e) {
       ToastService.showError('Failed to remove user: $e');
@@ -200,7 +227,7 @@ class UsersManagementController extends GetxController {
   }
 
   Future<bool> inviteAdmin(String email, String role) async {
-    final authService = getAdminAuthService();
+    final authService = Get.find<AdminAuthService>();
 
     if (!authService.hasRole('super_admin')) {
       ToastService.showError('Only super admins can send admin invites.');
@@ -238,7 +265,7 @@ class UsersManagementController extends GetxController {
     if (uri.scheme.isEmpty) return null;
     final host = uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
     if (host.isEmpty) return null;
-    return '${uri.scheme}://$host/#/admin/register';
+    return '${uri.scheme}://$host${AppRoutes.adminRegister}';
   }
 
   String? _buildLoginBaseUrl() {
@@ -247,7 +274,57 @@ class UsersManagementController extends GetxController {
     if (uri.scheme.isEmpty) return null;
     final host = uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
     if (host.isEmpty) return null;
-    return '${uri.scheme}://$host/#/admin/login';
+    return '${uri.scheme}://$host${AppRoutes.adminLogin}';
+  }
+
+  Future<bool> suspendUser(Map<String, dynamic> user, String reason) async {
+    final userId = user['id'] as String?;
+    if (userId == null) return false;
+    try {
+      final success = await _service.suspendUser(userId, reason);
+      if (success) {
+        ToastService.showSuccess('User suspended successfully');
+        final idx = users.indexWhere((u) => u['id'] == userId);
+        if (idx != -1) {
+          users[idx] = {
+            ...users[idx],
+            'isSuspended': true,
+            'isBanned': false,
+          };
+        }
+      } else {
+        ToastService.showError('Failed to suspend user');
+      }
+      return success;
+    } catch (e) {
+      ToastService.showError('Error suspending user: $e');
+      return false;
+    }
+  }
+
+  Future<bool> banUser(Map<String, dynamic> user, String reason) async {
+    final userId = user['id'] as String?;
+    if (userId == null) return false;
+    try {
+      final success = await _service.banUser(userId, reason);
+      if (success) {
+        ToastService.showSuccess('User banned successfully');
+        final idx = users.indexWhere((u) => u['id'] == userId);
+        if (idx != -1) {
+          users[idx] = {
+            ...users[idx],
+            'isBanned': true,
+            'isSuspended': false,
+          };
+        }
+      } else {
+        ToastService.showError('Failed to ban user');
+      }
+      return success;
+    } catch (e) {
+      ToastService.showError('Error banning user: $e');
+      return false;
+    }
   }
 
   Future<bool> createAdminUser({
@@ -256,7 +333,7 @@ class UsersManagementController extends GetxController {
     String? displayName,
     String role = 'admin',
   }) async {
-    final authService = getAdminAuthService();
+    final authService = Get.find<AdminAuthService>();
 
     if (!authService.hasRole('super_admin')) {
       ToastService.showError('Only super admins can create admin users.');
@@ -276,6 +353,14 @@ class UsersManagementController extends GetxController {
 
     try {
       isCreatingAdmin.value = true;
+
+      final emailExists = await _service.checkEmailExists(trimmedEmail);
+      if (emailExists) {
+        ToastService.showError(
+          'An account with this email already exists.',
+        );
+        return false;
+      }
 
       final callable = FirebaseFunctions.instance.httpsCallable(
         'createAdminUser',

@@ -15,7 +15,6 @@
             "public": "build/web",
             "ignore": [
                 "firebase.json",
-                "**/.*",
                 "**/node_modules/**"
             ],
             "rewrites": [
@@ -24,7 +23,7 @@
                     "function": "api"
                 },
                 {
-                    "source": "**",
+                    "source": "!{/__/auth/**,/__/firebase/**}",
                     "destination": "/index.html"
                 }
             ],
@@ -72,12 +71,11 @@
             "public": "gospeed_hub_admin_panel/build/web",
             "ignore": [
                 "firebase.json",
-                "**/.*",
                 "**/node_modules/**"
             ],
             "rewrites": [
                 {
-                    "source": "**",
+                    "source": "!{/__/auth/**,/__/firebase/**}",
                     "destination": "/index.html"
                 }
             ]

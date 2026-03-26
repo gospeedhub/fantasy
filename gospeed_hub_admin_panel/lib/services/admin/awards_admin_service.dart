@@ -8,8 +8,14 @@ import '../../constants/firestore_collections.dart';
 /// Handles CRUD operations for awards
 /// All operations read/write directly from/to Firestore (matching backend logic)
 class AwardsAdminService extends GetxService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  AwardsAdminService({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
   /// Get all awards
   /// Reads directly from Firestore, matching backend logic
@@ -71,6 +77,228 @@ class AwardsAdminService extends GetxService {
       print('Error fetching awards: $e');
       rethrow;
     }
+  }
+
+  /// Real-time stream of all awards
+  Stream<List<AwardModel>> awardsStream({String? category}) {
+    Query query = _firestore.collection(FirestoreCollections.awards);
+    if (category != null && category.isNotEmpty) {
+      query = query.where('category', isEqualTo: category);
+    }
+
+    return query.snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        
+        final dataWithoutId = Map<String, dynamic>.from(data);
+        dataWithoutId.remove('id');
+
+        final createdAt = data['createdAt'];
+        final updatedAt = data['updatedAt'];
+
+        DateTime? createdAtDate;
+        if (createdAt != null) {
+          if (createdAt is Timestamp) createdAtDate = createdAt.toDate();
+          else if (createdAt is DateTime) createdAtDate = createdAt;
+        }
+
+        DateTime? updatedAtDate;
+        if (updatedAt != null) {
+          if (updatedAt is Timestamp) updatedAtDate = updatedAt.toDate();
+          else if (updatedAt is DateTime) updatedAtDate = updatedAt;
+        }
+
+        final awardData = <String, dynamic>{
+          'awardId': doc.id,
+          ...dataWithoutId,
+          if (createdAtDate != null) 'createdAt': createdAtDate,
+          if (updatedAtDate != null) 'updatedAt': updatedAtDate,
+        };
+
+        return AwardModel.fromJson(awardData);
+      }).toList();
+    });
+  }
+
+  /// Get gameweek config (current and total)
+  Future<Map<String, int>> getGameweekConfig() async {
+    final doc = await _firestore.collection(FirestoreCollections.systemConfig).doc('gameweekConfig').get();
+    if (!doc.exists) return {'current': 1, 'total': 38};
+    final data = doc.data()!;
+    return {
+      'current': data['currentGameweek'] ?? 1,
+      'total': data['totalGameweeks'] ?? 38,
+    };
+  }
+
+  /// Get available gameweeks
+  Future<List<int>> getAvailableGameweeks({String season = '2025/26'}) async {
+    final safeSeason = season.replaceAll('/', '-');
+    final rankings = await _firestore
+        .collection(FirestoreCollections.gameweekRankings)
+        .where('season', isEqualTo: safeSeason)
+        .get();
+
+    if (rankings.docs.isNotEmpty) {
+      return rankings.docs
+          .map((doc) => doc.data()['gameweek'] as int?)
+          .where((gw) => gw != null)
+          .cast<int>()
+          .toList()..sort();
+    }
+    return [];
+  }
+
+  /// Get weekly winners
+  Future<List<Map<String, dynamic>>> getWeeklyWinners(int gameweek, {String season = '2025/26'}) async {
+    final safeSeason = season.replaceAll('/', '-');
+    final docId = 'gw_${gameweek}_$safeSeason';
+    final doc = await _firestore.collection(FirestoreCollections.weeklyWinners).doc(docId).get();
+    
+    if (!doc.exists) return [];
+    
+    final data = doc.data()!;
+    if (data.containsKey('winners')) {
+      final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+      return winnersList.map((w) {
+        final winnerData = w as Map<String, dynamic>;
+        return {
+          'userId': winnerData['userId'] ?? '',
+          'displayName': winnerData['displayName'] ?? 'Unknown User',
+          'teamName': winnerData['teamName'] ?? 'No Team',
+          'points': ((winnerData['totalPoints'] as num?) ?? 0).toInt(),
+          'rank': winnerData['rank'] ?? 1,
+          'gameweek': data['gameweek'] ?? gameweek,
+          'season': data['originalSeason'] ?? season,
+        };
+      }).toList();
+    }
+    return [];
+  }
+
+  /// Get live gameweek rankings
+  Future<List<Map<String, dynamic>>> getLiveGameweekRankings(int gameweek, {String season = '2025/26'}) async {
+    final safeSeason = season.replaceAll('/', '-');
+    final rankingsDocId = '${gameweek}_$safeSeason';
+    final rankingsDoc = await _firestore
+        .collection(FirestoreCollections.gameweekRankings)
+        .doc(rankingsDocId)
+        .get();
+
+    if (rankingsDoc.exists) {
+      final data = rankingsDoc.data()!;
+      final List<dynamic> standings = data['standings'] ?? data['rankings'] ?? [];
+
+      final contenders = standings.cast<Map<String, dynamic>>().toList();
+      contenders.sort((a, b) {
+        int ptsA = ((a['totalPoints'] ?? a['points']) as num? ?? 0).toInt();
+        int ptsB = ((b['totalPoints'] ?? b['points']) as num? ?? 0).toInt();
+        return ptsB.compareTo(ptsA);
+      });
+
+      final top3Raw = contenders.take(3).toList();
+      final List<Map<String, dynamic>> results = [];
+
+      for (int i = 0; i < top3Raw.length; i++) {
+        final r = top3Raw[i];
+        results.add({
+          'userId': (r['userId'] as String? ?? '').trim(),
+          'displayName': r['userDisplayName'] ?? r['displayName'] ?? 'Unknown User',
+          'teamName': r['teamName'] ?? 'No Team',
+          'points': ((r['totalPoints'] ?? r['points']) as num? ?? 0).toInt(),
+          'rank': r['rank'] ?? (i + 1),
+          'gameweek': gameweek,
+          'season': season,
+          'isOngoing': true,
+        });
+      }
+      return results;
+    }
+    return [];
+  }
+
+  /// Get seasonal winners (finalized or live top 3)
+  Future<List<Map<String, dynamic>>> getSeasonalWinners({String season = '2025/26'}) async {
+    final safeSeason = season.replaceAll('/', '-');
+    
+    // 1. Try finalized
+    final finalizedDoc = await _firestore.collection(FirestoreCollections.seasonWinners).doc('season_$safeSeason').get();
+    if (finalizedDoc.exists) {
+      final data = finalizedDoc.data()!;
+      if (data.containsKey('winners')) {
+        final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+        return winnersList.map((w) {
+          final winnerData = w as Map<String, dynamic>;
+          return {
+            'userId': winnerData['userId'] ?? '',
+            'displayName': winnerData['displayName'] ?? 'Unknown User',
+            'teamName': winnerData['teamName'] ?? 'No Team',
+            'points': ((winnerData['totalPoints'] as num?) ?? 0).toInt(),
+            'rank': winnerData['rank'] ?? 1,
+            'season': data['originalSeason'] ?? season,
+            'isOngoing': false,
+          };
+        }).toList();
+      }
+    }
+
+    // 2. Fallback to live rankings
+    final rankingsDoc = await _firestore.collection(FirestoreCollections.seasonalRankings).doc(safeSeason).get();
+    if (rankingsDoc.exists) {
+      final data = rankingsDoc.data()!;
+      final rankingsList = (data['rankings'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      
+      final contenders = rankingsList.toList();
+      contenders.sort((a, b) {
+        int ptsA = ((a['totalSeasonPoints'] ?? a['seasonPoints'] ?? a['points']) as num? ?? 0).toInt();
+        int ptsB = ((b['totalSeasonPoints'] ?? b['seasonPoints'] ?? b['points']) as num? ?? 0).toInt();
+        return ptsB.compareTo(ptsA);
+      });
+
+      final top3Raw = contenders.take(3).toList();
+      final List<Map<String, dynamic>> results = [];
+      
+      for (int i = 0; i < top3Raw.length; i++) {
+        final r = top3Raw[i];
+        results.add({
+          'userId': r['userId'],
+          'displayName': r['displayName'] ?? r['userDisplayName'] ?? 'Unknown User',
+          'teamName': r['teamName'] ?? 'No Team',
+          'rank': r['rank'] ?? (i + 1),
+          'points': ((r['totalSeasonPoints'] ?? r['points']) as num? ?? 0).toInt(),
+          'isOngoing': true,
+        });
+      }
+      return results;
+    }
+    return [];
+  }
+
+  /// Get prediction winners
+  Future<List<Map<String, dynamic>>> getPredictionWinners({String season = '2025/26'}) async {
+    final safeSeason = season.replaceAll('/', '-');
+    final docId = 'pred_$safeSeason';
+    final doc = await _firestore.collection(FirestoreCollections.seasonPredictionWinners).doc(docId).get();
+    
+    if (!doc.exists) return [];
+    
+    final data = doc.data()!;
+    if (data.containsKey('winners')) {
+      final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+      return winnersList.map((w) {
+        final winnerData = w as Map<String, dynamic>;
+        return {
+          'winnerUserId': winnerData['userId'] ?? '',
+          'winnerDisplayName': winnerData['displayName'] ?? 'Unknown User',
+          'winnerTeamName': winnerData['teamName'] ?? 'No Team',
+          'winnerPredictedTeam': data['actualWinnerTeamName'] ?? '',
+          'rank': winnerData['rank'] ?? 1,
+          'totalCorrectPredictors': data['totalCorrectPredictors'] ?? 1,
+          'season': data['originalSeason'] ?? season,
+        };
+      }).toList();
+    }
+    return [];
   }
 
   /// Get award by ID

@@ -117,6 +117,14 @@ class UserModel {
     );
   }
 
+  factory UserModel.fromFirestore(dynamic doc) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    return UserModel.fromMap({
+      ...data,
+      'uid': doc.id,
+    });
+  }
+
   /// Helper method to parse DateTime from various formats
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;

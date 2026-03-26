@@ -1,0 +1,10 @@
+{
+  "version": "14.19.1",
+  "firestore": {
+    "path": "firestore_export",
+    "metadata_file": "firestore_export/emulator_sync_20260326_125256.overall_export_metadata"
+  },
+  "auth": {
+    "path": "auth_export"
+  }
+}

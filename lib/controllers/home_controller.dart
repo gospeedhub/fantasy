@@ -13,20 +13,20 @@ import '../services/unified_points_service.dart';
 import 'unified_points_controller.dart';
 import 'prediction_controller.dart';
 
-/// Controller responsible for managing home screen business logic
-/// Separates business logic from UI concerns
+/// Manage home screen business logic
+/// Home screen controller
 class HomeController extends GetxController with WidgetsBindingObserver {
   // Services
   final HomeService _homeService = Get.find<HomeService>();
   final GetStorage _storage = GetStorage();
 
-  // Unified points service for real-time data
+  // Unified points service
   UnifiedPointsService? _unifiedService;
 
-  // Unified points controller for real-time data
+  // Unified points controller
   UnifiedPointsController? _unifiedPointsController;
 
-  // Safe auth service access
+  // Auth service access
   AuthService? get _authService {
     try {
       return Get.find<AuthService>();
@@ -36,15 +36,15 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  // Individual loading states for progressive loading
+  // Loading states
   final RxBool isPointsLoading = true.obs; // Start as true
   final RxBool isRankLoading = false.obs;
   final RxBool isFixturesLoading = false.obs;
   final RxBool isTeamLoading =
-      true.obs; // Start as true to prevent "no team" flash
+      true.obs; // Synchronize team state
   final RxBool isWeekLoading = false.obs;
 
-  // Cached data for instant display
+  // Cached data
   final RxString cachedUserPoints = '--'.obs;
   final RxString cachedUserRank = '--'.obs;
   final RxString cachedUserSeasonRank = '--'.obs;
@@ -58,6 +58,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   late CarouselSliderController carouselController;
   Timer? _timer;
   Timer? _backgroundRefreshTimer;
+  StreamSubscription? _authSubscription;
   bool _isRefreshingTeamConfig = false;
   String? _lastUserId = null;
   bool _isReinitializing = false;
@@ -65,14 +66,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   // Track last force refresh to prevent loops
   DateTime? _lastForceRefreshTime;
 
-  /// Check if we should force refresh (debounce: 30 seconds)
+  /// Freshness check (30 seconds)
   bool get _shouldForceRefresh {
     if (_lastForceRefreshTime == null) return true;
     return DateTime.now().difference(_lastForceRefreshTime!) >
         const Duration(seconds: 30);
   }
 
-  /// Trigger a force refresh if conditions are met
+  /// Trigger manual refresh
   Future<void> _triggerSmartRefresh({String reason = 'unknown'}) async {
     if (_shouldForceRefresh && _unifiedService != null) {
       print('[INFO] HomeController: Triggering smart refresh due to $reason');
@@ -82,7 +83,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  // Computed properties - always return cached values for instant display
+  // Computed properties
   String get userPoints => cachedUserPoints.value;
   String get userRank => cachedUserRank.value;
   String get userSeasonRank => cachedUserSeasonRank.value;
@@ -131,6 +132,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
     _stopAutoSlide();
     _stopBackgroundRefresh();
+    _authSubscription?.cancel();
     super.onClose();
   }
 
@@ -138,19 +140,19 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       print(
-        '[INFO] HomeController: App resumed - refreshing data to fix pending state',
+        '[INFO] HomeController: App resumed - refreshing data',
       );
 
-      // Force update of cached values from service
+      // Update cached values
       _updateCachedValues();
 
-      // Also trigger a background refresh to ensure we have latest data
+      // Background refresh
       _refreshDataInBackground();
 
       // If we have connection issues, try to reconnect
       if (_unifiedService != null && !_unifiedService!.isConnected.value) {
         print(
-          '[INFO] HomeController: App resumed - attempting to reconnect unified service',
+          '[INFO] HomeController: App resumed - reconnecting unified service',
         );
         // We can trigger a manual refresh on the service to force reconnection logic
         _unifiedService!.refreshData();
@@ -158,7 +160,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Internal method to refresh all data in background (called on resume)
+  /// Background data refresh
   Future<void> _refreshDataInBackground() async {
     await _refreshPointsInBackground();
     await _refreshRankInBackground();
@@ -208,13 +210,12 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       // Update Week AND Rank when gameweek changes
       ever(_unifiedService!.currentGameweek, (gw) {
         cachedCurrentWeek.value = 'Week $gw';
-        // CRITICAL: Recalculate rank when gameweek changes (as rank depends on gameweek)
+        // Update rank on gameweek change
         final newRank = _calculateUserRank();
         if (newRank != null) cachedUserRank.value = newRank;
       });
 
-      // CRITICAL: Update Rank when gameweek rankings list updates
-      // This handles the fallback scenario where rank comes from the global list
+      // Update rank on rankings update
       ever(_unifiedService!.gameweekRankings, (_) {
         final newRank = _calculateUserRank();
         if (newRank != null) cachedUserRank.value = newRank;
@@ -224,7 +225,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Helper to update all cached values from unified service
+  /// Update cached values
   void _updateCachedValues({bool force = false}) {
     final pts = _calculateUserPoints();
     if (pts != null) cachedUserPoints.value = pts;
@@ -235,13 +236,12 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     final sRank = _calculateUserSeasonRank();
     if (sRank != null) cachedUserSeasonRank.value = sRank;
 
-    // Only stop loading if we are NOT in the middle of a re-initialization
-    // AND we have all values OR we are forcing completion (e.g., initial sync done)
+    // Loading state update
     if (!_isReinitializing &&
         ((pts != null && rank != null && sRank != null) || force)) {
       isPointsLoading.value = false;
 
-      // Persistence: save UID along with data to prevent stale flash for other users
+      // Save user ID
       final currentUser = _authService?.currentUser;
       if (currentUser != null) {
         _storage.write('cached_user_id', currentUser.uid);
@@ -249,7 +249,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Wait for authentication before loading data
+  /// Auth-aware data load
   Future<void> _waitForAuthenticationAndLoad() async {
     try {
       final authService = _authService;
@@ -276,7 +276,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       print(
         '[INFO] HomeController: Waiting for authentication before reinitializing...',
       );
-      authService.user.listen((user) {
+      _authSubscription = authService.user.listen((user) {
         if (user != null) {
           print('[INFO] HomeController: User authenticated, reinitializing...');
           reinitializeForNewUser();
@@ -286,7 +286,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         }
       });
 
-      // Start background refresh without blocking UI (will wait for auth in refresh methods)
+      // Start refresh
       _startBackgroundRefresh();
     } catch (e) {
       print('[ERROR] HomeController: Error waiting for authentication: $e');
@@ -300,7 +300,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   @override
   void onReady() {
     super.onReady();
-    // Refresh team config when screen is ready (called when navigating back)
+    // Refresh team config
     _refreshTeamConfigOnReady();
   }
 
@@ -406,7 +406,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh team config when screen becomes ready (e.g., navigating back from team builder)
+  /// Refresh team config
   void _refreshTeamConfigOnReady() {
     try {
       print('[INFO] HomeController: Refreshing team config on screen ready...');
@@ -425,10 +425,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Restore cached data safely (only if user is authenticated and data is valid)
+  /// Restore cached data
   void _restoreCachedDataSafely() {
     try {
-      // Only restore cached data if user is authenticated
       final authService = _authService;
       if (authService == null) {
         print(
@@ -449,7 +448,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         '[INFO] HomeController: Restoring cached data for user: ${currentUser.email}',
       );
 
-      // CRITICAL: Only restore if the cached data belongs to this specific user
       final cachedUserId = _storage.read('cached_user_id');
       if (cachedUserId != null && cachedUserId != currentUser.uid) {
         print(
@@ -507,54 +505,22 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Restore cached data for instant display (REMOVED - prevents data leakage)
-  // void _restoreCachedData() {
-  //   try {
-  //     // Restore cached points
-  //     final cachedPoints = _storage.read('cached_user_points');
-  //     if (cachedPoints != null) {
-  //       cachedUserPoints.value = cachedPoints.toString();
-  //     }
 
-  //     // Restore cached rank
-  //     final cachedRank = _storage.read('cached_user_rank');
-  //     if (cachedRank != null) {
-  //       cachedUserRank.value = cachedRank.toString();
-  //     }
-
-  //     // Restore cached week
-  //     final cachedWeek = _storage.read('cached_current_week');
-  //     if (cachedWeek != null) {
-  //       cachedCurrentWeek.value = cachedWeek.toString();
-  //     }
-
-  //     // Restore cached team config
-  //     final cachedTeam = _storage.read('cached_team_config');
-  //     if (cachedTeam != null) {
-  //       cachedTeamConfig.value = Map<String, dynamic>.from(cachedTeam);
-  //     }
-
-  //     print('[SUCCESS] HomeController: Cached data restored for instant display');
-  //   } catch (e) {
-  //     print('[ERROR] HomeController: Failed to restore cached data: $e');
-  //   }
-  // }
-
-  /// Refresh data immediately for fresh display (called on login/init) with parallel processing
+  /// Refresh data
   Future<void> _refreshDataImmediately() async {
     try {
       print(
-        '[INFO] HomeController: Starting optimized immediate data refresh with parallel processing...',
+        '[INFO] HomeController: Refreshing data...',
       );
 
-      // Load only essential data first for fastest display with parallel processing
+      // Load essential data
       await _loadEssentialDataOptimized();
 
       // Then load remaining data in background
       Future.microtask(() => _loadRemainingDataInBackground());
 
       print(
-        '[SUCCESS] HomeController: Essential data loaded immediately with parallel processing',
+        '[SUCCESS] HomeController: Essential data loaded',
       );
     } catch (e) {
       print('[ERROR] HomeController: Immediate data refresh failed: $e');
@@ -566,10 +532,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Load essential data with optimized parallel processing
+  /// Load essential data
   Future<void> _loadEssentialDataOptimized() async {
     try {
-      // Check authentication before loading
       final authService = _authService;
       if (authService == null || authService.currentUser == null) {
         print(
@@ -579,13 +544,13 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       }
 
       print(
-        '[INFO] HomeController: Loading essential data with optimized parallel processing...',
+        '[INFO] HomeController: Loading essential data...',
       );
 
-      // Create parallel tasks with different priorities
       final criticalTasks = [
         _refreshPointsImmediately(),
         _refreshWeekImmediately(),
+        if (_unifiedService != null) _unifiedService!.forceRefreshData(),
       ];
 
       final backgroundTasks = [_refreshRankImmediately()];
@@ -597,16 +562,17 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       await Future.wait(backgroundTasks);
 
       print(
-        '[SUCCESS] HomeController: Essential data loaded with optimized parallel processing',
+        '[SUCCESS] HomeController: Essential data loaded',
       );
     } catch (e) {
       print(
         '[ERROR] HomeController: Failed to load essential data with optimization: $e',
       );
+      rethrow;
     }
   }
 
-  /// Load remaining data in background (team config, etc.)
+  /// Load remaining data
   Future<void> _loadRemainingDataInBackground() async {
     try {
       print('[INFO] HomeController: Loading remaining data in background...');
@@ -620,19 +586,8 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   }
 
   /// Start background refresh timer
-  /// NOTE: Background refresh is disabled to reduce Firestore reads
-  /// Data is only refreshed on login/init and manual refresh
   void _startBackgroundRefresh() {
-    // Background refresh disabled - only refresh on login/init and manual refresh
-    // This reduces Firestore read operations
-    // _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (
-    //   timer,
-    // ) {
-    //   _refreshDataInBackground();
-    // });
-
-    // Only refresh immediately on login/init, not periodically
-    // _refreshDataInBackground();
+    // Refresh disabled
   }
 
   /// Stop background refresh timer
@@ -641,7 +596,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     _backgroundRefreshTimer = null;
   }
 
-  /// Initialize required controllers
+  /// Initialize controllers
   void _initializeControllers() {
     // Initialize fixtures controller
     if (!Get.isRegistered<FixturesController>()) {
@@ -667,16 +622,15 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh points immediately for fresh display (OPTIMIZED)
+  /// Refresh points
   Future<void> _refreshPointsImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing points immediately...');
 
-      // Load referral stats in parallel with points controller init
       final referralController = _safeFind<ReferralController>();
       final pointsController = _safeFind<PointsController>();
 
-      // Run both operations in parallel for faster response
+      // Load stats
       await Future.wait([
         if (referralController != null) referralController.loadReferralStats(),
         if (pointsController != null) Future(() => pointsController.onInit()),
@@ -699,77 +653,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       }
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh points immediately: $e');
-      // Only set output to 0 if we really have an error and no cache
-      if (cachedUserPoints.value == '0') {
-        cachedUserPoints.value = '0';
-      }
+      rethrow;
     }
   }
 
-  /// Load points data synchronously for immediate display
-  Future<void> _loadPointsDataSynchronously() async {
-    try {
-      print('[INFO] HomeController: Loading points data synchronously...');
-
-      // Ensure PointsController is registered
-      if (!Get.isRegistered<PointsController>()) {
-        Get.put(PointsController(), permanent: true);
-      }
-
-      // Ensure ReferralController is registered
-      if (!Get.isRegistered<ReferralController>()) {
-        Get.put(ReferralController(), permanent: true);
-      }
-
-      final pointsController = Get.find<PointsController>();
-      final referralController = Get.find<ReferralController>();
-
-      // Load data in parallel including a forced refresh of unified points
-      final List<Future> initialTasks = [
-        referralController.loadReferralStats(),
-        Future(() => pointsController.onInit()),
-      ];
-
-      // CRITICAL FIX: Add force refresh of unified points to get Ranks and Week immediately
-      if (_unifiedService != null) {
-        initialTasks.add(_unifiedService!.forceRefreshData());
-      }
-
-      await Future.wait(initialTasks);
-
-      // Update current week FIRST
-      final weekStr = await _calculateCurrentWeek();
-      if (weekStr.isNotEmpty) {
-        cachedCurrentWeek.value = weekStr;
-        _storage.write('cached_current_week', weekStr);
-      }
-
-      // Update all cached values from unified service (Points, Weekly Rank, Season Rank)
-      // Force completion here as the initial sync is done
-      _updateCachedValues(force: true);
-
-      // Persist values to storage
-      if (cachedUserPoints.value != '0') {
-        _storage.write('cached_user_points', cachedUserPoints.value);
-      }
-      if (cachedUserRank.value != 'Pending') {
-        _storage.write('cached_user_rank', cachedUserRank.value);
-      }
-      if (cachedUserSeasonRank.value != 'Pending') {
-        _storage.write('cached_user_season_rank', cachedUserSeasonRank.value);
-      }
-
-      print(
-        '[SUCCESS] HomeController: All points card data (Points/Ranks/Week) loaded synchronously',
-      );
-    } catch (e) {
-      print(
-        '[ERROR] HomeController: Failed to load points data synchronously: $e',
-      );
-    }
-  }
-
-  /// Refresh points in background without UI changes
+  /// Background points refresh
   Future<void> _refreshPointsInBackground() async {
     try {
       if (_unifiedService != null) {
@@ -790,7 +678,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh rank immediately for fresh display (OPTIMIZED)
+  /// Refresh rank
   Future<void> _refreshRankImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing rank immediately...');
@@ -809,10 +697,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       }
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh rank immediately: $e');
+      rethrow;
     }
   }
 
-  /// Refresh rank in background without UI changes
+  /// Background rank refresh
   Future<void> _refreshRankInBackground() async {
     try {
       if (_unifiedService != null) {
@@ -843,7 +732,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh week immediately for fresh display (OPTIMIZED)
+  /// Refresh week
   Future<void> _refreshWeekImmediately() async {
     try {
       print('[INFO] HomeController: Refreshing week immediately...');
@@ -858,7 +747,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh week in background without UI changes
+  /// Background week refresh
   Future<void> _refreshWeekInBackground() async {
     try {
       if (_unifiedService != null) {
@@ -878,7 +767,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh team config in background without UI changes
+  /// Background team config refresh
   Future<void> _refreshTeamConfigInBackground() async {
     // Prevent multiple simultaneous refreshes
     if (_isRefreshingTeamConfig) return;
@@ -886,7 +775,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     try {
       _isRefreshingTeamConfig = true;
 
-      // Only refresh if team controller is available and not already loading
+      // Update team state
       final teamController = _safeFind<TeamController>();
       if (teamController != null && !teamController.isTeamDataLoading.value) {
         // Only call initializeTeamState - don't call forceRefresh() as it resets
@@ -908,14 +797,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Get team card configuration (always returns cached data for instant display)
+  /// Get team card configuration
   Map<String, dynamic> getTeamCardConfig() {
     return cachedTeamConfig.isNotEmpty
         ? cachedTeamConfig
         : _homeService.getTeamCardConfig();
   }
 
-  /// Manual refresh for pull-to-refresh (updates cache and UI silently)
+  /// Manual refresh
   Future<void> refreshAllData() async {
     try {
       print('[INFO] HomeController: Starting manual refresh...');
@@ -939,7 +828,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Reinitialize for new user (called during login)
+  /// User re-initialization
   Future<void> reinitializeForNewUser() async {
     try {
       final currentUid = _authService?.currentUser?.uid;
@@ -1001,7 +890,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Load team state synchronously to ensure correct team card display
+  /// Synchronous team state load
   Future<void> _loadTeamStateSynchronously() async {
     try {
       print('[INFO] HomeController: Loading team state synchronously...');
@@ -1012,9 +901,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         // Force synchronous team state initialization
         await teamController.initializeTeamStateSynchronously();
 
-        // EXPLICIT SYNC: Ensure we update isTeamLoading if controller is already loaded
-        // This fixes the issue where reinitializeForNewUser sets isTeamLoading=true
-        // but the listener doesn't fire because state didn't change (was already loaded)
         if (!teamController.isTeamDataLoading.value) {
           isTeamLoading.value = false;
         }
@@ -1045,11 +931,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         });
       }
 
-      // CRITICAL FIX: Initialize fixtures controller and load fixtures immediately
       await _initializeFixturesController();
-
-      // CRITICAL FIX: Load points data synchronously for immediate display
-      await _loadPointsDataSynchronously();
     } catch (e) {
       print(
         '[ERROR] HomeController: Failed to load team state synchronously: $e',
@@ -1067,7 +949,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Initialize fixtures controller and load fixtures immediately
+  /// Initialize fixtures controller
   Future<void> _initializeFixturesController() async {
     try {
       // Check authentication before loading fixtures
@@ -1101,7 +983,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Clear all cached data (called during logout)
+  /// Clear cached data
   void clearAllCachedData() {
     try {
       print('[INFO] HomeController: Clearing all cached data...');
@@ -1137,12 +1019,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Public method to refresh data immediately (called on user login)
+  /// Refresh data on login
   Future<void> refreshDataOnLogin() async {
     await _refreshDataImmediately();
 
-    // Load prediction matches once on login (for banner)
-    // This is done once on login, not periodically, to reduce Firestore reads
+    // Load prediction matches
     try {
       if (Get.isRegistered<PredictionController>()) {
         final predictionController = Get.find<PredictionController>();
@@ -1162,8 +1043,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Calculate user points from multiple sources (prioritizing unified system)
-  /// Returns null if data is not yet available (to preserve cache)
+  /// Calculate user points
   String? _calculateUserPoints() {
     // Try unified points system first (real-time data)
     // Use controller if available, otherwise service directly
@@ -1189,8 +1069,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     return null;
   }
 
-  /// Calculate user weekly rank from multiple sources (prioritizing userPoints collection)
-  /// Returns null if data is not yet available (to preserve cache)
+  /// Calculate user rank
   String? _calculateUserRank() {
     // Try unified points system first (gameweek rank from userPoints collection)
     if (_unifiedPointsController != null &&
@@ -1226,8 +1105,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     return null;
   }
 
-  /// Calculate user season rank from seasonal rankings
-  /// Returns null if data is not yet available (to preserve cache)
+  /// Calculate seasonal rank
   String? _calculateUserSeasonRank() {
     // Try unified points system first (seasonal rankings)
     if (_unifiedPointsController != null &&
@@ -1257,7 +1135,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     return null;
   }
 
-  /// Calculate current week from unified service
+  /// Calculate current week
   Future<String> _calculateCurrentWeek() async {
     if (_unifiedService != null) {
       final gw = _unifiedService!.currentGameweek.value;

@@ -103,7 +103,7 @@ router.get('/usage', async (req, res) => {
     // Check if it's an index error
     if (error.message && (error.message.includes('index') || error.message.includes('requires an index'))) {
       // Generate index creation link based on the query
-      const projectId = process.env.FIREBASE_PROJECT_ID || 'fantasy-league-b583f';
+      const projectId = process.env.FIREBASE_PROJECT_ID || 'gospeed-hub';
       let indexLink = null;
       
       // Extract query parameters for error handling

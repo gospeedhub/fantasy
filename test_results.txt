@@ -1,0 +1,407 @@
+00:00 +0: loading /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart
+00:00 +0: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should initialize correctly with constructor
+00:00 +1: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should serialize to map correctly
+00:00 +2: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should deserialize from map correctly
+00:00 +3: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should handle null/missing fields in fromMap gracefully
+00:00 +4: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should copy correctly with copyWith
+00:00 +5: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should correctly compute available drafting points
+00:00 +6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should handle zero drafting points in computation
+00:00 +7: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/user_model_test.dart: UserModel should compute team points contribution correctly
+00:00 +8: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: PointsBreakdown fromMap should parse nested pointsBreakdown
+00:00 +9: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: PointsBreakdown fromMap should fallback to top-level fields (legacy format)
+00:00 +10: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: PointsBreakdown toMap should return correct map structure
+00:00 +11: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: GameweekData fromMap should parse all fields including Timestamp
+00:00 +12: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: GameweekData fromMap should fallback to total field for points if points is missing
+00:00 +13: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: UnifiedUserPoints fromMap should parse full nested structure
+00:00 +14: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: UnifiedUserPoints toMap should serialize correctly
+00:00 +15: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: SeasonalRanking fromMap handles all fields
+00:00 +16: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/models/unified_points_model_test.dart: GameweekRanking fromMap handles all fields
+00:01 +17: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: (setUpAll)
+00:01 +17: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Initialization test_should_start_in_loading_state_when_initialized
+00:01 +17 -1: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Initialization test_should_start_in_loading_state_when_initialized [E]
+  Bad state: No method stub was called from within `when()`. Was a real method called, or perhaps an extension method?
+  package:mocktail/src/mocktail.dart 262:7               When._completeWhen
+  package:mocktail/src/mocktail.dart 257:12              When.thenAnswer
+  test/unit/controllers/home_controller_test.dart 82:10  main.<fn>
+  
+00:01 +17 -1: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Initialization test_should_clear_data_when_clearAllCachedData_called
+00:01 +17 -2: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Initialization test_should_clear_data_when_clearAllCachedData_called [E]
+  Invalid argument(s): An ArgumentMatcher was declared as named limit, but was not passed as an argument named limit.
+  
+  BAD:  when(() => obj.fn(any(named: "a")))
+  GOOD: when(() => obj.fn(a: any(named: "a")))
+  package:mocktail/src/_is_invocation.dart 202:9         _InvocationForMatchedArguments._reconstituteNamedArgs.<fn>
+  dart:_compact_hash                                     _LinkedHashMapMixin.forEach
+  package:mocktail/src/_is_invocation.dart 196:22        _InvocationForMatchedArguments._reconstituteNamedArgs
+  package:mocktail/src/_is_invocation.dart 125:28        new _InvocationForMatchedArguments
+  package:mocktail/src/_is_invocation.dart 111:18        _useMatchedInvocationIfSet
+  package:mocktail/src/mocktail.dart 112:18              Mock.noSuchMethod
+  test/mocks.dart 233:7                                  MockUnifiedPointsService.currentUserPoints
+  test/unit/controllers/home_controller_test.dart 59:34  main.<fn>.<fn>
+  package:mocktail/src/mocktail.dart 211:9               when.<fn>
+  test/unit/controllers/home_controller_test.dart 59:9   main.<fn>
+  
+00:01 +17 -2: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Authentication Resilience test_should_skip_data_load_when_user_is_not_authenticated
+00:01 +17 -3: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Authentication Resilience test_should_skip_data_load_when_user_is_not_authenticated [E]
+  Bad state: No method stub was called from within `when()`. Was a real method called, or perhaps an extension method?
+  package:mocktail/src/mocktail.dart 262:7               When._completeWhen
+  package:mocktail/src/mocktail.dart 257:12              When.thenAnswer
+  test/unit/controllers/home_controller_test.dart 82:10  main.<fn>
+  
+00:01 +17 -3: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Authentication Resilience test_should_set_fallbacks_when_refresh_fails
+00:01 +17 -4: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Authentication Resilience test_should_set_fallbacks_when_refresh_fails [E]
+  Invalid argument(s): An ArgumentMatcher was declared as named limit, but was not passed as an argument named limit.
+  
+  BAD:  when(() => obj.fn(any(named: "a")))
+  GOOD: when(() => obj.fn(a: any(named: "a")))
+  package:mocktail/src/_is_invocation.dart 202:9         _InvocationForMatchedArguments._reconstituteNamedArgs.<fn>
+  dart:_compact_hash                                     _LinkedHashMapMixin.forEach
+  package:mocktail/src/_is_invocation.dart 196:22        _InvocationForMatchedArguments._reconstituteNamedArgs
+  package:mocktail/src/_is_invocation.dart 125:28        new _InvocationForMatchedArguments
+  package:mocktail/src/_is_invocation.dart 111:18        _useMatchedInvocationIfSet
+  package:mocktail/src/mocktail.dart 112:18              Mock.noSuchMethod
+  test/mocks.dart 233:7                                  MockUnifiedPointsService.currentUserPoints
+  test/unit/controllers/home_controller_test.dart 59:34  main.<fn>.<fn>
+  package:mocktail/src/mocktail.dart 211:9               when.<fn>
+  test/unit/controllers/home_controller_test.dart 59:9   main.<fn>
+  
+00:01 +17 -4: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Data Logic test_should_update_points_from_unified_service_on_refresh
+00:01 +17 -5: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Data Logic test_should_update_points_from_unified_service_on_refresh [E]
+  Bad state: No method stub was called from within `when()`. Was a real method called, or perhaps an extension method?
+  package:mocktail/src/mocktail.dart 262:7               When._completeWhen
+  package:mocktail/src/mocktail.dart 257:12              When.thenAnswer
+  test/unit/controllers/home_controller_test.dart 82:10  main.<fn>
+  
+00:01 +17 -5: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Data Logic test_should_update_team_config_from_home_service_on_refresh
+00:01 +17 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: HomeController Data Logic test_should_update_team_config_from_home_service_on_refresh [E]
+  Invalid argument(s): An ArgumentMatcher was declared as named limit, but was not passed as an argument named limit.
+  
+  BAD:  when(() => obj.fn(any(named: "a")))
+  GOOD: when(() => obj.fn(a: any(named: "a")))
+  package:mocktail/src/_is_invocation.dart 202:9         _InvocationForMatchedArguments._reconstituteNamedArgs.<fn>
+  dart:_compact_hash                                     _LinkedHashMapMixin.forEach
+  package:mocktail/src/_is_invocation.dart 196:22        _InvocationForMatchedArguments._reconstituteNamedArgs
+  package:mocktail/src/_is_invocation.dart 125:28        new _InvocationForMatchedArguments
+  package:mocktail/src/_is_invocation.dart 111:18        _useMatchedInvocationIfSet
+  package:mocktail/src/mocktail.dart 112:18              Mock.noSuchMethod
+  test/mocks.dart 233:7                                  MockUnifiedPointsService.currentUserPoints
+  test/unit/controllers/home_controller_test.dart 59:34  main.<fn>.<fn>
+  package:mocktail/src/mocktail.dart 211:9               when.<fn>
+  test/unit/controllers/home_controller_test.dart 59:9   main.<fn>
+  
+00:01 +17 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/home_controller_test.dart: (tearDownAll)
+00:01 +17 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/prediction_controller_test.dart: PredictionController Loading Flags Configuration Initial loading states are all false
+00:01 +18 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/prediction_controller_test.dart: PredictionController Loading Flags Configuration loadAllPredictionData sets all granular flags to true, then back to false on success
+🔮 PredictionController: Orchestrating global data load...
+🔮 PredictionController: Centralized fetching upcoming matches...
+🔮 PredictionController: Getting weekly predictions
+🔮 PredictionController: Getting season winner prediction
+[REFRESHING] PredictionController: Starting to load Premier League teams...
+🔮 PredictionController: Retrieved 0 weekly predictions
+🔮 PredictionController: Retrieved season winner prediction: null
+🔮 PredictionController: Retrieved 0 total upcoming matches
+[SUCCESS] PredictionController: Loaded 0 teams
+[REFRESHING] PredictionController: Teams loading completed
+🔮 PredictionController: Global load completed in 69ms
+🔮 PredictionController: All loading states resolved
+00:01 +19 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/prediction_controller_test.dart: PredictionController Loading Flags Configuration loadAllPredictionData ensures all flags are false even if an individual request throws an error
+🔮 PredictionController: Orchestrating global data load...
+🔮 PredictionController: Centralized fetching upcoming matches...
+[ERROR] PredictionController: Error getting upcoming matches: Exception: Network timeout
+🔮 PredictionController: Getting weekly predictions
+[ERROR] PredictionController: Error getting weekly predictions: Exception: Server error
+🔮 PredictionController: Getting season winner prediction
+[ERROR] PredictionController: Error getting season winner prediction: Exception: Unauthorized
+Error getting prediction stats: Exception: Format exception
+[REFRESHING] PredictionController: Starting to load Premier League teams...
+[ERROR] PredictionController: Error getting Premier League teams: Exception: Not found
+[REFRESHING] PredictionController: Teams loading completed
+🔮 PredictionController: Global load completed in 3ms
+🔮 PredictionController: All loading states resolved
+00:01 +20 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/prediction_controller_test.dart: PredictionController Loading Flags Configuration Individual fetch method only triggers its specific flag and updates master flag
+[REFRESHING] PredictionController: Starting to load Premier League teams...
+[SUCCESS] PredictionController: Loaded 0 teams
+[REFRESHING] PredictionController: Teams loading completed
+00:02 +21 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should wait for authentication if user is null on init
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +22 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+[INFO] FixturesController: Testing initialization with already authenticated user
+[INFO] FixturesController: User already authenticated, loading fixtures...
+[LOADING] FixturesController: Loading upcoming fixtures (limit: 3)
+00:02 +22 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Initialization test_should_be_in_idle_state_when_initialized
+[SUCCESS] AutoRefreshController: LeagueTableController found
+00:02 +22 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+[SUCCESS] FixturesController: Loaded 0 upcoming fixtures
+00:02 +22 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Initialization test_should_be_in_idle_state_when_initialized
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+00:02 +23 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +23 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Logic test_should_call_both_sub_controllers_when_manualRefresh_triggered
+[SUCCESS] AutoRefreshController: LeagueTableController found
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+[TRIGGERED] AutoRefreshController: Manual refresh triggered
+[REFRESHING] AutoRefreshController: Refreshing all data
+[REFRESHING] AutoRefreshController: Refreshing Premier League table
+[STATUS] AutoRefreshController: Premier League refresh started at 2026-03-25T02:17:46.183013
+[REFRESHING] AutoRefreshController: Refreshing Fantasy League rankings
+[STATUS] AutoRefreshController: Fantasy League refresh started at 2026-03-25T02:17:46.201766
+[SUCCESS] AutoRefreshController: Premier League table refreshed successfully
+[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully
+00:02 +24 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +24 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Logic test_should_update_lastRefreshTime_to_non_empty_when_refresh_finishes
+[SUCCESS] AutoRefreshController: LeagueTableController found
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+[TRIGGERED] AutoRefreshController: Manual refresh triggered
+[REFRESHING] AutoRefreshController: Refreshing all data
+[REFRESHING] AutoRefreshController: Refreshing Premier League table
+[STATUS] AutoRefreshController: Premier League refresh started at 2026-03-25T02:17:46.218543
+[REFRESHING] AutoRefreshController: Refreshing Fantasy League rankings
+[STATUS] AutoRefreshController: Fantasy League refresh started at 2026-03-25T02:17:46.219155
+[SUCCESS] AutoRefreshController: Premier League table refreshed successfully
+[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully
+00:02 +25 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +25 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Logic test_should_handle_gracefully_when_sub_controller_fails
+[SUCCESS] AutoRefreshController: LeagueTableController found
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+[TRIGGERED] AutoRefreshController: Manual refresh triggered
+[REFRESHING] AutoRefreshController: Refreshing all data
+[REFRESHING] AutoRefreshController: Refreshing Premier League table
+[STATUS] AutoRefreshController: Premier League refresh started at 2026-03-25T02:17:46.227426
+[ERROR] Error refreshing Premier League table: Exception: API Error
+[REFRESHING] AutoRefreshController: Refreshing Fantasy League rankings
+[STATUS] AutoRefreshController: Fantasy League refresh started at 2026-03-25T02:17:46.228342
+[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully
+00:02 +26 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +26 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Concurrency test_should_ignore_duplicate_triggers_when_refresh_in_progress
+[SUCCESS] AutoRefreshController: LeagueTableController found
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+[TRIGGERED] AutoRefreshController: Manual refresh triggered
+[REFRESHING] AutoRefreshController: Refreshing all data
+[REFRESHING] AutoRefreshController: Refreshing Premier League table
+[STATUS] AutoRefreshController: Premier League refresh started at 2026-03-25T02:17:46.235321
+[REFRESHING] AutoRefreshController: Refreshing Fantasy League rankings
+[STATUS] AutoRefreshController: Fantasy League refresh started at 2026-03-25T02:17:46.235968
+[TRIGGERED] AutoRefreshController: Manual refresh triggered
+[REFRESHING] AutoRefreshController: Refreshing all data
+[SUCCESS] AutoRefreshController: Fantasy League rankings refreshed successfully
+[SUCCESS] AutoRefreshController: Premier League table refreshed successfully
+00:02 +27 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +27 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/auto_refresh_controller_test.dart: AutoRefreshController Status test_should_return_correct_metadata_when_getRefreshStatus_called
+[SUCCESS] AutoRefreshController: LeagueTableController found
+[SUCCESS] AutoRefreshController: WeeklyPerformanceController found
+[INFO] AutoRefreshController: Initialized - no auto-refresh or listeners
+[INFO] AutoRefreshController: Data refreshes only via pull-to-refresh or manual refresh
+00:02 +28 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - Initialization should load fixtures if user is already authenticated on init
+00:02 +29 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +29 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - loadUpcomingFixtures should update upcomingFixtures on success
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+[LOADING] FixturesController: Loading upcoming fixtures (limit: 3)
+[SUCCESS] FixturesController: Loaded 1 upcoming fixtures
+00:02 +30 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +30 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - loadUpcomingFixtures should set errorMessage on failure
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+[LOADING] FixturesController: Loading upcoming fixtures (limit: 3)
+[ERROR] FixturesController: Error loading upcoming fixtures: Exception: Network Error
+00:02 +31 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +31 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - formatKickoffTime should format Today correctly
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +32 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +32 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - formatKickoffTime should return Live for past/started matches
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +33 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +33 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - isPredictionLocked should return true if match starts in less than 5 minutes
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +34 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +34 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - isPredictionLocked should return false if match starts in more than 5 minutes
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +35 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+00:02 +35 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/controllers/fixtures_controller_test.dart: FixturesController - isPredictionLocked boundary: should lock prediction exactly 5 minutes before kickoff
+[INFO] FixturesController: Waiting for authentication before loading fixtures...
+00:02 +36 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from custom scheme
+[INFO] [DeepLinkService] Service initialized
+[INFO] [DeepLinkService] Handling incoming link: fantasyleague://invite?code=CUSTOM123
+[INFO] [DeepLinkService] Handling custom scheme link - Code: CUSTOM123
+[INFO] [DeepLinkService] Invite code persisted: CUSTOM123
+00:03 +37 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling handleIncomingLink should extract code from web link and persist
+[INFO] [DeepLinkService] Service initialized
+[INFO] [DeepLinkService] Handling incoming link: https://gospeedhub.com/?code=WEB456
+[INFO] [DeepLinkService] Handling web link - Path: /, Query: {code: WEB456}
+[INFO] [DeepLinkService] Handling web invite link - Code: WEB456
+[INFO] [DeepLinkService] Invite code persisted: WEB456
+00:03 +38 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Link Handling consumePendingInviteCode should return and clear code
+[INFO] [DeepLinkService] Service initialized
+[INFO] [DeepLinkService] Consuming pending invite code: TEST789
+00:03 +39 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/deep_link_service_test.dart: DeepLinkService Platform Detection currentPlatform should return expected values
+[INFO] [DeepLinkService] Service initialized
+00:03 +40 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/smart_invite_service_test.dart: SmartInviteService Link Generation generateSmartInviteLink should create correct web link
+00:03 +41 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/smart_invite_service_test.dart: SmartInviteService Link Generation isValidInviteLink should accurately identify valid links
+00:03 +42 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/smart_invite_service_test.dart: SmartInviteService Link Generation extractInviteCode should retrieve code from valid link
+00:03 +43 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/smart_invite_service_test.dart: SmartInviteService Link Generation extractInviteCode should return null for invalid link
+00:03 +44 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/smart_invite_service_test.dart: SmartInviteService Utility generateQRCodeData should match smart invite link
+00:03 +45 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: (setUpAll)
+00:03 +45 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - Initialization should fetch initial gameweek config successfully
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: 5, Season: 2025/26
+[INFO] UnifiedPointsService: Loading gameweek rankings from Firestore: 5_2025-26
+[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - 0 users
+00:03 +46 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - Initialization should handle missing gameweek config gracefully
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+00:03 +47 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - Rankings loadGameweekRankings should update gameweekRankings list
+[INFO] UnifiedPointsService: Loading gameweek rankings from Firestore: 5_2025-26
+[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - 1 users
+00:03 +48 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - Refresh forceRefreshData should trigger direct fetches
+[INFO] UnifiedPointsService: Forcing active data refresh from Firestore...
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[SUCCESS] UnifiedPointsService: Forced refresh updated points - Rank: 1, Total: 100
+[INFO] UnifiedPointsService: Loading gameweek rankings from Firestore: 1_2025-26
+[SUCCESS] UnifiedPointsService: Gameweek rankings loaded - 0 users
+00:03 +49 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - High Rigor & Resilience Anti-Lying: should override initial wrong points with fresh data
+[INFO] UnifiedPointsService: Forcing active data refresh from Firestore...
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[SUCCESS] UnifiedPointsService: Forced refresh updated points - Rank: 10, Total: 50
+[INFO] UnifiedPointsService: Loading gameweek rankings from Firestore: 1_2025-26
+[WARNING] UnifiedPointsService: Gameweek rankings document not found: 1_2025-26
+00:03 +50 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - High Rigor & Resilience Resilience: should handle Firestore fetch errors gracefully
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[ERROR] UnifiedPointsService: Failed to fetch gameweek config directly: Exception: Firestore error
+00:03 +51 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - High Rigor & Resilience Auth Integration: should clear data on logout
+[INFO] UnifiedPointsService: Initializing with Firestore real-time listeners
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[INFO] UnifiedPointsService: User signed out, clearing data and listeners
+00:03 +52 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: UnifiedPointsService - High Rigor & Resilience Contract: should handle malformed points data
+[INFO] UnifiedPointsService: Forcing active data refresh from Firestore...
+[INFO] UnifiedPointsService: Fetching gameweek config directly...
+[ERROR] UnifiedPointsService: Forced refresh failed: type 'String' is not a subtype of type 'num?' in type cast
+00:03 +53 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/unified_points_service_test.dart: (tearDownAll)
+00:04 +53 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: (setUpAll)
+00:04 +53 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signUpWithEmailAndPassword should return UserCredential when sign up is successful
+00:04 +54 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signUpWithEmailAndPassword should return null and show toast when sign up fails with FirebaseAuthException
+00:04 +55 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signInWithEmailAndPassword should return UserCredential when sign in is successful
+AuthService: Attempting sign in with email: test@example.com
+AuthService: Sign in successful - user: null
+AuthService: Reset isLoggingOut flag after successful login
+00:04 +56 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signInWithEmailAndPassword should return null and show toast when sign in fails
+AuthService: Attempting sign in with email: test@example.com
+00:04 +57 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - requestEmailOtp should return true when OTP request is successful
+00:04 +58 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - requestEmailOtp should throw error when email is empty
+00:04 +59 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - requestEmailOtp should throw error when email is invalid
+00:04 +60 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - requestEmailOtp should rethrow error when callable fails
+00:04 +61 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - verifyEmailOtp should return UserCredential when verification is successful
+AuthService: Reset isLoggingOut flag after successful OTP login
+00:04 +62 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - verifyEmailOtp should handle sign-up with display name and referral code
+AuthService: Reset isLoggingOut flag after successful OTP login
+00:04 +63 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - verifyEmailOtp should throw error for invalid input
+00:04 +64 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - verifyEmailOtp should rethrow error when callable fails
+00:04 +65 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - verifyEmailOtp should rethrow error when sign in with custom token fails
+00:04 +66 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signInWithGoogle should return UserCredential when sign in is successful
+[INFO] [Google Sign-In] Starting Google Sign-In process...
+[INFO] [Google Sign-In] Step 1: Connecting to Google...
+[TIMING] [Google Sign-In] Step 1 completed in 0ms
+[SUCCESS] [Google Sign-In] Google user obtained: test@example.com
+[INFO] [Google Sign-In] Step 2: Verifying credentials...
+[TIMING] [Google Sign-In] Step 2 completed in 0ms
+🔑 [Google Sign-In] Access token length: 12
+🆔 [Google Sign-In] ID token length: 8
+[INFO] [Google Sign-In] Step 3: Creating secure connection...
+[TIMING] [Google Sign-In] Step 3 completed in 0ms
+[INFO] [Google Sign-In] Step 4: Signing in to your account...
+[TIMING] [Google Sign-In] Step 4 completed in 0ms
+[SUCCESS] [Google Sign-In] SUCCESS! Total time: 0ms
+[STATUS] [Google Sign-In] Performance breakdown:
+   - Google Sign-In flow: 0ms
+   - Authentication details: 0ms
+   - Credential creation: 0ms
+   - Firebase sign-in: 0ms
+AuthService: Reset isLoggingOut flag after successful Google login
+[INFO] [Google Sign-In] Process completed, loading state reset
+00:04 +67 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signInWithGoogle should return null when user cancels
+[INFO] [Google Sign-In] Starting Google Sign-In process...
+[INFO] [Google Sign-In] Step 1: Connecting to Google...
+[TIMING] [Google Sign-In] Step 1 completed in 0ms
+[ERROR] [Google Sign-In] User cancelled sign-in
+[INFO] [Google Sign-In] Process completed, loading state reset
+00:04 +68 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signOut should call signOut on all services
+[INFO] AuthService: Starting optimized sign out process (testMode: true)...
+[SUCCESS] AuthService: Background cleanup complete
+00:04 +69 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signOut should call signOut on all services
+00:04 +70 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests should load launch state from storage on initialization
+00:04 +71 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests should load launch state from storage on initialization
+00:04 +72 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests should load launch state from storage on initialization
+00:04 +73 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests should load launch state from storage on initialization
+00:04 +74 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests should load launch state from storage on initialization
+00:04 +75 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/auth_service_test.dart: AuthService - signInSilently should return null when silent sign-in is cancelled or not available
+00:04 +76 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests markFirstLaunchComplete should update state and storage
+00:04 +77 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests markFirstLaunchComplete should update state and storage
+First launch marked as complete
+00:04 +78 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests markOnboardingComplete should update state and storage
+Onboarding marked as complete
+00:04 +79 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests resetToFirstLaunch should reset both state and storage
+First launch marked as complete
+Onboarding marked as complete
+App reset to first launch state
+00:04 +80 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests getNextRoute logic should return /onboarding if first launch
+00:04 +81 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests getNextRoute logic should return /onboarding if onboarding not completed
+00:04 +82 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests getNextRoute logic should return AppRoutes.auth if onboarding is completed
+00:04 +83 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/unit/services/app_launch_service_test.dart: AppLaunchService Unit Tests shouldShowOnboarding should be true if first launch or onboarding not completed
+00:04 +84 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/home/home_screen_test.dart: (setUpAll)
+00:04 +84 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/home/home_screen_test.dart: HomeScreen should render correctly with core components
+00:07 +85 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/landing/landing_page_screen_test.dart: LandingPageScreen Mobile Navigation Test
+00:07 +86 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/landing/landing_page_screen_test.dart: LandingPageScreen Mobile Navigation Test
+00:07 +87 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/landing/landing_page_screen_test.dart: LandingPageScreen Mobile Navigation Test
+00:07 +88 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/landing/landing_page_screen_test.dart: LandingPageScreen Mobile Navigation Test
+00:08 +89 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/forgot_password_screen_test.dart: ForgotPasswordScreen Widget Tests should show error when email is empty
+00:08 +90 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/forgot_password_screen_test.dart: ForgotPasswordScreen Widget Tests should show error when email is empty
+Toast Error: Please enter your email address.
+00:09 +90 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should display empty form initially
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+00:09 +91 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/reset_password_screen_test.dart: ResetPasswordScreen Widget Tests should show error when passwords are too short
+00:09 +91 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/forgot_password_screen_test.dart: ForgotPasswordScreen Widget Tests should show OTP field after successful email submission
+OtpCountdownTimer: _startTimer called, current _remainingSeconds: 900
+00:09 +92 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/reset_password_screen_test.dart: ResetPasswordScreen Widget Tests should show error when passwords are too short
+00:09 +92 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/forgot_password_screen_test.dart: ForgotPasswordScreen Widget Tests should navigate to ResetPasswordScreen on successful OTP verification
+OtpCountdownTimer: _startTimer called, current _remainingSeconds: 900
+00:09 +93 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/reset_password_screen_test.dart: ResetPasswordScreen Widget Tests should show error when passwords are too short
+00:09 +93 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/forgot_password_screen_test.dart: ForgotPasswordScreen Widget Tests should allow resending OTP after cooldown
+OtpCountdownTimer: _startTimer called, current _remainingSeconds: 900
+00:09 +94 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/reset_password_screen_test.dart: ResetPasswordScreen Widget Tests should show error when passwords are too short
+00:09 +95 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/reset_password_screen_test.dart: ResetPasswordScreen Widget Tests should show error when passwords are too short
+00:09 +96 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should display empty form initially
+00:10 +97 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/onboarding/onboarding_screen_test.dart: OnboardingScreen should transition through slides
+00:10 +97 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should show error when name is empty
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+00:10 +98 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/onboarding/onboarding_screen_test.dart: OnboardingScreen should transition through slides
+00:10 +99 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/onboarding/onboarding_screen_test.dart: OnboardingScreen should transition through slides
+00:10 +100 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/onboarding/onboarding_screen_test.dart: OnboardingScreen should transition through slides
+00:10 +101 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/onboarding/onboarding_screen_test.dart: OnboardingScreen should transition through slides
+00:10 +102 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should show error when name is empty
+00:10 +103 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/login_screen_test.dart: LoginScreen Widget Tests should show error when sign in fails with wrong password
+00:10 +103 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should show error when email is invalid
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+00:10 +103 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/login_screen_test.dart: LoginScreen Widget Tests should show error when sign in fails with wrong password
+LoginScreen: Starting email sign in...
+LoginScreen: Auth error: wrong-password
+00:10 +104 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should show error when email is invalid
+00:11 +104 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/login_screen_test.dart: LoginScreen Widget Tests should navigate to home on successful sign in
+LoginScreen: Starting email sign in...
+LoginScreen: Sign in result: test@example.com
+LoginScreen: Current route: /login
+LoginScreen: NOT on /auth route, manual navigation needed
+00:11 +105 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/login_screen_test.dart: LoginScreen Widget Tests should navigate to home on successful sign in
+00:11 +106 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should show error when passwords do not match
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+00:11 +107 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should not trigger signup when age requirement is not met
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+00:11 +108 -6: /Users/Mwaka/flutter/GILGAL/fantasy league/fantasy_league/test/widget/auth/register_screen_test.dart: RegisterScreen Widget Tests should navigate to home on successful registration
+[WARN] RegisterScreen: DeepLinkService not available: "DeepLinkService" not found. You need to call "Get.put(DeepLinkService())" or "Get.lazyPut(()=>DeepLinkService())"
+[INFO] [RegisterScreen] Registration successful, navigating to home...
+00:12 +109 -6: Some tests failed.

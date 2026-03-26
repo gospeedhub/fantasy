@@ -1,4 +1,4 @@
-require("dotenv").config(); // Load .env first
+require("dotenv").config();
 
 const { setGlobalOptions } = require("firebase-functions");
 const { onCall, HttpsError, onRequest } = require("firebase-functions/v2/https");
@@ -14,7 +14,8 @@ const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateServic
 const app = require("./express_app");
 
 admin.initializeApp();
-setGlobalOptions({ maxInstances: 2 }); // Reduced from 10 to minimize costs - 1-2 instances sufficient for OTP/admin/email functions
+
+setGlobalOptions({ maxInstances: 2 });
 
 const OTP_COLLECTION = "emailOtps";
 const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
@@ -70,7 +71,7 @@ exports.requestEmailOtp = onCall(async (request) => {
 
     if (timeSinceLastRequest < minInterval) {
       const remainingTime = Math.ceil((minInterval - timeSinceLastRequest) / 1000);
-      throw new Error(`Please wait ${remainingTime} seconds before requesting another code`);
+      throw new HttpsError("resource-exhausted", `Please wait ${remainingTime} seconds before requesting another code`);
     }
   }
 
@@ -98,8 +99,6 @@ exports.requestEmailOtp = onCall(async (request) => {
 
     return { ok: true, message: "OTP sent successfully" };
   } catch (error) {
-    logger.error(`Failed to send OTP to ${email}:`, error);
-    // Do not delete the stored OTP on email failure; allow user to still verify with the code
     return { ok: true, message: "OTP generated; email delivery failed" };
   }
 });
@@ -108,120 +107,169 @@ exports.verifyEmailOtp = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   const code = String(request.data?.code || "").trim();
   const displayName = String(request.data?.displayName || "").trim();
-  const birthDate = request.data?.birthDate;
   const inviteCode = String(request.data?.inviteCode || "").trim();
-  const isSignUp = request.data?.isSignUp || false; // New parameter to distinguish sign-up vs sign-in
+  const isSignUp = request.data?.isSignUp || false;
 
-  if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
-    throw new Error("Invalid request");
-  }
+  logger.info(`verifyEmailOtp: Start verification for ${email} (isSignUp: ${isSignUp})`);
 
-  // Verify OTP
-  const ref = admin.firestore().collection(OTP_COLLECTION).doc(email);
-  const snap = await ref.get();
-  if (!snap.exists) {
-    throw new Error("Code not found. Request a new OTP.");
-  }
-  const data = snap.data();
-  const now = Date.now();
 
-  // Check if OTP has expired
-  if (now > data.expiresAt) {
-    await ref.delete();
-    throw new Error("Code expired. Request a new OTP.");
-  }
-
-  // Check if too many attempts
-  if (data.attempts >= 5) {
-    await ref.delete();
-    throw new Error("Too many incorrect attempts. Please request a new OTP.");
-  }
-
-  // Verify the code
-  if (data.code !== code) {
-    const attempts = (data.attempts || 0) + 1;
-    await ref.update({ attempts });
-
-    if (attempts >= 5) {
-      await ref.delete();
-      throw new Error("Too many incorrect attempts. Please request a new OTP.");
-    }
-
-    const remainingAttempts = 5 - attempts;
-    throw new Error(`Incorrect code. ${remainingAttempts} attempt${remainingAttempts === 1 ? "" : "s"} remaining.`);
-  }
-
-  // OTP is verified - don't delete yet, wait for successful completion
-
-  // Validate invite code if provided
-  if (inviteCode) {
-    const inviteRef = admin.firestore().collection("users").where("inviteCode", "==", inviteCode.toUpperCase());
-    const inviteSnap = await inviteRef.get();
-    if (inviteSnap.empty) {
-      throw new Error("Invalid invite code. Please check and try again.");
-    }
-  }
-
-  // Create or get user
-  let userRecord;
-  let isNewUser = false;
   try {
-    userRecord = await admin.auth().getUserByEmail(email);
-    // User exists, this is a sign-in
-    if (isSignUp) {
-      // If this is supposed to be a sign-up but user already exists, reject
-      throw new Error("An account with this email already exists. Please sign in instead.");
+    if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
+      logger.warn("verifyEmailOtp: Invalid request format", { email, code });
+      throw new HttpsError("invalid-argument", "Invalid email or verification code format.");
     }
-  } catch (e) {
-    if (e.message === "An account with this email already exists. Please sign in instead.") {
-      throw e; // Re-throw our custom error
+
+    // Verify OTP
+    const ref = admin.firestore().collection(OTP_COLLECTION).doc(email);
+    const snap = await ref.get();
+    
+    if (!snap.exists) {
+      logger.warn(`verifyEmailOtp: OTP not found for ${email}`);
+      throw new HttpsError("not-found", "Verification code not found. Please request a new OTP.");
     }
-    // User doesn't exist, this is a sign-up
-    if (!isSignUp) {
-      // If this is supposed to be a sign-in but user doesn't exist, reject
-      throw new Error("No account found with this email. Please sign up instead.");
+    
+    const data = snap.data();
+    const now = Date.now();
+
+    // Check if OTP has expired
+    if (now > data.expiresAt) {
+      await ref.delete();
+      logger.warn(`verifyEmailOtp: OTP expired for ${email}`);
+      throw new HttpsError("deadline-exceeded", "Verification code expired. Please request a new OTP.");
     }
-    isNewUser = true;
-    userRecord = await admin.auth().createUser({
-      email,
-      emailVerified: true,
-      displayName: displayName || undefined,
-    });
+
+    // Check if too many attempts
+    if (data.attempts >= 5) {
+      await ref.delete();
+      logger.warn(`verifyEmailOtp: Too many attempts for ${email}`);
+      throw new HttpsError("resource-exhausted", "Too many incorrect attempts. Please request a new OTP.");
+    }
+
+    // Verify the code
+    if (data.code !== code) {
+      const attempts = (data.attempts || 0) + 1;
+      await ref.update({ attempts });
+
+      if (attempts >= 5) {
+        await ref.delete();
+        logger.warn(`verifyEmailOtp: Max attempts reached for ${email}`);
+        throw new HttpsError("resource-exhausted", "Too many incorrect attempts. Please request a new OTP.");
+      }
+
+      const remainingAttempts = 5 - attempts;
+      throw new HttpsError("invalid-argument", `Incorrect code. ${remainingAttempts} attempt${remainingAttempts === 1 ? "" : "s"} remaining.`);
+    }
+
+    // Validate invite code if provided
+    if (inviteCode) {
+      const inviteRef = admin.firestore().collection("users").where("inviteCode", "==", inviteCode.toUpperCase());
+      const inviteSnap = await inviteRef.get();
+      if (inviteSnap.empty) {
+        logger.warn(`verifyEmailOtp: Invalid invite code ${inviteCode} used by ${email}`);
+        throw new HttpsError("invalid-argument", "Invalid invite code. Please check and try again.");
+      }
+    }
+
+    // Create or get user
+    let userRecord;
+    let isNewUser = false;
+    
+    try {
+      userRecord = await admin.auth().getUserByEmail(email);
+      // User exists - sign-in logic
+      if (isSignUp) {
+        logger.warn(`verifyEmailOtp: User ${email} already exists during sign-up`);
+        throw new HttpsError("already-exists", "An account with this email already exists. Please sign in instead.");
+      }
+    } catch (authError) {
+      // Re-throw our custom already-exists error if it was just thrown
+      if (authError instanceof HttpsError) throw authError;
+      
+      // User doesn't exist - register logic
+      if (!isSignUp) {
+        logger.warn(`verifyEmailOtp: No account found for ${email} during sign-in`);
+        throw new HttpsError("not-found", "No account found with this email. Please sign up instead.");
+      }
+      
+      isNewUser = true;
+      try {
+        userRecord = await admin.auth().createUser({
+          email,
+          emailVerified: true,
+          displayName: displayName || undefined,
+        });
+        logger.info(`verifyEmailOtp: Created new user ${userRecord.uid} for ${email}`);
+      } catch (createError) {
+        logger.error(`verifyEmailOtp: Failed to create user ${email}:`, createError);
+        throw new HttpsError("internal", `Failed to create user account: ${createError.message}`);
+      }
+    }
+
+    // Store/Update user data in Firestore
+    const userData = {
+      uid: userRecord.uid,
+      email: email,
+      ...(displayName && { displayName }),
+      ...(inviteCode && { inviteCode }),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastSignIn: admin.firestore.FieldValue.serverTimestamp(),
+    };
+
+    if (isNewUser) {
+      userData.createdAt = admin.firestore.FieldValue.serverTimestamp();
+      userData.isAgeVerified = true;
+      userData.signupMethod = "otp";
+    }
+
+    try {
+      await admin.firestore().collection("users").doc(userRecord.uid).set(userData, { merge: true });
+    } catch (firestoreError) {
+      logger.error(`verifyEmailOtp: Firestore error for ${userRecord.uid}:`, firestoreError);
+      throw new HttpsError("internal", "Failed to save user profile data.");
+    }
+
+    // Clean up successfully used OTP
+    await ref.delete();
+
+    // Generate custom token
+    let customToken;
+    try {
+      customToken = await admin.auth().createCustomToken(userRecord.uid);
+    } catch (tokenError) {
+      if (tokenError.code === "auth/insufficient-permission") {
+        logger.error(`verifyEmailOtp: IAM Permission error during custom token creation for ${email}. ` +
+          "Ensure the service account has the 'Service Account Token Creator' role.", tokenError);
+        throw new HttpsError("permission-denied", "Server configuration error: Missing IAM permissions for token creation.");
+      }
+      throw tokenError;
+    }
+    
+    logger.info(`verifyEmailOtp: Success for ${email} (New: ${isNewUser})`);
+    return {
+      customToken,
+      user: userData,
+      message: isNewUser ? "Account created successfully" : "Signed in successfully",
+      isNewUser: isNewUser,
+    };
+
+  } catch (error) {
+    // If it's already an HttpsError, just re-throw it
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+    
+    // Otherwise, wrap it in a generic internal error
+    logger.error(`verifyEmailOtp: Unhandled error for ${email}:`, error);
+    throw new HttpsError("internal", error.message || "An unexpected error occurred during verification.");
   }
-
-  // Store user data in Firestore
-  const userData = {
-    uid: userRecord.uid,
-    email: email,
-    ...(displayName && { displayName }),
-    // ...(birthDate && { birthDate }),
-    ...(inviteCode && { inviteCode }),
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    isAgeVerified: true, // Since we require age verification in the UI
-    signupMethod: "otp",
-    lastSignIn: admin.firestore.FieldValue.serverTimestamp(),
-  };
-
-  await admin.firestore().collection("users").doc(userRecord.uid).set(userData, { merge: true });
-
-  // Now that everything succeeded, clean up the OTP
-  await ref.delete();
-
-  const customToken = await admin.auth().createCustomToken(userRecord.uid);
-  return {
-    customToken,
-    user: userData,
-    message: isNewUser ? "Account created successfully" : "Signed in successfully",
-    isNewUser: isNewUser,
-  };
 });
 
 // New function to check if email exists for sign-up validation
 exports.checkEmailExists = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   if (!isValidEmail(email)) {
-    throw new Error("Invalid email");
+    logger.warn(`checkEmailExists: Invalid email format ${email}`);
+    throw new HttpsError("invalid-argument", "Invalid email format.");
   }
 
   try {
@@ -534,14 +582,19 @@ exports.createAdminInvite = onCall(async (request) => {
   }
 
   // Check if an invite already exists for this email
-  const existingInvite = await admin.firestore().collection("adminInvites")
+  const existingInvites = await admin.firestore().collection("adminInvites")
     .where("email", "==", email)
     .where("used", "==", false)
-    .limit(1)
     .get();
 
-  if (!existingInvite.empty) {
-    throw new HttpsError("already-exists", `An active invitation already exists for ${email}`);
+  if (!existingInvites.empty) {
+    // Delete existing unused invites to allow re-inviting
+    const batch = admin.firestore().batch();
+    existingInvites.docs.forEach((doc) => {
+      batch.delete(doc.ref);
+    });
+    await batch.commit();
+    logger.info(`Deleted ${existingInvites.size} existing unused invites for ${email}`);
   }
 
   // Check if user is already an admin
@@ -571,7 +624,7 @@ exports.createAdminInvite = onCall(async (request) => {
 
   const baseUrl = overrideUrl ||
     process.env.ADMIN_INVITE_URL ||
-    "https://fantasy-league-b583f.web.app/#/admin/register";
+    "https://gospeed-hub.web.app/#/admin/register";
   const inviteLink = `${baseUrl}?token=${token}`;
 
   if (emailServiceManager.isAnyServiceConfigured()) {
@@ -717,6 +770,31 @@ exports.createAdminUser = onCall(async (request) => {
 
     await db.collection("adminUsers").doc(userRecord.uid).set(adminUserData);
     logger.info(`Admin user document created in Firestore: ${email} (${userRecord.uid})`);
+
+    // Also create/update a basic document in the 'users' collection 
+    // to ensure unified user counting and search works at scale.
+    try {
+      const userData = {
+        uid: userRecord.uid,
+        email: email,
+        displayName: displayName || email.split("@")[0],
+        userType: "admin",
+        isAdmin: true,
+        isSuspended: false,
+        isBanned: false,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastLogin: admin.firestore.FieldValue.serverTimestamp(),
+      };
+      
+      // Use set with merge: true to avoid overwriting existing non-admin data 
+      // if the user already exists in the users collection.
+      await db.collection("users").doc(userRecord.uid).set(userData, { merge: true });
+      logger.info(`Unified user document created/updated in 'users' collection for ${userRecord.uid}`);
+    } catch (userDocError) {
+      logger.warn(`Failed to create unified user document for ${userRecord.uid}:`, userDocError);
+      // Don't fail the whole process if this secondary write fails, but log it.
+    }
 
     // Set custom claims for Firebase Auth (optional but helpful)
     try {
@@ -1627,3 +1705,41 @@ exports.api = onRequest({
   timeoutSeconds: 300,
   minInstances: 0,
 }, app);
+
+// Temporary cleanup function - Visit /tempCleanup?key=cleanup123 to run
+exports.tempCleanup = onRequest(async (req, res) => {
+  const key = req.query.key;
+  if (key !== "cleanup123") {
+    return res.status(403).send("Unauthorized: Invalid or missing key (?key=cleanup123)");
+  }
+
+  logger.info("Starting manual cleanup via HTTPS trigger...");
+  try {
+    const db = admin.firestore();
+    const snapshot = await db.collection("apiUsage").where("success", "==", false).get();
+
+    if (snapshot.empty) {
+      return res.send("No failed logs found. Already clean!");
+    }
+
+    const batchSize = 500;
+    let deletedCount = 0;
+    const docs = snapshot.docs;
+
+    for (let i = 0; i < docs.length; i += batchSize) {
+      const batch = db.batch();
+      const chunk = docs.slice(i, i + batchSize);
+      chunk.forEach((doc) => {
+        batch.delete(doc.ref);
+        deletedCount++;
+      });
+      await batch.commit();
+    }
+
+    logger.info(`Cleanup complete: Deleted ${deletedCount} logs.`);
+    return res.send(`Successfully deleted ${deletedCount} failed logs.`);
+  } catch (error) {
+    logger.error("Cleanup failed:", error);
+    return res.status(500).send(`Error: ${error.message}`);
+  }
+});

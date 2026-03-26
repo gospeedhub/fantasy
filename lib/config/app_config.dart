@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 class AppConfig {
-  // App Store URLs - Update these with your actual app store URLs
+  // App Store URLs
   static const String androidPlayStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub';
-  static const String iosAppStoreUrl =
-      'https://apps.apple.com/app/fantasy-league/id6740682229';
+      'intent://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub#Intent;scheme=http;package=com.android.vending;end;';
 
-  // Web landing page URL - Update this to point to your hosted landing page
-  static const String webLandingPageUrl =
-      'https://fantasy-league-b583f.web.app/invite.html';
+  // Web landing page URL
+  static const String webLandingPageUrl = 'https://gospeedhub.com';
+
+  // Redirection paths
+  static const String androidVanityPath = '/get-app';
 
   // Custom scheme for deep linking
   static const String customScheme = 'fantasyleague://';
@@ -19,28 +19,27 @@ class AppConfig {
   static const String appDescription =
       'The Ultimate Fantasy Football Experience';
 
-  // Package names and app IDs
+  // Package names
   static const String androidPackageName = 'com.ifemwireless.gospeedhub';
-  static const String iosAppId =
-      '6740682229'; // Example ID, might be different in production
 
   // Firebase project configuration
-  static const String firebaseProjectId = 'fantasy-league-b583f';
+  static const String firebaseProjectId = 'gospeed-hub';
   static const String firebaseWebClientId =
-      '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com';
+      '282329571833-v5r1130mqe7ut83vsj6tu1muhi6c997q.apps.googleusercontent.com';
 
   // Deep link domains
   static const List<String> deepLinkDomains = [
     'gospeedhub.com',
-    'fantasy-league-b583f.web.app',
+    'gospeed-hub.web.app',
     'fantasyleague.page.link',
   ];
 
   // Social media and marketing URLs
   static const String websiteUrl = 'https://gospeedhub.com';
-  static const String privacyPolicyUrl = 'https://gospeedhub.com/privacy';
-  static const String termsOfServiceUrl = 'https://gospeedhub.com/terms';
-  static const String supportUrl = 'https://gospeedhub.com/support';
+  static const String blogUrl = 'https://gospeedhub.com/blogs';
+  static const String privacyPolicyUrl = 'https://gospeedhub.com/legal/privacy';
+  static const String termsOfServiceUrl = 'https://gospeedhub.com/legal/terms';
+  static const String supportUrl = 'https://gospeedhub.com/support/contact';
 
   // Feature flags
   static const bool enableDeepLinking = true;
@@ -48,9 +47,8 @@ class AppConfig {
   static const bool enableReferralSystem = true;
   static const bool enablePushNotifications = true;
 
-  // App store referral parameters
+  // Referral parameters
   static const String androidReferrerParam = 'referrer=invite_code_';
-  static const String iosReferrerParam = 'referrer=invite_code_';
 
   // QR code configuration
   static const int qrCodeVersion = 4;
@@ -100,31 +98,37 @@ class AppConfig {
   static const bool enableAnalytics = true;
   static const bool enableCrashReporting = true;
 
-  // Get the appropriate app store URL based on platform
-  static String getAppStoreUrl(String platform) {
-    switch (platform.toLowerCase()) {
-      case 'android':
-        return androidPlayStoreUrl;
-      case 'ios':
-        return iosAppStoreUrl;
-      default:
-        return androidPlayStoreUrl; // Default fallback
-    }
+  // App store URL
+  static String getAppStoreUrl() {
+    return androidPlayStoreUrl;
   }
 
-  // Get the app store URL with referral parameters
-  static String getAppStoreUrlWithReferral(String platform, String inviteCode) {
-    final baseUrl = getAppStoreUrl(platform);
-    final separator = baseUrl.contains('?') ? '&' : '?';
-
-    switch (platform.toLowerCase()) {
-      case 'android':
-        return '$baseUrl$separator$androidReferrerParam$inviteCode';
-      case 'ios':
-        return '$baseUrl$separator$iosReferrerParam$inviteCode';
-      default:
-        return '$baseUrl$separator$androidReferrerParam$inviteCode';
+  /// Base URL for the current environment
+  static String get dynamicBaseUrl {
+    if (kIsWeb) {
+      final uri = Uri.base;
+      if (uri.scheme.isNotEmpty && uri.host.isNotEmpty) {
+        final host = uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+        return '${uri.scheme}://$host';
+      }
     }
+    return webLandingPageUrl; 
+  }
+
+  // App store URL with referral
+  static String getAppStoreUrlWithReferral(String inviteCode) {
+    final baseUrl = getAppStoreUrl();
+    final separator = baseUrl.contains('?') ? '&' : '?';
+    return '$baseUrl$separator$androidReferrerParam$inviteCode';
+  }
+
+  // Download URL
+  static String getVanityDownloadUrl(String? inviteCode) {
+    var url = '$dynamicBaseUrl$androidVanityPath';
+    if (inviteCode != null && inviteCode.isNotEmpty) {
+      url += '?code=$inviteCode';
+    }
+    return url;
   }
 
   // Check if a feature is enabled

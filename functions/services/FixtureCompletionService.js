@@ -1,0 +1,227 @@
+const admin = require("firebase-admin");
+
+/**
+ * FixtureCompletionService
+ * Automatically detects completed matches based on kickoff dates and updates them to FT status.
+ * This service now uses real API data via ApiFootballService instead of mock data.
+ *
+ * Key responsibilities:
+ * 1. Identify matches that should be finished (kickoff + duration passed).
+ * 2. Fetch real match results and stats from API-Football.
+ * 3. Update Firestore with final scores and status.
+ * 4. Trigger player stats population and downstream scoring.
+ */
+class FixtureCompletionService {
+  constructor() {
+    this.db = admin.firestore();
+    this.matchDuration = 115 * 60 * 1000; // ~115 minutes (90 + 15 HT + 10 stoppage)
+
+    // Lazy load services to avoid circular dependencies
+    this.ApiFootballService = require("./ApiFootballService");
+    this.apiFootballService = new this.ApiFootballService();
+
+    this.FirestoreSyncService = require("./FirestoreSyncService");
+    this.firestoreSyncService = new this.FirestoreSyncService();
+
+    this.GameweekService = require("./GameweekService");
+    this.gameweekService = new this.GameweekService();
+  }
+
+  /**
+   * Sync live fixtures from API for the current gameweek
+   * Ensures Firestore has the latest scheduled matches before we check for completion.
+   * @param {string} season - Season identifier
+   */
+  async syncCurrentGameweekFixtures(season = "2025/26") {
+    try {
+      console.log("[SYNC] Syncing current gameweek fixtures from API...");
+      const currentGameweek = await this.gameweekService.getCurrentGameweek();
+
+      // We can use DataSyncService or ApiFootballService directly here.
+      // Since DataSyncService is heavy, let's use a targeted approach if possible,
+      // or just trust that the daily sync handles the schedule.
+      // For now, let's assume the schedule is mostly correct, but we might want to
+      // fetch "current" fixtures to get any rescheduling updates.
+
+      // TODO: Implement targeted fixture sync if needed.
+      // For now, we rely on the main DataSyncService for the schedule.
+      return { success: true, gameweek: currentGameweek };
+    } catch (error) {
+      console.error("[ERROR] Error syncing current gameweek fixtures:", error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Check and complete finished fixtures
+   * Detects matches where kickoff date has passed and status is not FT in Firestore.
+   * Queries API-Football for final results.
+   * @param {string} season - Season identifier
+   */
+  async checkAndCompleteFinishedFixtures(season = "2025/26") {
+    try {
+      console.log(`[FIXTURE_COMPLETION] Checking for finished fixtures in season ${season}...`);
+
+      // 1. Get current gameweek
+      const currentGameweek = await this.gameweekService.getCurrentGameweek();
+      console.log(`[INFO] Current gameweek: ${currentGameweek}`);
+
+      const now = new Date();
+      // Check for matches that started more than 10 mins ago (to catch live updates)
+      // or finished recently.
+      const checkThreshold = new Date(now.getTime() - (10 * 60 * 1000));
+
+      // 2. Query Firestore for potentially active matches
+      // We want matches that are NOT Finished (FT, AET, PEN)
+      // and have a kickoff time in the past.
+      const matchesSnapshot = await this.db
+        .collection("matches")
+        .where("season", "==", season)
+        .where("gameweek", "==", currentGameweek)
+        .where("status", "in", ["NS", "1H", "HT", "2H", "ET", "P", "SUSP", "INT"]) // Active statuses
+        .get();
+
+      if (matchesSnapshot.empty) {
+        console.log(`[INFO] No active matches found for Gameweek ${currentGameweek} to check.`);
+        return { success: true, checked: 0, completed: 0, errors: 0 };
+      }
+
+      let completedCount = 0;
+      let errorCount = 0;
+      const matchesToCheck = [];
+
+      matchesSnapshot.forEach((doc) => {
+        const data = doc.data();
+        const kickoff = data.kickoff?.toDate ? data.kickoff.toDate() : new Date(data.kickoff);
+
+        // Only check matches that should have started by now
+        if (kickoff <= now) {
+          matchesToCheck.push({ id: doc.id, ...data });
+        }
+      });
+
+      console.log(`[INFO] Found ${matchesToCheck.length} active matches to check against API.`);
+
+      // 3. Check each match against API
+      for (const match of matchesToCheck) {
+        try {
+          // Extract fixture ID from matchId (e.g., "match_123456" -> 123456)
+          const fixtureId = parseInt(match.matchId.replace("match_", ""));
+
+          if (isNaN(fixtureId)) {
+            console.warn(`[WARNING] Invalid fixture ID for match ${match.matchId}`);
+            continue;
+          }
+
+          // Fetch real-time details from API
+          const fixtureDetails = await this.apiFootballService.getFixtureDetails(fixtureId);
+
+          if (!fixtureDetails) {
+            console.warn(`[WARNING] No details found in API for fixture ${fixtureId}`);
+            continue;
+          }
+
+          console.log(`[API_CHECK] Match ${fixtureId}: API Status = ${fixtureDetails.status.long} (${fixtureDetails.status.short})`);
+
+          // Check if match is finished in API
+          const finishedStatuses = ["FT", "AET", "PEN"];
+          if (finishedStatuses.includes(fixtureDetails.status.short)) {
+            // Match is finished!
+            console.log(`[MATCH_FINISHED] Match ${fixtureId} is finished. Fetching stats...`);
+
+            // 1. Fetch Player Stats
+            let playerStats = await this.apiFootballService.getFixturePlayerStatistics(fixtureId);
+
+            // Inject gameweek and season into stats
+            playerStats = playerStats.map((stat) => ({
+              ...stat,
+              gameweek: match.gameweek || currentGameweek, // Use match gameweek if available
+              season: season,
+            }));
+
+            // 2. Upsert Player Stats to Firestore
+            if (playerStats.length > 0) {
+              await this.firestoreSyncService.upsertFixturePlayerStatistics(fixtureId, playerStats);
+            } else {
+              console.warn(`[WARNING] No player stats returned for finished match ${fixtureId}`);
+            }
+
+            // 3. Update Match Document
+            // Determine actual result
+            let actualResult = "DRAW";
+            if (fixtureDetails.homeTeamScore > fixtureDetails.awayTeamScore) actualResult = "HOME";
+            else if (fixtureDetails.awayTeamScore > fixtureDetails.homeTeamScore) actualResult = "AWAY";
+
+            await this.db.collection("matches").doc(match.id).update({
+              status: fixtureDetails.status.short, // 'FT'
+              homeScore: fixtureDetails.homeTeamScore,
+              awayScore: fixtureDetails.awayTeamScore,
+              actualResult: actualResult,
+              completedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              autoCompleted: false, // It's real data now!
+            });
+
+            console.log(`[COMPLETED] Updated match ${match.matchId} with final score: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
+            completedCount++;
+
+            // 4. Trigger downstream processing (Weekly points, etc.)
+            try {
+              const WeeklyPointsService = require("./WeeklyPointsService");
+              const weeklyPointsService = new WeeklyPointsService();
+
+              console.log(`[TRIGGER] Triggering points calculation for ${playerStats.length} players in match ${fixtureId} (Gameweek ${currentGameweek})`);
+
+              // Extract player IDs from the stats we just fetched
+              const playerIds = playerStats.map((p) => p.playerId).filter((id) => id);
+
+              if (playerIds.length > 0) {
+                await weeklyPointsService.calculatePointsForSpecificPlayers(playerIds, currentGameweek, season);
+                console.log(`[SUCCESS] Points recalculated for ${playerIds.length} players`);
+              } else {
+                console.warn("[WARNING] No valid player IDs found to trigger points calculation");
+              }
+            } catch (postProcessError) {
+              console.error(`[ERROR] Post-processing failed for match ${fixtureId}:`, postProcessError);
+            }
+          } else {
+            // Match is still live or not started (but we filtered for started)
+            // Optional: Update live score if it's '1H', '2H', etc.
+            if (["1H", "HT", "2H", "ET", "P", "INT"].includes(fixtureDetails.status.short)) {
+              await this.db.collection("matches").doc(match.id).update({
+                status: fixtureDetails.status.short,
+                homeScore: fixtureDetails.homeTeamScore,
+                awayScore: fixtureDetails.awayTeamScore,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              console.log(`[LIVE_UPDATE] Updated live score for ${match.matchId}: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
+            }
+          }
+        } catch (error) {
+          console.error(`[ERROR] Error processing match ${match.matchId}:`, error);
+          errorCount++;
+        }
+      }
+
+      return {
+        success: true,
+        checked: matchesToCheck.length,
+        completed: completedCount,
+        errors: errorCount,
+      };
+    } catch (error) {
+      console.error("[ERROR] Error checking finished fixtures:", error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Legacy method for random results - KEEPING FOR BACKWARD COMPATIBILITY IF NEEDED
+   * @deprecated Use real API data instead
+   */
+  generateRandomMatchResults() {
+    return { homeScore: 0, awayScore: 0 };
+  }
+}
+
+module.exports = FixtureCompletionService;

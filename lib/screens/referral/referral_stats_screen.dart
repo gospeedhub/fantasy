@@ -179,6 +179,8 @@ class ReferralStatsScreen extends StatelessWidget {
                                   value: stats.totalReferrals.toString(),
                                   color: Colors.green,
                                   context: context,
+                                  onTap: () =>
+                                      Get.toNamed(AppRoutes.referralNetwork),
                                 ),
                               ),
                             ],
@@ -201,24 +203,13 @@ class ReferralStatsScreen extends StatelessWidget {
                                   value: stats.network.total.toString(),
                                   color: Colors.blue,
                                   context: context,
+                                  onTap: () =>
+                                      Get.toNamed(AppRoutes.referralNetwork),
                                 ),
                               ),
-                              SizedBox(
-                                width: Responsive.isMobile(context)
-                                    ? 12.0
-                                    : Responsive.isTablet(context)
-                                    ? 16.0
-                                    : 20.0,
-                              ),
-                              Expanded(
-                                child: _buildOverviewCard(
-                                  icon: Icons.military_tech,
-                                  title: 'Your Level',
-                                  value: stats.levelDisplayName,
-                                  color: Colors.purple,
-                                  context: context,
-                                ),
-                              ),
+
+                              if (!Responsive.isMobile(context))
+                                const Expanded(child: SizedBox.shrink()),
                             ],
                           ),
 
@@ -267,7 +258,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 1,
-                                    count: stats.network.level1,
+                                    count: stats.network.level1.length,
                                     points: referralController
                                         .getPointsForLevel(1),
                                     color: Colors.green,
@@ -282,7 +273,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 2,
-                                    count: stats.network.level2,
+                                    count: stats.network.level2.length,
                                     points: referralController
                                         .getPointsForLevel(2),
                                     color: Colors.orange,
@@ -297,7 +288,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 3,
-                                    count: stats.network.level3,
+                                    count: stats.network.level3.length,
                                     points: referralController
                                         .getPointsForLevel(3),
                                     color: Colors.blue,
@@ -545,89 +536,94 @@ class ReferralStatsScreen extends StatelessWidget {
     required String value,
     required Color color,
     required BuildContext context,
+    VoidCallback? onTap,
   }) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: Responsive.isMobile(context)
-              ? 12.0
-              : Responsive.isTablet(context)
-              ? 16.0
-              : 20.0,
-          vertical: Responsive.isMobile(context)
-              ? 8.0
-              : Responsive.isTablet(context)
-              ? 12.0
-              : 16.0,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 18,
-                        tablet: 20,
-                        desktop: 22,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: Responsive.isMobile(context)
+                ? 12.0
+                : Responsive.isTablet(context)
+                ? 16.0
+                : 20.0,
+            vertical: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 18,
+                          tablet: 20,
+                          desktop: 22,
+                        ),
+                        fontWeight: FontWeight.bold,
+                        color: color,
                       ),
-                      fontWeight: FontWeight.bold,
-                      color: color,
                     ),
-                  ),
-                  Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 11,
-                        tablet: 12,
-                        desktop: 13,
+                    Text(
+                      title,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 11,
+                          tablet: 12,
+                          desktop: 13,
+                        ),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey
+                            : AppTheme.textSecondary,
                       ),
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.grey
-                          : AppTheme.textSecondary,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              width: Responsive.isMobile(context)
-                  ? 12.0
-                  : Responsive.isTablet(context)
-                  ? 16.0
-                  : 20.0,
-            ),
-            Container(
-              padding: EdgeInsets.all(
-                Responsive.isMobile(context)
-                    ? 8.0
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 12.0
                     : Responsive.isTablet(context)
-                    ? 10.0
-                    : 12.0,
+                    ? 16.0
+                    : 20.0,
               ),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+              Container(
+                padding: EdgeInsets.all(
+                  Responsive.isMobile(context)
+                      ? 8.0
+                      : Responsive.isTablet(context)
+                      ? 10.0
+                      : 12.0,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: Responsive.isMobile(context)
+                      ? 18.0
+                      : Responsive.isTablet(context)
+                      ? 22.0
+                      : 26.0,
+                ),
               ),
-              child: Icon(
-                icon,
-                color: color,
-                size: Responsive.isMobile(context)
-                    ? 18.0
-                    : Responsive.isTablet(context)
-                    ? 22.0
-                    : 26.0,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -659,7 +655,7 @@ class ReferralStatsScreen extends StatelessWidget {
           ),
           child: Center(
             child: Text(
-              'L$level',
+              level == 1 ? 'P' : (level == 2 ? 'S' : 'T'),
               style: GoogleFonts.poppins(
                 color: color,
                 fontWeight: FontWeight.bold,
@@ -685,7 +681,11 @@ class ReferralStatsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Level $level Referrals',
+                level == 1
+                    ? 'Primary Referrals'
+                    : (level == 2
+                          ? 'Secondary Referrals'
+                          : 'Tertiary Referrals'),
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.w500,
                   fontSize: Responsive.responsiveFontSize(
@@ -889,7 +889,11 @@ class ReferralStatsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Level ${referral.level} Referral',
+                  referral.level == 1
+                      ? 'Primary Referral'
+                      : (referral.level == 2
+                            ? 'Secondary Referral'
+                            : 'Tertiary Referral'),
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
                     fontSize: Responsive.responsiveFontSize(

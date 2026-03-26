@@ -55,8 +55,9 @@ class ActivityChartWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                child: _buildRangeDropdown(),
+              Padding(
+                padding: const EdgeInsets.only(right: 50),
+                child: IntrinsicWidth(child: _buildRangeDropdown()),
               ),
             ],
           ),
@@ -67,11 +68,16 @@ class ActivityChartWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.accentColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.accentColor.withOpacity(0.3)),
+                  border: Border.all(
+                    color: AppTheme.accentColor.withOpacity(0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -114,10 +120,7 @@ class ActivityChartWidget extends StatelessWidget {
                   padding: const EdgeInsets.all(48.0),
                   child: Text(
                     'No data available',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                   ),
                 ),
               ),
@@ -136,16 +139,14 @@ class ActivityChartWidget extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
                   children: [
-                  // Chart with proper constraints - fills the container
-                  SizedBox(
-                    height: 400,
-                    width: double.infinity,
-                    child: LineChart(
-                      _buildChartData(),
+                    // Chart with proper constraints - fills the container
+                    SizedBox(
+                      height: 400,
+                      width: double.infinity,
+                      child: LineChart(_buildChartData()),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 24),
@@ -165,65 +166,62 @@ class ActivityChartWidget extends StatelessWidget {
     };
 
     return Builder(
-      builder: (context) => SizedBox(
-        width: 150, // Fixed width instead of full width
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey[300]!),
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey[300]!),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            dropdownMenuTheme: DropdownMenuThemeData(
+              menuStyle: MenuStyle(
+                backgroundColor: WidgetStateProperty.all(Colors.white),
+              ),
+            ),
           ),
-          child: Theme(
-            data: Theme.of(context).copyWith(
-              dropdownMenuTheme: DropdownMenuThemeData(
-                menuStyle: MenuStyle(
-                  backgroundColor: WidgetStateProperty.all(Colors.white),
-                ),
+          child: DropdownButtonFormField<String>(
+            value: selectedRange,
+            decoration: InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
               ),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: true,
+              fillColor: Colors.white,
             ),
-            child: DropdownButtonFormField<String>(
-              value: selectedRange,
-              decoration: InputDecoration(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: true,
-                fillColor: Colors.white,
-              ),
-              style: const TextStyle(
-                color: Colors.black87,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-              dropdownColor: Colors.white, // White background for dropdown menu
-              icon: Icon(
-                Icons.arrow_drop_down,
-                color: AppTheme.accentColor,
-              ),
-              items: ranges.entries.map((entry) {
-                return DropdownMenuItem<String>(
-                  value: entry.key,
-                  child: Text(
-                    entry.value,
-                    style: const TextStyle(
-                      color: Colors.black87, // Ensure text is visible
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
+            style: const TextStyle(
+              color: Colors.black87,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+            dropdownColor: Colors.white,
+            icon: Icon(Icons.arrow_drop_down, color: AppTheme.accentColor),
+            items: ranges.entries.map((entry) {
+              return DropdownMenuItem<String>(
+                value: entry.key,
+                child: Text(
+                  entry.value,
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                   ),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  if (value == 'custom' && onCustomRangeTap != null) {
-                    onCustomRangeTap!();
-                  } else {
-                    onRangeChanged(value);
-                  }
+                ),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                if (value == 'custom' && onCustomRangeTap != null) {
+                  onCustomRangeTap!();
+                } else {
+                  onRangeChanged(value);
                 }
-              },
-            ),
+              }
+            },
           ),
         ),
       ),
@@ -233,7 +231,7 @@ class ActivityChartWidget extends StatelessWidget {
   LineChartData _buildChartData() {
     final maxValue = _getMaxValue();
     final interval = _calculateInterval(maxValue);
-    
+
     return LineChartData(
       gridData: FlGridData(
         show: true,
@@ -241,10 +239,7 @@ class ActivityChartWidget extends StatelessWidget {
         horizontalInterval: interval,
         verticalInterval: _getVerticalInterval(),
         getDrawingHorizontalLine: (value) {
-          return FlLine(
-            color: Colors.grey[200]!,
-            strokeWidth: 1,
-          );
+          return FlLine(color: Colors.grey[200]!, strokeWidth: 1);
         },
         getDrawingVerticalLine: (value) {
           return FlLine(
@@ -266,18 +261,13 @@ class ActivityChartWidget extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 8.0),
                 child: Text(
                   value.toInt().toString(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                 ),
               );
             },
           ),
         ),
-        topTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
+        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
@@ -301,10 +291,14 @@ class ActivityChartWidget extends StatelessWidget {
                     label = DateFormat('MMM d').format(date); // "Dec 1"
                     break;
                   case 'monthly':
-                    label = DateFormat('MMM d').format(date); // "Dec 3" - show day, not just month
+                    label = DateFormat(
+                      'MMM d',
+                    ).format(date); // "Dec 3" - show day, not just month
                     break;
                   default:
-                    label = DateFormat('MMM d').format(date); // Custom range - show full date
+                    label = DateFormat(
+                      'MMM d',
+                    ).format(date); // Custom range - show full date
                 }
                 return Padding(
                   padding: const EdgeInsets.only(top: 8.0),
@@ -361,7 +355,10 @@ class ActivityChartWidget extends StatelessWidget {
           spots: data.asMap().entries.map((entry) {
             // Ensure value is never negative - clamp to zero minimum
             final rawValue = entry.value.registrations;
-            final value = math.max(0.0, rawValue.toDouble()); // Use math.max to ensure >= 0
+            final value = math.max(
+              0.0,
+              rawValue.toDouble(),
+            ); // Use math.max to ensure >= 0
             return FlSpot(entry.key.toDouble(), value);
           }).toList(),
           isCurved: true,
@@ -391,7 +388,10 @@ class ActivityChartWidget extends StatelessWidget {
           spots: data.asMap().entries.map((entry) {
             // Ensure value is never negative - clamp to zero minimum
             final rawValue = entry.value.logins;
-            final value = math.max(0.0, rawValue.toDouble()); // Use math.max to ensure >= 0
+            final value = math.max(
+              0.0,
+              rawValue.toDouble(),
+            ); // Use math.max to ensure >= 0
             return FlSpot(entry.key.toDouble(), value);
           }).toList(),
           isCurved: true,
@@ -426,7 +426,10 @@ class ActivityChartWidget extends StatelessWidget {
           fitInsideHorizontally: true,
           fitInsideVertically: true,
           tooltipRoundedRadius: 10,
-          tooltipPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          tooltipPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
           tooltipMargin: 4, // Reduced margin to keep tooltip closer to chart
           maxContentWidth: 140, // Limit tooltip width
           // Prevent tooltip from affecting layout by constraining it
@@ -435,17 +438,17 @@ class ActivityChartWidget extends StatelessWidget {
           rotateAngle: 0,
           getTooltipItems: (List<LineBarSpot> touchedSpots) {
             if (touchedSpots.isEmpty) return [];
-            
+
             // Get the index from the first touched spot
             final firstSpot = touchedSpots.first;
             final index = firstSpot.x.toInt();
-            
+
             if (index < 0 || index >= data.length) return [];
-            
+
             final date = data[index].date;
             final loginValue = data[index].logins;
             final regValue = data[index].registrations;
-            
+
             // Return one tooltip item per touched spot
             // Since we have 2 lines, we need to return 2 items if both are touched
             return touchedSpots.map((spot) {
@@ -454,7 +457,7 @@ class ActivityChartWidget extends StatelessWidget {
               final isLogin = spot.barIndex == 1;
               final value = isLogin ? loginValue : regValue;
               final label = isLogin ? 'Logins' : 'Registrations';
-              
+
               return LineTooltipItem(
                 '${DateFormat('MMM d, yyyy').format(date)}\n'
                 '$label: $value',
@@ -490,10 +493,14 @@ class ActivityChartWidget extends StatelessWidget {
     final power = math.pow(10, magnitude).toDouble();
     final normalized = value / power;
     double nice;
-    if (normalized <= 1) nice = 1;
-    else if (normalized <= 2) nice = 2;
-    else if (normalized <= 5) nice = 5;
-    else nice = 10;
+    if (normalized <= 1)
+      nice = 1;
+    else if (normalized <= 2)
+      nice = 2;
+    else if (normalized <= 5)
+      nice = 5;
+    else
+      nice = 10;
     return nice * power;
   }
 
@@ -564,21 +571,11 @@ class ActivityChartWidget extends StatelessWidget {
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[700],
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[700])),
       ],
     );
   }
 }
-
