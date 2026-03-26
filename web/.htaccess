@@ -1,0 +1,32 @@
+# System configuration
+RewriteOptions inherit
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Skip routing for /blogs folder
+    RewriteRule ^blogs(/.*)?$ - [L]
+
+    # Serve existing files normally
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Route all other URLs to Flutter index.html
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+# Long-term cache for static assets (Images, Fonts, CSS)
+<FilesMatch "\.(css|png|jpg|jpeg|gif|svg|woff|woff2|ttf)$">
+    Header set Cache-Control "max-age=31536000, public"
+</FilesMatch>
+
+# No-cache for core app files (Prevents stale version bug)
+<FilesMatch "(index\.html|main\.dart\.js|flutter_bootstrap\.js|flutter\.js|manifest\.json|version\.json)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+</FilesMatch>
+
+</IfModule>
