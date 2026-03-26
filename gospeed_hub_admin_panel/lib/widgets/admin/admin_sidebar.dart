@@ -260,7 +260,7 @@ class AdminSidebar extends StatelessWidget {
       );
     }
 
-    // // Data Management - requires manage_data permission
+    // Data Management - requires manage_data permission
     // if (auth.hasPermission('manage_data') ||
     //     auth.currentAdmin.value?.role == 'super_admin') {
     //   navItems.add(
@@ -370,7 +370,7 @@ class AdminSidebar extends StatelessWidget {
         onTap: () async {
           const mainAppUrl = String.fromEnvironment(
             'MAIN_APP_URL',
-            defaultValue: 'https://gospeedhub.web.app',
+            defaultValue: 'https://gospeedhub.com',
           );
           final url = Uri.parse(mainAppUrl);
           if (await canLaunchUrl(url)) {

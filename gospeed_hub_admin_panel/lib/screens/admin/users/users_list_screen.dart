@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../utils/responsive.dart';
 import '../../../controllers/admin/users_management_controller.dart';
 import '../../../services/admin/admin_services_init.dart';
+import '../../../models/admin/admin_invite_model.dart';
 import 'user_detail_view.dart';
 
 /// User management screen with responsive design
@@ -70,6 +71,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
               const SizedBox(height: 16),
               // Online users indicator
               _buildOnlineUsersIndicator(context, controller),
+              const SizedBox(height: 24),
+              // Pending Admin Invitations
+              // The pending invites section is now opened via a modal button below.
               const SizedBox(height: 24),
               // Users list
               // Only show loading indicator on initial load, not during search
@@ -177,6 +181,50 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   ),
                 ),
               ),
+              Obx(() => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () => _showPendingInvitesDialog(context, controller),
+                    icon: const Icon(Icons.mail_lock_outlined),
+                    label: const Text('Pending Invites'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo.shade50,
+                      foregroundColor: Colors.indigo.shade700,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                  if (controller.pendingInvites.isNotEmpty)
+                    Positioned(
+                      top: -5,
+                      right: -5,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 20,
+                          minHeight: 20,
+                        ),
+                        child: Text(
+                          '${controller.pendingInvites.length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              )),
             ],
           ),
         ],
@@ -199,7 +247,192 @@ class _UsersListScreenState extends State<UsersListScreen> {
     );
   }
 
+  void _showPendingInvitesDialog(
+    BuildContext context,
+    UsersManagementController controller,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
+          padding: const EdgeInsets.all(24),
+          child: Obx(() {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.mail_lock_outlined, color: Colors.indigo.shade700),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'Pending Admin Invitations',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                
+                Flexible(
+                  child: controller.isLoadingInvites.value
+                    ? const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+                    : controller.pendingInvites.isEmpty
+                        ? Padding(
+                          padding: const EdgeInsets.all(32.0),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                Icon(Icons.mail_outline, size: 48, color: Colors.grey.shade300),
+                                const SizedBox(height: 16),
+                                Text('No pending invitations', style: TextStyle(color: Colors.grey.shade500)),
+                              ],
+                            ),
+                          ),
+                        )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: controller.pendingInvites.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final invite = controller.pendingInvites[index];
+                              return _buildPendingInviteItem(context, controller, invite);
+                            },
+                          ),
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingInviteItem(
+    BuildContext context,
+    UsersManagementController controller,
+    AdminInvite invite,
+  ) {
+    final dateStr = '${invite.createdAt.day}/${invite.createdAt.month}/${invite.createdAt.year}';
+    
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: Colors.indigo.shade50,
+            child: Icon(Icons.person_outline, color: Colors.indigo.shade400),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  invite.email,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        invite.role.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Sent: $dateStr',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => _confirmCancelInvite(context, controller, invite),
+            icon: const Icon(Icons.delete_outline, size: 20),
+            color: Colors.red.shade600,
+            tooltip: 'Revoke Invitation',
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.red.shade50,
+              padding: const EdgeInsets.all(8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmCancelInvite(
+    BuildContext context,
+    UsersManagementController controller,
+    AdminInvite invite,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Invitation'),
+        content: Text('Are you sure you want to cancel the invitation for ${invite.email}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Keep'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              controller.cancelAdminInvite(invite);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Revoke'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSearchBar(
+
     BuildContext context,
     UsersManagementController controller,
   ) {
@@ -429,23 +662,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                displayName,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                email,
-                                style: TextStyle(color: Colors.grey[600]),
-                              ),
-                            ],
+                          Text(
+                            email,
+                            style: TextStyle(color: Colors.grey[600]),
                           ),
                         ],
                       ),
@@ -482,7 +701,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         ];
 
                         // Only show delete option if user has manage_users permission
-                        if (canManageUsers) {
+                        // AND it's NOT the current admin themselves
+                        final currentAdminId = adminAuth.adminDocumentId;
+                        if (canManageUsers && user['id'] != currentAdminId) {
                           items.add(
                             const PopupMenuItem(
                               value: 'delete',
@@ -636,7 +857,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         labelText: 'Email *',
-                        hintText: 'admin@example.com',
+                      hintText: 'admin@gospeedhub.com',
                         prefixIcon: const Icon(Icons.email_outlined),
                         filled: true,
                         fillColor: Colors.grey.shade50,

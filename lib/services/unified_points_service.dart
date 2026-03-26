@@ -9,8 +9,14 @@ import '../constants/firestore_collections.dart';
 /// Unified Points Service with Firestore-based data fetching
 /// Data is loaded instantly via real-time listeners
 class UnifiedPointsService extends GetxService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
+
+  UnifiedPointsService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Observables
   final Rx<UnifiedUserPoints?> currentUserPoints = Rx<UnifiedUserPoints?>(null);
@@ -60,7 +66,7 @@ class UnifiedPointsService extends GetxService {
     _setupGameweekListener();
 
     // CRITICAL: Fetch gameweek config directly on init to avoid "Week 1" delay
-    _fetchGameweekConfigDirectly();
+    fetchGameweekConfigDirectly();
 
     // Set up listeners based on auth state
     _auth.authStateChanges().listen((User? user) {
@@ -143,7 +149,7 @@ class UnifiedPointsService extends GetxService {
 
   /// Directly fetch gameweek configuration from Firestore
   /// Used for initial sync and pull-to-refresh to avoid stream delays
-  Future<void> _fetchGameweekConfigDirectly() async {
+  Future<void> fetchGameweekConfigDirectly() async {
     try {
       debugPrint(
         '[INFO] UnifiedPointsService: Fetching gameweek config directly...',
@@ -391,7 +397,7 @@ class UnifiedPointsService extends GetxService {
     debugPrint('[INFO] UnifiedPointsService: Manual refresh requested');
 
     // CRITICAL: Fetch freshest gameweek config on pull-to-refresh
-    await _fetchGameweekConfigDirectly();
+    await fetchGameweekConfigDirectly();
 
     // If streams are active, we might not need to do anything for points/seasonal.
     // But we can reload gameweek rankings if needed.
@@ -423,7 +429,7 @@ class UnifiedPointsService extends GetxService {
 
     try {
       // 0. Fetch freshest gameweek config
-      await _fetchGameweekConfigDirectly();
+      await fetchGameweekConfigDirectly();
 
       // 1. Fetch User Points directly
       final pointsDoc = await _firestore

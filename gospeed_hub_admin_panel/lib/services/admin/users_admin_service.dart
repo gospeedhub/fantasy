@@ -4,12 +4,27 @@ import 'package:get/get.dart';
 import '../../constants/firestore_collections.dart';
 import '../../models/admin/usage_log_model.dart';
 import 'admin_api_service.dart';
+import 'admin_auth_service.dart';
 
 /// Service for user management operations
 /// Handles fetching users, online status, and activity tracking
 class UsersAdminService extends GetxController {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final AdminApiService _apiService = AdminApiService();
+  final FirebaseFirestore _firestore;
+  final AdminApiService _apiService;
+
+  UsersAdminService({
+    FirebaseFirestore? firestore,
+    AdminApiService? apiService,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _apiService = apiService ?? AdminApiService();
+
+  AdminAuthService get _authService => Get.find<AdminAuthService>();
+
+  void _checkNotSelf(String userId) {
+    if (_authService.adminDocumentId.value == userId) {
+      throw Exception('Admin cannot perform this action on themselves');
+    }
+  }
 
   /// Get all users (both regular and admin) with pagination
   Future<List<Map<String, dynamic>>> getUsers({
@@ -128,11 +143,7 @@ class UsersAdminService extends GetxController {
         return result;
       }
 
-      // Apply limit if not searching
       final result = allUsers.take(limit).toList();
-      print(
-        '[UsersAdminService] getUsers: returning ${result.length} users (no search)',
-      );
       return result;
     } catch (e) {
       print('Error fetching users: $e');
@@ -140,32 +151,170 @@ class UsersAdminService extends GetxController {
     }
   }
 
+  /// Real-time stream of all users (regular + admin)
+  Stream<List<Map<String, dynamic>>> usersStream({
+    String? searchQuery,
+    String? userType,
+  }) {
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    List<Map<String, dynamic>> regularUsers = [];
+    List<Map<String, dynamic>> adminUsers = [];
+    bool regularReady = false;
+    bool adminReady = false;
+
+    void emitMerged() {
+      // Only emit if both are ready at least once
+      if (!regularReady || !adminReady) return;
+
+      final Map<String, Map<String, dynamic>> distinctUsers = {};
+
+      if (userType == null || userType == 'all' || userType == 'normal') {
+        for (var user in regularUsers) {
+          distinctUsers[user['id']] = {
+            ...user,
+            'userType': 'normal',
+            'isAdmin': false,
+          };
+        }
+      }
+
+      if (userType == null || userType == 'all' || userType == 'admin') {
+        for (var admin in adminUsers) {
+          final id = admin['id'];
+          final adminEntry = {
+            ...admin,
+            'userType': 'admin',
+            'isAdmin': true,
+          };
+
+          if (distinctUsers.containsKey(id)) {
+            distinctUsers[id] = {
+              ...distinctUsers[id]!,
+              ...adminEntry,
+            };
+          } else {
+            distinctUsers[id] = adminEntry;
+          }
+        }
+      }
+
+      var allUsers = distinctUsers.values.toList();
+
+      // Apply search filter if present
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        final lowerQuery = searchQuery.toLowerCase().trim();
+        allUsers = allUsers.where((user) {
+          final displayName = (user['displayName'] ?? '').toString().toLowerCase();
+          final email = (user['email'] ?? '').toString().toLowerCase();
+          return displayName.contains(lowerQuery) || email.contains(lowerQuery);
+        }).toList();
+      }
+
+      controller.add(allUsers);
+    }
+
+    StreamSubscription? regSub;
+    StreamSubscription? admSub;
+
+    // Listen to regular users
+    if (userType == null || userType == 'all' || userType == 'normal') {
+      regSub = _firestore.collection('users').snapshots().listen((snapshot) {
+        regularUsers = snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+        regularReady = true;
+        emitMerged();
+      });
+    } else {
+      regularReady = true;
+    }
+
+    // Listen to admin users
+    if (userType == null || userType == 'all' || userType == 'admin') {
+      admSub = _firestore.collection('adminUsers').snapshots().listen((snapshot) {
+        adminUsers = snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+        adminReady = true;
+        emitMerged();
+      });
+    } else {
+      adminReady = true;
+    }
+
+    controller.onCancel = () {
+      regSub?.cancel();
+      admSub?.cancel();
+    };
+
+    return controller.stream;
+  }
+
+
   /// Get total count of all users (regular + admin)
   Future<Map<String, int>> getUserCounts() async {
     try {
+      // Get all admin IDs to check for overlap
+      final adminSnap = await _firestore.collection('adminUsers').get();
+      final adminIds = adminSnap.docs.map((doc) => doc.id).toSet();
+      final adminCount = adminIds.length;
+
+      // Get count of regular users
       final regularUsersQuery = await _firestore
           .collection('users')
           .count()
           .get();
-      final adminUsersQuery = await _firestore
-          .collection('adminUsers')
-          .count()
-          .get();
+      final usersCount = regularUsersQuery.count ?? 0;
 
-      final normalCount = regularUsersQuery.count ?? 0;
-      final adminCount = adminUsersQuery.count ?? 0;
-      final totalUsers = normalCount + adminCount;
+      // To find the true total, we need to know how many admins are NOT in the 'users' collection
+      // Since we already have all admin IDs, we could theoretically check each one, 
+      // but if the number of admins is small, we can just fetch the 'users' IDs for those admins.
+      
+      int adminsNotInUsersCount = 0;
+      if (adminIds.isNotEmpty) {
+        // Partition admin IDs into chunks of 10 for 'whereIn' queries
+        final idList = adminIds.toList();
+        for (var i = 0; i < idList.length; i += 10) {
+            final chunk = idList.sublist(i, i + 10 > idList.length ? idList.length : i + 10);
+            final overlapSnap = await _firestore
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .get();
+            adminsNotInUsersCount += (chunk.length - overlapSnap.docs.length);
+        }
+      }
+
+      final totalUniqueUsers = usersCount + adminsNotInUsersCount;
+      final normalCount = totalUniqueUsers - adminCount;
 
       final counts = {
-        'total': totalUsers,
+        'total': totalUniqueUsers,
         'admin': adminCount,
         'normal': normalCount,
       };
-      print('[UsersAdminService] getUserCounts: $counts');
+      
       return counts;
     } catch (e) {
-      print('Error fetching user counts: $e');
       return {'total': 0, 'admin': 0, 'normal': 0};
+    }
+  }
+
+  /// Check if an email address is already registered in users or adminUsers
+  Future<bool> checkEmailExists(String email) async {
+    final normalised = email.trim().toLowerCase();
+    try {
+      final results = await Future.wait([
+        _firestore
+            .collection('users')
+            .where('email', isEqualTo: normalised)
+            .limit(1)
+            .get(),
+        _firestore
+            .collection('adminUsers')
+            .where('email', isEqualTo: normalised)
+            .limit(1)
+            .get(),
+      ]);
+      return results.any((snapshot) => snapshot.docs.isNotEmpty);
+    } catch (e) {
+      print('Error checking email existence: $e');
+      return false;
     }
   }
 
@@ -347,6 +496,7 @@ class UsersAdminService extends GetxController {
     bool isAdmin = false,
   }) async {
     try {
+      _checkNotSelf(userId);
       print('[UsersAdminService] deleteUser: starting deletion for $userId');
 
       // Call the backend API for comprehensive deletion
@@ -426,29 +576,189 @@ class UsersAdminService extends GetxController {
     }
   }
 
-  /// Suspend user
-  Future<bool> suspendUser(String userId, String reason) async {
+  /// Suspend a user account
+  Future<bool> suspendUser(String userId, String reason, {Duration? duration}) async {
     try {
-      final response = await _apiService.post(
-        '/api/admin/users/$userId/suspend',
-        {'reason': reason},
-      );
-      return response['success'] == true;
+      _checkNotSelf(userId);
+      
+      final now = DateTime.now();
+      final suspendedUntil = duration != null ? now.add(duration) : null;
+
+      final updateData = {
+        'isSuspended': true,
+        'isBanned': false,
+        'suspensionReason': reason,
+        'suspendedAt': FieldValue.serverTimestamp(),
+        'suspendedUntil': suspendedUntil != null ? Timestamp.fromDate(suspendedUntil) : null,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      final futures = <Future>[
+        _firestore
+            .collection('users')
+            .doc(userId)
+            .set(updateData, SetOptions(merge: true)),
+      ];
+
+      // Also update adminUsers if the user is an admin
+      final adminDoc = await _firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      if (adminDoc.exists) {
+        futures.add(
+          _firestore
+              .collection('adminUsers')
+              .doc(userId)
+              .set({
+                'isActive': false, 
+                'isSuspended': true,
+                'isBanned': false,
+                'updatedAt': FieldValue.serverTimestamp()
+              }, SetOptions(merge: true)),
+        );
+      }
+
+      await Future.wait(futures);
+      return true;
     } catch (e) {
       print('Error suspending user: $e');
       return false;
     }
   }
 
-  /// Ban user
+  /// Unsuspend a user account
+  Future<bool> unsuspendUser(String userId) async {
+    try {
+      final updateData = {
+        'isSuspended': false,
+        'suspensionReason': null,
+        'suspendedAt': null,
+        'suspendedUntil': null,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      final futures = <Future>[
+        _firestore
+            .collection('users')
+            .doc(userId)
+            .set(updateData, SetOptions(merge: true)),
+      ];
+
+      // Also update adminUsers if the user is an admin
+      final adminDoc = await _firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      if (adminDoc.exists) {
+        futures.add(
+          _firestore
+              .collection('adminUsers')
+              .doc(userId)
+              .set({
+                'isActive': true, 
+                'isSuspended': false,
+                'updatedAt': FieldValue.serverTimestamp()
+              }, SetOptions(merge: true)),
+        );
+      }
+
+      await Future.wait(futures);
+      return true;
+    } catch (e) {
+      print('Error unsuspending user: $e');
+      return false;
+    }
+  }
+
+  /// Ban a user account
   Future<bool> banUser(String userId, String reason) async {
     try {
-      final response = await _apiService.post('/api/admin/users/$userId/ban', {
-        'reason': reason,
-      });
-      return response['success'] == true;
+      _checkNotSelf(userId);
+
+      final updateData = {
+        'isBanned': true,
+        'isSuspended': false,
+        'suspendedUntil': null,
+        'suspensionReason': null,
+        'banReason': reason,
+        'bannedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      final futures = <Future>[
+        _firestore
+            .collection('users')
+            .doc(userId)
+            .set(updateData, SetOptions(merge: true)),
+      ];
+
+      // Also update adminUsers if the user is an admin
+      final adminDoc = await _firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      if (adminDoc.exists) {
+        futures.add(
+          _firestore
+              .collection('adminUsers')
+              .doc(userId)
+              .set({
+                'isActive': false, 
+                'isBanned': true,
+                'isSuspended': false,
+                'updatedAt': FieldValue.serverTimestamp()
+              }, SetOptions(merge: true)),
+        );
+      }
+
+      await Future.wait(futures);
+      return true;
     } catch (e) {
       print('Error banning user: $e');
+      return false;
+    }
+  }
+
+  /// Unban a user account
+  Future<bool> unbanUser(String userId) async {
+    try {
+      final updateData = {
+        'isBanned': false,
+        'banReason': null,
+        'bannedAt': null,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      final futures = <Future>[
+        _firestore
+            .collection('users')
+            .doc(userId)
+            .set(updateData, SetOptions(merge: true)),
+      ];
+
+      // Also update adminUsers if the user is an admin
+      final adminDoc = await _firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      if (adminDoc.exists) {
+        futures.add(
+          _firestore
+              .collection('adminUsers')
+              .doc(userId)
+              .set({
+                'isActive': true, 
+                'isBanned': false,
+                'updatedAt': FieldValue.serverTimestamp()
+              }, SetOptions(merge: true)),
+        );
+      }
+
+      await Future.wait(futures);
+      return true;
+    } catch (e) {
+      print('Error unbanning user: $e');
       return false;
     }
   }

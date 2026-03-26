@@ -38,7 +38,7 @@ class VideoService {
           print('=== Firestore Index Required for Tutorial Videos ===');
           print('Collection: tutorialVideos');
           print('Required Index: isActive (Ascending) + type (Ascending) + createdAt (Descending)');
-          print('Index Link: https://console.firebase.google.com/project/fantasy-league-b583f/firestore/indexes?create_composite=Clhwcm9qZWN0cy9mYW50YXN5LWxlYWd1ZS1iNTgzZi9kYXRhYmFzZXMvKGRlZmF1bHQpL2NvbGxlY3Rpb25Hcm91cHMvdHV0b3JpYWxWaWRlb3MvaW5kZXhlcy9fEAEaEgoIaXNBY3RpdmUqCAYIARABGAEaEgoEdHlwZSoIBggCEAEYARoSCgpjcmVhdGVkQXQqCAYIBBABGAE');
+          print('Index Link: https://console.firebase.google.com/project/gospeed-hub/firestore/indexes?create_composite=Clhwcm9qZWN0cy9nb3NwZWVkLWh1Yi9kYXRhYmFzZXMvKGRlZmF1bHQpL2NvbGxlY3Rpb25Hcm91cHMvdHV0b3JpYWxWaWRlb3MvaW5kZXhlcy9fEAEaEgoIaXNBY3RpdmUqCAYIARABGAEaEgoEdHlwZSoIBggCEAEYARoSCgpjcmVhdGVkQXQqCAYIBBABGAE');
           print('======================================================');
         }
         

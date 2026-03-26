@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 class AppConfig {
   static const String appName = 'GoSpeed Hub Admin Panel';
-  static const String firebaseProjectId = 'fantasy-league-b583f';
+  static const String firebaseProjectId = 'gospeed-hub';
 
   // Environment selection
   static const bool isProduction =

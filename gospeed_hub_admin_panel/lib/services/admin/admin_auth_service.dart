@@ -11,19 +11,29 @@ import '../../services/admin/admin_presence_service.dart';
 import '../../services/toast_service.dart';
 import '../../services/admin/admin_error_handler.dart';
 import '../../services/usage_logging_service.dart';
+import '../../routes/app_router.dart';
 
 /// Service for admin authentication and authorization
 /// Handles admin login, role checking, and permission management
 class AdminAuthService extends GetxController {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
+  final GoogleSignIn _googleSignIn;
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email', 'profile'],
-    clientId: kIsWeb
-        ? '513615214821-rqunla6dbvo1o11ucdmfc7et27pb1d7g.apps.googleusercontent.com'
-        : null,
-  );
+  AdminAuthService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    GoogleSignIn? googleSignIn,
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _googleSignIn =
+           googleSignIn ??
+           GoogleSignIn(
+             scopes: ['email', 'profile'],
+             clientId: kIsWeb
+                 ? '282329571833-v5r1130mqe7ut83vsj6tu1muhi6c997q.apps.googleusercontent.com'
+                 : null,
+           );
 
   UsageLoggingService? get _usageLogging =>
       Get.isRegistered<UsageLoggingService>()
@@ -45,45 +55,94 @@ class AdminAuthService extends GetxController {
     }
   }
 
+  /// Sign in silently if a session already exists
+  Future<bool> signInSilently() async {
+    try {
+      _isLoading.value = true;
+      final User? user = _auth.currentUser;
+
+      if (user != null) {
+        await _checkAdminStatus();
+        return _isAdmin.value;
+      }
+
+      // On Web, authStateChanges usually handles the session restoration.
+      // If we are here, it means Firebase didn't restore it yet or it's gone.
+      return false;
+    } catch (e) {
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
   /// Login with Google
   Future<bool> loginWithGoogle() async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
+      String? email;
 
-      // 1. Trigger Google Sign In
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        isLoading.value = false;
-        return false; // User cancelled
+      if (kIsWeb) {
+        // Use Firebase Auth's native popup for Web to avoid redirect_uri_mismatch errors
+        final googleProvider = GoogleAuthProvider();
+        googleProvider.addScope('email');
+        googleProvider.addScope('profile');
+
+        // Note: For silent sign-in on web, we generally rely on authStateChanges,
+        // but if the user explicitly clicks "Sign in with Google", we show the popup.
+        final UserCredential userCredential = await _auth.signInWithPopup(
+          googleProvider,
+        );
+        email = userCredential.user?.email;
+      } else {
+        // Mobile flow using google_sign_in package
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) {
+          _isLoading.value = false;
+          return false; // User cancelled
+        }
+        email = googleUser.email;
+
+        // Obtain auth details
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+        final OAuthCredential credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        // Sign in to Firebase
+        await _auth.signInWithCredential(credential);
       }
 
-      // 2. Perform Admin Check BEFORE Firebase Auth if possible, or right after.
-      // Since we trust Google Auth, we can check email directly against our DB.
-      final isAuthorized = await _isEmailAdmin(googleUser.email);
-      if (!isAuthorized) {
-        await _googleSignIn.signOut();
-        ToastService.showError(
-          'Access Denied: The email ${googleUser.email} is not authorized as an admin.',
-        );
-        isLoading.value = false;
+      if (email == null) {
+        _isLoading.value = false;
         return false;
       }
 
-      // 3. Obtain auth details
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-      final OAuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
+      // 2. Perform Admin Check AFTER Firebase Auth.
+      // Since we trust Google Auth, we can check email directly against our DB.
+      final isAuthorized = await _isEmailAdmin(email);
+      if (!isAuthorized) {
+        // Sign out if not authorized
+        if (kIsWeb) {
+          await _auth.signOut();
+        } else {
+          await _googleSignIn.signOut();
+          await _auth.signOut();
+        }
 
-      // 4. Sign in to Firebase
-      await _auth.signInWithCredential(credential);
+        ToastService.showError(
+          'Access Denied: The email $email is not authorized as an admin.',
+        );
+        _isLoading.value = false;
+        return false;
+      }
 
-      // 5. Verify Admin Status via standard check
+      // 3. Verify Admin Status via standard check
       await _checkAdminStatus();
 
-      if (!isAdmin.value) {
+      if (!_isAdmin.value) {
         // If strict check failed (e.g. disabled account), sign out
         await logout();
         return false;
@@ -105,33 +164,41 @@ class AdminAuthService extends GetxController {
       ToastService.showError('Failed to sign in with Google: $e');
       return false;
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
   StreamSubscription<User?>? _authSubscription;
 
-  final Rx<AdminUser?> currentAdmin = Rx<AdminUser?>(null);
-  final RxBool isAdmin = false.obs;
-  final RxBool isLoading = true.obs;
-  final RxString adminDocumentId = ''.obs;
+  final Rx<AdminUser?> _currentAdmin = Rx<AdminUser?>(null);
+  final RxBool _isAdmin = false.obs;
+  final RxBool _isLoading = true.obs;
+  final RxString _adminDocumentId = ''.obs;
+  final RxBool _isLoggingOut = false.obs;
+  final RxBool _isInitialized = false.obs;
 
-  final RxBool isLoggingOut = false.obs;
+  Rx<AdminUser?> get currentAdmin => _currentAdmin;
+  RxBool get isAdmin => _isAdmin;
+  RxBool get isLoading => _isLoading;
+  RxString get adminDocumentId => _adminDocumentId;
+  RxBool get isLoggingOut => _isLoggingOut;
+  RxBool get isInitialized => _isInitialized;
 
   @override
   void onInit() {
     super.onInit();
-    isLoading.value = true;
+    _isLoading.value = true;
     // Listen to Firebase auth state so we wait for the session to restore
-    _authSubscription = _auth.authStateChanges().listen((user) {
+    _authSubscription = _auth.authStateChanges().listen((user) async {
       if (user == null) {
-        currentAdmin.value = null;
-        isAdmin.value = false;
-        isLoading.value = false;
-        adminDocumentId.value = '';
+        _currentAdmin.value = null;
+        _isAdmin.value = false;
+        _isLoading.value = false;
+        _adminDocumentId.value = '';
       } else {
-        _checkAdminStatus();
+        await _checkAdminStatus();
       }
+      _isInitialized.value = true;
     });
   }
 
@@ -144,11 +211,11 @@ class AdminAuthService extends GetxController {
   /// Check if current user is an admin
   Future<void> _checkAdminStatus() async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
       final user = _auth.currentUser;
       if (user == null) {
-        isAdmin.value = false;
-        currentAdmin.value = null;
+        _isAdmin.value = false;
+        _currentAdmin.value = null;
         return;
       }
 
@@ -188,7 +255,7 @@ class AdminAuthService extends GetxController {
       }
 
       if (adminDoc.exists && adminDoc.data() != null) {
-        adminDocumentId.value = adminDoc.id;
+        _adminDocumentId.value = adminDoc.id;
         final adminData = adminDoc.data()!;
 
         final isActiveValue = adminData['isActive'];
@@ -204,12 +271,12 @@ class AdminAuthService extends GetxController {
 
         // Validate required fields
         if (roleValue == null || roleValue.toString().trim().isEmpty) {
-          isAdmin.value = false;
+          _isAdmin.value = false;
           return;
         }
 
         if (!isActiveBool) {
-          isAdmin.value = false;
+          _isAdmin.value = false;
           return;
         }
 
@@ -235,14 +302,14 @@ class AdminAuthService extends GetxController {
           adminUserData['isActive'] = isActiveBool;
 
           try {
-            currentAdmin.value = AdminUser.fromJson(adminUserData);
-            isAdmin.value = true;
+            _currentAdmin.value = AdminUser.fromJson(adminUserData);
+            _isAdmin.value = true;
           } catch (e) {
             print('AdminAuthService: Error parsing AdminUser: $e');
             // Try to set admin status based on raw data if AdminUser creation fails
             // This is a fallback to allow login even if model parsing fails
             if (isActiveBool && adminData['role'] != null) {
-              isAdmin.value = true;
+              _isAdmin.value = true;
               // Create a minimal AdminUser object
               // Prioritize Firestore displayName over Firebase Auth displayName
               final firestoreDisplayName = (adminData['displayName'] as String?)
@@ -256,7 +323,7 @@ class AdminAuthService extends GetxController {
                   ? authDisplayName
                   : (user.email != null ? user.email!.split('@')[0] : 'Admin');
 
-              currentAdmin.value = AdminUser(
+              _currentAdmin.value = AdminUser(
                 userId: user.uid,
                 email: user.email ?? adminData['email'] ?? '',
                 displayName: resolvedDisplayName,
@@ -267,22 +334,22 @@ class AdminAuthService extends GetxController {
                 isActive: true,
               );
             } else {
-              isAdmin.value = false;
+              _isAdmin.value = false;
             }
           }
         } else {
-          isAdmin.value = false;
+          _isAdmin.value = false;
         }
       } else {
-        isAdmin.value = false;
-        adminDocumentId.value = '';
+        _isAdmin.value = false;
+        _adminDocumentId.value = '';
       }
     } catch (e) {
-      isAdmin.value = false;
-      currentAdmin.value = null;
-      adminDocumentId.value = '';
+      _isAdmin.value = false;
+      _currentAdmin.value = null;
+      _adminDocumentId.value = '';
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
@@ -291,7 +358,7 @@ class AdminAuthService extends GetxController {
   /// Admin status is verified by checking Firestore adminUsers collection
   Future<bool> loginAsAdmin(String email, String password) async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
 
       // Authenticate with Firebase Auth directly
       await _auth.signInWithEmailAndPassword(email: email, password: password);
@@ -302,7 +369,7 @@ class AdminAuthService extends GetxController {
       // Verify admin status from Firestore
       await _checkAdminStatus();
 
-      if (!isAdmin.value) {
+      if (!_isAdmin.value) {
         await _auth.signOut();
         return false;
       }
@@ -331,13 +398,13 @@ class AdminAuthService extends GetxController {
       } catch (_) {}
       rethrow; // Re-throw to be caught by UI for generic error messages
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
   /// Logout admin
   Future<void> logout() async {
-    isLoggingOut.value = true;
+    _isLoggingOut.value = true;
 
     // Update presence status BEFORE signing out
     // This ensures we have permission to write the 'offline' status
@@ -351,13 +418,13 @@ class AdminAuthService extends GetxController {
     }
 
     await _auth.signOut();
-    currentAdmin.value = null;
-    isAdmin.value = false;
-    adminDocumentId.value = '';
+    _currentAdmin.value = null;
+    _isAdmin.value = false;
+    _adminDocumentId.value = '';
 
     // Reset logout flag after delay
     Future.delayed(const Duration(seconds: 2), () {
-      isLoggingOut.value = false;
+      _isLoggingOut.value = false;
     });
   }
 
@@ -371,7 +438,7 @@ class AdminAuthService extends GetxController {
   /// Update admin profile (display name and optional password)
   Future<bool> updateProfile({String? displayName, String? newPassword}) async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'updateAdminProfile',
       );
@@ -396,20 +463,20 @@ class AdminAuthService extends GetxController {
       ToastService.showError('Failed to update profile: $e');
       return false;
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
   /// Check if admin has specific role or higher
   bool hasRole(String role) {
-    if (currentAdmin.value == null) return false;
+    if (_currentAdmin.value == null) return false;
     final roleHierarchy = {
       'support': 1,
       'moderator': 2,
       'admin': 3,
       'super_admin': 4,
     };
-    final currentRoleLevel = roleHierarchy[currentAdmin.value!.role] ?? 0;
+    final currentRoleLevel = roleHierarchy[_currentAdmin.value!.role] ?? 0;
     final requiredRoleLevel = roleHierarchy[role] ?? 0;
     return currentRoleLevel >= requiredRoleLevel;
   }
@@ -422,13 +489,13 @@ class AdminAuthService extends GetxController {
     if (host.isEmpty) return null;
     // We send them to the root or a specific reset page.
     // The link in email will be: baseUrl?resetToken=TOKEN&resetEmail=EMAIL
-    return '${uri.scheme}://$host/#/admin/reset-password';
+    return '${uri.scheme}://$host${AppRoutes.adminResetPassword}';
   }
 
   /// Request a password reset link
   Future<bool> requestPasswordResetLink(String email) async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'requestPasswordResetLink',
       );
@@ -450,14 +517,14 @@ class AdminAuthService extends GetxController {
       AdminErrorHandler.handleError(e, context: 'request password reset');
       return false;
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
   /// Verify a password reset token
   Future<bool> verifyPasswordResetToken(String email, String token) async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'verifyPasswordResetToken',
       );
@@ -470,14 +537,14 @@ class AdminAuthService extends GetxController {
       AdminErrorHandler.handleError(e, context: 'verify reset token');
       return false;
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 
   /// Reset password using verification doc (set by verifyPasswordResetToken)
   Future<bool> resetPassword(String email, String newPassword) async {
     try {
-      isLoading.value = true;
+      _isLoading.value = true;
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'resetPassword',
       );
@@ -499,7 +566,7 @@ class AdminAuthService extends GetxController {
       AdminErrorHandler.handleError(e, context: 'reset password');
       return false;
     } finally {
-      isLoading.value = false;
+      _isLoading.value = false;
     }
   }
 }

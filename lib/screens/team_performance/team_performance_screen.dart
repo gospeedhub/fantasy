@@ -19,7 +19,7 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
     with TickerProviderStateMixin {
   final WeeklyPerformanceController _weeklyController =
       Get.find<WeeklyPerformanceController>();
-  final AuthService _authService = AuthService();
+  final AuthService _authService = Get.find<AuthService>();
 
   late TabController _tabController;
   String _currentUserId = '';

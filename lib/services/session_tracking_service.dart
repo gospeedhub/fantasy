@@ -268,7 +268,10 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       'loginMethod': loginMethod,
       'entryPoint': entryPoint,
       'platform': platformName,
-      'appVersion': dotenv.env['APP_VERSION'] ?? 'unknown',
+      'appVersion': const String.fromEnvironment('APP_VERSION').isNotEmpty
+          ? const String.fromEnvironment('APP_VERSION')
+          : (dotenv.isInitialized ? dotenv.env['APP_VERSION'] : null) ??
+                'unknown',
       'deviceInfo': deviceInfoMap,
       'deviceName': structuredDeviceInfo['deviceName'],
       'deviceModel': structuredDeviceInfo['deviceModel'],

@@ -133,8 +133,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 ? (showLeading ? 100 : 0)
                                 : 80)
                           : (Navigator.of(context).canPop()
-                                ? 300 // Increased from 260 to prevent text overflow
-                                : 240)), // Increased from 220
+                                ? 350 // Increased from 300 to prevent text overflow
+                                : 280)), // Increased from 240
                 title: isHome
                     ? (showStats &&
                               !Responsive.isMobile(context) &&

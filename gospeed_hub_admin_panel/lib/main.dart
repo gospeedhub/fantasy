@@ -8,7 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+// import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
 import 'theme/theme.dart';
 import 'routes/app_router.dart';
@@ -34,13 +34,15 @@ void main() async {
         print('[INFO] Logging suppressed for production environment');
       }
 
-      // Load environment variables
+      // Environment variables are now handled via --dart-define for security
+      /*
       try {
         await dotenv.load(fileName: ".env");
         AppLogger.success('Environment variables loaded');
       } catch (e) {
         AppLogger.warning('Could not load .env file: $e');
       }
+      */
 
       // Initialize Firebase
       try {

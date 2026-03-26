@@ -21,6 +21,7 @@ import '../screens/leaderboards/all_weeks_rankings_screen.dart';
 import '../widgets/auth_wrapper.dart';
 
 import '../screens/referral/invite_screen.dart';
+import '../screens/referral/network_screen.dart';
 // import '../screens/referral/referral_stats_screen.dart'; // Mapped to MainScreen
 import '../screens/scoring/players_list_screen.dart';
 
@@ -69,6 +70,7 @@ class AppRoutes {
   static const auth = kIsWeb ? '/' : '/auth';
   static const referralInvite = '/referral/invite';
   static const referralStats = '/referral/stats';
+  static const referralNetwork = '/referral/network';
   static const playersList = '/scoring/players';
   static const predictions = '/predictions';
   static const predictionDashboard = '/prediction-dashboard';
@@ -163,6 +165,7 @@ class AppRoutes {
     GetPage(name: profile, page: () => const MainScreen(initialIndex: 3)),
     GetPage(name: referralInvite, page: () => const InviteScreen()),
     GetPage(name: referralStats, page: () => const MainScreen(initialIndex: 2)),
+    GetPage(name: referralNetwork, page: () => const NetworkScreen()),
     GetPage(name: playersList, page: () => const PlayersListScreen()),
     GetPage(name: predictions, page: () => const PredictionsScreen()),
     GetPage(
@@ -196,6 +199,7 @@ class AppRoutes {
       page: () {
         final args = Get.arguments as Map<String, dynamic>?;
         return TutorialGateScreen(
+          onVideoCompleted: args?['onVideoCompleted'],
           title: args?['title'] ?? 'Watch Tutorial Video',
           description:
               args?['description'] ??

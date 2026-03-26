@@ -4,10 +4,12 @@ import 'package:get_storage/get_storage.dart';
 import '../routes/app_router.dart'; // Add AppRoutes
 
 class AppLaunchService extends GetxController {
-  static const String _isFirstLaunchKey = 'is_first_launch';
-  static const String _hasCompletedOnboardingKey = 'has_completed_onboarding';
+  static const String isFirstLaunchKey = 'is_first_launch';
+  static const String hasCompletedOnboardingKey = 'has_completed_onboarding';
 
-  final GetStorage _box = GetStorage();
+  final GetStorage _box;
+  
+  AppLaunchService({GetStorage? storage}) : _box = storage ?? GetStorage();
 
   final RxBool isFirstLaunch = true.obs;
   final RxBool hasCompletedOnboarding = false.obs;
@@ -20,35 +22,29 @@ class AppLaunchService extends GetxController {
 
   void _loadLaunchState() {
     // Check if this is the first launch
-    isFirstLaunch.value = _box.read(_isFirstLaunchKey) ?? true;
+    final firstLaunchVal = _box.read(isFirstLaunchKey);
+    isFirstLaunch.value = firstLaunchVal ?? true;
 
     // Check if user has completed onboarding
-    hasCompletedOnboarding.value =
-        _box.read(_hasCompletedOnboardingKey) ?? false;
-
-    print(
-      'App Launch Service - First Launch: ${isFirstLaunch.value}, Onboarding Completed: ${hasCompletedOnboarding.value}',
-    );
-
+    final onboardingVal = _box.read(hasCompletedOnboardingKey);
+    hasCompletedOnboarding.value = onboardingVal ?? false;
     // If this is the first launch, ensure theme detection happens
     if (isFirstLaunch.value) {
-      print(
-        '[INFO] First launch detected - theme will be initialized based on system preference',
-      );
+      // theme initialization logic handled by GetMaterialApp or specialized service
     }
   }
 
   /// Marks the app as no longer being on first launch
   void markFirstLaunchComplete() {
     isFirstLaunch.value = false;
-    _box.write(_isFirstLaunchKey, false);
+    _box.write(isFirstLaunchKey, false);
     print('First launch marked as complete');
   }
 
   /// Marks onboarding as completed
   void markOnboardingComplete() {
     hasCompletedOnboarding.value = true;
-    _box.write(_hasCompletedOnboardingKey, true);
+    _box.write(hasCompletedOnboardingKey, true);
     print('Onboarding marked as complete');
   }
 
@@ -56,8 +52,8 @@ class AppLaunchService extends GetxController {
   void resetToFirstLaunch() {
     isFirstLaunch.value = true;
     hasCompletedOnboarding.value = false;
-    _box.write(_isFirstLaunchKey, true);
-    _box.write(_hasCompletedOnboardingKey, false);
+    _box.write(isFirstLaunchKey, true);
+    _box.write(hasCompletedOnboardingKey, false);
     print('App reset to first launch state');
   }
 

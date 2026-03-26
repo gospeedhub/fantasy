@@ -4,8 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../controllers/referral_controller.dart';
 import '../theme/theme.dart';
 import '../services/smart_invite_service.dart';
-import '../services/auth_service.dart';
-import '../services/toast_service.dart';
 import '../utils/responsive.dart';
 
 class ReferralWidget extends StatelessWidget {
@@ -345,36 +343,7 @@ class ReferralWidget extends StatelessWidget {
                           : 16.0,
                     ),
                     ElevatedButton(
-                      onPressed: () async {
-                        try {
-                          // Use the smart invite service for intelligent sharing
-                          final smartInviteService =
-                              Get.find<SmartInviteService>();
-                          final authService = Get.find<AuthService>();
-                          final currentUser = authService.currentUser;
-
-                          if (currentUser != null && stats.inviteCode != null) {
-                            await smartInviteService.shareSmartInviteLink(
-                              referrerId: currentUser.uid,
-                              inviteCode: stats.inviteCode,
-                              customMessage: 'Join me on GoSpeed Hub!',
-                            );
-                          } else {
-                            // User or invite code not available, show error
-                            ToastService.showError(
-                              'User or invite code not available.',
-                            );
-                            print(
-                              'Error: User or invite code not available for sharing',
-                            );
-                          }
-                        } catch (e) {
-                          print('Error using smart invite service: $e');
-                          ToastService.showError(
-                            'Failed to share invite link. Please try again.',
-                          );
-                        }
-                      },
+                      onPressed: () => Get.find<SmartInviteService>().shareInvite(),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.accentColor,
                         foregroundColor: Colors.white,

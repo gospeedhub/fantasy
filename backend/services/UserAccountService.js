@@ -28,7 +28,6 @@ const USER_DATA_COLLECTIONS = [
   { collection: 'teamPerformanceHistory', userIdField: 'userId', description: 'Team Performance History' },
   // Nested array collections - skipped for speed (regenerated regularly)
   { collection: 'gameweekRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
-  { collection: 'gameweekRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
   { collection: 'seasonalRankings', userIdField: 'userId', isNestedArray: true, arrayField: 'rankings' },
 ];
 

@@ -70,6 +70,7 @@ dependencies:
   device_info_plus: ^11.1.1
   shimmer: ^3.0.0
   connectivity_plus: ^7.0.0
+  android_play_install_referrer: ^0.1.0
   
 
 
@@ -83,6 +84,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  mocktail: ^1.0.4
+  get_test: ^4.0.1
+  fake_cloud_firestore: ^3.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -97,7 +101,6 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/images/cubes.png
     - lib/assets/images/
     - lib/assets/images/pitch/
     - lib/assets/applogo/icon.png
@@ -118,6 +121,7 @@ flutter:
     - lib/assets/svgs/apple.svg
     - lib/assets/svgs/formation.svg
     - lib/assets/svgs/premierlogo.svg
+    - lib/assets/svgs/google_play.svg
     - lib/assets/svgs/forgot_password.svg
     - lib/assets/svgs/create_new_password.svg
     - lib/assets/onboarding/compite_and_score.json
@@ -127,7 +131,7 @@ flutter:
     
 
 
-    - .env
+    
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

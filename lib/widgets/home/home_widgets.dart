@@ -187,9 +187,12 @@ class QuickCard extends StatelessWidget {
       desktop: 14,
     );
 
+    final textScaleFactor = MediaQuery.of(context).textScaleFactor;
+
     // Estimate text heights (approximate line height is 1.3 * fontSize)
-    final titleHeight = titleFontSize * 1.3;
-    final subtitleHeight = subtitleFontSize * 1.3 * 2; // 2 lines for subtitle
+    final titleHeight = titleFontSize * 1.3 * textScaleFactor;
+    final subtitleHeight =
+        subtitleFontSize * 1.3 * 2 * textScaleFactor; // 2 lines for subtitle
 
     // Calculate total needed height
     final calculatedHeight =
@@ -201,7 +204,7 @@ class QuickCard extends StatelessWidget {
         subtitleHeight; // subtitle (2 lines)
 
     // Use calculated height with buffer
-    final finalHeight = calculatedHeight + 8;
+    final finalHeight = calculatedHeight + 12;
 
     return InkWell(
       onTap: onTap,
@@ -314,9 +317,12 @@ class ActionCard extends StatelessWidget {
       desktop: 16,
     );
 
+    final textScaleFactor = MediaQuery.of(context).textScaleFactor;
+
     // Estimate text heights (approximate line height is 1.3 * fontSize for better spacing)
-    final titleHeight = titleFontSize * 1.3;
-    final subtitleHeight = subtitleFontSize * 1.3 * 2; // 2 lines max
+    final titleHeight = titleFontSize * 1.3 * textScaleFactor;
+    final subtitleHeight =
+        subtitleFontSize * 1.3 * 2 * textScaleFactor; // 2 lines max
 
     // Calculate total needed height
     final calculatedHeight =
@@ -330,8 +336,8 @@ class ActionCard extends StatelessWidget {
 
     // Use the larger of provided height or calculated height, with some buffer
     final finalHeight = (calculatedHeight > height
-        ? calculatedHeight + 30
-        : height + 20);
+        ? calculatedHeight + 40
+        : height + 30);
 
     return SizedBox(
       width: width,

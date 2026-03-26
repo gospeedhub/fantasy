@@ -7,32 +7,66 @@ import '../widgets/admin/change_password_form.dart';
 import '../routes/app_router.dart';
 import '../services/toast_service.dart';
 
-/// Admin wrapper that checks if user is admin before showing admin dashboard
-class AdminWrapper extends StatelessWidget {
+/// Admin wrapper that resolves auth state and routes accordingly
+class AdminWrapper extends StatefulWidget {
   const AdminWrapper({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // Initialize all admin services
+  State<AdminWrapper> createState() => _AdminWrapperState();
+}
+
+class _AdminWrapperState extends State<AdminWrapper> {
+  late final AdminAuthService _adminAuthService;
+
+  @override
+  void initState() {
+    super.initState();
     initializeAdminServices();
 
-    // Ensure AdminAuthService is available
-    AdminAuthService adminAuthService;
     try {
-      adminAuthService = Get.find<AdminAuthService>();
-    } catch (e) {
-      // If not found, get it from initialization
-      adminAuthService = Get.put(AdminAuthService(), permanent: true);
+      _adminAuthService = Get.find<AdminAuthService>();
+    } catch (_) {
+      _adminAuthService = Get.put(AdminAuthService(), permanent: true);
     }
 
+    ever(_adminAuthService.isInitialized, _onAuthResolved);
+  }
+
+  void _onAuthResolved(bool initialized) {
+    if (!initialized) return;
+    if (!_adminAuthService.isAdmin.value) {
+      final loggingOut = _adminAuthService.isLoggingOut.value;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Get.offAllNamed(AppRoutes.adminLogin);
+        if (!loggingOut) {
+          ToastService.showError(
+            'You do not have admin privileges. Please login as admin.',
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Obx(() {
-      // Only show global loader if we haven't determined admin status yet
-      if (adminAuthService.isLoading.value && !adminAuthService.isAdmin.value) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (!_adminAuthService.isInitialized.value) {
+        return const Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Checking session...', style: TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+        );
       }
 
-      if (adminAuthService.isAdmin.value) {
-        if (adminAuthService.currentAdmin.value?.mustChangePassword == true) {
+      if (_adminAuthService.isAdmin.value) {
+        if (_adminAuthService.currentAdmin.value?.mustChangePassword == true) {
           return Scaffold(
             backgroundColor: Colors.grey[50],
             body: Center(
@@ -45,25 +79,9 @@ class AdminWrapper extends StatelessWidget {
           );
         }
         return const AdminDashboardScreen();
-      } else {
-        // User is not admin, redirect to admin login
-        // Only show error if not logging out intentionally
-        if (!adminAuthService.isLoggingOut.value) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Get.offAllNamed(AppRoutes.adminLogin);
-            ToastService.showError(
-              'You do not have admin privileges. Please login as admin.',
-            );
-          });
-        } else {
-          // Just redirect without error
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Get.offAllNamed(AppRoutes.adminLogin);
-          });
-        }
-
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
+
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     });
   }
 }

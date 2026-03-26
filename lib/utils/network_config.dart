@@ -5,6 +5,25 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class NetworkConfig {
   // Helper to safely get env variable
   static String? _getEnv(String key) {
+    // 1. Try Build-time Environment variables First (Crucial for Web)
+    // String.fromEnvironment requires a constant string literal.
+    // We explicitly check the known keys used in the app:
+    String fromEnv = '';
+    if (key == 'LOCALHOST_URL')
+      fromEnv = const String.fromEnvironment('LOCALHOST_URL');
+    if (key == 'LOCAL_IP_URL')
+      fromEnv = const String.fromEnvironment('LOCAL_IP_URL');
+    if (key == 'BACKEND_URL')
+      fromEnv = const String.fromEnvironment('BACKEND_URL');
+    if (key == 'USE_HOSTED_SERVER')
+      fromEnv = const String.fromEnvironment('USE_HOSTED_SERVER');
+    if (key == 'ADMIN_PANEL_URL')
+      fromEnv = const String.fromEnvironment('ADMIN_PANEL_URL');
+
+    // Note: String.fromEnvironment returns an empty string if missing
+    if (fromEnv.isNotEmpty) return fromEnv;
+
+    // 2. Try DotEnv Runtime variables Second (Used by Mobile/Desktop)
     try {
       if (!dotenv.isInitialized) return null;
       return dotenv.env[key];
@@ -21,15 +40,22 @@ class NetworkConfig {
       _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5001';
 
   // Production backend URL for web platform
-  static const String _productionBackendUrl = 'https://api-c6avn4mf2q-uc.a.run.app/';
+  static const String _productionBackendUrl =
+      'https://us-central1-gospeed-hub.cloudfunctions.net/api';
 
   // Hosted backend URL - loaded from .env file (fallback)
-  static String get _hostedURL =>
-      _getEnv('BACKEND_URL') ?? _productionBackendUrl;
+  static String get _hostedURL {
+    const fromEnv = String.fromEnvironment('BACKEND_URL');
+    if (fromEnv.isNotEmpty) return fromEnv;
+    return _getEnv('BACKEND_URL') ?? _productionBackendUrl;
+  }
 
   // Server preference - loaded from .env file (default to local)
-  static String get _serverPreference =>
-      _getEnv('USE_HOSTED_SERVER') ?? 'false';
+  static String get _serverPreference {
+    const fromEnv = String.fromEnvironment('USE_HOSTED_SERVER');
+    if (fromEnv.isNotEmpty) return fromEnv;
+    return _getEnv('USE_HOSTED_SERVER') ?? 'true';
+  }
 
   // Get the backend URL based on server preference
   static String get backendUrl {
@@ -149,6 +175,13 @@ class NetworkConfig {
     return url;
   }
 
+  // Firebase Emulator configuration
+  static const String emulatorHost = 'localhost';
+  static const int authEmulatorPort = 9099;
+  static const int firestoreEmulatorPort = 8080;
+  static const int functionsEmulatorPort = 5001;
+  static const int storageEmulatorPort = 9199;
+
   // Check if we're in development mode
   static bool get isDevelopment => _serverPreference.toLowerCase() != 'true';
 
@@ -185,6 +218,6 @@ class NetworkConfig {
 
   // Admin Panel URL
   static String get adminPanelUrl {
-    return _getEnv('ADMIN_PANEL_URL') ?? 'https://gospeedhubadmin.web.app';
+    return _getEnv('ADMIN_PANEL_URL') ?? 'https://admin.gospeedhub.com';
   }
 }

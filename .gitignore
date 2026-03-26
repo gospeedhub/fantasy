@@ -58,7 +58,7 @@ backend/.env
 backend/serviceAccountKey.json
 backend/*.key
 backend/*.pem
-
+backend/serviceAccountKey_old.json
 # Node.js dependencies
 **/node_modules/
 **/package-lock.json
@@ -167,7 +167,25 @@ dataconnect-generated/
 # Backup files
 backend.zip
 
-
 //uncessary files
 sprint2.md
 FL_App_Documentation.md
+
+#sha-keys
+SHA.txt
+users.json
+
+# FVM Version Cache
+.fvm/
+.fvmr
+
+#rules
+.agents/
+.agent/
+prompts/
+agents/
+docs/
+archive/    
+scripts/
+testing/
+.fvmrc

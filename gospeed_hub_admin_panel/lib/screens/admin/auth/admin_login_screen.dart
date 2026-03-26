@@ -7,6 +7,7 @@ import '../../../services/admin/admin_auth_service.dart';
 import '../../../services/admin/admin_error_handler.dart';
 import '../../../services/toast_service.dart';
 import '../../../widgets/shared/custom_button.dart';
+import '../../../routes/app_router.dart';
 
 /// Admin login screen for web
 /// Responsive design that works on all screen sizes
@@ -24,6 +25,30 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final _adminAuthService = Get.put(AdminAuthService());
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExistingSession();
+  }
+
+  Future<void> _checkExistingSession() async {
+    // Small delay to allow Firebase to initialize and restore auth state
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Check if we already have a Firebase user (restored from persistence)
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      setState(() => _isLoading = true);
+      final isAuthorized = await _adminAuthService.signInSilently();
+      if (isAuthorized && mounted) {
+        Get.offAllNamed(AppRoutes.adminDashboard);
+      }
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -49,7 +74,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       if (success && mounted) {
         ToastService.showSuccess('Login successful');
-        Get.offAllNamed('/admin/dashboard');
+        Get.offAllNamed(AppRoutes.adminDashboard);
       } else if (mounted) {
         // Check if it's an auth error or admin check error
         final currentUser = _adminAuthService.currentAdmin.value;
@@ -112,7 +137,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       if (success && mounted) {
         ToastService.showSuccess('Login successful');
-        Get.offAllNamed('/admin/dashboard');
+        Get.offAllNamed(AppRoutes.adminDashboard);
       }
       // Error handling is already done in the service (toasts/snackbars)
     } catch (e) {
@@ -159,7 +184,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   controller: emailController,
                   decoration: InputDecoration(
                     labelText: 'Email Address *',
-                    hintText: 'admin@example.com',
+                    hintText: 'admin@gospeedhub.com',
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),

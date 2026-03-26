@@ -8,8 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../services/smart_invite_service.dart';
-import '../../services/auth_service.dart';
-import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 
 class InviteScreen extends StatelessWidget {
@@ -269,7 +267,7 @@ class InviteScreen extends StatelessWidget {
                             ),
                             _buildRewardRow(
                               icon: Icons.person_add,
-                              title: 'Direct Invite (Level 1)',
+                              title: 'Direct Invite (Primary)',
                               points: '5 points',
                               color: Colors.green,
                               context: context,
@@ -283,7 +281,7 @@ class InviteScreen extends StatelessWidget {
                             ),
                             _buildRewardRow(
                               icon: Icons.people,
-                              title: 'Level 2 Referral',
+                              title: 'Secondary Referral',
                               points: '3 points',
                               color: Colors.orange,
                               context: context,
@@ -297,7 +295,7 @@ class InviteScreen extends StatelessWidget {
                             ),
                             _buildRewardRow(
                               icon: Icons.groups,
-                              title: 'Level 3 Referral',
+                              title: 'Tertiary Referral',
                               points: '1 point',
                               color: Colors.blue,
                               context: context,
@@ -406,10 +404,9 @@ class InviteScreen extends StatelessWidget {
                                               : 24.0,
                                         ),
                                         IconButton(
-                                          onPressed: () => _copyToClipboard(
-                                            stats.inviteCode ?? '',
-                                            'Invite code',
-                                          ),
+                                          onPressed: () =>
+                                              Get.find<SmartInviteService>()
+                                                  .copyInviteCode(),
                                           icon: Icon(
                                             Icons.copy,
                                             color: AppTheme.accentColor,
@@ -440,47 +437,9 @@ class InviteScreen extends StatelessWidget {
                                         child: SizedBox(
                                           height: 40,
                                           child: ElevatedButton(
-                                            onPressed: () async {
-                                              try {
-                                                // Use the smart invite service for intelligent sharing
-                                                final smartInviteService =
-                                                    Get.find<
-                                                      SmartInviteService
-                                                    >();
-                                                final authService =
-                                                    Get.find<AuthService>();
-                                                final currentUser =
-                                                    authService.currentUser;
-
-                                                if (currentUser != null &&
-                                                    stats.inviteCode != null) {
-                                                  await smartInviteService
-                                                      .shareSmartInviteLink(
-                                                        referrerId:
-                                                            currentUser.uid,
-                                                        inviteCode:
-                                                            stats.inviteCode,
-                                                        customMessage:
-                                                            'Join me on GoSpeed Hub!',
-                                                      );
-                                                } else {
-                                                  // User or invite code not available, show error
-                                                  ToastService.showError(
-                                                    'User or invite code not available.',
-                                                  );
-                                                  print(
-                                                    'Error: User or invite code not available for sharing',
-                                                  );
-                                                }
-                                              } catch (e) {
-                                                print(
-                                                  'Error using smart invite service: $e',
-                                                );
-                                                ToastService.showError(
-                                                  'Failed to share invite link. Please try again.',
-                                                );
-                                              }
-                                            },
+                                            onPressed: () =>
+                                                Get.find<SmartInviteService>()
+                                                    .shareInvite(),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:
                                                   AppTheme.accentColor,
@@ -510,10 +469,9 @@ class InviteScreen extends StatelessWidget {
                                         child: SizedBox(
                                           height: 40,
                                           child: ElevatedButton(
-                                            onPressed: () => _copyToClipboard(
-                                              stats.inviteLink ?? '',
-                                              'Invite link',
-                                            ),
+                                            onPressed: () =>
+                                                Get.find<SmartInviteService>()
+                                                    .copyInviteLink(),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:
                                                   AppTheme.accentColor,
@@ -587,17 +545,36 @@ class InviteScreen extends StatelessWidget {
                                         color: Colors.grey.shade300,
                                       ),
                                     ),
-                                    child: QrImageView(
-                                      data: stats.inviteLink ?? '',
-                                      version: QrVersions.auto,
-                                      size: Responsive.isMobile(context)
-                                          ? 160.0
-                                          : Responsive.isTablet(context)
-                                          ? 200.0
-                                          : 240.0,
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: Colors.black,
-                                    ),
+                                    child:
+                                        (stats.inviteLink != null &&
+                                            stats.inviteLink!.isNotEmpty)
+                                        ? QrImageView(
+                                            data: stats.inviteLink!,
+                                            version: QrVersions.auto,
+                                            size: Responsive.isMobile(context)
+                                                ? 160.0
+                                                : Responsive.isTablet(context)
+                                                ? 200.0
+                                                : 240.0,
+                                            backgroundColor: Colors.white,
+                                            foregroundColor: Colors.black,
+                                          )
+                                        : SizedBox(
+                                            width: Responsive.isMobile(context)
+                                                ? 160.0
+                                                : Responsive.isTablet(context)
+                                                ? 200.0
+                                                : 240.0,
+                                            height: Responsive.isMobile(context)
+                                                ? 160.0
+                                                : Responsive.isTablet(context)
+                                                ? 200.0
+                                                : 240.0,
+                                            child: const Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                          ),
                                   ),
                                   SizedBox(
                                     height: Responsive.isMobile(context)
@@ -628,6 +605,7 @@ class InviteScreen extends StatelessWidget {
                         ],
                       );
                     }),
+                    const SizedBox(height: 100),
                   ],
                 ),
               ),
@@ -706,10 +684,5 @@ class InviteScreen extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  void _copyToClipboard(String text, String label) {
-    Clipboard.setData(ClipboardData(text: text));
-    ToastService.showSuccess('$label copied to clipboard.');
   }
 }

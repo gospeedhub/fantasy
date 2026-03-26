@@ -158,5 +158,5 @@ module.exports = {
   getAdminAccountHTML,
   getAdminAccountText,
   getPasswordResetHTML,
-  getPasswordResetText
+  getPasswordResetText,
 };

@@ -171,7 +171,7 @@ flutter pub get
 
 **Important**: You should use the **SAME existing web app registration** from your Firebase project. Here's why:
 
-- Both apps (main and admin) use the same Firebase project (`fantasy-league-b583f`)
+- Both apps (main and admin) use the same Firebase project (`gospeed-hub`)
 - They share the same Firestore database, Authentication, Storage, etc.
 - Using the same web app ID is simpler and works perfectly
 - The app ID is mainly for analytics tracking - having separate IDs is optional
@@ -198,7 +198,7 @@ This will use the existing web app ID: `1:513615214821:web:73572f0698187d5390bc0
 If you want separate analytics tracking for admin vs user web apps:
 
 1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Select your project: `fantasy-league-b583f`
+2. Select your project: `gospeed-hub`
 3. Click the gear icon → Project settings
 4. Scroll to "Your apps" section
 5. Click "Add app" → Select Web (</>) icon
@@ -207,7 +207,7 @@ If you want separate analytics tracking for admin vs user web apps:
 8. Run in admin_panel directory:
    ```bash
    flutterfire configure
-   # Select: fantasy-league-b583f
+   # Select: gospeed-hub
    # Select: web (check it)
    # Select the NEW web app you just created
    ```
@@ -555,7 +555,7 @@ Create `lib/config/app_config.dart` (minimal version):
 ```dart
 class AppConfig {
   static const String appName = 'Fantasy League Admin Panel';
-  static const String firebaseProjectId = 'fantasy-league-b583f';
+  static const String firebaseProjectId = 'gospeed-hub';
 }
 ```
 
@@ -649,7 +649,7 @@ firebase login
 firebase init hosting
 
 # Select:
-# - Use existing project: fantasy-league-b583f
+# - Use existing project: gospeed-hub
 # - Public directory: build/web
 # - Single-page app: Yes
 # - Set up automatic builds: No
@@ -661,8 +661,8 @@ firebase deploy --only hosting
 ### 13.3 Alternative: Deploy to Different Subdomain
 
 You can deploy admin panel to:
-- `admin.fantasy-league-b583f.web.app`
-- `admin-panel.fantasy-league-b583f.web.app`
+- `admin.gospeed-hub.web.app`
+- `admin-panel.gospeed-hub.web.app`
 - Or custom domain: `admin.yourdomain.com`
 
 Update `firebase.json`:

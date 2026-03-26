@@ -134,6 +134,15 @@ class ReferralService {
     }
   }
 
+  /// Recalculate all points for the user from source collections
+  Future<void> recalculatePoints(String userId) async {
+    try {
+      await _apiService.recalculateUserPoints(userId);
+    } catch (e) {
+      print('[ERROR] ReferralService: Failed to recalculate points: $e');
+    }
+  }
+
   /// Clear all referral service data (used when user logs out or deletes account)
   void clearAllData() {
     try {

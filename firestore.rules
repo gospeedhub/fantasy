@@ -415,16 +415,10 @@ service cloud.firestore {
       allow write: if false; // No subcollections
     }
     
-    // Default deny all other documents, but allow admins to read
-    match /{document=**} {
-      allow read: if isAdmin(); // Admins can read any document
-      allow write: if false;
-    }
-
     // Catch-all for all documents not explicitly matched above
     match /{document=**} {
       allow read, write, delete: if isAdmin();
-}
+    }
 
   }
 }

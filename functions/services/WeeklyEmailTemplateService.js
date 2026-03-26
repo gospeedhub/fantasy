@@ -3,11 +3,11 @@ class WeeklyEmailTemplateService {
    * Generate HTML email template with dynamic data
    * @param {Object} emailData - Email data object
    * @param {string} displayName - User's display name
-   * @returns {string} HTML email content
+   * @return {string} HTML email content
    */
   generateHTMLTemplate(emailData, displayName) {
     const greeting = displayName || "Manager";
-    
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -221,24 +221,24 @@ class WeeklyEmailTemplateService {
       <h3 class="section-title">Your Squad Performance</h3>
       <table class="performance-table">
         <tr><th>Player</th><th>Points</th></tr>
-        ${emailData.players.map(player => `
-          <tr><td>${player.name}${player.isCaptain ? ' (C)' : ''}${player.isViceCaptain ? ' (VC)' : ''}</td><td>${player.points}</td></tr>
-        `).join('')}
+        ${emailData.players.map((player) => `
+          <tr><td>${player.name}${player.isCaptain ? " (C)" : ""}${player.isViceCaptain ? " (VC)" : ""}</td><td>${player.points}</td></tr>
+        `).join("")}
       </table>
 
       <!-- Upcoming Matches -->
       <h3 class="section-title">Next Gameweek Preview</h3>
       <table class="matches-table">
         <tr><th>Fixture</th><th>Time</th></tr>
-        ${emailData.fixtures.map(fixture => `
+        ${emailData.fixtures.map((fixture) => `
           <tr><td>${fixture.homeTeam} vs ${fixture.awayTeam}</td><td>${fixture.kickoff}</td></tr>
-        `).join('')}
+        `).join("")}
       </table>
     </div>
 
     <!-- Footer -->
     <div class="footer">
-      <img src="https://firebasestorage.googleapis.com/v0/b/fantasy-league-b583f.firebasestorage.app/o/icon.png?alt=media&token=77394a1e-2d77-4113-bfec-f173294b9ff5" alt="GoSpeed Hub Logo" class="footer-logo">
+      <img src="https://firebasestorage.googleapis.com/v0/b/gospeed-hub.firebasestorage.app/o/icon.png?alt=media" alt="GoSpeed Hub Logo" class="footer-logo">
       <a href="#">Unsubscribe</a>
       <div class="footer-text">
         You're receiving this because you're part of the Fantasy Weekly League.
@@ -256,11 +256,11 @@ class WeeklyEmailTemplateService {
    * Generate plain text version of the email
    * @param {Object} emailData - Email data object
    * @param {string} displayName - User's display name
-   * @returns {string} Plain text email content
+   * @return {string} Plain text email content
    */
   generateTextVersion(emailData, displayName) {
     const greeting = displayName || "Manager";
-    
+
     return `
 Hello ${greeting},
 
@@ -273,10 +273,10 @@ Your Performance:
 - Rank Change: ${emailData.rankChange}
 
 Team: ${emailData.teamName}
-${emailData.players.map(p => `${p.name}${p.isCaptain ? ' (C)' : ''}${p.isViceCaptain ? ' (VC)' : ''}: ${p.points} pts`).join('\n')}
+${emailData.players.map((p) => `${p.name}${p.isCaptain ? " (C)" : ""}${p.isViceCaptain ? " (VC)" : ""}: ${p.points} pts`).join("\n")}
 
 Next Gameweek ${emailData.nextGameweek}:
-${emailData.fixtures.map(f => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).join('\n')}
+${emailData.fixtures.map((f) => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).join("\n")}
 
     Unsubscribe: #
 

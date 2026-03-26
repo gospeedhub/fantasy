@@ -74,11 +74,16 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
     });
 
     // On desktop/tablet: use larger height for full-width banner effect
-    final carouselHeight = Responsive.isMobile(context)
-        ? 185.0 // Increased from 170.0 to 185.0 to fix overflow on mobile
+    final textScaleFactor = MediaQuery.of(context).textScaleFactor;
+    final baseHeight = Responsive.isMobile(context)
+        ? 185.0
         : Responsive.isTablet(context)
         ? 220.0
-        : 260.0; // Reduced height for desktop to be less dominant
+        : 260.0;
+    final carouselHeight = baseHeight *
+        (textScaleFactor < 1.0
+            ? 1.0
+            : (textScaleFactor > 1.2 ? textScaleFactor * 0.9 : textScaleFactor));
 
     return Column(
       children: [

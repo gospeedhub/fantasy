@@ -22,7 +22,7 @@ router.get('/status', async (req, res) => {
     const status = automationService.getAutomationStatus();
     const monitoringStatus = monitoringService.getMonitoringStatus();
     const errorHandlingStatus = errorHandlingService.getErrorHandlingStatus();
-    
+
     res.json({
       success: true,
       data: {
@@ -48,13 +48,13 @@ router.get('/status', async (req, res) => {
 router.post('/start', async (req, res) => {
   try {
     console.log('[INFO] Starting automation services...');
-    
+
     // Start automation service
     automationService.start();
-    
+
     // Initialize monitoring
     monitoringService.initialize();
-    
+
     res.json({
       success: true,
       message: 'Automation services started successfully',
@@ -79,10 +79,10 @@ router.post('/start', async (req, res) => {
 router.post('/stop', async (req, res) => {
   try {
     console.log('[STOP] Stopping automation services...');
-    
+
     // Stop automation service
     automationService.stop();
-    
+
     res.json({
       success: true,
       message: 'Automation services stopped successfully',
@@ -106,9 +106,9 @@ router.post('/stop', async (req, res) => {
 router.post('/real-time/enable', async (req, res) => {
   try {
     console.log('[REFRESHING] Enabling real-time processing...');
-    
+
     const enabled = automationService.enableRealTimeProcessing();
-    
+
     if (enabled) {
       res.json({
         success: true,
@@ -137,9 +137,9 @@ router.post('/real-time/enable', async (req, res) => {
 router.post('/real-time/disable', async (req, res) => {
   try {
     console.log('[REFRESHING] Disabling real-time processing...');
-    
+
     const disabled = automationService.disableRealTimeProcessing();
-    
+
     if (disabled) {
       res.json({
         success: true,
@@ -168,7 +168,7 @@ router.post('/real-time/disable', async (req, res) => {
 router.get('/queue/status', async (req, res) => {
   try {
     const queueStatus = automationService.getProcessingQueueStatus();
-    
+
     res.json({
       success: true,
       data: queueStatus
@@ -189,9 +189,9 @@ router.get('/queue/status', async (req, res) => {
 router.post('/queue/clear', async (req, res) => {
   try {
     console.log('[INFO] Clearing processing queues...');
-    
+
     automationService.clearProcessingQueues();
-    
+
     res.json({
       success: true,
       message: 'Processing queues cleared successfully'
@@ -212,35 +212,35 @@ router.post('/queue/clear', async (req, res) => {
 router.get('/logs', async (req, res) => {
   try {
     const { limit = 100, eventType, status, startDate, endDate } = req.query;
-    
+
     let query = automationService.db.collection('automationLogs');
-    
+
     // Apply filters
     if (eventType) {
       query = query.where('eventType', '==', eventType);
     }
-    
+
     if (status) {
       query = query.where('status', '==', status);
     }
-    
+
     if (startDate) {
       query = query.where('timestamp', '>=', new Date(startDate));
     }
-    
+
     if (endDate) {
       query = query.where('timestamp', '<=', new Date(endDate));
     }
-    
+
     // Order by timestamp and limit
     query = query.orderBy('timestamp', 'desc').limit(parseInt(limit));
-    
+
     const snapshot = await query.get();
     const logs = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
     }));
-    
+
     res.json({
       success: true,
       data: {
@@ -271,7 +271,7 @@ router.get('/logs', async (req, res) => {
 router.get('/health', async (req, res) => {
   try {
     const healthStatus = await monitoringService.performHealthCheck();
-    
+
     res.json({
       success: true,
       data: healthStatus
@@ -292,7 +292,7 @@ router.get('/health', async (req, res) => {
 router.get('/metrics', async (req, res) => {
   try {
     const metrics = await monitoringService.collectMetrics();
-    
+
     res.json({
       success: true,
       data: metrics
@@ -313,26 +313,26 @@ router.get('/metrics', async (req, res) => {
 router.post('/test/team-deletion', async (req, res) => {
   try {
     const { userId, teamData } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({
         success: false,
         error: 'userId is required'
       });
     }
-    
+
     console.log(`[INFO] Testing team deletion cleanup for user: ${userId}`);
-    
+
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
     const realTimeScoring = new RealTimeScoringService();
-    
+
     // Test the cleanup process
     const cleanupResults = await realTimeScoring.cleanupDeletedTeamData(
-      userId, 
+      userId,
       teamData || { userId, teamName: 'Test Team' }
     );
-    
+
     res.json({
       success: true,
       message: 'Team deletion cleanup test completed',
@@ -357,32 +357,32 @@ router.post('/test/team-deletion', async (req, res) => {
 router.post('/test/cleanup-standings', async (req, res) => {
   try {
     const { userId } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({
         success: false,
         error: 'userId is required'
       });
     }
-    
+
     console.log(`[INFO] Testing standings cleanup for user: ${userId}`);
-    
+
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
     const realTimeScoring = new RealTimeScoringService();
-    
+
     // Test only the standings cleanup part
     const cleanupResults = await realTimeScoring.cleanupDeletedTeamData(
-      userId, 
+      userId,
       { userId, teamName: 'Test Team' }
     );
-    
+
     res.json({
       success: true,
       message: 'Standings cleanup test completed',
       data: {
         userId,
-        standingsCleanup: cleanupResults.gameweekStandings,
+        standingsCleanup: cleanupResults.gameweekRankings,
         totalCleanup: cleanupResults
       }
     });
@@ -402,20 +402,20 @@ router.post('/test/cleanup-standings', async (req, res) => {
 router.post('/test/add-to-standings', async (req, res) => {
   try {
     const { userId, teamData, gameweek, season } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({
         success: false,
         error: 'userId is required'
       });
     }
-    
+
     console.log(`[INFO] Testing add team to standings for user: ${userId}`);
-    
+
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
     const realTimeScoring = new RealTimeScoringService();
-    
+
     // Test adding team to standings
     const standingsUpdated = await realTimeScoring.addTeamToStandings(
       userId,
@@ -423,7 +423,7 @@ router.post('/test/add-to-standings', async (req, res) => {
       gameweek || 1,
       season || '2025/26'
     );
-    
+
     res.json({
       success: true,
       message: 'Add team to standings test completed',
@@ -450,20 +450,20 @@ router.post('/test/add-to-standings', async (req, res) => {
 router.post('/test/add-to-all-gameweek-standings', async (req, res) => {
   try {
     const { userId, teamData, currentGameweek, season } = req.body;
-    
+
     if (!userId) {
       return res.status(400).json({
         success: false,
         error: 'userId is required'
       });
     }
-    
+
     console.log(`[INFO] Testing add team to all gameweek standings for user: ${userId}`);
-    
+
     // Import RealTimeScoringService
     const RealTimeScoringService = require('../services/RealTimeScoringService');
     const realTimeScoring = new RealTimeScoringService();
-    
+
     // Test adding team to all gameweek standings
     const standingsUpdated = await realTimeScoring.addTeamToAllGameweekStandings(
       userId,
@@ -471,7 +471,7 @@ router.post('/test/add-to-all-gameweek-standings', async (req, res) => {
       currentGameweek || 5,
       season || '2025/26'
     );
-    
+
     res.json({
       success: true,
       message: 'Add team to all gameweek standings test completed',

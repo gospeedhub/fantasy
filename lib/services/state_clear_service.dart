@@ -21,11 +21,11 @@ import '../controllers/firebase_standings_controller.dart';
 import '../services/unified_points_service.dart';
 
 /// Service responsible for clearing all user-specific state when logging out or deleting account
-class StateClearService {
-  static final GetStorage _storage = GetStorage();
+class StateClearService extends GetxService {
+  final GetStorage _storage = GetStorage();
 
   /// Clear all user-specific state from controllers and services
-  static Future<void> clearAllUserState() async {
+  Future<void> clearAllUserState() async {
     try {
       print('[INFO] StateClearService: Starting to clear all user state...');
 
@@ -48,7 +48,7 @@ class StateClearService {
   }
 
   /// Reinitialize controllers for new user (called when user logs in)
-  static Future<void> reinitializeForNewUser() async {
+  Future<void> reinitializeForNewUser() async {
     try {
       print(
         '🔄 StateClearService: Reinitializing ALL controllers for new user...',
@@ -124,7 +124,7 @@ class StateClearService {
   }
 
   /// Clear all controller state (including missing controllers)
-  static Future<void> _clearControllers() async {
+  Future<void> _clearControllers() async {
     try {
       print('[INFO] StateClearService: Clearing ALL controllers...');
 
@@ -225,7 +225,7 @@ class StateClearService {
   }
 
   /// Clear all service state
-  static Future<void> _clearServices() async {
+  Future<void> _clearServices() async {
     try {
       print('[INFO] StateClearService: Clearing services...');
 
@@ -276,7 +276,7 @@ class StateClearService {
   }
 
   /// Clear all local storage
-  static Future<void> _clearLocalStorage() async {
+  Future<void> _clearLocalStorage() async {
     try {
       print('[INFO] StateClearService: Clearing local storage...');
 
@@ -324,6 +324,11 @@ class StateClearService {
       ];
 
       for (final key in keysToRemove) {
+        // Double check we don't accidentally remove pre-auth invitation data
+        if (key == 'pending_invite_code' || key == 'pending_inviter_data') {
+          continue;
+        }
+
         if (_storage.hasData(key)) {
           _storage.remove(key);
           print('[INFO] Removed storage key: $key');
@@ -346,7 +351,7 @@ class StateClearService {
   }
 
   /// Clear FCM token from Firestore and local storage
-  static Future<void> _clearFCMToken() async {
+  Future<void> _clearFCMToken() async {
     try {
       print('[INFO] StateClearService: Clearing FCM token...');
 
@@ -366,6 +371,11 @@ class StateClearService {
 
   /// Check if a storage key is user-specific
   static bool _isUserSpecificKey(String key) {
+    // Specifically protect pre-authentication invitation data
+    if (key == 'pending_invite_code' || key == 'pending_inviter_data') {
+      return false;
+    }
+
     final userSpecificPatterns = [
       'user_',
       'fantasy_',
@@ -389,7 +399,7 @@ class StateClearService {
   }
 
   /// Reset app to initial state (useful for testing)
-  static Future<void> resetAppToInitialState() async {
+  Future<void> resetAppToInitialState() async {
     try {
       print(
         '[REFRESHING] StateClearService: Resetting app to initial state...',

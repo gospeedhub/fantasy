@@ -4,9 +4,67 @@ import '../utils/responsive.dart';
 
 /// Service for displaying toast messages throughout the app
 /// Uses fade in/out animations for smooth appearance
-class ToastService {
+class ToastService extends GetxService {
   /// Show a success toast message at the bottom of the screen
   static void showSuccess(String message) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().success(message);
+    } else {
+      // Fallback for tests or when NOT using GetX
+      debugPrint('Toast Success: $message');
+    }
+  }
+
+  /// Show an error toast message at the bottom of the screen
+  static void showError(String message) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().error(message);
+    } else {
+      debugPrint('Toast Error: $message');
+    }
+  }
+
+  /// Show an info toast message at the bottom of the screen
+  static void showInfo(String message) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().info(message);
+    } else {
+      debugPrint('Toast Info: $message');
+    }
+  }
+
+  /// Show a warning toast message at the bottom of the screen
+  static void showWarning(String message) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().warning(message);
+    } else {
+      debugPrint('Toast Warning: $message');
+    }
+  }
+
+  /// Show a custom toast message with specified parameters
+  static void show(
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    Color? backgroundColor,
+    Color? textColor,
+    IconData? icon,
+  }) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().custom(
+        message,
+        duration: duration,
+        backgroundColor: backgroundColor,
+        textColor: textColor,
+        icon: icon,
+      );
+    } else {
+      debugPrint('Toast Custom: $message');
+    }
+  }
+
+  // Instance methods for real usage
+  void success(String message) {
     _showFadeToast(
       message: message,
       backgroundColor: Colors.green,
@@ -15,8 +73,7 @@ class ToastService {
     );
   }
 
-  /// Show an error toast message at the bottom of the screen
-  static void showError(String message) {
+  void error(String message) {
     _showFadeToast(
       message: message,
       backgroundColor: Colors.red,
@@ -25,8 +82,7 @@ class ToastService {
     );
   }
 
-  /// Show an info toast message at the bottom of the screen
-  static void showInfo(String message) {
+  void info(String message) {
     _showFadeToast(
       message: message,
       backgroundColor: Colors.blueAccent,
@@ -35,8 +91,7 @@ class ToastService {
     );
   }
 
-  /// Show a warning toast message at the bottom of the screen
-  static void showWarning(String message) {
+  void warning(String message) {
     _showFadeToast(
       message: message,
       backgroundColor: Colors.orange,
@@ -45,8 +100,7 @@ class ToastService {
     );
   }
 
-  /// Show a custom toast message with specified parameters
-  static void show(
+  void custom(
     String message, {
     Duration duration = const Duration(seconds: 3),
     Color? backgroundColor,
@@ -63,7 +117,7 @@ class ToastService {
   }
 
   /// Internal method to show fade in/out toast
-  static void _showFadeToast({
+  void _showFadeToast({
     required String message,
     required Color backgroundColor,
     required Duration duration,
@@ -71,9 +125,24 @@ class ToastService {
     Color? textColor,
   }) {
     final overlay = Get.key.currentState?.overlay;
-    if (overlay == null) return;
+    if (overlay == null) {
+      debugPrint('Toast (No Overlay): $message');
+      return;
+    }
 
     late OverlayEntry overlayEntry;
+    bool isRemoved = false;
+    void removeEntry() {
+      if (!isRemoved) {
+        try {
+          isRemoved = true;
+          overlayEntry.remove();
+        } catch (e) {
+          debugPrint('[ERROR] ToastService: Failed to remove overlay: $e');
+        }
+      }
+    }
+
     overlayEntry = OverlayEntry(
       builder: (context) => _FadeToastWidget(
         message: message,
@@ -81,9 +150,7 @@ class ToastService {
         icon: icon,
         textColor: textColor ?? Colors.white,
         duration: duration,
-        onDismiss: () {
-          overlayEntry.remove();
-        },
+        onDismiss: removeEntry,
       ),
     );
 
@@ -91,9 +158,7 @@ class ToastService {
 
     // Auto remove after duration
     Future.delayed(duration, () {
-      if (overlayEntry.mounted) {
-        overlayEntry.remove();
-      }
+      removeEntry();
     });
   }
 }

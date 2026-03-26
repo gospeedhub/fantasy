@@ -52,7 +52,7 @@ class SettingsService extends GetxService {
         await _storage.write(_themeKey, 'light');
         print('[INFO] First install - Using light theme as default');
         
-        // TODO: Uncomment below to enable system theme detection on first install
+        // System theme detection can be enabled here if required in the future
         // // First install - detect system theme
         // final systemTheme = await _detectSystemTheme();
         // themeMode.value = systemTheme;

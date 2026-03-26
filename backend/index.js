@@ -378,7 +378,7 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
         // Ensure we have the required fields for referral system
         if (!userData.inviteCode) {
           userData.inviteCode = await generateUniqueInviteCode();
-          userData.inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${userData.inviteCode}`;
+          userData.inviteLink = `https://gospeed-hub.web.app/invite.html/${userData.inviteCode}`;
         }
         if (userData.totalPoints === undefined) userData.totalPoints = 0;
         if (userData.totalReferrals === undefined) userData.totalReferrals = 0;
@@ -448,13 +448,13 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       } else {
         // User doesn't have an invite code, generate a new one
         inviteCode = await generateUniqueInviteCode();
-        inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${inviteCode}`;
+        inviteLink = `https://gospeed-hub.web.app/invite.html/${inviteCode}`;
         console.log(`Generated new invite code: ${inviteCode} for existing user ${userId}`);
       }
     } else {
       // Generate new invite code for new user
       inviteCode = await generateUniqueInviteCode();
-      inviteLink = `https://fantasy-league-b583f.web.app/invite.html/${inviteCode}`;
+      inviteLink = `https://gospeed-hub.web.app/invite.html/${inviteCode}`;
       console.log(`Generated new invite code: ${inviteCode} for new user ${userId}`);
     }
 
@@ -888,7 +888,11 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
     });
 
     // Award points and update referral chain for referrer
-    await awardReferralPoints(batch, newUserId, referrerId, referralId);
+    // Fetch display name first to store in hierarchy
+    const newUserDoc = await db.collection('users').doc(newUserId).get();
+    const newUserName = newUserDoc.exists ? newUserDoc.data().displayName : 'User';
+    
+    await awardReferralPoints(batch, newUserId, referrerId, referralId, newUserName);
 
     console.log(`Successfully processed referral for user ${newUserId}`);
 
@@ -934,7 +938,7 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
 }
 
 // Award referral points to referrer and upstream levels
-async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
+async function awardReferralPoints(batch, newUserId, referrerId, referralId, newUserName) {
   if (!db) {
     throw new Error('Firebase not initialized');
   }
@@ -991,9 +995,11 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
         const hierarchyData = hierarchyDoc.data();
         const levelKey = `level${referrerLevel + 1}`;
         const currentLevel = hierarchyData[levelKey] || [];
+        const userNames = hierarchyData.userNames || {};
 
         batch.update(hierarchyRef, {
           [levelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
+          [`userNames.${newUserId}`]: newUserName || 'User',
           totalNetwork: admin.firestore.FieldValue.increment(1),
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
@@ -1047,9 +1053,11 @@ async function awardReferralPoints(batch, newUserId, referrerId, referralId) {
               const upstreamHierarchyData = upstreamHierarchyDoc.data();
               const upstreamLevelKey = `level${upstreamLevel + 2}`;
               const currentUpstreamLevel = upstreamHierarchyData[upstreamLevelKey] || [];
+              const upstreamUserNames = upstreamHierarchyData.userNames || {};
 
               batch.update(upstreamHierarchyRef, {
                 [upstreamLevelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
+                [`userNames.${newUserId}`]: newUserName || 'User',
                 totalNetwork: admin.firestore.FieldValue.increment(1),
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
               });
@@ -1768,7 +1776,7 @@ app.post('/api/referral/generate-code', authenticateUser, async (req, res) => {
 
     // Generate new code
     const newInviteCode = await generateUniqueInviteCode();
-    const newInviteLink = `https://fantasy-league-b583f.web.app/invite.html/${newInviteCode}`;
+    const newInviteLink = `https://gospeed-hub.web.app/invite.html/${newInviteCode}`;
 
     const batch = db.batch();
 

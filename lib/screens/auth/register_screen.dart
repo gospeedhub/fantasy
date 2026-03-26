@@ -5,6 +5,7 @@ import 'package:flutter/services.dart'; // Added for FilteringTextInputFormatter
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/auth_service.dart';
+import '../../services/deep_link_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
@@ -69,12 +70,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     });
 
-    // Ensure ReferralController is available
+    // Ensure ReferralController is available and initialize it
+    if (!Get.isRegistered<ReferralController>()) {
+      Get.lazyPut(() => ReferralController());
+    }
+    _referralController = Get.find<ReferralController>();
+
+    // Pre-fill referral code from a pending deep link
+    _applyPendingInviteCode();
+  }
+
+  void _applyPendingInviteCode() {
     try {
-      _referralController = Get.find<ReferralController>();
+      final deepLinkService = Get.find<DeepLinkService>();
+      final code = deepLinkService.peekPendingInviteCode();
+      if (code != null && code.isNotEmpty) {
+        referralCodeController.text = code.toUpperCase();
+        setState(() => showReferralField = true);
+        _validateReferralCode(code.toUpperCase());
+      }
     } catch (e) {
-      print('ReferralController not available: $e');
-      // This should not happen if properly initialized in main.dart
+      print('[WARN] RegisterScreen: DeepLinkService not available: $e');
     }
   }
 
@@ -109,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     // Name validation
     if (nameController.text.trim().isEmpty) {
-      setState(() => _nameError = 'Please enter your name.');
+      setState(() => _nameError = 'Please enter your name');
       isValid = false;
     } else {
       setState(() => _nameError = null);
@@ -138,10 +154,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       // Confirm Password validation
       if (confirmPasswordController.text.isEmpty) {
-        setState(() => _confirmPasswordError = 'Please confirm your password.');
+        setState(() => _confirmPasswordError = 'Please confirm your password');
         isValid = false;
       } else if (passwordController.text != confirmPasswordController.text) {
-        setState(() => _confirmPasswordError = 'Passwords do not match.');
+        setState(() => _confirmPasswordError = 'Passwords do not match');
         isValid = false;
       } else {
         setState(() => _confirmPasswordError = null);
@@ -265,6 +281,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Column(
                       children: [
                         CustomTextField(
+                          key: const Key('register_name_field'),
                           controller: nameController,
                           label: 'Name',
                           icon: Icons.person,
@@ -277,6 +294,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 16),
                         CustomTextField(
+                          key: const Key('register_email_field'),
                           controller: emailController,
                           label: 'Email',
                           icon: Icons.email,
@@ -290,6 +308,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 16),
                         if (!useOtp) ...[
                           CustomTextField(
+                            key: const Key('register_password_field'),
                             controller: passwordController,
                             label: 'Password',
                             icon: Icons.lock,
@@ -316,6 +335,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 16),
                           CustomTextField(
+                            key: const Key('register_confirm_password_field'),
                             controller: confirmPasswordController,
                             label: 'Confirm Password',
                             icon: Icons.lock_outline,
@@ -349,6 +369,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 children: [
                                   Expanded(
                                     child: CustomTextField(
+                                      key: const Key('register_otp_field'),
                                       controller: otpController,
                                       label: '6-digit code',
                                       icon: Icons.pin,
@@ -693,8 +714,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Builder(
-                                builder: (context) {
+                              Obx(
+                                () {
                                   try {
                                     if (_referralController
                                         .isValidatingCode
@@ -736,8 +757,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
 
                           // Show referrer info when code is valid
-                          Builder(
-                            builder: (context) {
+                          Obx(
+                            () {
                               try {
                                 final result = _referralController
                                     .codeValidationResult
@@ -767,7 +788,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                                 )
                                               : null,
                                           child: referrer['photoURL'] == null
-                                              ? Icon(
+                                              ? const Icon(
                                                   Icons.person,
                                                   size: 16,
                                                   color: Colors.green,
@@ -784,7 +805,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             ),
                                           ),
                                         ),
-                                        Icon(
+                                        const Icon(
                                           Icons.verified,
                                           color: Colors.green,
                                           size: 16,
@@ -808,6 +829,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Row(
                           children: [
                             Checkbox(
+                              key: const Key('register_is18_checkbox'),
                               value: is18,
                               onChanged: (val) =>
                                   setState(() => is18 = val ?? false),
@@ -838,6 +860,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 16),
                         CustomButton(
+                          key: const Key('register_button'),
                           text: useOtp ? 'Sign up with OTP' : 'Sign up',
                           backgroundColor: accent,
                           textColor: Colors.white,
@@ -884,19 +907,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   }
 
                                   // Navigate to tutorial gate screen only if email doesn't exist
-                                  Get.to(
-                                    () => TutorialGateScreen(
-                                      title: 'Watch Tutorial Video',
-                                      description:
+                                  Get.toNamed(
+                                    AppRoutes.tutorial,
+                                    arguments: {
+                                      'title': 'Watch Tutorial Video',
+                                      'description':
                                           'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-                                      onVideoCompleted: () async {
+                                      'onVideoCompleted': () async {
                                         if (useOtp) {
                                           await _handleOtpSignUp();
                                         } else {
                                           await _handleSignUp();
                                         }
                                       },
-                                    ),
+                                    },
                                   );
                                 },
                         ),
@@ -999,6 +1023,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (referralSuccess) {
+        // Clear pending invite code upon successful registration
+        Get.find<DeepLinkService>().consumePendingInviteCode();
+
         // Explicitly navigate to home
         print(
           '[INFO] [RegisterScreen] Registration successful, navigating to home...',
@@ -1070,6 +1097,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
 
           if (referralSuccess) {
+            // Clear pending invite code upon successful registration
+            Get.find<DeepLinkService>().consumePendingInviteCode();
+
             // ToastService.showSuccess('Account created successfully!');
             print(
               'RegisterScreen: Referral registration successful',

@@ -1,6 +1,25 @@
 {
   "indexes": [
     {
+      "collectionGroup": "adminInvites",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "used",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "density": "SPARSE_ALL"
+    },
+    {
       "collectionGroup": "awards",
       "queryScope": "COLLECTION",
       "fields": [
@@ -112,7 +131,7 @@
       "density": "SPARSE_ALL"
     },
     {
-      "collectionGroup": "gameweekRankings",
+      "collectionGroup": "gameweekStandings",
       "queryScope": "COLLECTION",
       "fields": [
         {
@@ -486,6 +505,52 @@
       "density": "SPARSE_ALL"
     },
     {
+      "collectionGroup": "tutorialVideos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isActive",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "density": "SPARSE_ALL"
+    },
+    {
+      "collectionGroup": "tutorialVideos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isActive",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ],
+      "density": "SPARSE_ALL"
+    },
+    {
       "collectionGroup": "usageLogs",
       "queryScope": "COLLECTION",
       "fields": [
@@ -702,101 +767,6 @@
         {
           "fieldPath": "__name__",
           "order": "DESCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "userTeams",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "season",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "selectedPlayers",
-          "arrayConfig": "CONTAINS"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "userTeams",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "season",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "substitutes",
-          "arrayConfig": "CONTAINS"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "userTeams",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "season",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "isComplete",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "weekly_player_points",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "gameweek",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "season",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "player_match_stats",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "gameweek",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "season",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
         }
       ],
       "density": "SPARSE_ALL"

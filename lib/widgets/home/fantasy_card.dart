@@ -84,8 +84,8 @@ class FantasyCard extends StatelessWidget {
                     (Responsive.isDesktop(context) ||
                         Responsive.isTablet(context))
                     ? (Responsive.isTablet(context) ? 24.0 : 32.0)
-                    : Responsive.responsivePadding(context).horizontal,
-                vertical: Responsive.responsivePadding(context).vertical,
+                    : Responsive.responsivePadding(context).left,
+                vertical: Responsive.responsivePadding(context).top,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,6 +96,8 @@ class FantasyCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontSize: Responsive.responsiveFontSize(
@@ -121,6 +123,8 @@ class FantasyCard extends StatelessWidget {
                   // Subtitle
                   Text(
                     subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: Responsive.responsiveFontSize(
@@ -139,7 +143,13 @@ class FantasyCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Spacer(),
+                  SizedBox(
+                    height: Responsive.isMobile(context)
+                        ? 16.0
+                        : Responsive.isTablet(context)
+                        ? 20.0
+                        : 24.0,
+                  ),
                   // Location Info Only
                   Row(
                     children: [

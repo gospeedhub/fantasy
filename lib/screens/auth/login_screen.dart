@@ -13,9 +13,11 @@ import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/toast_service.dart';
+import '../../services/state_clear_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 import 'tutorial_gate_screen.dart';
+import '../../services/deep_link_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool isDialog;
@@ -35,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final referralCodeController = TextEditingController();
-  final AuthService _authService = Get.put(AuthService());
+  final AuthService _authService = Get.find<AuthService>();
   late final ReferralController _referralController;
   final accent = AppTheme.accentColor;
   bool useOtp = false;
@@ -61,20 +63,31 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
 
-    // If user is already logged in, redirect to home
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // ONLY redirect if user is logged in AND we are not currently in a logout process
-      if (_authService.user.value != null && !_authService.isLoggingOut.value) {
-        Get.offAllNamed(AppRoutes.home);
-      }
-    });
+    // Ensure ReferralController is available and initialize it
+    if (!Get.isRegistered<ReferralController>()) {
+      Get.lazyPut(() => ReferralController());
+    }
+    _referralController = Get.find<ReferralController>();
 
-    // Ensure ReferralController is available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkExistingSession();
+    });
+  }
+
+  /// Check for existing session and sign in silently
+  Future<void> _checkExistingSession() async {
+    if (_authService.isLoading.value) return;
+
     try {
-      _referralController = Get.find<ReferralController>();
-    } catch (e) {
-      print('ReferralController not available: $e');
-      // This should not happen if properly initialized in main.dart
+      final currentUser = FirebaseAuth.instance.currentUser;
+
+      if (currentUser != null) {
+        return;
+      }
+
+      await _authService.signInSilently();
+    } catch (_) {
+      // Error handling is managed by the service
     }
   }
 
@@ -287,6 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       children: [
                         CustomTextField(
+                          key: const Key('login_email_field'),
                           controller: emailController,
                           label: 'Email',
                           icon: Icons.email,
@@ -300,6 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 16),
                         if (!useOtp) ...[
                           CustomTextField(
+                            key: const Key('login_password_field'),
                             controller: passwordController,
                             label: 'Password',
                             icon: Icons.lock,
@@ -741,6 +756,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: CustomButton(
+                            key: const Key('login_signin_button'),
                             text: _isLoading
                                 ? (useOtp ? 'Verifying...' : 'Signing in...')
                                 : (useOtp ? 'Sign in with OTP' : 'Sign in'),
@@ -839,6 +855,18 @@ class _LoginScreenState extends State<LoginScreen> {
     print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
     final dialogStopwatch = Stopwatch()..start();
 
+    // Consume pending invite code from deep link
+    String? pendingCode;
+    try {
+      final deepLinkService = Get.find<DeepLinkService>();
+      pendingCode = deepLinkService.peekPendingInviteCode();
+      if (pendingCode != null && pendingCode.isNotEmpty) {
+        print('[INFO] [LoginScreen] Found pending invite code: $pendingCode');
+      }
+    } catch (e) {
+      print('[WARN] [LoginScreen] DeepLinkService not available: $e');
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -847,6 +875,7 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context) => _GoogleSignInDialog(
         initialIs18: is18,
         initialShowReferralField: showReferralField,
+        initialInviteCode: pendingCode,
         referralCodeController: referralCodeController,
         referralController: _referralController,
         accent: accent,
@@ -1094,59 +1123,48 @@ class _LoginScreenState extends State<LoginScreen> {
           await _authService.signOut();
 
           // Navigate to tutorial gate screen
-          final tutorialWatched = await Get.to<bool>(
+          Get.to(
             () => TutorialGateScreen(
               title: 'Watch Tutorial Video',
               description:
                   'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-            ),
-          );
-
-          // Only complete registration if tutorial was watched
-          if (tutorialWatched == true) {
-            print(
-              '[INFO] [LoginScreen] Tutorial video completed, completing registration...',
-            );
-
-            // Show loading state instead of returning to login
-            if (mounted) {
-              setState(() {
-                _isGoogleSignInLoading = true;
-              });
-            }
-
-            // Re-authenticate silently with stored credentials
-            UserCredential? reAuthResult;
-
-            if (storedAccessToken != null && storedIdToken != null) {
-              // Use stored credentials for silent sign-in
-              try {
-                reAuthResult = await _authService.signInWithGoogleCredential(
-                  accessToken: storedAccessToken,
-                  idToken: storedIdToken,
-                );
+              onVideoCompleted: () async {
                 print(
-                  '[INFO] [LoginScreen] Silent re-authentication successful',
+                  '[INFO] [LoginScreen] Tutorial video completed, completing registration...',
                 );
-              } catch (e) {
-                print(
-                  '[WARNING] [LoginScreen] Silent re-authentication failed, falling back to normal flow: $e',
-                );
-                // Fallback to normal Google sign-in if silent auth fails
-                reAuthResult = await _authService.signInWithGoogle();
-              }
-            } else {
-              // Fallback to normal Google sign-in if credentials not stored
-              print(
-                '[WARNING] [LoginScreen] No stored credentials, using normal Google sign-in',
-              );
-              reAuthResult = await _authService.signInWithGoogle();
-            }
 
-            if (reAuthResult != null) {
-              try {
-                final referralSuccess = await _referralController
-                    .registerWithReferral(
+                // Re-authenticate silently with stored credentials
+                UserCredential? reAuthResult;
+
+                if (storedAccessToken != null && storedIdToken != null) {
+                  // Use stored credentials for silent sign-in
+                  try {
+                    reAuthResult = await _authService
+                        .signInWithGoogleCredential(
+                          accessToken: storedAccessToken,
+                          idToken: storedIdToken,
+                        );
+                    print(
+                      '[INFO] [LoginScreen] Silent re-authentication successful',
+                    );
+                  } catch (e) {
+                    print(
+                      '[WARNING] [LoginScreen] Silent re-authentication failed, falling back to normal flow: $e',
+                    );
+                    // Fallback to normal Google sign-in if silent auth fails
+                    reAuthResult = await _authService.signInWithGoogle();
+                  }
+                } else {
+                  // Fallback to normal Google sign-in if credentials not stored
+                  print(
+                    '[WARNING] [LoginScreen] No stored credentials, using normal Google sign-in',
+                  );
+                  reAuthResult = await _authService.signInWithGoogle();
+                }
+
+                if (reAuthResult != null) {
+                  try {
+                    await _referralController.registerWithReferral(
                       displayName:
                           reAuthResult.user?.displayName ??
                           userDisplayName ??
@@ -1155,38 +1173,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? referralCode
                           : null,
                     );
+                    
+                    // Registration successful! Clear pending invite code.
+                    Get.find<DeepLinkService>().consumePendingInviteCode();
+                  } catch (e) {
+                    print('Referral registration error for new user: $e');
+                  }
 
-                // Only show success message if referral registration was successful
-                if (referralSuccess && referralCode.isNotEmpty) {
-                  // ToastService.showSuccess(
-                  //   'Account created successfully with referral bonus!',
-                  // );
+                  // Navigate to home after successful registration
+                  print(
+                    '[INFO] [LoginScreen] Google registration complete, navigating to home...',
+                  );
+                  Get.offAllNamed(AppRoutes.home);
+                } else {
+                  // Re-authentication failed
+                  ToastService.showError(
+                    'Failed to complete registration. Please try signing in again.',
+                  );
+                  Get.back(); // Go back to login if registration failed
                 }
-                // Don't show toast for normal account creation to avoid delayed messages
-              } catch (e) {
-                print('Referral registration error for new user: $e');
-                // Don't show toast for referral errors to avoid delayed messages
-              }
-            } else {
-              // Re-authentication failed
-              if (mounted) {
-                setState(() {
-                  _isGoogleSignInLoading = false;
-                });
-              }
-              ToastService.showError(
-                'Failed to complete registration. Please try signing in again.',
-              );
-            }
-          } else {
-            // User went back without watching tutorial
-            print(
-              '[INFO] [LoginScreen] User went back without watching tutorial, registration cancelled.',
-            );
-            ToastService.showWarning(
-              'Please watch the tutorial video to complete your registration.',
-            );
-          }
+              },
+            ),
+          );
         } else {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
@@ -1310,16 +1318,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   referralCode: referralCode.isNotEmpty ? referralCode : null,
                 );
 
-            if (referralSuccess) {
-              if (referralCode.isNotEmpty) {
-                // ToastService.showSuccess('Account created successfully with referral bonus!');
+              if (referralSuccess) {
+                // Registration successful! Clear pending invite code.
+                Get.find<DeepLinkService>().consumePendingInviteCode();
+
+                if (referralCode.isNotEmpty) {
+                  // ToastService.showSuccess('Account created successfully with referral bonus!');
+                } else {
+                  // ToastService.showSuccess('Account created successfully! You are now registered in the referral system.');
+                }
+                print(
+                  'LoginScreen: Referral registration successful for new user',
+                ); // Debug print
               } else {
-                // ToastService.showSuccess('Account created successfully! You are now registered in the referral system.');
-              }
-              print(
-                'LoginScreen: Referral registration successful for new user',
-              ); // Debug print
-            } else {
               ToastService.showInfo(
                 'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
@@ -1409,6 +1420,7 @@ class _LoginScreenState extends State<LoginScreen> {
 class _GoogleSignInDialog extends StatefulWidget {
   final bool initialIs18;
   final bool initialShowReferralField;
+  final String? initialInviteCode;
   final TextEditingController referralCodeController;
   final ReferralController referralController;
   final Color accent;
@@ -1417,6 +1429,7 @@ class _GoogleSignInDialog extends StatefulWidget {
   const _GoogleSignInDialog({
     required this.initialIs18,
     required this.initialShowReferralField,
+    this.initialInviteCode,
     required this.referralCodeController,
     required this.referralController,
     required this.accent,
@@ -1444,6 +1457,21 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
       widget.referralController.clearValidationResult();
     } catch (e) {
       print('Error clearing validation result on dialog init: $e');
+    }
+
+    // Auto-fill referral code if provided from deep link
+    if (widget.initialInviteCode != null &&
+        widget.initialInviteCode!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            showReferralField = true;
+            widget.referralCodeController.text = widget.initialInviteCode!
+                .toUpperCase();
+          });
+          _validateReferralCode(widget.initialInviteCode!.toUpperCase());
+        }
+      });
     }
   }
 
@@ -1855,65 +1883,70 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
           ),
 
           // Bottom continue button
-          Padding(
-            padding: Responsive.responsivePadding(context),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: Responsive.isMobile(context)
-                    ? double.infinity
-                    : Responsive.isTablet(context)
-                    ? 500
-                    : 450,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: !is18
-                      ? null
-                      : () {
-                          // Clear validation result before closing
-                          try {
-                            widget.referralController.clearValidationResult();
-                          } catch (e) {
-                            print(
-                              'Error clearing validation result on modal close: $e',
-                            );
-                          }
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: Responsive.responsivePadding(
+                context,
+              ).copyWith(bottom: Responsive.isMobile(context) ? 32.0 : 40.0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.isMobile(context)
+                      ? double.infinity
+                      : Responsive.isTablet(context)
+                      ? 500
+                      : 450,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: !is18
+                        ? null
+                        : () {
+                            // Clear validation result before closing
+                            try {
+                              widget.referralController.clearValidationResult();
+                            } catch (e) {
+                              print(
+                                'Error clearing validation result on modal close: $e',
+                              );
+                            }
 
-                          Navigator.of(context).pop();
+                            Navigator.of(context).pop();
 
-                          // Pass the validated referral code to the main screen
-                          if (showReferralField &&
-                              _isReferralCodeValid &&
-                              _validatedReferralCode.isNotEmpty) {
-                            // Update the referral code controller with the validated code
-                            widget.referralCodeController.text =
-                                _validatedReferralCode;
-                            print(
-                              'Modal: Passing validated referral code: $_validatedReferralCode',
-                            );
-                          }
+                            // Pass the validated referral code to the main screen
+                            if (showReferralField &&
+                                _isReferralCodeValid &&
+                                _validatedReferralCode.isNotEmpty) {
+                              // Update the referral code controller with the validated code
+                              widget.referralCodeController.text =
+                                  _validatedReferralCode;
+                              print(
+                                'Modal: Passing validated referral code: $_validatedReferralCode',
+                              );
+                            }
 
-                          widget.onContinue(is18, showReferralField);
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: widget.accent,
-                    foregroundColor: Colors.white,
-                    padding: Responsive.responsiveVerticalPadding(context),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    'Continue',
-                    style: TextStyle(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 16,
-                        tablet: 17,
-                        desktop: 18,
+                            widget.onContinue(is18, showReferralField);
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: widget.accent,
+                      foregroundColor: Colors.white,
+                      padding: Responsive.responsiveVerticalPadding(context),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      fontWeight: FontWeight.w600,
+                    ),
+                    child: Text(
+                      'Continue',
+                      style: TextStyle(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 16,
+                          tablet: 17,
+                          desktop: 18,
+                        ),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

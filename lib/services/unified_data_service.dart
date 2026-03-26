@@ -280,9 +280,9 @@ class UnifiedDataService extends GetxService {
   // ============================================================================
 
   /// Convert to PremierLeaguePlayer model
-  PremierLeaguePlayer? convertToPlayerModel(Map<String, dynamic> playerData) {
+  PremierLeaguePlayer? convertToPremierLeaguePlayer(Map<String, dynamic> playerData) {
     if (_configService.isUsingFirestore) {
-      return _directFirestoreService.convertToPlayerModel(playerData);
+      return _directFirestoreService.convertToPremierLeaguePlayer(playerData);
     } else {
       try {
         return PremierLeaguePlayer.fromJson(playerData);

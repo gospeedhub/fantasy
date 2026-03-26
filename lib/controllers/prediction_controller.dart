@@ -8,11 +8,35 @@ import '../services/usage_logging_service.dart';
 import '../services/toast_service.dart';
 
 class PredictionController extends GetxController {
-  // Get PredictionService lazily to avoid initialization order issues
-  PredictionService get _predictionService => PredictionService();
+  // Get PredictionService from dependency graph to allow mocking
+  PredictionService get _predictionService => Get.find<PredictionService>();
 
   // Observable variables
+  final RxBool _isWeeklyPredictionsLoading = false.obs;
+  final RxBool _isSeasonWinnerLoading = false.obs;
+  final RxBool _isMatchesLoading = false.obs;
+  final RxBool _isStatsLoading = false.obs;
+  final RxBool _isTeamsLoading = false.obs;
+
+  // Public getters for loading states
+  bool get isWeeklyLoading => _isWeeklyPredictionsLoading.value;
+  bool get isSeasonLoading => _isSeasonWinnerLoading.value;
+  bool get isMatchesLoading => _isMatchesLoading.value;
+  bool get isStatsLoading => _isStatsLoading.value;
+  bool get isTeamsLoading => _isTeamsLoading.value;
+
+  // Master loading flag for backward compatibility and global shimmers
   final RxBool isLoading = false.obs;
+
+  // Helper to update master loading flag based on granular ones
+  void _updateMasterLoadingState() {
+    isLoading.value = _isWeeklyPredictionsLoading.value ||
+        _isSeasonWinnerLoading.value ||
+        _isMatchesLoading.value ||
+        _isStatsLoading.value ||
+        _isTeamsLoading.value;
+  }
+
   final RxBool isCreatingPrediction = false.obs;
   final RxList<Map<String, dynamic>> teams = <Map<String, dynamic>>[].obs;
 
@@ -241,7 +265,8 @@ class PredictionController extends GetxController {
       debugPrint(
         '[REFRESHING] PredictionController: Starting to load Premier League teams...',
       );
-      isLoading.value = true;
+      _isTeamsLoading.value = true;
+      _updateMasterLoadingState();
 
       // Add timeout to prevent infinite loading
       final teamsData = await _predictionService
@@ -261,18 +286,15 @@ class PredictionController extends GetxController {
           },
         ),
       );
-      debugPrint(
-        '[SUCCESS] PredictionController: Teams assigned to observable list',
-      );
     } catch (e) {
       debugPrint(
         '[ERROR] PredictionController: Error getting Premier League teams: $e',
       );
-      // Clear teams on error to show retry option
       teams.clear();
     } finally {
-      isLoading.value = false;
-      debugPrint('[REFRESHING] PredictionController: Loading completed');
+      _isTeamsLoading.value = false;
+      _updateMasterLoadingState();
+      debugPrint('[REFRESHING] PredictionController: Teams loading completed');
     }
   }
 
@@ -282,7 +304,8 @@ class PredictionController extends GetxController {
     String? gameweek,
   }) async {
     try {
-      isLoading.value = true;
+      _isMatchesLoading.value = true;
+      _updateMasterLoadingState();
       clearError();
 
       final fixtures = await _predictionService.getFixturesWithPredictionStatus(
@@ -297,20 +320,23 @@ class PredictionController extends GetxController {
     } catch (e) {
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
+      _isMatchesLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
   /// Update live matches
   Future<void> updateLiveMatches() async {
     try {
-      isLoading.value = true;
+      _isMatchesLoading.value = true;
+      _updateMasterLoadingState();
       final liveMatches = await _predictionService.getLiveMatchUpdates();
       this.liveMatches.assignAll(liveMatches);
     } catch (e) {
       print('Error updating live matches: $e');
     } finally {
-      isLoading.value = false;
+      _isMatchesLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -395,7 +421,10 @@ class PredictionController extends GetxController {
   /// Get user's season winner prediction for a league
   Future<void> getSeasonWinnerPrediction({bool silent = false}) async {
     try {
-      if (!silent) isLoading.value = true;
+      if (!silent) {
+        _isSeasonWinnerLoading.value = true;
+        _updateMasterLoadingState();
+      }
       clearError();
 
       print('🔮 PredictionController: Getting season winner prediction');
@@ -412,14 +441,18 @@ class PredictionController extends GetxController {
       );
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) isLoading.value = false;
+      if (!silent) {
+        _isSeasonWinnerLoading.value = false;
+        _updateMasterLoadingState();
+      }
     }
   }
 
   /// Get all season winner predictions for a league
   Future<void> getSeasonWinnerPredictionsByLeague(String leagueId) async {
     try {
-      isLoading.value = true;
+      _isSeasonWinnerLoading.value = true;
+      _updateMasterLoadingState();
       clearError();
 
       final predictions = await _predictionService
@@ -428,7 +461,8 @@ class PredictionController extends GetxController {
     } catch (e) {
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
+      _isSeasonWinnerLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -533,7 +567,10 @@ class PredictionController extends GetxController {
   /// Get all weekly match predictions for a league
   Future<void> getWeeklyMatchPredictionsByLeague({bool silent = false}) async {
     try {
-      if (!silent) isLoading.value = true;
+      if (!silent) {
+        _isWeeklyPredictionsLoading.value = true;
+        _updateMasterLoadingState();
+      }
       clearError();
 
       print('🔮 PredictionController: Getting weekly predictions');
@@ -551,7 +588,10 @@ class PredictionController extends GetxController {
       );
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) isLoading.value = false;
+      if (!silent) {
+        _isWeeklyPredictionsLoading.value = false;
+        _updateMasterLoadingState();
+      }
     }
   }
 
@@ -560,15 +600,17 @@ class PredictionController extends GetxController {
   Future<void> getUpcomingMatchesForPrediction({
     int limit = 10,
     bool forceRefresh = false,
-    bool filterWithin24Hours =
-        false, // We'll fetch all and filter locally for robustness
+    bool filterWithin24Hours = false,
     bool silent = false,
   }) async {
-    // If already loading, wait for it or return
-    if (isLoading.value && !forceRefresh && !silent) return;
+    // If already loading matches specifically, return unless forced
+    if (_isMatchesLoading.value && !forceRefresh && !silent) return;
 
     try {
-      if (!silent) isLoading.value = true;
+      if (!silent) {
+        _isMatchesLoading.value = true;
+        _updateMasterLoadingState();
+      }
       clearError();
 
       print(
@@ -595,7 +637,10 @@ class PredictionController extends GetxController {
       print('[ERROR] PredictionController: Error getting upcoming matches: $e');
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) isLoading.value = false;
+      if (!silent) {
+        _isMatchesLoading.value = false;
+        _updateMasterLoadingState();
+      }
     }
   }
 
@@ -621,7 +666,10 @@ class PredictionController extends GetxController {
   /// Get user's prediction stats
   Future<void> getPredictionStats({bool silent = false}) async {
     try {
-      if (!silent) isLoading.value = true;
+      if (!silent) {
+        _isStatsLoading.value = true;
+        _updateMasterLoadingState();
+      }
       clearError();
 
       final stats = await _predictionService.getPredictionStats();
@@ -629,18 +677,38 @@ class PredictionController extends GetxController {
     } catch (e) {
       print('Error getting prediction stats: $e');
     } finally {
-      if (!silent) isLoading.value = false;
+      if (!silent) {
+        _isStatsLoading.value = false;
+        _updateMasterLoadingState();
+      }
     }
   }
 
   /// Load all prediction data at once (prevents UI flickering)
   Future<void> loadAllPredictionData({bool forceRefresh = false}) async {
+    // Guard against multiple concurrent calls to global load
+    if (isLoading.value && !forceRefresh) {
+      print(
+        '[INFO] PredictionController: loadAllPredictionData ignored (already loading)',
+      );
+      return;
+    }
+
     try {
-      isLoading.value = true;
+      // Set ALL relevant loading flags to true for consistent UI state
+      _isMatchesLoading.value = true;
+      _isWeeklyPredictionsLoading.value = true;
+      _isSeasonWinnerLoading.value = true;
+      _isStatsLoading.value = true;
+      _updateMasterLoadingState();
+
       clearError();
 
-      print('🔮 PredictionController: Loading all prediction data...');
+      print('🔮 PredictionController: Orchestrating global data load...');
 
+      final stopwatch = Stopwatch()..start();
+
+      // Run multiple fetches in parallel with a single global timeout
       await Future.wait([
         getUpcomingMatchesForPrediction(
           silent: true,
@@ -649,18 +717,41 @@ class PredictionController extends GetxController {
         getWeeklyMatchPredictionsByLeague(silent: true),
         getSeasonWinnerPrediction(silent: true),
         getPredictionStats(silent: true),
-      ]);
+        getPremierLeagueTeams(), // Added teams loading for season winner screen
+      ]).timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          print(
+            '[WARNING] PredictionController: Global load timed out after 30s',
+          );
+          return [];
+        },
+      );
+
+      print(
+        '🔮 PredictionController: Global load completed in ${stopwatch.elapsedMilliseconds}ms',
+      );
     } catch (e) {
-      print('[ERROR] PredictionController: Error in loadAllPredictionData: $e');
+      print('[ERROR] PredictionController: Global load failed: $e');
+      errorMessage.value = 'Network error. Please try again.';
     } finally {
-      isLoading.value = false;
+      // Ensure all specific flags AND the master flag are reset
+      _isMatchesLoading.value = false;
+      _isWeeklyPredictionsLoading.value = false;
+      _isSeasonWinnerLoading.value = false;
+      _isStatsLoading.value = false;
+      _isTeamsLoading.value = false;
+      _updateMasterLoadingState();
+
+      print('🔮 PredictionController: All loading states resolved');
     }
   }
 
   /// Get prediction leaderboard
   Future<void> getLeaguePredictionLeaderboard() async {
     try {
-      isLoading.value = true;
+      _isStatsLoading.value = true;
+      _updateMasterLoadingState();
       clearError();
 
       final leaderboard = await _predictionService
@@ -669,7 +760,8 @@ class PredictionController extends GetxController {
     } catch (e) {
       errorMessage.value = e.toString();
     } finally {
-      isLoading.value = false;
+      _isStatsLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -829,7 +921,8 @@ class PredictionController extends GetxController {
   /// Get prediction options for a match
   Future<Map<String, dynamic>?> getPredictionOptions(String matchId) async {
     try {
-      isLoading.value = true;
+      _isMatchesLoading.value = true;
+      _updateMasterLoadingState();
       clearError();
 
       print(
@@ -849,7 +942,8 @@ class PredictionController extends GetxController {
       errorMessage.value = e.toString();
       return null;
     } finally {
-      isLoading.value = false;
+      _isMatchesLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 }

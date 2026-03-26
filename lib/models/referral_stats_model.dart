@@ -2,24 +2,41 @@ import 'referral_model.dart';
 import 'points_transaction_model.dart';
 
 class ReferralNetworkModel {
-  final int level1;
-  final int level2;
-  final int level3;
+  final List<String> level1;
+  final List<String> level2;
+  final List<String> level3;
+  final Map<String, String> userNames;
   final int total;
 
   ReferralNetworkModel({
     required this.level1,
     required this.level2,
     required this.level3,
+    required this.userNames,
     required this.total,
   });
 
   factory ReferralNetworkModel.fromMap(Map<String, dynamic> map) {
+    // Robustly handle either lists or numbers (legacy sync/stats API)
+    final l1 = map['level1'] is List
+        ? List<String>.from(map['level1'])
+        : <String>[];
+    final l2 = map['level2'] is List
+        ? List<String>.from(map['level2'])
+        : <String>[];
+    final l3 = map['level3'] is List
+        ? List<String>.from(map['level3'])
+        : <String>[];
+    final names = map['userNames'] is Map
+        ? Map<String, String>.from(map['userNames'])
+        : <String, String>{};
+
     return ReferralNetworkModel(
-      level1: map['level1'] ?? 0,
-      level2: map['level2'] ?? 0,
-      level3: map['level3'] ?? 0,
-      total: map['total'] ?? 0,
+      level1: l1,
+      level2: l2,
+      level3: l3,
+      userNames: names,
+      total: map['total'] ?? (l1.length + l2.length + l3.length),
     );
   }
 }
@@ -54,14 +71,19 @@ class ReferralStatsModel {
       inviteCode: map['inviteCode'],
       inviteLink: map['inviteLink'],
       referralLevel: map['referralLevel'] ?? 0,
-      hasReceivedTeamDraftingPoints: map['hasReceivedTeamDraftingPoints'] ?? false,
+      hasReceivedTeamDraftingPoints:
+          map['hasReceivedTeamDraftingPoints'] ?? false,
       network: ReferralNetworkModel.fromMap(map['network'] ?? {}),
-      recentReferrals: (map['recentReferrals'] as List<dynamic>?)
-          ?.map((item) => ReferralModel.fromMap(item))
-          .toList() ?? [],
-      recentTransactions: (map['recentTransactions'] as List<dynamic>?)
-          ?.map((item) => PointsTransactionModel.fromMap(item))
-          .toList() ?? [],
+      recentReferrals:
+          (map['recentReferrals'] as List<dynamic>?)
+              ?.map((item) => ReferralModel.fromMap(item))
+              .toList() ??
+          [],
+      recentTransactions:
+          (map['recentTransactions'] as List<dynamic>?)
+              ?.map((item) => PointsTransactionModel.fromMap(item))
+              .toList() ??
+          [],
     );
   }
 

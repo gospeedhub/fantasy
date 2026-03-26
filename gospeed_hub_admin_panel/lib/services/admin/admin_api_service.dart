@@ -33,20 +33,20 @@ class AdminApiService {
   Future<Map<String, dynamic>> get(String endpoint) async {
     try {
       final headers = await _getHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Request timed out. Please try again.');
-        },
-      );
+      final response = await http
+          .get(Uri.parse('$baseUrl$endpoint'), headers: headers)
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
 
       // Check for successful response
       if (response.statusCode == 200) {
         try {
-          final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
           return responseBody;
         } catch (e) {
           throw Exception('Invalid response format from server.');
@@ -55,12 +55,14 @@ class AdminApiService {
         // Try to parse error message from response
         String errorMessage;
         try {
-          final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
           errorMessage = AdminErrorHandler.getApiErrorMessage(
             response,
-            defaultMessage: responseBody['error'] ?? 
-                          responseBody['message'] ?? 
-                          'Failed to load data',
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to load data',
           );
         } catch (_) {
           errorMessage = AdminErrorHandler.getApiErrorMessage(response);
@@ -69,14 +71,18 @@ class AdminApiService {
       }
     } on Exception catch (e) {
       // Re-throw if it's already a user-friendly message
-      if (e.toString().contains('timed out') || 
+      if (e.toString().contains('timed out') ||
           e.toString().contains('session has expired') ||
           e.toString().contains('authenticate')) {
         rethrow;
       }
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'load data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'load data'),
+      );
     } catch (e) {
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'load data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'load data'),
+      );
     }
   }
 
@@ -87,51 +93,68 @@ class AdminApiService {
   ) async {
     try {
       final headers = await _getHeaders();
-      final response = await http.post(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Request timed out. Please try again.');
-        },
-      );
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl$endpoint'),
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         try {
           if (response.body.isEmpty) {
-            return {'success': true, 'message': 'Operation completed successfully'};
+            return {
+              'success': true,
+              'message': 'Operation completed successfully',
+            };
           }
           return jsonDecode(response.body) as Map<String, dynamic>;
         } catch (e) {
           // If JSON decode fails but status is success, return success message
-          return {'success': true, 'message': 'Operation completed successfully'};
+          return {
+            'success': true,
+            'message': 'Operation completed successfully',
+          };
         }
       } else {
         String errorMessage;
         try {
-          final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
           errorMessage = AdminErrorHandler.getApiErrorMessage(
             response,
-            defaultMessage: responseBody['error'] ?? 
-                          responseBody['message'] ?? 
-                          'Failed to complete operation',
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to complete operation',
           );
         } catch (_) {
-          errorMessage = AdminErrorHandler.getApiErrorMessage(response, defaultMessage: 'Failed to save data');
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage: 'Failed to save data',
+          );
         }
         throw Exception(errorMessage);
       }
     } on Exception catch (e) {
-      if (e.toString().contains('timed out') || 
+      if (e.toString().contains('timed out') ||
           e.toString().contains('session has expired') ||
           e.toString().contains('authenticate')) {
         rethrow;
       }
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'save data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'save data'),
+      );
     } catch (e) {
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'save data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'save data'),
+      );
     }
   }
 
@@ -142,16 +165,18 @@ class AdminApiService {
   ) async {
     try {
       final headers = await _getHeaders();
-      final response = await http.put(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Request timed out. Please try again.');
-        },
-      );
+      final response = await http
+          .put(
+            Uri.parse('$baseUrl$endpoint'),
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
 
       // Check for successful response
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -167,27 +192,36 @@ class AdminApiService {
       } else {
         String errorMessage;
         try {
-          final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
           errorMessage = AdminErrorHandler.getApiErrorMessage(
             response,
-            defaultMessage: responseBody['error'] ?? 
-                          responseBody['message'] ?? 
-                          'Failed to update',
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to update',
           );
         } catch (_) {
-          errorMessage = AdminErrorHandler.getApiErrorMessage(response, defaultMessage: 'Failed to update data');
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage: 'Failed to update data',
+          );
         }
         throw Exception(errorMessage);
       }
     } on Exception catch (e) {
-      if (e.toString().contains('timed out') || 
+      if (e.toString().contains('timed out') ||
           e.toString().contains('session has expired') ||
           e.toString().contains('authenticate')) {
         rethrow;
       }
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'update data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
     } catch (e) {
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'update data'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
     }
   }
 
@@ -195,15 +229,14 @@ class AdminApiService {
   Future<Map<String, dynamic>> delete(String endpoint) async {
     try {
       final headers = await _getHeaders();
-      final response = await http.delete(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
-      ).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('Request timed out. Please try again.');
-        },
-      );
+      final response = await http
+          .delete(Uri.parse('$baseUrl$endpoint'), headers: headers)
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
 
       // Check for successful response
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -219,28 +252,36 @@ class AdminApiService {
       } else {
         String errorMessage;
         try {
-          final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
           errorMessage = AdminErrorHandler.getApiErrorMessage(
             response,
-            defaultMessage: responseBody['error'] ?? 
-                          responseBody['message'] ?? 
-                          'Failed to delete',
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to delete',
           );
         } catch (_) {
-          errorMessage = AdminErrorHandler.getApiErrorMessage(response, defaultMessage: 'Failed to delete item');
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage: 'Failed to delete item',
+          );
         }
         throw Exception(errorMessage);
       }
     } on Exception catch (e) {
-      if (e.toString().contains('timed out') || 
+      if (e.toString().contains('timed out') ||
           e.toString().contains('session has expired') ||
           e.toString().contains('authenticate')) {
         rethrow;
       }
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'delete item'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'delete item'),
+      );
     } catch (e) {
-      throw Exception(AdminErrorHandler.getErrorMessage(e, context: 'delete item'));
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'delete item'),
+      );
     }
   }
 }
-

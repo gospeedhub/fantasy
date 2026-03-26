@@ -1,5 +1,7 @@
 // import 'package:fantasy_league/controllers/fixtures_controller.dart';
+import 'dart:io' show Platform;
 import 'dart:ui';
+
 import 'dart:async';
 
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -8,15 +10,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'firebase_options.dart';
 import 'theme/theme.dart';
 import 'routes/app_router.dart';
 import 'services/auth_service.dart';
 import 'services/api_service.dart';
+import 'services/prediction_service.dart';
+
 import 'services/referral_service.dart';
 import 'services/app_launch_service.dart';
 import 'services/network_service.dart';
@@ -38,6 +47,8 @@ import 'services/session_tracking_service.dart';
 import 'services/welcome_back_dialog_service.dart';
 import 'services/home_service.dart';
 import 'services/usage_logging_service.dart';
+import 'services/toast_service.dart';
+import 'services/state_clear_service.dart';
 import 'widgets/usage_logging_navigator_observer.dart';
 import 'controllers/firebase_standings_controller.dart';
 import 'controllers/home_controller.dart';
@@ -56,6 +67,7 @@ import 'controllers/drafting_points_controller.dart';
 import 'controllers/unified_points_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/firebase_fantasy_rankings_controller.dart';
+import 'utils/network_config.dart';
 import 'utils/app_logger.dart';
 
 void main() async {
@@ -74,33 +86,35 @@ void main() async {
         print('[INFO] Logging suppressed for production environment');
       }
 
-      // Load environment variables
-      try {
-        await dotenv.load(fileName: ".env");
-        AppLogger.success('Environment variables loaded successfully');
-      } catch (e) {
-        AppLogger.warning('Could not load .env file: $e');
-        // Continue anyway - will use fallback values
+      // Environment variables for Web should instead be passed at build time via --dart-define
+      if (!kIsWeb) {
+        try {
+          await dotenv.load(fileName: ".env");
+          AppLogger.success('Environment variables loaded successfully');
+        } catch (e) {
+          AppLogger.warning('Could not load .env file: $e');
+        }
       }
 
       // Initialize Firebase first
       try {
-        AppLogger.warning(
-          '[FIREBASE INIT] Starting Firebase initialization...',
-        );
+        AppLogger.info('[FIREBASE INIT] Starting Firebase initialization...');
         final firebaseStopwatch = Stopwatch()..start();
 
-        // Initialize Firebase first
-        if (Firebase.apps.isEmpty) {
+        try {
           await Firebase.initializeApp(
             options: DefaultFirebaseOptions.currentPlatform,
           );
+        } catch (initError) {
+          AppLogger.warning('Firebase initializeApp threw: $initError');
         }
+
+
+
         final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
         AppLogger.success(
           '[Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
         );
-
         // Firebase App Check removed for now to avoid initialization issues
         AppLogger.warning(
           '[Firebase Init] Firebase App Check skipped (will add back later if needed)',
@@ -115,6 +129,38 @@ void main() async {
 
         // Initialize Analytics and Crashlytics
         try {
+          // =========================
+          // Firebase Emulator Setup
+          // =========================
+          if (NetworkConfig.isDevelopment) {
+            final host = NetworkConfig.emulatorHost;
+            
+            // For Android emulator to host machine localhost: 10.0.2.2
+            final String connectHost = (!kIsWeb && Platform.isAndroid && host == 'localhost') 
+                ? '10.0.2.2' 
+                : host;
+
+            AppLogger.info('[EMULATOR] Connecting to Firebase Emulators at $connectHost...');
+            
+            // 1. Auth Emulator
+            await FirebaseAuth.instance.useAuthEmulator(connectHost, NetworkConfig.authEmulatorPort);
+            
+            // 2. Firestore Emulator
+            FirebaseFirestore.instance.settings = Settings(
+              host: '$connectHost:${NetworkConfig.firestoreEmulatorPort}',
+              sslEnabled: false,
+              persistenceEnabled: false,
+            );
+            
+            // 3. Storage Emulator
+            await FirebaseStorage.instance.useStorageEmulator(connectHost, NetworkConfig.storageEmulatorPort);
+            
+            // 4. Functions Emulator (For Callable Functions like checkEmailExists)
+            FirebaseFunctions.instance.useFunctionsEmulator(connectHost, NetworkConfig.functionsEmulatorPort);
+
+            AppLogger.success('[EMULATOR] Connected to Auth(9099), Firestore(8080), Storage(9199), Functions(5001)');
+          }
+
           // Initialize Firebase Analytics
           final analytics = FirebaseAnalytics.instance;
           await analytics.setAnalyticsCollectionEnabled(true);
@@ -167,7 +213,12 @@ void main() async {
         Get.put(NetworkService(), permanent: true);
         AppLogger.success('NetworkService initialized');
 
-        Get.put(AuthService(), permanent: true);
+        Get.put(ToastService(), permanent: true);
+        Get.put(StateClearService(), permanent: true);
+        Get.put(AuthService(
+          stateClearService: Get.find<StateClearService>(),
+          toastService: Get.find<ToastService>(),
+        ), permanent: true);
         AppLogger.success('AuthService initialized');
 
         Get.put(PresenceService(), permanent: true);
@@ -274,6 +325,7 @@ void main() async {
         }
 
         try {
+          Get.put(PredictionService(), permanent: true);
           Get.put(PredictionController(), permanent: true);
           AppLogger.success('PredictionController initialized');
         } catch (e) {
@@ -382,7 +434,10 @@ void main() async {
         AppLogger.error('Error during service initialization: $e');
         // Try to register at least the essential services
         try {
-          Get.put(AuthService(), permanent: true);
+          Get.put(AuthService(
+            stateClearService: Get.find<StateClearService>(),
+            toastService: Get.find<ToastService>(),
+          ), permanent: true);
           AppLogger.success('AuthService registered as fallback');
         } catch (fallbackError) {
           AppLogger.error(
@@ -424,8 +479,8 @@ void _initializeDeepLinking(DeepLinkService deepLinkService) {
   AppLogger.info('Initializing deep linking system...', tag: 'DEEPLINKING');
 
   try {
-    // TODO: Add Firebase Dynamic Links initialization here
-    // For now, we'll just log that the service is ready
+    // Integrated with custom DeepLinkService and Play Install Referrer
+    // for robust cross-platform redirection and attribution
 
     AppLogger.success('Deep linking system initialized', tag: 'DEEPLINKING');
     AppLogger.info(

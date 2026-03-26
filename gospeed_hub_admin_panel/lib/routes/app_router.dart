@@ -6,10 +6,10 @@ import '../widgets/admin_wrapper.dart';
 
 class AppRoutes {
   // Admin Routes
-  static const adminLogin = '/admin/login';
-  static const adminRegister = '/admin/register';
-  static const adminResetPassword = '/admin/reset-password';
-  static const adminDashboard = '/admin/dashboard';
+  static const adminLogin = '/';
+  static const adminRegister = '/register';
+  static const adminResetPassword = '/reset-password';
+  static const adminDashboard = '/dashboard';
 
   static final routes = [
     // Admin Routes

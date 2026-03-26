@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:get/get.dart';
 import '../models/referral_model.dart';
+import '../models/user_model.dart';
 import '../models/referral_stats_model.dart';
 import '../models/points_transaction_model.dart';
 import '../services/referral_service.dart';
@@ -9,7 +10,6 @@ import '../services/auth_service.dart';
 import '../services/smart_invite_service.dart';
 import '../services/toast_service.dart';
 import '../controllers/unified_points_controller.dart';
-import '../models/unified_points_model.dart';
 
 class ReferralController extends GetxController {
   late final ReferralService _referralService;
@@ -29,6 +29,12 @@ class ReferralController extends GetxController {
   final RxString lastValidatedCode = ''.obs;
   final Rx<Map<String, dynamic>?> codeValidationResult =
       Rx<Map<String, dynamic>?>(null);
+
+  // Network visualization state
+  final RxMap<String, UserModel> networkUsers = <String, UserModel>{}.obs;
+  final RxMap<String, String> deletedUsers =
+      <String, String>{}.obs; // UID -> Name
+  final RxBool isLoadingNetwork = false.obs;
 
   // Internal reactive state for Firestore streams
   final Rx<DocumentSnapshot<Map<String, dynamic>>?> _userDoc = Rx(null);
@@ -202,7 +208,6 @@ class ReferralController extends GetxController {
     _subscriptions.add(
       _referralService.streamUserDoc(userId).listen((doc) {
         _userDoc.value = doc;
-        _checkAndRegisterIfNeeded(doc); // Auto-heal if invite code missing
         _updateStats();
       }, onError: (e) => print('Error in user doc stream: $e')),
     );
@@ -235,12 +240,6 @@ class ReferralController extends GetxController {
     isLoading.value = false;
   }
 
-  void _checkAndRegisterIfNeeded(DocumentSnapshot<Map<String, dynamic>> doc) {
-    // If user exists but has no invite code, trigger legacy registration once
-    if (doc.exists && doc.data()?['inviteCode'] == null) {
-      ensureUserInReferralSystem();
-    }
-  }
 
   void _updateStats() {
     try {
@@ -298,13 +297,11 @@ class ReferralController extends GetxController {
         hasReceivedTeamDraftingPoints:
             (userData['hasReceivedTeamDraftingPoints'] as bool?) ?? false,
         network: ReferralNetworkModel(
-          level1: _parseCount(hierarchyData['level1']),
-          level2: _parseCount(hierarchyData['level2']),
-          level3: _parseCount(hierarchyData['level3']),
-          total:
-              _parseCount(hierarchyData['level1']) +
-              _parseCount(hierarchyData['level2']) +
-              _parseCount(hierarchyData['level3']),
+          level1: _parseList(hierarchyData['level1']),
+          level2: _parseList(hierarchyData['level2']),
+          level3: _parseList(hierarchyData['level3']),
+          userNames: _parseMap(hierarchyData['userNames']),
+          total: (hierarchyData['totalNetwork'] as int?) ?? 0,
         ),
         recentReferrals: _recentReferrals,
         recentTransactions: recentTransactions,
@@ -321,48 +318,6 @@ class ReferralController extends GetxController {
     }
   }
 
-  // Ensure user is registered in referral system
-  Future<bool> ensureUserInReferralSystem() async {
-    if (_authService.currentUser == null) {
-      print('No current user available for referral system registration');
-      return false;
-    }
-
-    try {
-      print(
-        'Attempting to register user ${_authService.currentUser!.uid} in referral system',
-      );
-
-      // Wait a bit for authentication to be fully ready
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // Refresh the user to ensure we have the latest token
-      await _authService.refreshCurrentUser();
-
-      final result = await _referralService.registerWithReferral(
-        displayName: _authService.currentUser!.displayName ?? 'User',
-        referralCode: null, // No referral code for existing users
-      );
-
-      if (result != null) {
-        print('Successfully registered existing user in referral system');
-        return true;
-      } else {
-        print('Referral service returned null result');
-        return false;
-      }
-    } catch (e) {
-      print('Failed to register existing user in referral system: $e');
-      // Try to get more details about the error
-      if (e.toString().contains('Unauthorized') ||
-          e.toString().contains('Invalid token')) {
-        print(
-          'Authentication issue detected. User may need to re-authenticate.',
-        );
-      }
-      return false;
-    }
-  }
 
   // Load user's referral network (Replaced by direct listeners)
   Future<void> loadReferralHierarchy() async {
@@ -391,17 +346,8 @@ class ReferralController extends GetxController {
       codeValidationResult.value = result;
 
       if (result['valid'] == true) {
-        final referrer = result['referrer'];
-        if (referrer != null) {
-          ToastService.showSuccess(
-            'Valid code! Invite from ${referrer['displayName']}.',
-          );
-        }
         return true;
       } else {
-        ToastService.showError(
-          result['error'] ?? 'This invite code is not valid.',
-        );
         return false;
       }
     } finally {
@@ -426,17 +372,8 @@ class ReferralController extends GetxController {
       codeValidationResult.value = result;
 
       if (result['valid'] == true) {
-        final referrer = result['referrer'];
-        if (referrer != null) {
-          ToastService.showSuccess(
-            'Valid code! Invite from ${referrer['displayName']}.',
-          );
-        }
         return true;
       } else {
-        ToastService.showError(
-          result['error'] ?? 'This invite code is not valid.',
-        );
         return false;
       }
     } finally {
@@ -511,7 +448,6 @@ class ReferralController extends GetxController {
     }
   }
 
-  // TODO: Fallback invite sharing method - COMMENTED OUT
   // This method is no longer used since we're using the smart invite service
   // Uncomment only if you need to fall back to the old sharing method
   /*
@@ -595,14 +531,30 @@ class ReferralController extends GetxController {
     lastValidatedCode.value = '';
   }
 
-  // Refresh all data
+  /// Refresh all referral and points data (with backend healing)
   Future<void> refreshAllData() async {
-    print('ReferralController: Forcing data refresh...');
-    _setupReferralListeners();
-    // Simulate a short delay for UX if data is already cached
-    if (!isLoading.value) {
+    try {
       isLoading.value = true;
-      await Future.delayed(const Duration(milliseconds: 800));
+
+      final userId = _authService.user.value?.uid;
+      if (userId != null) {
+        // Trigger a backend recalculation to heal any unified points discrepancies from source collections
+        await _referralService.recalculatePoints(userId);
+      }
+
+      // Re-setup listeners to ensure fresh state from Firestore
+      _setupReferralListeners();
+
+      // Also refresh the primary points controller to sync the latest unified document
+      if (_unifiedPointsController != null) {
+        await _unifiedPointsController!.refreshData();
+      }
+
+      ToastService.showSuccess('Referral data updated.');
+    } catch (e) {
+      print('[ERROR] ReferralController: Failed to refresh referral data: $e');
+      ToastService.showError('Failed to refresh referral data.');
+    } finally {
       isLoading.value = false;
     }
   }
@@ -627,10 +579,79 @@ class ReferralController extends GetxController {
     }
   }
 
-  int _parseCount(dynamic value) {
-    if (value == null) return 0;
-    if (value is int) return value;
-    if (value is List) return value.length;
-    return 0;
+  List<String> _parseList(dynamic value) {
+    if (value == null) return [];
+    if (value is List) return List<String>.from(value);
+    return [];
+  }
+
+  Map<String, String> _parseMap(dynamic value) {
+    if (value == null) return {};
+    if (value is Map) return Map<String, String>.from(value);
+    return {};
+  }
+
+  /// Fetch user details for all users in the referral network
+  Future<void> fetchNetworkUsers() async {
+    final currentStats = stats.value;
+    if (currentStats == null) return;
+
+    final network = currentStats.network;
+    final allUids = <String>{
+      ...network.level1,
+      ...network.level2,
+      ...network.level3,
+    };
+
+    if (allUids.isEmpty) return;
+
+    // Filter out already fetched users or known deleted users
+    final uidsToFetch = allUids
+        .where(
+          (uid) =>
+              !networkUsers.containsKey(uid) && !deletedUsers.containsKey(uid),
+        )
+        .toList();
+
+    if (uidsToFetch.isEmpty) return;
+
+    try {
+      isLoadingNetwork.value = true;
+
+      // Batch fetch users (max 30 per query for whereIn)
+      const int batchSize = 30;
+      for (int i = 0; i < uidsToFetch.length; i += batchSize) {
+        final end = (i + batchSize < uidsToFetch.length)
+            ? i + batchSize
+            : uidsToFetch.length;
+        final batchUids = uidsToFetch.sublist(i, end);
+
+        final snapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: batchUids)
+            .get();
+
+        // Map of users found in this batch
+        final foundUids = <String>{};
+        for (var doc in snapshot.docs) {
+          final user = UserModel.fromFirestore(doc);
+          networkUsers[user.uid] = user;
+          foundUids.add(user.uid);
+        }
+
+        // Identify missing users (likely deleted)
+        for (final uid in batchUids) {
+          if (!foundUids.contains(uid)) {
+            // Use name from hierarchy if available, else generic
+            final name = network.userNames[uid] ?? 'Deleted Account';
+            deletedUsers[uid] = name;
+          }
+        }
+      }
+    } catch (e) {
+      print('[ERROR] ReferralController: Failed to fetch network users: $e');
+    } finally {
+      isLoadingNetwork.value = false;
+    }
   }
 }

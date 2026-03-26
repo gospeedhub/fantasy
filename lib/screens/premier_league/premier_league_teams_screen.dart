@@ -422,11 +422,12 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
                 tablet: 3,
                 desktop: 3,
               ),
-              childAspectRatio: Responsive.isMobile(context)
-                  ? 0.8
-                  : Responsive.isTablet(context)
-                  ? 0.75
-                  : 0.8,
+              mainAxisExtent: (Responsive.isMobile(context)
+                      ? 260.0
+                      : Responsive.isTablet(context)
+                      ? 280.0
+                      : 300.0) *
+                  MediaQuery.of(context).textScaleFactor,
               crossAxisSpacing: Responsive.isMobile(context)
                   ? 16.0
                   : Responsive.isTablet(context)
@@ -487,8 +488,7 @@ class _TeamCard extends StatelessWidget {
           children: [
             // Team header with gradient and background logo
             Container(
-              height:
-                  85, // Increased slightly from 75 to 85 to accommodate layout
+              height: 85 * MediaQuery.of(context).textScaleFactor,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [

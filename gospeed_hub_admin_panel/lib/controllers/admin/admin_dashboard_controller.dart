@@ -45,6 +45,9 @@ class AdminDashboardController extends GetxController {
   final Rx<DateTime?> customActivityStartDate = Rx<DateTime?>(null);
   final Rx<DateTime?> customActivityEndDate = Rx<DateTime?>(null);
 
+  // Navigation callback set by the parent state widget
+  void Function(int)? navigateToScreen;
+
   @override
   void onInit() {
     super.onInit();

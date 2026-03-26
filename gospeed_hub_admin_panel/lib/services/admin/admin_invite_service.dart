@@ -6,8 +6,33 @@ import '../../constants/firestore_collections.dart';
 import '../../models/admin/admin_invite_model.dart';
 
 class AdminInviteService extends GetxService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final FirebaseFirestore _firestore;
+  final FirebaseFunctions _functions;
+
+  AdminInviteService({FirebaseFirestore? firestore, FirebaseFunctions? functions}) 
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      _functions = functions ?? FirebaseFunctions.instance;
+
+  Stream<List<AdminInvite>> pendingInvitesStream() {
+    return _firestore
+        .collection(FirestoreCollections.adminInvites)
+        .where('used', isEqualTo: false)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => AdminInvite.fromDoc(doc))
+          .toList();
+    });
+  }
+
+  Future<void> cancelInvite(String token) async {
+    await _firestore
+        .collection(FirestoreCollections.adminInvites)
+        .doc(token)
+        .delete();
+  }
+
 
   Future<AdminInvite?> getInvite(String token) async {
     if (token.isEmpty) return null;
@@ -24,10 +49,10 @@ class AdminInviteService extends GetxService {
         .collection(FirestoreCollections.adminInvites)
         .doc(token)
         .update({
-      'used': true,
-      'usedAt': FieldValue.serverTimestamp(),
-      if (adminUserId != null) 'adminUserId': adminUserId,
-    });
+          'used': true,
+          'usedAt': FieldValue.serverTimestamp(),
+          if (adminUserId != null) 'adminUserId': adminUserId,
+        });
   }
 
   Future<Map<String, dynamic>> createInvite({
@@ -44,4 +69,3 @@ class AdminInviteService extends GetxService {
     return Map<String, dynamic>.from(result.data ?? {});
   }
 }
-

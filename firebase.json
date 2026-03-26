@@ -1,139 +1,105 @@
 {
-  "functions": {
-    "source": "functions"
-  },
-  "storage": {
-    "rules": "storage.rules"
-  },
-  "firestore": {
-    "indexes": "firestore.indexes.json",
-    "rules": "firestore.rules"
-  },
-  "hosting": [
-    {
-      "public": "web",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ]
-    },
-    {
-      "target": "app",
-      "public": "build/web",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "rewrites": [
-        {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ],
-      "headers": [
-        {
-          "source": "**/*.@(js|html|json)",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache, no-store, must-revalidate"
-            }
-          ]
-        },
-        {
-          "source": "**/*.@(jpg|jpeg|gif|png|svg|webp|js|css|map|wav)",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "max-age=31536000"
-            }
-          ]
-        },
-        {
-          "source": "flutter_bootstrap.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache, no-store, must-revalidate"
-            }
-          ]
-        },
-        {
-          "source": "main.dart.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache, no-store, must-revalidate"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target": "admin",
-      "public": "gospeed_hub_admin_panel/build/web",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "rewrites": [
-        {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ]
-    }
-  ],
-  "dynamicLinks": {
-    "shortDynamicLinks": {
-      "android": {
-        "packageName": "com.fantasy.league"
-      },
-      "ios": {
-        "bundleId": "com.fantasy.league"
-      }
-    }
-  },
-  "flutter": {
-    "platforms": {
-      "android": {
-        "default": {
-          "projectId": "fantasy-league-b583f",
-          "appId": "1:513615214821:android:e804b4eaf3600e6790bc0c",
-          "fileOutput": "android/app/google-services.json"
-        }
-      },
-      "dart": {
-        "lib/firebase_options.dart": {
-          "projectId": "fantasy-league-b583f",
-          "configurations": {
-            "android": "1:513615214821:android:e804b4eaf3600e6790bc0c",
-            "ios": "1:513615214821:ios:285bec10875dee7390bc0c",
-            "web": "1:513615214821:web:73572f0698187d5390bc0c"
-          }
-        }
-      }
-    }
-  },
-  "emulators": {
     "functions": {
-      "port": 5001
-    },
-    "firestore": {
-      "port": 8080
-    },
-    "hosting": {
-      "port": 5001
+        "source": "functions"
     },
     "storage": {
-      "port": 9199
+        "rules": "storage.rules"
     },
-    "ui": {
-      "enabled": true
+    "firestore": {
+        "indexes": "firestore.indexes.json",
+        "rules": "firestore.rules"
     },
-    "singleProjectMode": true
-  }
+    "hosting": [
+        {
+            "target": "app",
+            "public": "build/web",
+            "ignore": [
+                "firebase.json",
+                "**/node_modules/**"
+            ],
+            "rewrites": [
+                {
+                    "source": "/api/**",
+                    "function": "api"
+                },
+                {
+                    "source": "!{/__/auth/**,/__/firebase/**}",
+                    "destination": "/index.html"
+                }
+            ],
+            "headers": [
+                {
+                    "source": "**/*.@(js|html|json)",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
+                    "source": "**/*.@(jpg|jpeg|gif|png|svg|webp|js|css|map|wav)",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "max-age=31536000"
+                        }
+                    ]
+                },
+                {
+                    "source": "flutter_bootstrap.js",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                },
+                {
+                    "source": "main.dart.js",
+                    "headers": [
+                        {
+                            "key": "Cache-Control",
+                            "value": "no-cache, no-store, must-revalidate"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "target": "admin",
+            "public": "gospeed_hub_admin_panel/build/web",
+            "ignore": [
+                "firebase.json",
+                "**/node_modules/**"
+            ],
+            "rewrites": [
+                {
+                    "source": "!{/__/auth/**,/__/firebase/**}",
+                    "destination": "/index.html"
+                }
+            ]
+        }
+    ],
+    "emulators": {
+        "auth": {
+            "port": 9099
+        },
+        "functions": {
+            "port": 5001
+        },
+        "firestore": {
+            "port": 8080
+        },
+        "hosting": {
+            "port": 5005
+        },
+        "storage": {
+            "port": 9199
+        },
+        "ui": {
+            "enabled": true
+        },
+        "singleProjectMode": true
+    }
 }

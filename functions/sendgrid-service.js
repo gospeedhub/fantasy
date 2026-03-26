@@ -1,11 +1,11 @@
-const sgMail = require('@sendgrid/mail');
-const { getAdminAccountHTML, getAdminAccountText, getPasswordResetHTML, getPasswordResetText } = require('./email-templates');
+const sgMail = require("@sendgrid/mail");
+const { getAdminAccountHTML, getAdminAccountText, getPasswordResetHTML, getPasswordResetText } = require("./email-templates");
 
 class SendGridService {
   constructor() {
     this.apiKey = process.env.SENDGRID_API_KEY;
-    this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@gospeedhub.com';
-    this.fromName = process.env.SENDGRID_FROM_NAME || 'GoSpeed Hub';
+    this.fromEmail = process.env.SENDGRID_FROM_EMAIL || "noreply@gospeedhub.com";
+    this.fromName = process.env.SENDGRID_FROM_NAME || "GoSpeed Hub";
     this.initializeService();
   }
 
@@ -35,16 +35,16 @@ class SendGridService {
       to: email,
       from: {
         email: this.fromEmail,
-        name: this.fromName
+        name: this.fromName,
       },
       subject: "GoSpeed Hub - Your Verification Code",
       text: this.getOTPTextVersion(otp, displayName),
       html: this.getOTPHTMLTemplate(otp, displayName),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
-        openTracking: { enable: false }
+        openTracking: { enable: false },
       },
-      categories: ['otp', 'verification']
+      categories: ["otp", "verification"],
     };
 
     try {
@@ -64,16 +64,16 @@ class SendGridService {
       to: email,
       from: {
         email: this.fromEmail,
-        name: this.fromName
+        name: this.fromName,
       },
       subject: "GoSpeed Hub - Password Reset Code",
       text: this.getPasswordResetTextVersion(otp),
       html: this.getPasswordResetHTMLTemplate(otp),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
-        openTracking: { enable: false }
+        openTracking: { enable: false },
       },
-      categories: ['password-reset', 'security']
+      categories: ["password-reset", "security"],
     };
 
     try {
@@ -93,16 +93,16 @@ class SendGridService {
       to: email,
       from: {
         email: this.fromEmail,
-        name: this.fromName
+        name: this.fromName,
       },
       subject: "GoSpeed Hub Admin Invitation",
       text: this.getAdminInviteText(inviteLink, role),
       html: this.getAdminInviteHTML(inviteLink, role),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
-        openTracking: { enable: false }
+        openTracking: { enable: false },
       },
-      categories: ['admin-invite']
+      categories: ["admin-invite"],
     };
 
     try {
@@ -129,9 +129,9 @@ class SendGridService {
       html: getAdminAccountHTML(email, password, role, displayName, baseUrl),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
-        openTracking: { enable: false }
+        openTracking: { enable: false },
       },
-      categories: ['admin-account-creation']
+      categories: ["admin-account-creation"],
     };
 
     try {
@@ -158,9 +158,9 @@ class SendGridService {
       html: getPasswordResetHTML(displayName, resetLink),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
-        openTracking: { enable: false }
+        openTracking: { enable: false },
       },
-      categories: ['password-reset']
+      categories: ["password-reset"],
     };
 
     try {
@@ -404,7 +404,7 @@ Your Ultimate Sports Experience
       subject: subject,
       text: textContent,
       html: htmlContent,
-      trackingSettings: { clickTracking: { enable: false, enableText: false }, openTracking: { enable: false } }
+      trackingSettings: { clickTracking: { enable: false, enableText: false }, openTracking: { enable: false } },
     };
     try {
       return await sgMail.send(msg);
@@ -414,7 +414,9 @@ Your Ultimate Sports Experience
     }
   }
 
-  isConfigured() { return !!this.apiKey; }
+  isConfigured() {
+    return !!this.apiKey;
+  }
 }
 
 module.exports = SendGridService;

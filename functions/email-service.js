@@ -1,5 +1,5 @@
 const nodemailer = require("nodemailer");
-const { getAdminAccountHTML, getAdminAccountText, getPasswordResetHTML, getPasswordResetText } = require('./email-templates');
+const { getAdminAccountHTML, getAdminAccountText, getPasswordResetHTML, getPasswordResetText } = require("./email-templates");
 
 class EmailService {
   constructor() {
@@ -20,7 +20,7 @@ class EmailService {
         });
       } else {
         console.warn(
-          "No Gmail credentials found in .env (EMAIL_USER, EMAIL_PASSWORD). Email functionality will be disabled."
+          "No Gmail credentials found in .env (EMAIL_USER, EMAIL_PASSWORD). Email functionality will be disabled.",
         );
         this.transporter = null;
       }

@@ -47,34 +47,30 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBv3OGy98JFkQaBeyPRkBvkF_flkuICPwM',
-    appId: '1:513615214821:web:73572f0698187d5390bc0c',
-    messagingSenderId: '513615214821',
-    projectId: 'fantasy-league-b583f',
-    authDomain: 'fantasy-league-b583f.firebaseapp.com',
-    storageBucket: 'fantasy-league-b583f.firebasestorage.app',
-    measurementId: 'G-MPDSL8ETT6',
-    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
+    apiKey: 'AIzaSyDgklwrFEx2ci4KeXmQ8vu-0zXc2aq1_Rw',
+    appId: '1:282329571833:web:fa3ece16f68b6802301d28',
+    messagingSenderId: '282329571833',
+    projectId: 'gospeed-hub',
+    authDomain: 'gospeed-hub.firebaseapp.com',
+    storageBucket: 'gospeed-hub.firebasestorage.app',
+    measurementId: 'G-YBFST9EEM6',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDhIIMw9_KMqiEf5viTe32nzwICXPg2r58',
-    appId: '1:513615214821:android:e804b4eaf3600e6790bc0c',
-    messagingSenderId: '513615214821',
-    projectId: 'fantasy-league-b583f',
-    storageBucket: 'fantasy-league-b583f.firebasestorage.app',
-    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
+    apiKey: 'AIzaSyBZ-B_OIRIowg4EwerinaLWC2hhpV6miR0',
+    appId: '1:282329571833:android:99ab766ef97c6366301d28',
+    messagingSenderId: '282329571833',
+    projectId: 'gospeed-hub',
+    storageBucket: 'gospeed-hub.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAaSuEGJrviunK7zFIqKZHdcwHEV1YFlgM',
-    appId: '1:513615214821:ios:285bec10875dee7390bc0c',
-    messagingSenderId: '513615214821',
-    projectId: 'fantasy-league-b583f',
-    storageBucket: 'fantasy-league-b583f.firebasestorage.app',
-    iosClientId:
-        '513615214821-hnqnba2blkpuca0emo0b736p9bfekq5j.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDbxsdtKt0kdZzbvtk8e2aodmlguEb1RcQ',
+    appId: '1:282329571833:ios:bc76b623ed10d153301d28',
+    messagingSenderId: '282329571833',
+    projectId: 'gospeed-hub',
+    storageBucket: 'gospeed-hub.firebasestorage.app',
     iosBundleId: 'com.example.fantasyLeague',
-    databaseURL: 'https://fantasy-league-b583f-default-rtdb.firebaseio.com',
   );
+
 }

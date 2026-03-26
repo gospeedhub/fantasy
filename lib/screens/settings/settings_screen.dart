@@ -112,13 +112,7 @@ class SettingsScreen extends StatelessWidget {
                               : 20.0,
                         ),
                         _buildSupportSection(context),
-                        SizedBox(
-                          height: Responsive.isMobile(context)
-                              ? 24.0
-                              : Responsive.isTablet(context)
-                              ? 32.0
-                              : 40.0,
-                        ),
+                        const SizedBox(height: 100),
                       ],
                     ),
                   ),

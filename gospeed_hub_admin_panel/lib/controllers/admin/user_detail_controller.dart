@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import '../../services/admin/users_admin_service.dart';
 import '../../services/admin/date_range_filter_service.dart';
+import '../../services/admin/admin_auth_service.dart';
 import '../../services/toast_service.dart';
 
 /// Controller for user detail view
@@ -319,10 +320,14 @@ class UserDetailController extends GetxController {
   }
 
   /// Suspend user
-  Future<bool> suspendUser(String reason) async {
+  Future<bool> suspendUser(String reason, {Duration? duration}) async {
     try {
+      if (!canManageUser) {
+        ToastService.showError('You cannot suspend yourself');
+        return false;
+      }
       isPerformingAction.value = true;
-      final success = await _service.suspendUser(userId, reason);
+      final success = await _service.suspendUser(userId, reason, duration: duration);
       if (success) {
         ToastService.showSuccess('User suspended successfully');
         await loadUserData(); // Reload to get updated status
@@ -340,9 +345,35 @@ class UserDetailController extends GetxController {
     }
   }
 
+  /// Unsuspend user
+  Future<bool> unsuspendUser() async {
+    try {
+      isPerformingAction.value = true;
+      final success = await _service.unsuspendUser(userId);
+      if (success) {
+        ToastService.showSuccess('User unsuspended successfully');
+        await loadUserData(); // Reload to get updated status
+        return true;
+      } else {
+        ToastService.showError('Failed to unsuspend user');
+        return false;
+      }
+    } catch (e) {
+      print('Error unsuspending user: $e');
+      ToastService.showError('Failed to unsuspend user: ${e.toString()}');
+      return false;
+    } finally {
+      isPerformingAction.value = false;
+    }
+  }
+
   /// Ban user
   Future<bool> banUser(String reason) async {
     try {
+      if (!canManageUser) {
+        ToastService.showError('You cannot ban yourself');
+        return false;
+      }
       isPerformingAction.value = true;
       final success = await _service.banUser(userId, reason);
       if (success) {
@@ -356,6 +387,28 @@ class UserDetailController extends GetxController {
     } catch (e) {
       print('Error banning user: $e');
       ToastService.showError('Failed to ban user: ${e.toString()}');
+      return false;
+    } finally {
+      isPerformingAction.value = false;
+    }
+  }
+
+  /// Unban user
+  Future<bool> unbanUser() async {
+    try {
+      isPerformingAction.value = true;
+      final success = await _service.unbanUser(userId);
+      if (success) {
+        ToastService.showSuccess('User unbanned successfully');
+        await loadUserData(); // Reload to get updated status
+        return true;
+      } else {
+        ToastService.showError('Failed to unban user');
+        return false;
+      }
+    } catch (e) {
+      print('Error unbanning user: $e');
+      ToastService.showError('Failed to unban user: ${e.toString()}');
       return false;
     } finally {
       isPerformingAction.value = false;
@@ -411,6 +464,18 @@ class UserDetailController extends GetxController {
 
   /// Check if user is active
   bool get isActive => userData.value?['isActive'] != false;
+
+  /// Check if user is suspended
+  bool get isSuspended => userData.value?['isSuspended'] == true;
+
+  /// Check if user is banned
+  bool get isBanned => userData.value?['isBanned'] == true;
+
+  /// Check if logged in admin can manage this user (cannot manage self)
+  bool get canManageUser {
+    final authService = Get.find<AdminAuthService>();
+    return authService.adminDocumentId.value != userId;
+  }
 
   /// Get total points
   int get totalPoints => pointsData.value?['totalPoints'] ?? 0;

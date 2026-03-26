@@ -15,7 +15,7 @@
     This is a placeholder for base href that will be replaced by the value of
     the `--base-href` argument provided to `flutter build`.
   -->
-  <base href="$FLUTTER_BASE_HREF">
+  <base href="/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
@@ -33,38 +33,178 @@
   <title>GoSpeed Hub</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
 
-  <!-- Google Sign-In SDK -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #ffffff;
+      z-index: 9999;
+      gap: 30px;
+      transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+    }
 
-  <!-- Firebase Configuration -->
-  <script>
-    // Your Firebase configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyBv3OGy98JFkQaBeyPRkBvkF_flkuICPwM",
-      authDomain: "fantasy-league-b583f.firebaseapp.com",
-      projectId: "fantasy-league-b583f",
-      storageBucket: "fantasy-league-b583f.firebasestorage.app",
-      messagingSenderId: "513615214821",
-      appId: "1:513615214821:web:73572f0698187d5390bc0c",
-      measurementId: "G-MPDSL8ETT6"
-    };
+    .app-logo {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      box-shadow: 0 12px 40px rgba(255, 140, 0, 0.15);
+      animation: pulse-glow 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
-    // Initialize Firebase
-    firebase.initializeApp(firebaseConfig);
-  </script>
+    .app-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: #ea580c;
+      margin-top: -5px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: pulse-text 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes pulse-glow {
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(255, 140, 0, 0.2);
+      }
+
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 20px rgba(255, 140, 0, 0);
+      }
+
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(255, 140, 0, 0);
+      }
+    }
+
+    @keyframes pulse-text {
+      0% {
+        transform: scale(0.98);
+        opacity: 0.8;
+      }
+
+      50% {
+        transform: scale(1.02);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(0.98);
+        opacity: 0.8;
+      }
+    }
+
+    .wave {
+      display: flex;
+      gap: 10px;
+    }
+
+    .wave span {
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(145deg, #fbbf24, #f97316);
+      border-radius: 50%;
+      animation: water 1.2s infinite ease-in-out;
+    }
+
+    .wave span:nth-child(1) {
+      animation-delay: 0s;
+    }
+
+    .wave span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .wave span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    .wave span:nth-child(4) {
+      animation-delay: 0.45s;
+    }
+
+    .wave span:nth-child(5) {
+      animation-delay: 0.6s;
+    }
+
+    @keyframes water {
+
+      0%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.6;
+      }
+
+      50% {
+        transform: translateY(-20px);
+        opacity: 1;
+      }
+    }
+
+    .hide-loader {
+      opacity: 0;
+      visibility: hidden;
+    }
+  </style>
 </head>
 
 <body>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt="GoSpeed Hub Logo" class="app-logo">
+    <div class="app-title">GoSpeed Hub</div>
+    <div class="wave">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </div>
+
   <script>
-    var script = document.createElement('script');
-    script.src = "flutter_bootstrap.js?v=" + new Date().getTime();
-    script.async = true;
-    document.body.appendChild(script);
+    window.addEventListener('load', function (ev) {
+      _flutter.loader.loadEntrypoint({
+        serviceWorker: {
+          serviceWorkerVersion: null,
+        },
+        onEntrypointLoaded: function (engineInitializer) {
+          engineInitializer.initializeEngine().then(function (appRunner) {
+            appRunner.runApp();
+
+            var loader = document.getElementById('splash');
+            if (loader) {
+              loader.classList.add('hide-loader');
+              setTimeout(function () {
+                loader.remove();
+              }, 600);
+            }
+          });
+        }
+      });
+    });
   </script>
+
+  <!-- Load Flutter JS -->
+  <script src="flutter.js" defer></script>
 </body>
 
 </html>

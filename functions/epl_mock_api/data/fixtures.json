@@ -1,0 +1,6462 @@
+[
+  {
+    "id": 1,
+    "week": 1,
+    "homeTeamId": 12,
+    "awayTeamId": 4,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-08-15T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 4,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 2,
+    "week": 1,
+    "homeTeamId": 2,
+    "awayTeamId": 15,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-08-16T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 3,
+    "week": 1,
+    "homeTeamId": 6,
+    "awayTeamId": 10,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-08-16T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 6,
+    "week": 1,
+    "homeTeamId": 18,
+    "awayTeamId": 3,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-08-16T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 5,
+    "week": 1,
+    "homeTeamId": 17,
+    "awayTeamId": 19,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-08-16T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 7,
+    "week": 1,
+    "homeTeamId": 20,
+    "awayTeamId": 13,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-08-16T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 4,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 8,
+    "week": 1,
+    "homeTeamId": 7,
+    "awayTeamId": 8,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-08-17T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 4,
+    "week": 1,
+    "homeTeamId": 16,
+    "awayTeamId": 5,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-08-17T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 9,
+    "week": 1,
+    "homeTeamId": 14,
+    "awayTeamId": 1,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-08-17T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 10,
+    "week": 1,
+    "homeTeamId": 11,
+    "awayTeamId": 9,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-08-18T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 20,
+    "week": 2,
+    "homeTeamId": 19,
+    "awayTeamId": 7,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-08-22T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 5,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 18,
+    "week": 2,
+    "homeTeamId": 13,
+    "awayTeamId": 18,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-08-23T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 12,
+    "week": 2,
+    "homeTeamId": 4,
+    "awayTeamId": 20,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-08-23T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 13,
+    "week": 2,
+    "homeTeamId": 5,
+    "awayTeamId": 2,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-08-23T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 14,
+    "week": 2,
+    "homeTeamId": 3,
+    "awayTeamId": 17,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-08-23T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 11,
+    "week": 2,
+    "homeTeamId": 1,
+    "awayTeamId": 11,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-08-23T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 5,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 15,
+    "week": 2,
+    "homeTeamId": 8,
+    "awayTeamId": 16,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-08-24T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 16,
+    "week": 2,
+    "homeTeamId": 9,
+    "awayTeamId": 6,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-08-24T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 17,
+    "week": 2,
+    "homeTeamId": 10,
+    "awayTeamId": 14,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-08-24T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 19,
+    "week": 2,
+    "homeTeamId": 15,
+    "awayTeamId": 12,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-08-25T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 23,
+    "week": 3,
+    "homeTeamId": 7,
+    "awayTeamId": 10,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-08-30T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 26,
+    "week": 3,
+    "homeTeamId": 14,
+    "awayTeamId": 3,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-08-30T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 29,
+    "week": 3,
+    "homeTeamId": 18,
+    "awayTeamId": 4,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-08-30T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 28,
+    "week": 3,
+    "homeTeamId": 17,
+    "awayTeamId": 5,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-08-30T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 30,
+    "week": 3,
+    "homeTeamId": 20,
+    "awayTeamId": 9,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-08-30T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 24,
+    "week": 3,
+    "homeTeamId": 11,
+    "awayTeamId": 15,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-08-30T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 22,
+    "week": 3,
+    "homeTeamId": 6,
+    "awayTeamId": 13,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-08-31T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 27,
+    "week": 3,
+    "homeTeamId": 16,
+    "awayTeamId": 19,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-08-31T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 25,
+    "week": 3,
+    "homeTeamId": 12,
+    "awayTeamId": 1,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-08-31T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 21,
+    "week": 3,
+    "homeTeamId": 2,
+    "awayTeamId": 8,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-08-31T18:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 31,
+    "week": 4,
+    "homeTeamId": 1,
+    "awayTeamId": 16,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-09-13T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 32,
+    "week": 4,
+    "homeTeamId": 4,
+    "awayTeamId": 6,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-09-13T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 35,
+    "week": 4,
+    "homeTeamId": 8,
+    "awayTeamId": 17,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-09-13T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 36,
+    "week": 4,
+    "homeTeamId": 9,
+    "awayTeamId": 2,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-09-13T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 37,
+    "week": 4,
+    "homeTeamId": 10,
+    "awayTeamId": 11,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-09-13T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 39,
+    "week": 4,
+    "homeTeamId": 15,
+    "awayTeamId": 20,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-09-13T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 40,
+    "week": 4,
+    "homeTeamId": 19,
+    "awayTeamId": 18,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-09-13T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 33,
+    "week": 4,
+    "homeTeamId": 5,
+    "awayTeamId": 7,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-09-13T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 34,
+    "week": 4,
+    "homeTeamId": 3,
+    "awayTeamId": 12,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-09-14T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 38,
+    "week": 4,
+    "homeTeamId": 13,
+    "awayTeamId": 14,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-09-14T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 46,
+    "week": 5,
+    "homeTeamId": 12,
+    "awayTeamId": 9,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-09-20T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 43,
+    "week": 5,
+    "homeTeamId": 6,
+    "awayTeamId": 18,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-09-20T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 44,
+    "week": 5,
+    "homeTeamId": 3,
+    "awayTeamId": 16,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-09-20T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 49,
+    "week": 5,
+    "homeTeamId": 19,
+    "awayTeamId": 8,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-09-20T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 50,
+    "week": 5,
+    "homeTeamId": 20,
+    "awayTeamId": 11,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-09-20T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 47,
+    "week": 5,
+    "homeTeamId": 14,
+    "awayTeamId": 7,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-09-20T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 45,
+    "week": 5,
+    "homeTeamId": 10,
+    "awayTeamId": 5,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-09-20T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 42,
+    "week": 5,
+    "homeTeamId": 4,
+    "awayTeamId": 15,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-09-21T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 0,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 48,
+    "week": 5,
+    "homeTeamId": 17,
+    "awayTeamId": 2,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-09-21T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 41,
+    "week": 5,
+    "homeTeamId": 1,
+    "awayTeamId": 13,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-09-21T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 52,
+    "week": 6,
+    "homeTeamId": 5,
+    "awayTeamId": 14,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-09-27T11:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 53,
+    "week": 6,
+    "homeTeamId": 7,
+    "awayTeamId": 6,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-09-27T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 3,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 54,
+    "week": 6,
+    "homeTeamId": 8,
+    "awayTeamId": 12,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-09-27T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 56,
+    "week": 6,
+    "homeTeamId": 11,
+    "awayTeamId": 4,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-09-27T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 2,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 57,
+    "week": 6,
+    "homeTeamId": 13,
+    "awayTeamId": 3,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-09-27T14:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 5,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 59,
+    "week": 6,
+    "homeTeamId": 16,
+    "awayTeamId": 17,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-09-27T16:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 0,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 60,
+    "week": 6,
+    "homeTeamId": 18,
+    "awayTeamId": 20,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-09-27T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 51,
+    "week": 6,
+    "homeTeamId": 2,
+    "awayTeamId": 10,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-09-28T13:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 3,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 58,
+    "week": 6,
+    "homeTeamId": 15,
+    "awayTeamId": 1,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-09-28T15:30:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 2,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 55,
+    "week": 6,
+    "homeTeamId": 9,
+    "awayTeamId": 19,
+    "homeTeamName": "Everton",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-09-29T19:00:00Z",
+    "status": "finished",
+    "homeTeamScore": 1,
+    "awayTeamScore": 1,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 63,
+    "week": 7,
+    "homeTeamId": 4,
+    "awayTeamId": 10,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-10-03T19:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 67,
+    "week": 7,
+    "homeTeamId": 11,
+    "awayTeamId": 18,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-10-04T11:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 61,
+    "week": 7,
+    "homeTeamId": 1,
+    "awayTeamId": 19,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-10-04T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 68,
+    "week": 7,
+    "homeTeamId": 14,
+    "awayTeamId": 17,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-10-04T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 65,
+    "week": 7,
+    "homeTeamId": 7,
+    "awayTeamId": 12,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-10-04T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 62,
+    "week": 7,
+    "homeTeamId": 2,
+    "awayTeamId": 3,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-10-05T13:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 66,
+    "week": 7,
+    "homeTeamId": 9,
+    "awayTeamId": 8,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-10-05T13:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 69,
+    "week": 7,
+    "homeTeamId": 15,
+    "awayTeamId": 16,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-10-05T13:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 70,
+    "week": 7,
+    "homeTeamId": 20,
+    "awayTeamId": 6,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-10-05T13:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 64,
+    "week": 7,
+    "homeTeamId": 5,
+    "awayTeamId": 13,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-10-05T15:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 77,
+    "week": 8,
+    "homeTeamId": 16,
+    "awayTeamId": 7,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-10-18T11:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 71,
+    "week": 8,
+    "homeTeamId": 6,
+    "awayTeamId": 15,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-10-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 72,
+    "week": 8,
+    "homeTeamId": 3,
+    "awayTeamId": 11,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-10-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 73,
+    "week": 8,
+    "homeTeamId": 8,
+    "awayTeamId": 4,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-10-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 76,
+    "week": 8,
+    "homeTeamId": 13,
+    "awayTeamId": 9,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-10-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 78,
+    "week": 8,
+    "homeTeamId": 17,
+    "awayTeamId": 20,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-10-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 74,
+    "week": 8,
+    "homeTeamId": 10,
+    "awayTeamId": 1,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-10-18T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 79,
+    "week": 8,
+    "homeTeamId": 18,
+    "awayTeamId": 2,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-10-19T13:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 75,
+    "week": 8,
+    "homeTeamId": 12,
+    "awayTeamId": 14,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-10-19T15:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 80,
+    "week": 8,
+    "homeTeamId": 19,
+    "awayTeamId": 5,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-10-20T19:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 87,
+    "week": 9,
+    "homeTeamId": 11,
+    "awayTeamId": 19,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-10-24T19:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 85,
+    "week": 9,
+    "homeTeamId": 7,
+    "awayTeamId": 17,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-10-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 89,
+    "week": 9,
+    "homeTeamId": 15,
+    "awayTeamId": 10,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-10-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 88,
+    "week": 9,
+    "homeTeamId": 14,
+    "awayTeamId": 6,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-10-25T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 84,
+    "week": 9,
+    "homeTeamId": 5,
+    "awayTeamId": 12,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-10-25T19:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 81,
+    "week": 9,
+    "homeTeamId": 1,
+    "awayTeamId": 8,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-10-26T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 82,
+    "week": 9,
+    "homeTeamId": 2,
+    "awayTeamId": 13,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-10-26T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 83,
+    "week": 9,
+    "homeTeamId": 4,
+    "awayTeamId": 16,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-10-26T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 90,
+    "week": 9,
+    "homeTeamId": 20,
+    "awayTeamId": 3,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-10-26T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 86,
+    "week": 9,
+    "homeTeamId": 9,
+    "awayTeamId": 18,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-10-26T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 91,
+    "week": 10,
+    "homeTeamId": 6,
+    "awayTeamId": 11,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-11-01T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 92,
+    "week": 10,
+    "homeTeamId": 3,
+    "awayTeamId": 1,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-11-01T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 93,
+    "week": 10,
+    "homeTeamId": 8,
+    "awayTeamId": 5,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-11-01T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 94,
+    "week": 10,
+    "homeTeamId": 10,
+    "awayTeamId": 20,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-11-01T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 97,
+    "week": 10,
+    "homeTeamId": 16,
+    "awayTeamId": 14,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-11-01T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 99,
+    "week": 10,
+    "homeTeamId": 18,
+    "awayTeamId": 7,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-11-01T17:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 95,
+    "week": 10,
+    "homeTeamId": 12,
+    "awayTeamId": 2,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-11-01T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 100,
+    "week": 10,
+    "homeTeamId": 19,
+    "awayTeamId": 15,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-11-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 96,
+    "week": 10,
+    "homeTeamId": 13,
+    "awayTeamId": 4,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-11-02T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 98,
+    "week": 10,
+    "homeTeamId": 17,
+    "awayTeamId": 9,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-11-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 109,
+    "week": 11,
+    "homeTeamId": 18,
+    "awayTeamId": 14,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-11-08T12:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 105,
+    "week": 11,
+    "homeTeamId": 9,
+    "awayTeamId": 10,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-11-08T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 110,
+    "week": 11,
+    "homeTeamId": 19,
+    "awayTeamId": 3,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-11-08T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 108,
+    "week": 11,
+    "homeTeamId": 17,
+    "awayTeamId": 1,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-11-08T17:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 103,
+    "week": 11,
+    "homeTeamId": 7,
+    "awayTeamId": 20,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-11-08T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 101,
+    "week": 11,
+    "homeTeamId": 2,
+    "awayTeamId": 4,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-11-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 102,
+    "week": 11,
+    "homeTeamId": 5,
+    "awayTeamId": 15,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-11-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 104,
+    "week": 11,
+    "homeTeamId": 8,
+    "awayTeamId": 6,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-11-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 107,
+    "week": 11,
+    "homeTeamId": 16,
+    "awayTeamId": 11,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-11-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 106,
+    "week": 11,
+    "homeTeamId": 13,
+    "awayTeamId": 12,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-11-09T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 114,
+    "week": 12,
+    "homeTeamId": 3,
+    "awayTeamId": 7,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-11-22T12:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 112,
+    "week": 12,
+    "homeTeamId": 4,
+    "awayTeamId": 19,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 113,
+    "week": 12,
+    "homeTeamId": 6,
+    "awayTeamId": 5,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 115,
+    "week": 12,
+    "homeTeamId": 10,
+    "awayTeamId": 17,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 117,
+    "week": 12,
+    "homeTeamId": 12,
+    "awayTeamId": 16,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 120,
+    "week": 12,
+    "homeTeamId": 20,
+    "awayTeamId": 8,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 119,
+    "week": 12,
+    "homeTeamId": 15,
+    "awayTeamId": 13,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-11-22T17:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 116,
+    "week": 12,
+    "homeTeamId": 11,
+    "awayTeamId": 2,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-11-23T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 111,
+    "week": 12,
+    "homeTeamId": 1,
+    "awayTeamId": 18,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-11-23T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 118,
+    "week": 12,
+    "homeTeamId": 14,
+    "awayTeamId": 9,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-11-24T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 122,
+    "week": 13,
+    "homeTeamId": 5,
+    "awayTeamId": 3,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-11-29T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 126,
+    "week": 13,
+    "homeTeamId": 13,
+    "awayTeamId": 11,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-11-29T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 128,
+    "week": 13,
+    "homeTeamId": 17,
+    "awayTeamId": 4,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-11-29T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 125,
+    "week": 13,
+    "homeTeamId": 9,
+    "awayTeamId": 15,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-11-29T17:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 129,
+    "week": 13,
+    "homeTeamId": 18,
+    "awayTeamId": 10,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-11-29T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 124,
+    "week": 13,
+    "homeTeamId": 8,
+    "awayTeamId": 14,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-11-30T12:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 121,
+    "week": 13,
+    "homeTeamId": 2,
+    "awayTeamId": 20,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-11-30T14:05:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 127,
+    "week": 13,
+    "homeTeamId": 16,
+    "awayTeamId": 6,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-11-30T14:05:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 130,
+    "week": 13,
+    "homeTeamId": 19,
+    "awayTeamId": 12,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-11-30T14:05:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 123,
+    "week": 13,
+    "homeTeamId": 7,
+    "awayTeamId": 1,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-11-30T16:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 131,
+    "week": 14,
+    "homeTeamId": 1,
+    "awayTeamId": 5,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 132,
+    "week": 14,
+    "homeTeamId": 4,
+    "awayTeamId": 9,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 133,
+    "week": 14,
+    "homeTeamId": 6,
+    "awayTeamId": 2,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 134,
+    "week": 14,
+    "homeTeamId": 3,
+    "awayTeamId": 8,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 135,
+    "week": 14,
+    "homeTeamId": 10,
+    "awayTeamId": 13,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 136,
+    "week": 14,
+    "homeTeamId": 11,
+    "awayTeamId": 7,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 137,
+    "week": 14,
+    "homeTeamId": 12,
+    "awayTeamId": 17,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 138,
+    "week": 14,
+    "homeTeamId": 14,
+    "awayTeamId": 19,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 139,
+    "week": 14,
+    "homeTeamId": 15,
+    "awayTeamId": 18,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 140,
+    "week": 14,
+    "homeTeamId": 20,
+    "awayTeamId": 16,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-12-03T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 141,
+    "week": 15,
+    "homeTeamId": 2,
+    "awayTeamId": 1,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 142,
+    "week": 15,
+    "homeTeamId": 4,
+    "awayTeamId": 7,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 143,
+    "week": 15,
+    "homeTeamId": 6,
+    "awayTeamId": 19,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 144,
+    "week": 15,
+    "homeTeamId": 9,
+    "awayTeamId": 16,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 145,
+    "week": 15,
+    "homeTeamId": 10,
+    "awayTeamId": 8,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 146,
+    "week": 15,
+    "homeTeamId": 11,
+    "awayTeamId": 12,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 147,
+    "week": 15,
+    "homeTeamId": 13,
+    "awayTeamId": 17,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 148,
+    "week": 15,
+    "homeTeamId": 15,
+    "awayTeamId": 3,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 149,
+    "week": 15,
+    "homeTeamId": 18,
+    "awayTeamId": 5,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 150,
+    "week": 15,
+    "homeTeamId": 20,
+    "awayTeamId": 14,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-12-06T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 151,
+    "week": 16,
+    "homeTeamId": 1,
+    "awayTeamId": 20,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 152,
+    "week": 16,
+    "homeTeamId": 5,
+    "awayTeamId": 11,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 153,
+    "week": 16,
+    "homeTeamId": 3,
+    "awayTeamId": 10,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 154,
+    "week": 16,
+    "homeTeamId": 7,
+    "awayTeamId": 9,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 155,
+    "week": 16,
+    "homeTeamId": 8,
+    "awayTeamId": 13,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 156,
+    "week": 16,
+    "homeTeamId": 12,
+    "awayTeamId": 6,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 157,
+    "week": 16,
+    "homeTeamId": 14,
+    "awayTeamId": 4,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 158,
+    "week": 16,
+    "homeTeamId": 16,
+    "awayTeamId": 18,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 159,
+    "week": 16,
+    "homeTeamId": 17,
+    "awayTeamId": 15,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 160,
+    "week": 16,
+    "homeTeamId": 19,
+    "awayTeamId": 2,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-12-13T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 161,
+    "week": 17,
+    "homeTeamId": 2,
+    "awayTeamId": 14,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 162,
+    "week": 17,
+    "homeTeamId": 4,
+    "awayTeamId": 3,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Burnley",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 163,
+    "week": 17,
+    "homeTeamId": 6,
+    "awayTeamId": 17,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 164,
+    "week": 17,
+    "homeTeamId": 9,
+    "awayTeamId": 1,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 165,
+    "week": 17,
+    "homeTeamId": 10,
+    "awayTeamId": 16,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 166,
+    "week": 17,
+    "homeTeamId": 11,
+    "awayTeamId": 8,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 167,
+    "week": 17,
+    "homeTeamId": 13,
+    "awayTeamId": 19,
+    "homeTeamName": "Man City",
+    "awayTeamName": "West Ham",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 168,
+    "week": 17,
+    "homeTeamId": 15,
+    "awayTeamId": 7,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 169,
+    "week": 17,
+    "homeTeamId": 18,
+    "awayTeamId": 12,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 170,
+    "week": 17,
+    "homeTeamId": 20,
+    "awayTeamId": 5,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Brentford",
+    "kickoff": "2025-12-20T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 171,
+    "week": 18,
+    "homeTeamId": 1,
+    "awayTeamId": 6,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 172,
+    "week": 18,
+    "homeTeamId": 5,
+    "awayTeamId": 4,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 173,
+    "week": 18,
+    "homeTeamId": 3,
+    "awayTeamId": 9,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 174,
+    "week": 18,
+    "homeTeamId": 7,
+    "awayTeamId": 2,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 175,
+    "week": 18,
+    "homeTeamId": 8,
+    "awayTeamId": 18,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 176,
+    "week": 18,
+    "homeTeamId": 12,
+    "awayTeamId": 20,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 177,
+    "week": 18,
+    "homeTeamId": 14,
+    "awayTeamId": 15,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 178,
+    "week": 18,
+    "homeTeamId": 16,
+    "awayTeamId": 13,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 179,
+    "week": 18,
+    "homeTeamId": 17,
+    "awayTeamId": 11,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 180,
+    "week": 18,
+    "homeTeamId": 19,
+    "awayTeamId": 10,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-12-27T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 181,
+    "week": 19,
+    "homeTeamId": 1,
+    "awayTeamId": 2,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 182,
+    "week": 19,
+    "homeTeamId": 5,
+    "awayTeamId": 18,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Spurs",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 183,
+    "week": 19,
+    "homeTeamId": 3,
+    "awayTeamId": 15,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 184,
+    "week": 19,
+    "homeTeamId": 7,
+    "awayTeamId": 4,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 185,
+    "week": 19,
+    "homeTeamId": 8,
+    "awayTeamId": 10,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Fulham",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 186,
+    "week": 19,
+    "homeTeamId": 12,
+    "awayTeamId": 11,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Leeds",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 187,
+    "week": 19,
+    "homeTeamId": 14,
+    "awayTeamId": 20,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Wolves",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 188,
+    "week": 19,
+    "homeTeamId": 16,
+    "awayTeamId": 9,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Everton",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 189,
+    "week": 19,
+    "homeTeamId": 17,
+    "awayTeamId": 13,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Man City",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 190,
+    "week": 19,
+    "homeTeamId": 19,
+    "awayTeamId": 6,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Brighton",
+    "kickoff": "2025-12-30T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 191,
+    "week": 20,
+    "homeTeamId": 2,
+    "awayTeamId": 16,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 192,
+    "week": 20,
+    "homeTeamId": 4,
+    "awayTeamId": 1,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 193,
+    "week": 20,
+    "homeTeamId": 6,
+    "awayTeamId": 3,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 194,
+    "week": 20,
+    "homeTeamId": 9,
+    "awayTeamId": 5,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 195,
+    "week": 20,
+    "homeTeamId": 10,
+    "awayTeamId": 12,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 196,
+    "week": 20,
+    "homeTeamId": 11,
+    "awayTeamId": 14,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 197,
+    "week": 20,
+    "homeTeamId": 13,
+    "awayTeamId": 7,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 198,
+    "week": 20,
+    "homeTeamId": 15,
+    "awayTeamId": 8,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 199,
+    "week": 20,
+    "homeTeamId": 18,
+    "awayTeamId": 17,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 200,
+    "week": 20,
+    "homeTeamId": 20,
+    "awayTeamId": 19,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-01-03T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 201,
+    "week": 21,
+    "homeTeamId": 1,
+    "awayTeamId": 12,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 202,
+    "week": 21,
+    "homeTeamId": 4,
+    "awayTeamId": 18,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 203,
+    "week": 21,
+    "homeTeamId": 5,
+    "awayTeamId": 17,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 204,
+    "week": 21,
+    "homeTeamId": 3,
+    "awayTeamId": 14,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 205,
+    "week": 21,
+    "homeTeamId": 8,
+    "awayTeamId": 2,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 206,
+    "week": 21,
+    "homeTeamId": 9,
+    "awayTeamId": 20,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 207,
+    "week": 21,
+    "homeTeamId": 10,
+    "awayTeamId": 7,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 208,
+    "week": 21,
+    "homeTeamId": 13,
+    "awayTeamId": 6,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 209,
+    "week": 21,
+    "homeTeamId": 15,
+    "awayTeamId": 11,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 210,
+    "week": 21,
+    "homeTeamId": 19,
+    "awayTeamId": 16,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-01-07T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 211,
+    "week": 22,
+    "homeTeamId": 2,
+    "awayTeamId": 9,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 212,
+    "week": 22,
+    "homeTeamId": 6,
+    "awayTeamId": 4,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 213,
+    "week": 22,
+    "homeTeamId": 7,
+    "awayTeamId": 5,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 214,
+    "week": 22,
+    "homeTeamId": 11,
+    "awayTeamId": 10,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 215,
+    "week": 22,
+    "homeTeamId": 12,
+    "awayTeamId": 3,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 216,
+    "week": 22,
+    "homeTeamId": 14,
+    "awayTeamId": 13,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 217,
+    "week": 22,
+    "homeTeamId": 16,
+    "awayTeamId": 1,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 219,
+    "week": 22,
+    "homeTeamId": 18,
+    "awayTeamId": 19,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 218,
+    "week": 22,
+    "homeTeamId": 17,
+    "awayTeamId": 8,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 220,
+    "week": 22,
+    "homeTeamId": 20,
+    "awayTeamId": 15,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-01-17T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 221,
+    "week": 23,
+    "homeTeamId": 1,
+    "awayTeamId": 14,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 222,
+    "week": 23,
+    "homeTeamId": 4,
+    "awayTeamId": 12,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 223,
+    "week": 23,
+    "homeTeamId": 5,
+    "awayTeamId": 16,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 224,
+    "week": 23,
+    "homeTeamId": 3,
+    "awayTeamId": 18,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 225,
+    "week": 23,
+    "homeTeamId": 8,
+    "awayTeamId": 7,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 226,
+    "week": 23,
+    "homeTeamId": 9,
+    "awayTeamId": 11,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 227,
+    "week": 23,
+    "homeTeamId": 10,
+    "awayTeamId": 6,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 228,
+    "week": 23,
+    "homeTeamId": 13,
+    "awayTeamId": 20,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 229,
+    "week": 23,
+    "homeTeamId": 15,
+    "awayTeamId": 2,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 230,
+    "week": 23,
+    "homeTeamId": 19,
+    "awayTeamId": 17,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-01-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 231,
+    "week": 24,
+    "homeTeamId": 2,
+    "awayTeamId": 5,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 232,
+    "week": 24,
+    "homeTeamId": 6,
+    "awayTeamId": 9,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 233,
+    "week": 24,
+    "homeTeamId": 7,
+    "awayTeamId": 19,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 234,
+    "week": 24,
+    "homeTeamId": 11,
+    "awayTeamId": 1,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 235,
+    "week": 24,
+    "homeTeamId": 12,
+    "awayTeamId": 15,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 236,
+    "week": 24,
+    "homeTeamId": 14,
+    "awayTeamId": 10,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 237,
+    "week": 24,
+    "homeTeamId": 16,
+    "awayTeamId": 8,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 239,
+    "week": 24,
+    "homeTeamId": 18,
+    "awayTeamId": 13,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 238,
+    "week": 24,
+    "homeTeamId": 17,
+    "awayTeamId": 3,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 240,
+    "week": 24,
+    "homeTeamId": 20,
+    "awayTeamId": 4,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-01-31T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 241,
+    "week": 25,
+    "homeTeamId": 1,
+    "awayTeamId": 17,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 242,
+    "week": 25,
+    "homeTeamId": 4,
+    "awayTeamId": 2,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 243,
+    "week": 25,
+    "homeTeamId": 6,
+    "awayTeamId": 8,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 244,
+    "week": 25,
+    "homeTeamId": 3,
+    "awayTeamId": 19,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 245,
+    "week": 25,
+    "homeTeamId": 10,
+    "awayTeamId": 9,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 246,
+    "week": 25,
+    "homeTeamId": 11,
+    "awayTeamId": 16,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 247,
+    "week": 25,
+    "homeTeamId": 12,
+    "awayTeamId": 13,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 248,
+    "week": 25,
+    "homeTeamId": 14,
+    "awayTeamId": 18,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 249,
+    "week": 25,
+    "homeTeamId": 15,
+    "awayTeamId": 5,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 250,
+    "week": 25,
+    "homeTeamId": 20,
+    "awayTeamId": 7,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-02-07T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 251,
+    "week": 26,
+    "homeTeamId": 2,
+    "awayTeamId": 6,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 252,
+    "week": 26,
+    "homeTeamId": 5,
+    "awayTeamId": 1,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 253,
+    "week": 26,
+    "homeTeamId": 7,
+    "awayTeamId": 11,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 254,
+    "week": 26,
+    "homeTeamId": 8,
+    "awayTeamId": 3,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 255,
+    "week": 26,
+    "homeTeamId": 9,
+    "awayTeamId": 4,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 256,
+    "week": 26,
+    "homeTeamId": 13,
+    "awayTeamId": 10,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 257,
+    "week": 26,
+    "homeTeamId": 16,
+    "awayTeamId": 20,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 259,
+    "week": 26,
+    "homeTeamId": 18,
+    "awayTeamId": 15,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 258,
+    "week": 26,
+    "homeTeamId": 17,
+    "awayTeamId": 12,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 260,
+    "week": 26,
+    "homeTeamId": 19,
+    "awayTeamId": 14,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-02-11T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 261,
+    "week": 27,
+    "homeTeamId": 2,
+    "awayTeamId": 11,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 262,
+    "week": 27,
+    "homeTeamId": 5,
+    "awayTeamId": 6,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 263,
+    "week": 27,
+    "homeTeamId": 7,
+    "awayTeamId": 3,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 264,
+    "week": 27,
+    "homeTeamId": 8,
+    "awayTeamId": 20,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 265,
+    "week": 27,
+    "homeTeamId": 9,
+    "awayTeamId": 14,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 266,
+    "week": 27,
+    "homeTeamId": 13,
+    "awayTeamId": 15,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 267,
+    "week": 27,
+    "homeTeamId": 16,
+    "awayTeamId": 12,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 269,
+    "week": 27,
+    "homeTeamId": 18,
+    "awayTeamId": 1,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 268,
+    "week": 27,
+    "homeTeamId": 17,
+    "awayTeamId": 10,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 270,
+    "week": 27,
+    "homeTeamId": 19,
+    "awayTeamId": 4,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-02-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 271,
+    "week": 28,
+    "homeTeamId": 1,
+    "awayTeamId": 7,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 272,
+    "week": 28,
+    "homeTeamId": 4,
+    "awayTeamId": 17,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 273,
+    "week": 28,
+    "homeTeamId": 6,
+    "awayTeamId": 16,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 274,
+    "week": 28,
+    "homeTeamId": 3,
+    "awayTeamId": 5,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 275,
+    "week": 28,
+    "homeTeamId": 10,
+    "awayTeamId": 18,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 276,
+    "week": 28,
+    "homeTeamId": 11,
+    "awayTeamId": 13,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 277,
+    "week": 28,
+    "homeTeamId": 12,
+    "awayTeamId": 19,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 278,
+    "week": 28,
+    "homeTeamId": 14,
+    "awayTeamId": 8,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 279,
+    "week": 28,
+    "homeTeamId": 15,
+    "awayTeamId": 9,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 280,
+    "week": 28,
+    "homeTeamId": 20,
+    "awayTeamId": 2,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-02-28T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 281,
+    "week": 29,
+    "homeTeamId": 2,
+    "awayTeamId": 7,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 282,
+    "week": 29,
+    "homeTeamId": 4,
+    "awayTeamId": 5,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 283,
+    "week": 29,
+    "homeTeamId": 6,
+    "awayTeamId": 1,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 284,
+    "week": 29,
+    "homeTeamId": 9,
+    "awayTeamId": 3,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 285,
+    "week": 29,
+    "homeTeamId": 10,
+    "awayTeamId": 19,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 286,
+    "week": 29,
+    "homeTeamId": 11,
+    "awayTeamId": 17,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 287,
+    "week": 29,
+    "homeTeamId": 13,
+    "awayTeamId": 16,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 288,
+    "week": 29,
+    "homeTeamId": 15,
+    "awayTeamId": 14,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 289,
+    "week": 29,
+    "homeTeamId": 18,
+    "awayTeamId": 8,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 290,
+    "week": 29,
+    "homeTeamId": 20,
+    "awayTeamId": 12,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-03-04T20:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 291,
+    "week": 30,
+    "homeTeamId": 1,
+    "awayTeamId": 9,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 292,
+    "week": 30,
+    "homeTeamId": 5,
+    "awayTeamId": 20,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 293,
+    "week": 30,
+    "homeTeamId": 3,
+    "awayTeamId": 4,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 294,
+    "week": 30,
+    "homeTeamId": 7,
+    "awayTeamId": 15,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 295,
+    "week": 30,
+    "homeTeamId": 8,
+    "awayTeamId": 11,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 296,
+    "week": 30,
+    "homeTeamId": 12,
+    "awayTeamId": 18,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 297,
+    "week": 30,
+    "homeTeamId": 14,
+    "awayTeamId": 2,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 298,
+    "week": 30,
+    "homeTeamId": 16,
+    "awayTeamId": 10,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 299,
+    "week": 30,
+    "homeTeamId": 17,
+    "awayTeamId": 6,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 300,
+    "week": 30,
+    "homeTeamId": 19,
+    "awayTeamId": 13,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-03-14T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 301,
+    "week": 31,
+    "homeTeamId": 2,
+    "awayTeamId": 19,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 302,
+    "week": 31,
+    "homeTeamId": 4,
+    "awayTeamId": 14,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 303,
+    "week": 31,
+    "homeTeamId": 6,
+    "awayTeamId": 12,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 304,
+    "week": 31,
+    "homeTeamId": 9,
+    "awayTeamId": 7,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 305,
+    "week": 31,
+    "homeTeamId": 10,
+    "awayTeamId": 3,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 306,
+    "week": 31,
+    "homeTeamId": 11,
+    "awayTeamId": 5,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 307,
+    "week": 31,
+    "homeTeamId": 13,
+    "awayTeamId": 8,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 308,
+    "week": 31,
+    "homeTeamId": 15,
+    "awayTeamId": 17,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 309,
+    "week": 31,
+    "homeTeamId": 18,
+    "awayTeamId": 16,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 310,
+    "week": 31,
+    "homeTeamId": 20,
+    "awayTeamId": 1,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-03-21T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 311,
+    "week": 32,
+    "homeTeamId": 1,
+    "awayTeamId": 4,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 312,
+    "week": 32,
+    "homeTeamId": 5,
+    "awayTeamId": 9,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 313,
+    "week": 32,
+    "homeTeamId": 3,
+    "awayTeamId": 6,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 314,
+    "week": 32,
+    "homeTeamId": 7,
+    "awayTeamId": 13,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 315,
+    "week": 32,
+    "homeTeamId": 8,
+    "awayTeamId": 15,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 316,
+    "week": 32,
+    "homeTeamId": 12,
+    "awayTeamId": 10,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 317,
+    "week": 32,
+    "homeTeamId": 14,
+    "awayTeamId": 11,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 318,
+    "week": 32,
+    "homeTeamId": 16,
+    "awayTeamId": 2,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 319,
+    "week": 32,
+    "homeTeamId": 17,
+    "awayTeamId": 18,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 320,
+    "week": 32,
+    "homeTeamId": 19,
+    "awayTeamId": 20,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-04-11T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 321,
+    "week": 33,
+    "homeTeamId": 2,
+    "awayTeamId": 17,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 322,
+    "week": 33,
+    "homeTeamId": 5,
+    "awayTeamId": 10,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 323,
+    "week": 33,
+    "homeTeamId": 7,
+    "awayTeamId": 14,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 324,
+    "week": 33,
+    "homeTeamId": 8,
+    "awayTeamId": 19,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 325,
+    "week": 33,
+    "homeTeamId": 9,
+    "awayTeamId": 12,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 326,
+    "week": 33,
+    "homeTeamId": 11,
+    "awayTeamId": 20,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 327,
+    "week": 33,
+    "homeTeamId": 13,
+    "awayTeamId": 1,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 328,
+    "week": 33,
+    "homeTeamId": 15,
+    "awayTeamId": 4,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 329,
+    "week": 33,
+    "homeTeamId": 16,
+    "awayTeamId": 3,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 330,
+    "week": 33,
+    "homeTeamId": 18,
+    "awayTeamId": 6,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-04-18T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 331,
+    "week": 34,
+    "homeTeamId": 1,
+    "awayTeamId": 15,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 332,
+    "week": 34,
+    "homeTeamId": 4,
+    "awayTeamId": 11,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 333,
+    "week": 34,
+    "homeTeamId": 6,
+    "awayTeamId": 7,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 334,
+    "week": 34,
+    "homeTeamId": 3,
+    "awayTeamId": 13,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 335,
+    "week": 34,
+    "homeTeamId": 10,
+    "awayTeamId": 2,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 336,
+    "week": 34,
+    "homeTeamId": 12,
+    "awayTeamId": 8,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 337,
+    "week": 34,
+    "homeTeamId": 14,
+    "awayTeamId": 5,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 338,
+    "week": 34,
+    "homeTeamId": 17,
+    "awayTeamId": 16,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 339,
+    "week": 34,
+    "homeTeamId": 19,
+    "awayTeamId": 9,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 340,
+    "week": 34,
+    "homeTeamId": 20,
+    "awayTeamId": 18,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-04-25T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 341,
+    "week": 35,
+    "homeTeamId": 1,
+    "awayTeamId": 10,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 342,
+    "week": 35,
+    "homeTeamId": 2,
+    "awayTeamId": 18,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 343,
+    "week": 35,
+    "homeTeamId": 4,
+    "awayTeamId": 8,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 344,
+    "week": 35,
+    "homeTeamId": 5,
+    "awayTeamId": 19,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 345,
+    "week": 35,
+    "homeTeamId": 7,
+    "awayTeamId": 16,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 346,
+    "week": 35,
+    "homeTeamId": 9,
+    "awayTeamId": 13,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 347,
+    "week": 35,
+    "homeTeamId": 11,
+    "awayTeamId": 3,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 348,
+    "week": 35,
+    "homeTeamId": 14,
+    "awayTeamId": 12,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 349,
+    "week": 35,
+    "homeTeamId": 15,
+    "awayTeamId": 6,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 350,
+    "week": 35,
+    "homeTeamId": 20,
+    "awayTeamId": 17,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-05-02T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 351,
+    "week": 36,
+    "homeTeamId": 6,
+    "awayTeamId": 20,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 352,
+    "week": 36,
+    "homeTeamId": 3,
+    "awayTeamId": 2,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 353,
+    "week": 36,
+    "homeTeamId": 8,
+    "awayTeamId": 9,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 354,
+    "week": 36,
+    "homeTeamId": 10,
+    "awayTeamId": 4,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 355,
+    "week": 36,
+    "homeTeamId": 12,
+    "awayTeamId": 7,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 356,
+    "week": 36,
+    "homeTeamId": 13,
+    "awayTeamId": 5,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 357,
+    "week": 36,
+    "homeTeamId": 16,
+    "awayTeamId": 15,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 359,
+    "week": 36,
+    "homeTeamId": 18,
+    "awayTeamId": 11,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 358,
+    "week": 36,
+    "homeTeamId": 17,
+    "awayTeamId": 14,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 360,
+    "week": 36,
+    "homeTeamId": 19,
+    "awayTeamId": 1,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-05-09T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  },
+  {
+    "id": 361,
+    "week": 37,
+    "homeTeamId": 1,
+    "awayTeamId": 3,
+    "homeTeamName": "Arsenal",
+    "awayTeamName": "Burnley",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Emirates Stadium",
+      "capacity": 60704,
+      "city": "London"
+    }
+  },
+  {
+    "id": 362,
+    "week": 37,
+    "homeTeamId": 2,
+    "awayTeamId": 12,
+    "homeTeamName": "Aston Villa",
+    "awayTeamName": "Liverpool",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Villa Park",
+      "capacity": 42373,
+      "city": "Birmingham"
+    }
+  },
+  {
+    "id": 363,
+    "week": 37,
+    "homeTeamId": 4,
+    "awayTeamId": 13,
+    "homeTeamName": "Bournemouth",
+    "awayTeamName": "Man City",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Vitality Stadium",
+      "capacity": 11364,
+      "city": "Bournemouth"
+    }
+  },
+  {
+    "id": 364,
+    "week": 37,
+    "homeTeamId": 5,
+    "awayTeamId": 8,
+    "homeTeamName": "Brentford",
+    "awayTeamName": "Crystal Palace",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Gtech Community Stadium",
+      "capacity": 17250,
+      "city": "London"
+    }
+  },
+  {
+    "id": 365,
+    "week": 37,
+    "homeTeamId": 7,
+    "awayTeamId": 18,
+    "homeTeamName": "Chelsea",
+    "awayTeamName": "Spurs",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Stamford Bridge",
+      "capacity": 40341,
+      "city": "London"
+    }
+  },
+  {
+    "id": 366,
+    "week": 37,
+    "homeTeamId": 9,
+    "awayTeamId": 17,
+    "homeTeamName": "Everton",
+    "awayTeamName": "Sunderland",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Goodison Park",
+      "capacity": 39414,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 367,
+    "week": 37,
+    "homeTeamId": 11,
+    "awayTeamId": 6,
+    "homeTeamName": "Leeds",
+    "awayTeamName": "Brighton",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Leeds Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 368,
+    "week": 37,
+    "homeTeamId": 14,
+    "awayTeamId": 16,
+    "homeTeamName": "Man Utd",
+    "awayTeamName": "Nott'm Forest",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man Utd Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 369,
+    "week": 37,
+    "homeTeamId": 15,
+    "awayTeamId": 19,
+    "homeTeamName": "Newcastle",
+    "awayTeamName": "West Ham",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "St. James' Park",
+      "capacity": 52305,
+      "city": "Newcastle"
+    }
+  },
+  {
+    "id": 370,
+    "week": 37,
+    "homeTeamId": 20,
+    "awayTeamId": 10,
+    "homeTeamName": "Wolves",
+    "awayTeamName": "Fulham",
+    "kickoff": "2026-05-17T14:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Molineux Stadium",
+      "capacity": 31700,
+      "city": "Wolverhampton"
+    }
+  },
+  {
+    "id": 371,
+    "week": 38,
+    "homeTeamId": 6,
+    "awayTeamId": 14,
+    "homeTeamName": "Brighton",
+    "awayTeamName": "Man Utd",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Amex Stadium",
+      "capacity": 31800,
+      "city": "Brighton"
+    }
+  },
+  {
+    "id": 372,
+    "week": 38,
+    "homeTeamId": 3,
+    "awayTeamId": 20,
+    "homeTeamName": "Burnley",
+    "awayTeamName": "Wolves",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Burnley Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 373,
+    "week": 38,
+    "homeTeamId": 8,
+    "awayTeamId": 1,
+    "homeTeamName": "Crystal Palace",
+    "awayTeamName": "Arsenal",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Selhurst Park",
+      "capacity": 25486,
+      "city": "London"
+    }
+  },
+  {
+    "id": 374,
+    "week": 38,
+    "homeTeamId": 10,
+    "awayTeamId": 15,
+    "homeTeamName": "Fulham",
+    "awayTeamName": "Newcastle",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Craven Cottage",
+      "capacity": 25700,
+      "city": "London"
+    }
+  },
+  {
+    "id": 375,
+    "week": 38,
+    "homeTeamId": 12,
+    "awayTeamId": 5,
+    "homeTeamName": "Liverpool",
+    "awayTeamName": "Brentford",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Anfield",
+      "capacity": 53394,
+      "city": "Liverpool"
+    }
+  },
+  {
+    "id": 376,
+    "week": 38,
+    "homeTeamId": 13,
+    "awayTeamId": 2,
+    "homeTeamName": "Man City",
+    "awayTeamName": "Aston Villa",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Man City Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 377,
+    "week": 38,
+    "homeTeamId": 16,
+    "awayTeamId": 4,
+    "homeTeamName": "Nott'm Forest",
+    "awayTeamName": "Bournemouth",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Nott'm Forest Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 379,
+    "week": 38,
+    "homeTeamId": 18,
+    "awayTeamId": 9,
+    "homeTeamName": "Spurs",
+    "awayTeamName": "Everton",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Spurs Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 378,
+    "week": 38,
+    "homeTeamId": 17,
+    "awayTeamId": 7,
+    "homeTeamName": "Sunderland",
+    "awayTeamName": "Chelsea",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "Sunderland Stadium",
+      "capacity": 30000,
+      "city": "Unknown City"
+    }
+  },
+  {
+    "id": 380,
+    "week": 38,
+    "homeTeamId": 19,
+    "awayTeamId": 11,
+    "homeTeamName": "West Ham",
+    "awayTeamName": "Leeds",
+    "kickoff": "2026-05-24T15:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "stadium": {
+      "name": "London Stadium",
+      "capacity": 66000,
+      "city": "London"
+    }
+  }
+]

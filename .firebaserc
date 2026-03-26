@@ -1,15 +1,15 @@
 {
   "projects": {
-    "default": "fantasy-league-b583f"
+    "default": "gospeed-hub"
   },
   "targets": {
-    "fantasy-league-b583f": {
+    "gospeed-hub": {
       "hosting": {
         "admin": [
-          "gospeedhubadmin"
+          "admindev-gospeedhub"
         ],
         "app": [
-          "gospeedhub"
+          "dev-gospeedhub"
         ]
       }
     }

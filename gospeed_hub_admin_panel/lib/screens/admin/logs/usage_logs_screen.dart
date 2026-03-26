@@ -128,7 +128,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
         if (e['indexRequired'] == true) {
           indexLink = e['indexLink'] as String?;
           collectionId = e['collectionId'] as String? ?? 'usageLogs';
-          final projectId = 'fantasy-league-b583f';
+          final projectId = 'gospeed-hub';
           final defaultLink = indexLink ?? 
               'https://console.firebase.google.com/project/$projectId/firestore/indexes';
           print('Firestore Index Required for collection: $collectionId');
@@ -140,7 +140,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
         // Error is an Exception
         final errorString = e.toString();
         if (errorString.contains('index') || errorString.contains('Index')) {
-          final projectId = 'fantasy-league-b583f';
+          final projectId = 'gospeed-hub';
           final defaultLink = 'https://console.firebase.google.com/project/$projectId/firestore/indexes';
           print('Firestore Index Required for collection: $collectionId');
           print('Index Link: $defaultLink');

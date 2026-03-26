@@ -26,20 +26,20 @@ class PointsBreakdown {
     if (breakdown != null) {
       // Use the structured breakdown data
       return PointsBreakdown(
-        teamPerformance: (breakdown['teamPerformance'] as num?)?.toInt() ?? 0,
-        signupBonus: (breakdown['signupBonus'] as num?)?.toInt() ?? 0,
-        draftBonus: (breakdown['draftBonus'] as num?)?.toInt() ?? 0,
-        referralPoints: (breakdown['referralPoints'] as num?)?.toInt() ?? 0,
-        predictionPoints: (breakdown['predictionPoints'] as num?)?.toInt() ?? 0,
+        teamPerformance: UnifiedUserPoints._toInt(breakdown['teamPerformance']),
+        signupBonus: UnifiedUserPoints._toInt(breakdown['signupBonus']),
+        draftBonus: UnifiedUserPoints._toInt(breakdown['draftBonus']),
+        referralPoints: UnifiedUserPoints._toInt(breakdown['referralPoints']),
+        predictionPoints: UnifiedUserPoints._toInt(breakdown['predictionPoints']),
       );
     } else {
       // Fallback: try to get from top-level fields (legacy format)
       return PointsBreakdown(
-        teamPerformance: (map['teamPerformance'] as num?)?.toInt() ?? 0,
-        signupBonus: (map['signupBonus'] as num?)?.toInt() ?? 0,
-        draftBonus: (map['draftBonus'] as num?)?.toInt() ?? 0,
-        referralPoints: (map['referralPoints'] as num?)?.toInt() ?? 0,
-        predictionPoints: (map['predictionPoints'] as num?)?.toInt() ?? 0,
+        teamPerformance: UnifiedUserPoints._toInt(map['teamPerformance']),
+        signupBonus: UnifiedUserPoints._toInt(map['signupBonus']),
+        draftBonus: UnifiedUserPoints._toInt(map['draftBonus']),
+        referralPoints: UnifiedUserPoints._toInt(map['referralPoints']),
+        predictionPoints: UnifiedUserPoints._toInt(map['predictionPoints']),
       );
     }
   }
@@ -89,14 +89,13 @@ class GameweekData {
 
   factory GameweekData.fromMap(Map<String, dynamic> map) {
     return GameweekData(
-      teamPerformance: (map['teamPerformance'] as num?)?.toInt() ?? 0,
-      signupBonus: (map['signupBonus'] as num?)?.toInt() ?? 0,
-      draftBonus: (map['draftBonus'] as num?)?.toInt() ?? 0,
-      referralPoints: (map['referralPoints'] as num?)?.toInt() ?? 0,
-      predictionPoints: (map['predictionPoints'] as num?)?.toInt() ?? 0,
-      rank: (map['rank'] as num?)?.toInt(),
-      points: (map['points'] as num? ?? map['total'] as num? ?? 0)
-          .toInt(), // Fallback to 'total' for backward compatibility
+      teamPerformance: UnifiedUserPoints._toInt(map['teamPerformance']),
+      signupBonus: UnifiedUserPoints._toInt(map['signupBonus']),
+      draftBonus: UnifiedUserPoints._toInt(map['draftBonus']),
+      referralPoints: UnifiedUserPoints._toInt(map['referralPoints']),
+      predictionPoints: UnifiedUserPoints._toInt(map['predictionPoints']),
+      rank: UnifiedUserPoints._toInt(map['rank']),
+      points: UnifiedUserPoints._toInt(map['points'] ?? map['total']),
       season: map['season'],
       updatedAt: _parseDateTime(map['updatedAt']) ?? DateTime.now(),
     );
@@ -171,16 +170,30 @@ class UnifiedUserPoints {
 
     return UnifiedUserPoints(
       userId: map['userId'] ?? '', // Will be set by the service if empty
-      totalPoints: (map['totalPoints'] as num?)?.toInt() ?? 0,
-      rank: (map['rank'] as num?)?.toInt() ?? 0,
-      percentile: (map['percentile'] as num? ?? 0.0).toDouble(),
+      totalPoints: _toInt(map['totalPoints']),
+      rank: _toInt(map['rank']),
+      percentile: _toDouble(map['percentile']),
       breakdown: PointsBreakdown.fromMap(map),
       gameweekBreakdown: gameweekBreakdownMap,
       lastUpdated: _parseDateTime(map['lastUpdated']) ?? DateTime.now(),
       rankingUpdatedAt:
           _parseDateTime(map['rankingUpdatedAt']) ?? DateTime.now(),
-      version: (map['_version'] as num?)?.toInt() ?? 0,
+      version: _toInt(map['_version']),
     );
+  }
+
+  static int _toInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  static double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
 
   Map<String, dynamic> toMap() {
@@ -242,9 +255,9 @@ class SeasonalRanking {
       userId: map['userId'] ?? '',
       displayName: map['displayName'] ?? 'Unknown User',
       teamName: map['teamName'] ?? 'Unknown Team',
-      totalPoints: (map['totalPoints'] as num?)?.toInt() ?? 0,
-      rank: (map['rank'] as num?)?.toInt() ?? 0,
-      percentile: (map['percentile'] as num? ?? 0.0).toDouble(),
+      totalPoints: UnifiedUserPoints._toInt(map['totalPoints']),
+      rank: UnifiedUserPoints._toInt(map['rank']),
+      percentile: UnifiedUserPoints._toDouble(map['percentile']),
       createdAt: _parseDateTime(map['createdAt']) ?? DateTime.now(),
     );
   }
@@ -303,10 +316,10 @@ class GameweekRanking {
       userId: map['userId'] ?? '',
       displayName: map['displayName'] ?? 'Unknown User',
       teamName: map['teamName'] ?? 'Unknown Team',
-      gameweekPoints: (map['gameweekPoints'] as num?)?.toInt() ?? 0,
-      gameweek: (map['gameweek'] as num?)?.toInt() ?? 0,
+      gameweekPoints: UnifiedUserPoints._toInt(map['gameweekPoints']),
+      gameweek: UnifiedUserPoints._toInt(map['gameweek']),
       season: map['season'] ?? '',
-      rank: (map['rank'] as num?)?.toInt() ?? 0,
+      rank: UnifiedUserPoints._toInt(map['rank']),
       gameweekBreakdown: PointsBreakdown.fromMap(
         map['gameweekBreakdown'] ?? {},
       ),
@@ -350,7 +363,7 @@ class UnifiedPointsTransaction {
       id: map['id'] ?? '',
       userId: map['userId'] ?? '',
       source: map['source'] ?? '',
-      points: (map['points'] as num?)?.toInt() ?? 0,
+      points: UnifiedUserPoints._toInt(map['points']),
       metadata: map['metadata'] as Map<String, dynamic>? ?? {},
       createdAt: _parseDateTime(map['createdAt']) ?? DateTime.now(),
     );

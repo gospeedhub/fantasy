@@ -60,6 +60,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: Responsive.responsivePadding(context),
+
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -93,6 +94,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                           : 40.0,
                     ),
                     _buildQuickActionsSection(), // redesigned to remove overflow & ellipses
+                    const SizedBox(height: 100),
                   ],
                 ),
               ),
@@ -167,11 +169,12 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
               tablet: 2,
               desktop: 4,
             ),
-            mainAxisExtent: Responsive.isMobile(context)
-                ? 140.0
-                : Responsive.isTablet(context)
-                ? 170.0
-                : 190.0,
+            mainAxisExtent: (Responsive.isMobile(context)
+                    ? 165.0
+                    : Responsive.isTablet(context)
+                    ? 190.0
+                    : 210.0) *
+                MediaQuery.of(context).textScaleFactor,
             mainAxisSpacing: Responsive.isMobile(context)
                 ? 12.0
                 : Responsive.isTablet(context)
@@ -191,7 +194,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
   Widget _buildStatCard(_StatItem item) {
     return Container(
-      padding: Responsive.responsivePadding(context),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -246,7 +249,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           Text(
             item.value,
             maxLines: 1,
-            overflow: TextOverflow.visible,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: Responsive.responsiveFontSize(
                 context,
@@ -269,7 +272,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           Text(
             item.title,
             maxLines: 2,
-            overflow: TextOverflow.visible,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: Responsive.responsiveFontSize(
                 context,
@@ -297,6 +300,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
     return Container(
       width: double.infinity,
       padding: Responsive.responsivePadding(context),
+
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -437,6 +441,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
           if (seasonPrediction != null) ...[
             Container(
               padding: Responsive.responsivePadding(context),
+
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.blue.withOpacity(0.1)
@@ -544,6 +549,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
             Container(
               width: double.infinity,
               padding: Responsive.responsivePadding(context),
+
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey.withOpacity(0.1)
@@ -606,6 +612,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
     return Container(
       width: double.infinity,
       padding: Responsive.responsivePadding(context),
+
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -1024,13 +1031,15 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         constraints: BoxConstraints(
-          minHeight: Responsive.isMobile(context)
-              ? 140.0
-              : Responsive.isTablet(context)
-              ? 150.0
-              : 160.0,
+          minHeight: (Responsive.isMobile(context)
+                  ? 140.0
+                  : Responsive.isTablet(context)
+                  ? 150.0
+                  : 160.0) *
+              MediaQuery.of(context).textScaleFactor,
         ), // enough room for full text
         padding: Responsive.responsivePadding(context),
+
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
