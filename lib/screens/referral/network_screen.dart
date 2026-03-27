@@ -11,13 +11,12 @@ class NetworkScreen extends GetView<ReferralController> {
 
   @override
   Widget build(BuildContext context) {
-    // Start fetching user details when screen opens
-    controller.fetchNetworkUsers();
+    // Proactive fetching is now handled in ReferralController.onInit/setupListeners
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: const MainAppBar(
-        title: 'My Network',
+        title: 'My Refferals',
         showLeading: true,
         showStats: false,
       ),
@@ -118,9 +117,9 @@ class NetworkScreen extends GetView<ReferralController> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Total Network Size',
+            'Total Referrals',
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurface,
             ),
@@ -128,7 +127,7 @@ class NetworkScreen extends GetView<ReferralController> {
           Text(
             total.toString(),
             style: GoogleFonts.poppins(
-              fontSize: 24,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 28, tablet: 32, desktop: 36),
               fontWeight: FontWeight.bold,
               color: AppTheme.accentColor,
             ),
@@ -144,57 +143,58 @@ class NetworkScreen extends GetView<ReferralController> {
     int count,
     Color color,
   ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: color.withOpacity(0.5)),
-            ),
-            child: Text(
-              level == 1 ? 'PRIMARY' : (level == 2 ? 'SECONDARY' : 'TERTIARY'),
-              style: GoogleFonts.poppins(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            level == 1 ? 'PRIMARY  REFERRALS' : (level == 2 ? 'SECONDARY REFERRALS' : 'TERTIARY REFERRALS'),
+            style: GoogleFonts.poppins(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 15, tablet: 17, desktop: 19),
+              letterSpacing: 1.2,
             ),
           ),
-          const SizedBox(width: 12),
-          Text(
-            '$count Users',
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: Text(
+            '$count Referrals',
             style: GoogleFonts.poppins(
               color: AppTheme.textSecondary,
-              fontSize: 14,
+              fontSize: Responsive.responsiveFontSize(context, mobile: 13, tablet: 14, desktop: 15),
             ),
           ),
-          const Expanded(child: Divider(indent: 12)),
-        ],
-      ),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
   Widget _buildUserNode(BuildContext context, String uid, int level) {
     final user = controller.networkUsers[uid];
     final isDeleted = controller.deletedUsers.containsKey(uid);
+    final stats = controller.stats.value;
+    final cachedName = stats?.network.userNames[uid];
+    
     final displayName = isDeleted
         ? (controller.deletedUsers[uid] ?? 'Deleted Account')
-        : (user?.displayName ?? 'Loading...');
+        : (user?.displayName ?? cachedName ?? 'Loading...');
+
+    final inviterName = level > 1 ? controller.getInviterName(uid) : null;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8, left: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.15),
         ),
       ),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: isDeleted
               ? Colors.grey.withOpacity(0.1)
@@ -212,15 +212,35 @@ class NetworkScreen extends GetView<ReferralController> {
         title: Text(
           displayName,
           style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            fontSize: Responsive.responsiveFontSize(context, mobile: 16, tablet: 17, desktop: 18),
             color: isDeleted ? AppTheme.textSecondary : null,
           ),
         ),
-        subtitle: Text(
-          isDeleted ? 'Account Deleted' : (user?.email ?? 'Member'),
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
+        subtitle: isDeleted
+            ? Text(
+                'Account Deleted',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              )
+            : null,
+        trailing: inviterName != null
+            ? Container(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  'Invited by\n$inviterName',
+                  textAlign: TextAlign.right,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black,
+                  ),
+                ),
+              )
+            : null,
       ),
     );
   }
@@ -265,7 +285,7 @@ class NetworkScreen extends GetView<ReferralController> {
           ),
           const SizedBox(height: 20),
           Text(
-            'Your network is empty',
+            'You don\'t have any Refferals',
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -273,7 +293,7 @@ class NetworkScreen extends GetView<ReferralController> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Invite friends to start growing your network!',
+            'Invite friends to start growing your refferal network!',
             style: GoogleFonts.poppins(color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 30),

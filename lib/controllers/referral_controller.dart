@@ -110,16 +110,16 @@ class ReferralController extends GetxController {
       final breakdown = unifiedData['breakdown'] as Map<String, dynamic>?;
       if (breakdown == null) return 0;
 
-      // Only use the direct referral points from breakdown
-      // This is the most accurate source for referral points
+      // Include referral points and referral signup bonus (5 points), but EXCLUDE general signup bonus (30 points)
       final referralPoints = (breakdown['referralPoints'] ?? 0) as int;
+      // Note: signup_bonus (30) lives in signupBonus breakdown field and is intentionally excluded from this referral-specific KPI
+
+      final total = referralPoints;
 
       print(
-        '[INFO] ReferralController: Calculated referral points: $referralPoints',
+        '[INFO] ReferralController: Calculated referral points: $total (Ref: $referralPoints)',
       );
-      print('[INFO] ReferralController: Breakdown data: $breakdown');
-
-      return referralPoints;
+      return total;
     } catch (e) {
       print(
         '[ERROR] ReferralController: Failed to calculate referral points: $e',
@@ -160,6 +160,7 @@ class ReferralController extends GetxController {
         .where(
           (transaction) =>
               transaction.source == 'referralPoints' ||
+              transaction.source == 'referral_signup' ||
               (transaction.metadata['description']
                       ?.toString()
                       .toLowerCase()
@@ -225,6 +226,8 @@ class ReferralController extends GetxController {
       _referralService.streamRecentReferrals(userId).listen((list) {
         _recentReferrals.assignAll(list);
         _updateStats();
+        // Proactively fetch network user details as soon as we have stats
+        fetchNetworkUsers();
       }, onError: (e) => print('Error in recent referrals stream: $e')),
     );
 
@@ -279,9 +282,14 @@ class ReferralController extends GetxController {
       List<PointsTransactionModel> recentTransactions = [];
       if (unifiedData != null) {
         final unifiedTrans = getUnifiedReferralTransactions();
-        recentTransactions = unifiedTrans
-            .map((t) => PointsTransactionModel.fromMap(t))
-            .toList();
+        recentTransactions = unifiedTrans.map((t) {
+          // Explicitly map 'source' from unified transaction to 'type' for the UI model
+          final Map<String, dynamic> map = Map<String, dynamic>.from(t);
+          if (map['type'] == null || map['type'].toString().isEmpty) {
+            map['type'] = map['source'];
+          }
+          return PointsTransactionModel.fromMap(map);
+        }).toList();
       }
 
       // Update the reactive list for UI
@@ -291,7 +299,7 @@ class ReferralController extends GetxController {
         totalPoints: totalPoints,
         totalReferrals: (userData['totalReferrals'] as int?) ?? 0,
         inviteCode: userData['inviteCode'] as String?,
-        inviteLink: userData['inviteLink'] as String?,
+        inviteLink: null,
         referralLevel: (userData['referralLevel'] as int?) ?? 0,
         hasReceivedTeamDraftingPoints:
             (userData['hasReceivedTeamDraftingPoints'] as bool?) ?? false,
@@ -418,7 +426,7 @@ class ReferralController extends GetxController {
   // Share invite link
   void shareInviteLink() {
     final currentStats = stats.value;
-    if (currentStats?.inviteLink != null) {
+    if (currentStats?.inviteCode != null) {
       try {
         // Use the smart invite service for intelligent sharing
         final smartInviteService = Get.find<SmartInviteService>();
@@ -617,12 +625,17 @@ class ReferralController extends GetxController {
       isLoadingNetwork.value = true;
 
       // Batch fetch users (max 30 per query for whereIn)
-      const int batchSize = 30;
+      const int batchSize =
+          10; // Reduced batch size for smoother 1M-user scalability (less heavy queries)
       for (int i = 0; i < uidsToFetch.length; i += batchSize) {
         final end = (i + batchSize < uidsToFetch.length)
             ? i + batchSize
             : uidsToFetch.length;
         final batchUids = uidsToFetch.sublist(i, end);
+
+        print(
+          '[DEBUG] ReferralController: Fetching batch of ${batchUids.length} users...',
+        );
 
         final snapshot = await FirebaseFirestore.instance
             .collection('users')
@@ -651,5 +664,31 @@ class ReferralController extends GetxController {
     } finally {
       isLoadingNetwork.value = false;
     }
+  }
+
+  /// Get the display name of the person who invited this user
+  String? getInviterName(String uid) {
+    final user = networkUsers[uid];
+    if (user == null || user.referredBy == null) return null;
+
+    final referrerId = user.referredBy!;
+
+    // 1. Try to find in fetched network users
+    final referrer = networkUsers[referrerId];
+    if (referrer != null) return referrer.displayName;
+
+    // 2. Try to find in hierarchy cached names
+    final statsData = stats.value;
+    if (statsData != null) {
+      final cachedName = statsData.network.userNames[referrerId];
+      if (cachedName != null) return cachedName;
+    }
+
+    // 3. Try to find in deleted users
+    if (deletedUsers.containsKey(referrerId)) {
+      return deletedUsers[referrerId];
+    }
+
+    return null;
   }
 }

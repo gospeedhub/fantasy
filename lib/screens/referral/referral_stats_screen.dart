@@ -159,28 +159,22 @@ class ReferralStatsScreen extends StatelessWidget {
                                 child: _buildOverviewCard(
                                   icon: Icons.stars,
                                   title: 'Referral Points',
-                                  value:
-                                      referralController.formattedTotalPoints,
+                                  value: referralController.formattedTotalPoints,
                                   color: Colors.amber,
                                   context: context,
                                 ),
                               ),
                               SizedBox(
-                                width: Responsive.isMobile(context)
-                                    ? 12.0
-                                    : Responsive.isTablet(context)
-                                    ? 16.0
-                                    : 20.0,
+                                width: Responsive.isMobile(context) ? 12.0 : 16.0,
                               ),
                               Expanded(
                                 child: _buildOverviewCard(
-                                  icon: Icons.people,
-                                  title: 'Direct Referrals',
-                                  value: stats.totalReferrals.toString(),
-                                  color: Colors.green,
+                                  icon: Icons.account_tree,
+                                  title: 'Total Referrals',
+                                  value: stats.network.total.toString(),
+                                  color: Colors.blue,
                                   context: context,
-                                  onTap: () =>
-                                      Get.toNamed(AppRoutes.referralNetwork),
+                                  onTap: () => Get.toNamed(AppRoutes.referralNetwork),
                                 ),
                               ),
                             ],
@@ -194,23 +188,24 @@ class ReferralStatsScreen extends StatelessWidget {
                                 : 20.0,
                           ),
 
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildOverviewCard(
-                                  icon: Icons.account_tree,
-                                  title: 'Network Size',
-                                  value: stats.network.total.toString(),
-                                  color: Colors.blue,
-                                  context: context,
-                                  onTap: () =>
-                                      Get.toNamed(AppRoutes.referralNetwork),
+                          // Invite Button moved here from FAB
+                          Center(
+                            child: SizedBox(
+                              width: Responsive.isMobile(context) ? 180 : 220,
+                              child: ElevatedButton.icon(
+                                onPressed: () => Get.toNamed(AppRoutes.referralInvite),
+                                icon: const Icon(Icons.card_giftcard, size: 20),
+                                label: const Text('Invite Friends'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.accentColor,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
                                 ),
                               ),
-
-                              if (!Responsive.isMobile(context))
-                                const Expanded(child: SizedBox.shrink()),
-                            ],
+                            ),
                           ),
 
                           SizedBox(
@@ -233,7 +228,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Network Breakdown',
+                                    'Referrals Breakdown',
                                     style: GoogleFonts.poppins(
                                       fontSize: Responsive.responsiveFontSize(
                                         context,
@@ -322,7 +317,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        'Recent Transactions',
+                                        'Recent bonuses',
                                         style: GoogleFonts.poppins(
                                           fontSize:
                                               Responsive.responsiveFontSize(
@@ -378,7 +373,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                             ),
                                             const SizedBox(height: 8),
                                             Text(
-                                              'No transactions yet',
+                                              'No bonuses yet',
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .bodyMedium
@@ -417,61 +412,6 @@ class ReferralStatsScreen extends StatelessWidget {
                                 : 40.0,
                           ),
 
-                          // Recent Referrals
-                          if (stats.recentReferrals.isNotEmpty) ...[
-                            Card(
-                              elevation: 2,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Padding(
-                                padding: Responsive.responsivePadding(context),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Recent Referrals',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: Responsive.responsiveFontSize(
-                                          context,
-                                          mobile: 18,
-                                          tablet: 20,
-                                          desktop: 22,
-                                        ),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      height: Responsive.isMobile(context)
-                                          ? 16.0
-                                          : Responsive.isTablet(context)
-                                          ? 20.0
-                                          : 24.0,
-                                    ),
-
-                                    Column(
-                                      children: stats.recentReferrals
-                                          .take(5)
-                                          .map(
-                                            (referral) => _buildReferralItem(
-                                              referral,
-                                              context,
-                                            ),
-                                          )
-                                          .toList(),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              height: Responsive.isMobile(context)
-                                  ? 20.0
-                                  : Responsive.isTablet(context)
-                                  ? 24.0
-                                  : 32.0,
-                            ),
-                          ],
                         ],
                       );
                     }),
@@ -481,51 +421,6 @@ class ReferralStatsScreen extends StatelessWidget {
             ),
           );
         },
-      ),
-      floatingActionButton: SafeArea(
-        child: Builder(
-          builder: (context) {
-            final maxWidth = Responsive.maxContentWidth(context);
-            return Container(
-              width: double.infinity,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: Padding(
-                    padding: Responsive.responsiveHorizontalPadding(context),
-                    child: Align(
-                      alignment: Alignment.bottomRight,
-                      child: FloatingActionButton.extended(
-                        onPressed: () => Get.toNamed(AppRoutes.referralInvite),
-                        backgroundColor: AppTheme.accentColor,
-                        foregroundColor: Colors.white,
-                        icon: Icon(
-                          Icons.card_giftcard,
-                          size: Responsive.isMobile(context)
-                              ? 20.0
-                              : Responsive.isTablet(context)
-                              ? 24.0
-                              : 28.0,
-                        ),
-                        label: Text(
-                          'Invite Friends',
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 14,
-                              tablet: 15,
-                              desktop: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
       ),
     );
   }
@@ -844,99 +739,6 @@ class ReferralStatsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildReferralItem(ReferralModel referral, BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: Responsive.isMobile(context)
-            ? 8.0
-            : Responsive.isTablet(context)
-            ? 10.0
-            : 12.0,
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(
-              Responsive.isMobile(context)
-                  ? 8.0
-                  : Responsive.isTablet(context)
-                  ? 10.0
-                  : 12.0,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              Icons.person_add,
-              color: Colors.green,
-              size: Responsive.isMobile(context)
-                  ? 16.0
-                  : Responsive.isTablet(context)
-                  ? 20.0
-                  : 24.0,
-            ),
-          ),
-          SizedBox(
-            width: Responsive.isMobile(context)
-                ? 12.0
-                : Responsive.isTablet(context)
-                ? 14.0
-                : 16.0,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  referral.level == 1
-                      ? 'Primary Referral'
-                      : (referral.level == 2
-                            ? 'Secondary Referral'
-                            : 'Tertiary Referral'),
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w500,
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 14,
-                      tablet: 15,
-                      desktop: 16,
-                    ),
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                Text(
-                  'Code: ${referral.inviteCode}',
-                  style: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 12,
-                      tablet: 13,
-                      desktop: 14,
-                    ),
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '+${referral.pointsAwarded}',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.bold,
-              fontSize: Responsive.responsiveFontSize(
-                context,
-                mobile: 14,
-                tablet: 15,
-                desktop: 16,
-              ),
-              color: Colors.green,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showAllTransactions(
     BuildContext context,
@@ -1030,24 +832,10 @@ class ReferralStatsScreen extends StatelessWidget {
         ),
         SizedBox(
           height: Responsive.isMobile(context)
-              ? 12.0
-              : Responsive.isTablet(context)
               ? 16.0
-              : 20.0,
-        ),
-        // Overview Cards Row 2
-        Row(
-          children: [
-            Expanded(child: _buildSkeletonOverviewCard(context)),
-            SizedBox(
-              width: Responsive.isMobile(context)
-                  ? 12.0
-                  : Responsive.isTablet(context)
-                  ? 16.0
-                  : 20.0,
-            ),
-            Expanded(child: _buildSkeletonOverviewCard(context)),
-          ],
+              : Responsive.isTablet(context)
+              ? 24.0
+              : 32.0,
         ),
         SizedBox(
           height: Responsive.isMobile(context)

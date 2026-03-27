@@ -287,7 +287,7 @@ class UnifiedPointsService extends GetxService {
       // This requires a composite index on [userId, createdAt]
       _transactionsStream = _firestore
           .collection(
-            FirestoreCollections.pointsTransactions,
+            FirestoreCollections.userPointsTransactions,
           ) // Legacy collection
           .where('userId', isEqualTo: userId)
           .orderBy('createdAt', descending: true)
@@ -296,24 +296,10 @@ class UnifiedPointsService extends GetxService {
           .listen(
             (snapshot) {
               try {
-                // Parse and sort in memory
                 final transactions = snapshot.docs.map((doc) {
                   final data = doc.data();
-
-                  // Map legacy fields to unified model
-                  return UnifiedPointsTransaction(
-                    id: doc.id,
-                    userId: data['userId'] ?? '',
-                    source: data['type'] ?? 'unknown',
-                    points: (data['points'] as num?)?.toInt() ?? 0,
-                    metadata: {
-                      'description': data['description'],
-                      'referralId': data['referralId'],
-                      'type': data['type'],
-                    },
-                    createdAt:
-                        _parseDateTime(data['createdAt']) ?? DateTime.now(),
-                  );
+                  data['id'] = doc.id;
+                  return UnifiedPointsTransaction.fromMap(data);
                 }).toList();
 
                 userTransactions.assignAll(transactions);
@@ -357,20 +343,6 @@ class UnifiedPointsService extends GetxService {
     _transactionsStream = null;
   }
 
-  // Helper for parsing dates locally since model method is private
-  DateTime? _parseDateTime(dynamic value) {
-    if (value == null) return null;
-    if (value is DateTime) return value;
-    if (value is Timestamp) return value.toDate();
-    if (value is String) {
-      try {
-        return DateTime.parse(value);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  }
 
   /// Clear all data
   void clearData() {

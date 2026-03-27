@@ -69,12 +69,14 @@ class AuthService extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
+  final RxBool _isRegistrationInProgress = false.obs;
 
   Rx<User?> get user => _user;
   RxBool get isAdmin => _isAdmin;
   RxBool get isLoading => _isLoading;
   RxString get inviteLink => _inviteLink;
   RxBool get isLoggingOut => _isLoggingOut;
+  RxBool get isRegistrationInProgress => _isRegistrationInProgress;
 
   ToastService get _toast => _toastService;
   StateClearService get _stateClear => _stateClearService;
@@ -597,92 +599,7 @@ class AuthService extends GetxController {
     }
   }
 
-  // Get current Google user (if signed in to Google but not Firebase)
-  Future<GoogleSignInAccount?> getCurrentGoogleUser() async {
-    try {
-      return await _googleSignIn.signInSilently();
-    } catch (e) {
-      print('[INFO] [AuthService] No current Google user: $e');
-      return null;
-    }
-  }
 
-  /// Sign in silently using existing Google session
-  Future<UserCredential?> signInSilently() async {
-    try {
-      _isLoading.value = true;
-
-      final GoogleSignInAccount? googleUser = await _googleSignIn
-          .signInSilently();
-
-      if (googleUser == null) {
-        return null;
-      }
-
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final result = await _auth.signInWithCredential(credential);
-
-      _isLoggingOut.value = false;
-
-      await _startSessionTracking('google_silent');
-
-      return result;
-    } catch (e) {
-      return null;
-    } finally {
-      _isLoading.value = false;
-    }
-  }
-
-  // Sign in with Google credentials silently (without showing account picker)
-  Future<UserCredential?> signInWithGoogleCredential({
-    required String accessToken,
-    required String idToken,
-  }) async {
-    try {
-      print(
-        '[INFO] [AuthService] Signing in silently with stored Google credentials...',
-      );
-      _isLoading.value = true;
-
-      // Create credential from stored tokens
-      final credential = GoogleAuthProvider.credential(
-        accessToken: accessToken,
-        idToken: idToken,
-      );
-
-      // Sign in to Firebase with the credential
-      final result = await _auth
-          .signInWithCredential(credential)
-          .timeout(
-            const Duration(seconds: 25),
-            onTimeout: () {
-              throw TimeoutException(
-                'Firebase sign-in with stored credentials timed out after 25 seconds',
-              );
-            },
-          );
-
-      print('[SUCCESS] [AuthService] Silent sign-in successful');
-
-      // Start session tracking
-      await _startSessionTracking('google_silent');
-
-      return result;
-    } catch (e) {
-      print('[ERROR] [AuthService] Silent sign-in failed: $e');
-      return null;
-    } finally {
-      _isLoading.value = false;
-    }
-  }
 
   // Google Sign In with enhanced logic
   Future<UserCredential?> signInWithGoogle() async {
@@ -698,7 +615,8 @@ class AuthService extends GetxController {
         // Web-specific Google Sign-In using Firebase Auth native popup
         print('[INFO] [Google Sign-In] Using Firebase native popup for Web...');
         final googleProvider = GoogleAuthProvider();
-        // Optional: You can specify custom parameters or scopes here if needed
+        // Force account selection prompt on every login
+        googleProvider.setCustomParameters({'prompt': 'select_account'});
 
         final result = await _auth.signInWithPopup(googleProvider);
 
@@ -734,6 +652,13 @@ class AuthService extends GetxController {
       }
 
       // Mobile-specific Google Sign-In using google_sign_in package
+      // Explicitly sign out before signing in to force account picker
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        print('[INFO] [Google Sign-In] No active plugin session to clear');
+      }
+
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       final step1Time = stopwatch.elapsedMilliseconds;
       print('[TIMING] [Google Sign-In] Step 1 completed in ${step1Time}ms');
@@ -987,6 +912,12 @@ class AuthService extends GetxController {
       // Ensure Rx notifies dependents even if reference is the same
       user.refresh();
     } catch (_) {}
+  }
+
+  /// Set the registration in progress flag to block AuthWrapper navigation
+  void setRegistrationInProgress(bool value) {
+    print('AuthService: Setting isRegistrationInProgress to $value');
+    _isRegistrationInProgress.value = value;
   }
 
   // Generate user invite link (via callable function)

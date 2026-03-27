@@ -18,13 +18,29 @@ class PointsTransactionModel {
   });
 
   factory PointsTransactionModel.fromMap(Map<String, dynamic> map) {
+    // Handle both old 'type' and new unified 'source' fields
+    final type = map['type'] ?? map['source'] ?? '';
+    
+    // Handle both top-level description and metadata-nested description
+    String description = map['description'] ?? '';
+    if (description.isEmpty && map['metadata'] != null) {
+      final metadata = map['metadata'] as Map<String, dynamic>;
+      description = metadata['description'] ?? '';
+    }
+    
+    // Fallback description based on type if still empty
+    if (description.isEmpty) {
+      if (type == 'referral_signup') description = 'Bonus for joining via referral code';
+      if (type == 'signup_bonus') description = 'Welcome to GoSpeed Hub bonus';
+    }
+
     return PointsTransactionModel(
       id: map['id'] ?? '',
       userId: map['userId'] ?? '',
-      type: map['type'] ?? '',
+      type: type,
       points: map['points'] ?? 0,
       referralId: map['referralId'],
-      description: map['description'] ?? '',
+      description: description,
       createdAt: _parseDateTime(map['createdAt']),
     );
   }
@@ -77,8 +93,10 @@ class PointsTransactionModel {
         return 'Level 2 Referral';
       case 'level3_bonus':
         return 'Level 3 Referral';
-      case 'referral_signup_bonus':
+      case 'referral_signup':
         return 'Referral Signup Bonus';
+      case 'signup_bonus':
+        return 'Welcome Signup Bonus';
       default:
         return type.replaceAll('_', ' ').split(' ').map((word) => 
           word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1)}' : ''

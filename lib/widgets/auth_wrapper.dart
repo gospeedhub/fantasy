@@ -18,17 +18,19 @@ class AuthWrapper extends StatelessWidget {
     return Obx(() {
       final user = authService.user.value;
       final isLoggingOut = authService.isLoggingOut.value;
+      final isRegistrationInProgress =
+          authService.isRegistrationInProgress.value;
 
       print(
-        'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut',
+        'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut, isRegistrationInProgress: $isRegistrationInProgress',
       );
 
       if (isLoggingOut) {
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
 
-      // Only navigate to home if user exists AND is not logging out
-      if (user != null && !isLoggingOut) {
+      // Only navigate to home if user exists AND is not logging out AND registration is not in progress
+      if (user != null && !isLoggingOut && !isRegistrationInProgress) {
         if (user.uid.isEmpty) {
           return kIsWeb ? const LandingPageScreen() : const LoginScreen();
         }
