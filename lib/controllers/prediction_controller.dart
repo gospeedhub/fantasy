@@ -27,6 +27,10 @@ class PredictionController extends GetxController {
 
   // Master loading flag for backward compatibility and global shimmers
   final RxBool isLoading = false.obs;
+  // Prediction-screen bootstrap UI state (decoupled from background loading)
+  final RxBool isInitialPredictionsLoad = true.obs;
+  final RxBool hasBootstrappedPredictions = false.obs;
+  final RxString predictionBootstrapError = ''.obs;
 
   // Helper to update master loading flag based on granular ones
   void _updateMasterLoadingState() {
@@ -78,6 +82,25 @@ class PredictionController extends GetxController {
 
   // Error handling
   final RxString errorMessage = ''.obs;
+  bool get hasCachedPredictionData =>
+      upcomingMatches.isNotEmpty ||
+      filteredMatchesForPrediction.isNotEmpty ||
+      weeklyPredictions.isNotEmpty ||
+      currentSeasonPrediction.value != null;
+  bool get showBootstrapSkeleton =>
+      isInitialPredictionsLoad.value &&
+      !hasBootstrappedPredictions.value &&
+      !hasCachedPredictionData;
+  bool get showPredictionBootstrapError =>
+      hasBootstrappedPredictions.value &&
+      !hasCachedPredictionData &&
+      predictionBootstrapError.value.isNotEmpty;
+  bool get isPredictionBackgroundRefreshing =>
+      _isWeeklyPredictionsLoading.value ||
+      _isSeasonWinnerLoading.value ||
+      _isMatchesLoading.value ||
+      _isStatsLoading.value ||
+      _isTeamsLoading.value;
 
   @override
   void onInit() {
@@ -703,6 +726,7 @@ class PredictionController extends GetxController {
       _updateMasterLoadingState();
 
       clearError();
+      predictionBootstrapError.value = '';
 
       print('🔮 PredictionController: Orchestrating global data load...');
 
@@ -734,6 +758,8 @@ class PredictionController extends GetxController {
     } catch (e) {
       print('[ERROR] PredictionController: Global load failed: $e');
       errorMessage.value = 'Network error. Please try again.';
+      predictionBootstrapError.value =
+          'Unable to load prediction data. Please try again.';
     } finally {
       // Ensure all specific flags AND the master flag are reset
       _isMatchesLoading.value = false;
@@ -742,6 +768,9 @@ class PredictionController extends GetxController {
       _isStatsLoading.value = false;
       _isTeamsLoading.value = false;
       _updateMasterLoadingState();
+      // Bootstrap is one-way: after first attempt, never return to full-screen shimmer.
+      hasBootstrappedPredictions.value = true;
+      isInitialPredictionsLoad.value = false;
 
       print('🔮 PredictionController: All loading states resolved');
     }

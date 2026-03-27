@@ -29,6 +29,7 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
   bool _showBanner = false;
   bool _isWindowOpen = false; // True when within 24 hours
   bool _isDismissed = false;
+  bool _isBackgroundFetchInFlight = false;
   String? _currentGameweekKey;
   final GetStorage _storage = GetStorage();
   static const String _dismissedPrefix = 'prediction_banner_dismissed_gw_';
@@ -49,7 +50,7 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
     _retryTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (mounted) {
         final controller = Get.find<PredictionController>();
-        if (controller.upcomingMatches.isEmpty && !controller.isLoading.value) {
+        if (controller.upcomingMatches.isEmpty && !_isBackgroundFetchInFlight) {
           debugPrint('[INFO] Banner: Retrying match fetch (60s interval)...');
           _loadMatchesIfNeeded();
         }
@@ -58,15 +59,23 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
   }
 
   Future<void> _loadMatchesIfNeeded() async {
+    if (_isBackgroundFetchInFlight) return;
     try {
+      _isBackgroundFetchInFlight = true;
       final controller = Get.find<PredictionController>();
       // If matches are empty, try to load them
-      if (controller.upcomingMatches.isEmpty && !controller.isLoading.value) {
-        // Centralized fetch without filter - controller handles everything
-        await controller.getUpcomingMatchesForPrediction();
+      if (controller.upcomingMatches.isEmpty) {
+        // Banner retries are background-only; avoid triggering full-screen loaders.
+        await controller.getUpcomingMatchesForPrediction(
+          silent: true,
+          forceRefresh: true,
+          filterWithin24Hours: false,
+        );
       }
     } catch (e) {
       print('[WARNING] PredictionCountdownBanner: Could not load matches: $e');
+    } finally {
+      _isBackgroundFetchInFlight = false;
     }
   }
 
@@ -240,10 +249,8 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
       // Re-check if matches were loaded after widget build
       final controller = Get.find<PredictionController>();
 
-      // Access observable to register dependency (fixes Obx error)
-      // We don't trigger load here anymore to avoid infinite loop
+      // Access observable for reactive updates without triggering fetches here.
       final matchCount = controller.upcomingMatches.length;
-      final loading = controller.isLoading.value;
 
       // Optional: Update local state if needed based on changes
       if (matchCount > 0 && !_showBanner && mounted) {

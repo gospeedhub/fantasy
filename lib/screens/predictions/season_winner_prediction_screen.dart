@@ -117,33 +117,39 @@ class _SeasonWinnerPredictionScreenState
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
     return Obx(() {
-      if (_predictionController.isLoading.value) {
+      if (_predictionController.showBootstrapSkeleton) {
         return const TeamListSkeleton();
+      }
+      if (_predictionController.showPredictionBootstrapError) {
+        return _buildPredictionErrorState();
       }
 
       final prediction = _predictionController.currentSeasonPrediction.value;
+      final isRefreshing = _predictionController.isPredictionBackgroundRefreshing;
 
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: widget.showAppBar
             ? const MainAppBar(title: 'Season Winner', showSearch: false)
             : null,
-        body: RefreshIndicator(
-          onRefresh: () =>
-              _predictionController.loadAllPredictionData(forceRefresh: true),
-          color: AppTheme.primaryColor,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: Responsive.responsivePadding(context),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: Responsive.maxContentWidth(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+        body: Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: () =>
+                  _predictionController.loadAllPredictionData(forceRefresh: true),
+              color: AppTheme.primaryColor,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: Responsive.responsivePadding(context),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: Responsive.maxContentWidth(context),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                     // Header card
                     Container(
                       width: double.infinity,
@@ -414,14 +420,61 @@ class _SeasonWinnerPredictionScreenState
                               ],
                             ),
                           ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+            if (isRefreshing)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              ),
+          ],
         ),
       );
     });
+  }
+
+  Widget _buildPredictionErrorState() {
+    return Center(
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 56, color: Colors.orange),
+            const SizedBox(height: 12),
+            Text(
+              _predictionController.predictionBootstrapError.value,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => _predictionController.loadAllPredictionData(
+                forceRefresh: true,
+              ),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // =========================
