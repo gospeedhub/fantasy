@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class DataChangeListenerService {
   constructor() {
@@ -765,7 +766,7 @@ class DataChangeListenerService {
         teamName: teamData.teamName || "Unknown Team",
         teamData: teamData, // Store full data for potential rollback/reference
         status: "pending",
-        deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+        deletedAt: FieldValue.serverTimestamp(),
         creationGameweek: teamData.creationGameweek || 1,
       };
 
@@ -1234,7 +1235,7 @@ class DataChangeListenerService {
           message: error.message,
           stack: error.stack,
         } : null,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        timestamp: FieldValue.serverTimestamp(),
         source: "DataChangeListenerService",
       });
     } catch (logError) {

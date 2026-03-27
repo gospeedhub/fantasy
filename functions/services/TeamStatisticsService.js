@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const Admin = require("firebase-admin");
 const ScoringEngineService = require("./ScoringEngineService");
@@ -429,7 +430,7 @@ class TeamStatisticsService {
       totalScore: totalFantasyPoints,
       playerCount: totalPlayers,
       averageScore: averagePoints,
-      computedAt: admin.firestore.FieldValue.serverTimestamp(),
+      computedAt: FieldValue.serverTimestamp(),
     };
   }
 
@@ -450,7 +451,7 @@ class TeamStatisticsService {
       totalScore: 0,
       playerCount: 0,
       averageScore: 0,
-      computedAt: admin.firestore.FieldValue.serverTimestamp(),
+      computedAt: FieldValue.serverTimestamp(),
     };
   }
 
@@ -525,7 +526,7 @@ class TeamStatisticsService {
           teamPotential: this.calculateTeamPotential(playerDetails),
 
           // Computed timestamp
-          computedAt: admin.firestore.FieldValue.serverTimestamp(),
+          computedAt: FieldValue.serverTimestamp(),
         },
 
         // Season performance tracking
@@ -544,9 +545,9 @@ class TeamStatisticsService {
 
         // Metadata
         isComplete: teamData.selectedPlayers?.length >= 11,
-        createdAt: teamData.lastUpdatedAt || admin.firestore.FieldValue.serverTimestamp(),
-        lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastStatisticsUpdate: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: teamData.lastUpdatedAt || FieldValue.serverTimestamp(),
+        lastUpdatedAt: FieldValue.serverTimestamp(),
+        lastStatisticsUpdate: FieldValue.serverTimestamp(),
       };
 
       // Store in new teamManagementStats collection

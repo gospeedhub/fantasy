@@ -1,8 +1,12 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class FCMService {
-  constructor() {
-    this.db = admin.firestore();
+  /**
+   * @param {admin.firestore.Firestore} db - Firestore database instance.
+   */
+  constructor(db) {
+    this.db = db || admin.firestore();
     this.messaging = admin.messaging();
   }
 
@@ -308,19 +312,18 @@ class FCMService {
    */
   async logNotification(fcmToken, title, body, data, status, messageId = null, error = null) {
     try {
-      const notificationLog = {
-        fcmToken: fcmToken.substring(0, 20) + "...", // Truncate for privacy
-        title,
-        body,
-        data,
-        status,
-        messageId,
-        error,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      const logRef = this.db.collection("notification_logs").doc();
+      await logRef.set({
+        fcmToken: fcmToken,
+        title: title,
+        body: body,
+        data: data,
+        status: status,
+        messageId: messageId,
+        error: error,
+        timestamp: FieldValue.serverTimestamp(),
         createdAt: new Date().toISOString(),
-      };
-
-      await this.db.collection("notification_logs").add(notificationLog);
+      });
     } catch (logError) {
       console.error("[ERROR] FCMService: Error logging notification:", logError);
     }
@@ -343,7 +346,7 @@ class FCMService {
         data,
         successCount: response.successCount,
         failureCount: response.failureCount,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        timestamp: FieldValue.serverTimestamp(),
         createdAt: new Date().toISOString(),
       };
 

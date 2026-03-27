@@ -1,3 +1,4 @@
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const appConfig = require("../config/app_config");
 
@@ -145,7 +146,7 @@ class WinnerSelectionService {
           rank: w.rank,
           tieBreakerUsed: "random_shuffle",
         })),
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db.collection("weekly_winners").doc(docId).set(winnerData);
@@ -206,7 +207,7 @@ class WinnerSelectionService {
           rank: w.rank,
           tieBreakerUsed: "random_shuffle",
         })),
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db.collection("season_winners").doc(docId).set(winnerData);
@@ -283,7 +284,7 @@ class WinnerSelectionService {
         })),
         totalCorrectPredictors: correctPredictors.length,
         tieBreakerUsed: "random_shuffle",
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db.collection("season_prediction_winners").doc(docId).set(winnerData);

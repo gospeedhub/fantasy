@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 
 class DraftReminderService {
   constructor() {
@@ -15,7 +16,7 @@ class DraftReminderService {
       console.log("🕐 [DraftReminderService] Starting draft reminder check...");
 
       // Calculate timestamp for 15 minutes ago (production frequency)
-      const fifteenMinutesAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 15 * 60 * 1000));
+      const fifteenMinutesAgo = Timestamp.fromDate(new Date(Date.now() - 15 * 60 * 1000));
       console.log("🕐 [DraftReminderService] Checking for drafts older than:", fifteenMinutesAgo.toDate().toISOString());
 
       // Query only incomplete draft teams to avoid fetching all documents
@@ -40,8 +41,10 @@ class DraftReminderService {
 
 
         try {
-          // Check if the draft is older than 15 minutes
-          if (draftData.lastSavedAt && draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
+          // Check if the draft exists and is older than 15 minutes
+          if (draftData.lastSavedAt && 
+              typeof draftData.lastSavedAt.toDate === "function" && 
+              draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
             const playerCount = draftData.selectedPlayerIds ? draftData.selectedPlayerIds.length : 0;
 
             // Check if we already sent a reminder recently (within last 30 minutes)
@@ -137,8 +140,8 @@ class DraftReminderService {
     try {
       const draftRef = this.db.collection("draft_teams").doc(userId);
       await draftRef.update({
-        lastReminderSent: admin.firestore.FieldValue.serverTimestamp(),
-        reminderCount: admin.firestore.FieldValue.increment(1),
+        lastReminderSent: FieldValue.serverTimestamp(),
+        reminderCount: FieldValue.increment(1),
       });
 
       console.log(`[INFO] [DraftReminderService] Updated reminder tracking for user ${userId}`);

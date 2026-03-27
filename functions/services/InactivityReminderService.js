@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 
 class InactivityReminderService {
   constructor() {
@@ -14,7 +15,7 @@ class InactivityReminderService {
       console.log("[INFO] [InactivityReminderService] Starting inactive users check...");
 
       // Calculate timestamp for 7 days ago
-      const sevenDaysAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+      const sevenDaysAgo = Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
 
       // Find users who haven't been active for 7+ days
       // Note: Using single where clause to avoid composite index requirement
@@ -61,8 +62,8 @@ class InactivityReminderService {
 
           // Update user document to mark reminder as sent
           await this.db.collection("users").doc(userId).update({
-            lastInactivityReminderSent: admin.firestore.FieldValue.serverTimestamp(),
-            inactivityReminderCount: admin.firestore.FieldValue.increment(1),
+            lastInactivityReminderSent: FieldValue.serverTimestamp(),
+            inactivityReminderCount: FieldValue.increment(1),
           });
 
           remindersSent++;
@@ -139,8 +140,8 @@ class InactivityReminderService {
       }
 
       await this.db.collection("users").doc(userId).update({
-        lastActiveAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastActiveAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] [InactivityReminderService] Updated activity for user ${userId}`);
@@ -168,14 +169,14 @@ class InactivityReminderService {
       const remindedUsers = remindedUsersQuery.docs.length;
 
       // Get currently inactive users (7+ days)
-      const sevenDaysAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+      const sevenDaysAgo = Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
       const inactiveUsersQuery = await this.db.collection("users")
         .where("lastActiveAt", "<", sevenDaysAgo)
         .get();
       const inactiveUsers = inactiveUsersQuery.docs.length;
 
       // Get users who returned after reminder (active within last 24 hours)
-      const oneDayAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      const oneDayAgo = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
       const returnedUsersQuery = await this.db.collection("users")
         .where("lastInactivityReminderSent", "!=", null)
         .where("lastActiveAt", ">", oneDayAgo)
@@ -208,7 +209,7 @@ class InactivityReminderService {
       console.log("[INFO] [InactivityReminderService] Starting cleanup of inactivity data...");
 
       // Find users who received reminders but are now active (within last 3 days)
-      const threeDaysAgo = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000));
+      const threeDaysAgo = Timestamp.fromDate(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000));
 
       const activeAfterReminderQuery = await this.db.collection("users")
         .where("lastInactivityReminderSent", "!=", null)
@@ -223,7 +224,7 @@ class InactivityReminderService {
       for (const doc of activeAfterReminderQuery.docs) {
         // Reset reminder flag for users who returned
         batch.update(doc.ref, {
-          lastInactivityReminderSent: admin.firestore.FieldValue.delete(),
+          lastInactivityReminderSent: FieldValue.delete(),
           inactivityReminderCount: 0,
         });
         cleanedUp++;

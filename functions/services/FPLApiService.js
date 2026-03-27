@@ -109,6 +109,53 @@ class FPLApiService {
   }
 
   /**
+   * Get all teams from FPL API
+   * @return {Promise<Array>} Array of team objects
+   */
+  async getAllTeams() {
+    try {
+      const data = await this.getBootstrapData();
+      return data.teams || [];
+    } catch (error) {
+      console.error("[ERROR] FPLApiService: Failed to get all teams:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Get all fixtures from FPL API
+   * @param {number} gameweek - Optional gameweek filter
+   * @return {Promise<Array>} Array of fixture objects
+   */
+  async getFixtures(gameweek = null) {
+    return new Promise((resolve, reject) => {
+      let url = `${this.baseUrl}/fixtures/`;
+      if (gameweek) {
+        url += `?event=${gameweek}`;
+      }
+
+      https.get(url, (res) => {
+        let data = "";
+
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+
+        res.on("end", () => {
+          try {
+            const jsonData = JSON.parse(data);
+            resolve(jsonData);
+          } catch (error) {
+            reject(new Error(`Failed to parse FPL fixtures response: ${error.message}`));
+          }
+        });
+      }).on("error", (error) => {
+        reject(new Error(`FPL fixtures request failed: ${error.message}`));
+      });
+    });
+  }
+
+  /**
    * Get all gameweeks for current season
    * @return {Promise<Array>} Array of gameweek objects
    */

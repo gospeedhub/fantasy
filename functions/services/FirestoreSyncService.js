@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 /**
  * FirestoreSyncService - Handles all Firestore operations for API-Football data
@@ -60,8 +61,8 @@ class FirestoreSyncService {
           goalDifference: team.goalDifference || 0,
           manager: team.manager || "Unknown",
           website: team.website || "",
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         };
 
         batch.set(teamRef, teamData, { merge: true });
@@ -122,8 +123,8 @@ class FirestoreSyncService {
           form: player.form || player.overallRating || 5,
           totalPoints: player.totalPoints || 0,
           price: player.marketValue ? (player.marketValue / 1000000.0) : 0.0, // Calculate price from marketValue
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         };
 
         batch.set(playerRef, playerData, { merge: true });
@@ -151,8 +152,8 @@ class FirestoreSyncService {
             yellowCards: player.statistics.yellowCards || 0,
             redCards: player.statistics.redCards || 0,
             minutesPlayed: player.statistics.minutesPlayed || 0,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
           };
 
           batch.set(statsRef, statsData, { merge: true });
@@ -224,8 +225,8 @@ class FirestoreSyncService {
           yellowCards: stats.yellowCards || 0,
           redCards: stats.redCards || 0,
           minutesPlayed: stats.minutesPlayed || 0,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         };
 
         batch.set(statsRef, statsData, { merge: true });
@@ -278,7 +279,7 @@ class FirestoreSyncService {
         // Add timestamps
         const dataWithTimestamp = {
           ...stat,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
           _lastSynced: new Date().toISOString(),
         };
 
@@ -392,8 +393,8 @@ class FirestoreSyncService {
           won: standing.win || standing.wins || 0,
           drawn: standing.draw || standing.draws || 0,
           lost: standing.lose || standing.losses || 0,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: existing && existing.createdAt ? undefined : admin.firestore.FieldValue.serverTimestamp(), // Only set on create
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: existing && existing.createdAt ? undefined : FieldValue.serverTimestamp(), // Only set on create
         };
 
         // Remove undefined fields to avoid overwriting with undefined
@@ -423,7 +424,7 @@ class FirestoreSyncService {
       batch.set(seasonRef, {
         season: season, // Keep original format in data
         seasonId: seasonId, // Also store sanitized ID
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         teamCount: standings.length,
       }, { merge: true });
 
@@ -510,8 +511,8 @@ class FirestoreSyncService {
           gameweek: gameweekValue,
           week: gameweekValue, // Flutter compatibility: also store as 'week'
           leagueId: fixture.leagueId || 39,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         };
 
         batch.set(fixtureRef, fixtureData, { merge: true });
@@ -534,7 +535,7 @@ class FirestoreSyncService {
       batch.set(seasonRef, {
         season: season, // Keep original format in data
         seasonId: seasonId, // Also store sanitized ID
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         fixtureCount: fixtures.length,
       }, { merge: true });
 
@@ -731,7 +732,7 @@ class FirestoreSyncService {
         status: status,
         recordsSynced: recordsSynced,
         errorMessage: errorMessage,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       }, { merge: true });
 
       console.log(`[INFO] FirestoreSync: Updated sync status for ${dataType}: ${status}`);
@@ -786,7 +787,7 @@ class FirestoreSyncService {
         batch.set(fixtureRef, {
           ...fixture,
           gameweek: gameweek,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
         count++;
       }
@@ -803,7 +804,7 @@ class FirestoreSyncService {
           playerId: playerId.toString(),
           gameweek: gameweek,
           ...stats,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
         count++;
       }
@@ -814,7 +815,7 @@ class FirestoreSyncService {
         gameweek: gameweek,
         fixtureCount: fixtures.length,
         playerStatsCount: Object.keys(playerStats).length,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       }, { merge: true });
 
       if (count > 0) {

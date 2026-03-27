@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class MonitoringService {
   constructor() {
@@ -145,7 +146,7 @@ class MonitoringService {
 
       // Test Firestore connectivity
       await this.db.collection("health_checks").doc("test").set({
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        timestamp: FieldValue.serverTimestamp(),
         test: "connectivity",
       });
 
@@ -676,7 +677,7 @@ class MonitoringService {
       const logEntry = {
         eventType,
         data,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        timestamp: FieldValue.serverTimestamp(),
         status: "critical",
         source: "MonitoringService",
       };

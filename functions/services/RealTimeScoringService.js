@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class RealTimeScoringService {
   constructor() {
@@ -494,7 +495,7 @@ class RealTimeScoringService {
       // Update match status to indicate processing is complete
       await this.db.collection("matches").doc(matchId).update({
         processingStatus: "completed",
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Match completion processed: ${matchId}`);
@@ -774,7 +775,7 @@ class RealTimeScoringService {
               rankings: standings,
               totalParticipants: standings.length,
               averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
           } else {
@@ -789,8 +790,8 @@ class RealTimeScoringService {
               rankings: newStandings,
               totalParticipants: 1,
               averagePoints: totalPoints,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
             console.log(`🆕 Created new gameweek ${gameweek} standings document`);
@@ -865,7 +866,7 @@ class RealTimeScoringService {
             const updateData = {
               totalParticipants: standings.length,
               averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             };
 
             if (docData.standings) {
@@ -886,8 +887,8 @@ class RealTimeScoringService {
               standings: newStandings,
               totalParticipants: 1,
               averagePoints: totalSeasonPoints,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
           }
@@ -1006,7 +1007,7 @@ class RealTimeScoringService {
               rankings: standings,
               totalParticipants: standings.length,
               averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
           } else {
@@ -1022,8 +1023,8 @@ class RealTimeScoringService {
               rankings: newStandings,
               totalParticipants: 1,
               averagePoints: totalPoints,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
             console.log(`🆕 Created new gameweek ${gameweek} standings document`);
@@ -1113,7 +1114,7 @@ class RealTimeScoringService {
             const updateData = {
               totalParticipants: standings.length,
               averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             };
 
             if (docData.standings) {
@@ -1136,8 +1137,8 @@ class RealTimeScoringService {
               standings: newStandings,
               totalParticipants: 1,
               averagePoints: totalSeasonPoints,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             standingsUpdated++;
             console.log(`🆕 Created new ${collectionName} document: ${docId}`);
@@ -1246,7 +1247,7 @@ class RealTimeScoringService {
 
               // Update document
               const updateData = {
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
               };
 
               if (docData.standings) {
@@ -1264,8 +1265,8 @@ class RealTimeScoringService {
                 gameweek: gameweek,
                 season: season,
                 standings: newStandings,
-                createdAt: admin.firestore.FieldValue.serverTimestamp(),
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                createdAt: FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
               });
               standingsUpdated++;
               console.log(`🆕 Created new ${collectionName} document: ${docId}`);
@@ -1399,7 +1400,7 @@ class RealTimeScoringService {
         breakdown: pointsData.breakdown,
         stats: playerStats,
         rulesetId: pointsData.rulesetId,
-        assignedAt: admin.firestore.FieldValue.serverTimestamp(),
+        assignedAt: FieldValue.serverTimestamp(),
         status: "assigned",
         source: "realtime_automation",
       };
@@ -1432,7 +1433,7 @@ class RealTimeScoringService {
         totalPoints: 0,
         totalGameweeks: 0,
         averagePoints: 0,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       };
 
       const updatedTotals = {
@@ -1440,7 +1441,7 @@ class RealTimeScoringService {
         totalPoints: (currentTotals.totalPoints || 0) + pointsData.pointsTotal,
         totalGameweeks: (currentTotals.totalGameweeks || 0) + 1,
         averagePoints: ((currentTotals.totalPoints || 0) + pointsData.pointsTotal) / ((currentTotals.totalGameweeks || 0) + 1),
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       };
 
       await this.db
@@ -1865,7 +1866,7 @@ class RealTimeScoringService {
         rankings,
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ? rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length : 0,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         processedCount,
         errorCount,
       });
@@ -2048,7 +2049,7 @@ class RealTimeScoringService {
 
             if (updatedStandings.length !== standings.length) {
               const updateData = {
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
               };
 
               // Update the correct field based on collection structure
@@ -2091,7 +2092,7 @@ class RealTimeScoringService {
             if (updatedRankings.length !== originalRankings.length) {
               standingsBatch.update(docRef, {
                 rankings: updatedRankings,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
               });
               standingsUpdated++;
               console.log(`[CLEANUP] Removed user from gameweekRankings GW${gw}`);
@@ -2221,15 +2222,15 @@ class RealTimeScoringService {
       // Prepare update data to remove teamPerformance points and gameweek breakdowns
       const updateData = {
         // Remove teamPerformance points from total and breakdown
-        ["pointsBreakdown.teamPerformance"]: admin.firestore.FieldValue.increment(-teamPerformancePoints),
-        totalPoints: admin.firestore.FieldValue.increment(-totalPointsToRemove),
+        ["pointsBreakdown.teamPerformance"]: FieldValue.increment(-teamPerformancePoints),
+        totalPoints: FieldValue.increment(-totalPointsToRemove),
 
         // Update team name to indicate no team
         teamName: "No Team",
 
         // Update timestamps
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
-        _version: admin.firestore.FieldValue.increment(1),
+        lastUpdated: FieldValue.serverTimestamp(),
+        _version: FieldValue.increment(1),
       };
 
       // Remove all gameweek breakdowns that contain teamPerformance data
@@ -2241,7 +2242,7 @@ class RealTimeScoringService {
           gameweeksToClean.push(gameweek);
 
           // Set gameweek breakdown to 0 for teamPerformance
-          updateData[`gameweekBreakdown.${gameweek}.teamPerformance`] = admin.firestore.FieldValue.increment(-breakdown.teamPerformance);
+          updateData[`gameweekBreakdown.${gameweek}.teamPerformance`] = FieldValue.increment(-breakdown.teamPerformance);
 
           // Recalculate gameweek total points from all remaining sources
           const remainingSources = {
@@ -2255,7 +2256,7 @@ class RealTimeScoringService {
           updateData[`gameweekBreakdown.${gameweek}.points`] = newGameweekTotal;
 
           // Update gameweek timestamp
-          updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = admin.firestore.FieldValue.serverTimestamp();
+          updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = FieldValue.serverTimestamp();
 
           console.log(`[USERPOINTS] Cleaning gameweek ${gameweek}: removing ${breakdown.teamPerformance} teamPerformance points`);
         }
@@ -2385,7 +2386,7 @@ class RealTimeScoringService {
         const userPointsRef = this.db.collection("userPoints").doc(userId);
         batch.update(userPointsRef, {
           rank: seasonalRank,
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
         });
 
         batchCount++;
@@ -2427,7 +2428,7 @@ class RealTimeScoringService {
           userId,
           season: season.replace("/", "-"),
           ...seasonalStats,
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
         });
 
       console.log(`[UPDATE] Updated season totals for user ${userId}: ${seasonalStats.totalPoints} total points`);
@@ -2481,7 +2482,7 @@ class RealTimeScoringService {
       // Save updated standings back to Firestore
       await standingsDocRef.update({
         rankings: standings,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Updated display name for user ${userId} in Gameweek ${gameweek} standings`);
@@ -2535,7 +2536,7 @@ class RealTimeScoringService {
       // Save updated rankings back to Firestore
       await seasonalDocRef.update({
         rankings: rankings,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Updated display name for user ${userId} in seasonal rankings`);
@@ -2629,7 +2630,7 @@ class RealTimeScoringService {
         standings,
         totalParticipants: standings.length,
         averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.totalPoints, 0) / standings.length : 0,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         processedCount,
         errorCount,
       });
@@ -2842,7 +2843,7 @@ class RealTimeScoringService {
         .doc(`${gameweek}_${safeSeason}`)
         .update({
           rankings: rerankedStandings,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         });
 
       console.log(`[SUCCESS] Re-ranked gameweek ${gameweek} standings: ${rerankedStandings.length} teams`);
@@ -2948,7 +2949,7 @@ class RealTimeScoringService {
             rankings: standings,
             totalParticipants: standings.length,
             averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
           });
 
           console.log(`[SUCCESS] Recalculated gameweek ${gameweek} standings: ${standings.length} teams`);
@@ -3042,7 +3043,7 @@ class RealTimeScoringService {
             standings: overallStandings,
             totalParticipants: overallStandings.length,
             averagePoints: overallStandings.length > 0 ? overallStandings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / overallStandings.length : 0,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
           });
 
           console.log(`[SUCCESS] Updated ${collectionName}: ${overallStandings.length} teams`);
@@ -3135,7 +3136,7 @@ class RealTimeScoringService {
         rankings: standings,
         totalParticipants: standings.length,
         averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + (s.totalPoints || 0), 0) / standings.length : 0,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Recalculated gameweek ${gameweek} standings: ${standings.length} teams`);
@@ -3200,8 +3201,8 @@ class RealTimeScoringService {
         remainingBudget: teamData.remainingBudget || 0,
         season: season,
         status: "processing", // Indicates data is being computed
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        lastUpdatedAt: FieldValue.serverTimestamp(),
 
         // Basic team info for immediate display
         teamInfo: {
@@ -3281,7 +3282,7 @@ class RealTimeScoringService {
           // Mark as processing
           await doc.ref.update({
             status: "processing",
-            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedAt: FieldValue.serverTimestamp(),
           });
 
           // Call existing cleanup process
@@ -3303,7 +3304,7 @@ class RealTimeScoringService {
           await doc.ref.update({
             status: "failed",
             error: error.message,
-            failedAt: admin.firestore.FieldValue.serverTimestamp(),
+            failedAt: FieldValue.serverTimestamp(),
           });
         }
       }

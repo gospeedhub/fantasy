@@ -327,11 +327,10 @@ class DataSyncService {
         return await this.getDataFromFirestore(dataType, filters);
       } catch (error) {
         console.error(`[ERROR] DataSync: Failed to sync ${dataType}:`, error.message);
-        // Fall back to Firestore if available
-        if (await this.isDataAvailable(dataType)) {
-          return await this.getDataFromFirestore(dataType, filters);
-        }
-        throw error;
+        // Fall back to Firestore as a last resort, even if it might not be fully synced
+        // This is better than returning an empty list/throwing when the API is unreachable
+        console.log(`[INFO] DataSync: Falling back to available Firestore data for ${dataType}`);
+        return await this.getDataFromFirestore(dataType, filters);
       }
     }
 

@@ -1,10 +1,14 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const GameweekFirestoreService = require("./GameweekFirestoreService");
 
 class GameweekService {
-  constructor() {
-    this.db = admin.firestore();
-    this.gameweekFirestoreService = new GameweekFirestoreService();
+  /**
+   * @param {admin.firestore.Firestore} db - Firestore database instance.
+   */
+  constructor(db) {
+    this.db = db || admin.firestore();
+    this.gameweekFirestoreService = new GameweekFirestoreService(this.db);
 
     // Season configuration for 2025/26 Premier League season
     this.seasonConfig = {
@@ -574,7 +578,7 @@ class GameweekService {
           awayScore: Math.floor(Math.random() * 4),
           gameweek,
           season,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         });
       }
 

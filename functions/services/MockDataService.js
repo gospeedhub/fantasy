@@ -1,5 +1,6 @@
 const fs = require("fs").promises;
 const path = require("path");
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class MockDataService {
@@ -244,6 +245,10 @@ class MockDataService {
   }
 
   // Teams methods
+  async _timestampFrom(date) {
+    return Timestamp.fromDate(date);
+  }
+
   async getTeams() {
     return await this.loadJsonData("teams.json");
   }
@@ -390,7 +395,7 @@ class MockDataService {
           form: this.generateFormString(standing),
 
           // Metadata
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
           season: "2025/26",
           gameweek: 4,
 
@@ -537,7 +542,7 @@ class MockDataService {
           position: newPosition,
           previousPosition: previousPosition,
           positionChanged: positionChanged,
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
         });
       });
 

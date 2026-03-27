@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 /**
  * PresenceSyncService
@@ -95,7 +96,7 @@ class PresenceSyncService {
 
       await userRef.update({
         isOnline: true,
-        lastSeen: admin.firestore.FieldValue.serverTimestamp(),
+        lastSeen: FieldValue.serverTimestamp(),
       });
       console.log(`[PresenceSync] Synced ONLINE: ${userId}`);
     } catch (error) {
@@ -114,8 +115,8 @@ class PresenceSyncService {
 
       await userRef.update({
         isOnline: false,
-        lastSeen: admin.firestore.FieldValue.serverTimestamp(),
-        currentSessionId: admin.firestore.FieldValue.delete(), // Clear session
+        lastSeen: FieldValue.serverTimestamp(),
+        currentSessionId: FieldValue.delete(), // Clear session
       });
       console.log(`[PresenceSync] Synced OFFLINE: ${userId}`);
     } catch (error) {

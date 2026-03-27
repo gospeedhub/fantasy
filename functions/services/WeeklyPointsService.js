@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const ScoringEngineService = require("./ScoringEngineService");
 const UserTeamService = require("./UserTeamService");
 const UserPointsService = require("./UserPointsService");
@@ -284,7 +285,7 @@ class WeeklyPointsService {
           standings,
           totalParticipants: standings.length,
           averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.totalPoints, 0) / standings.length : 0,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
           isRealData: true,
           processedCount,
           errorCount,
@@ -396,7 +397,7 @@ class WeeklyPointsService {
           standings,
           totalParticipants: standings.length,
           averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.points, 0) / standings.length : 0,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
           isMockData: true,
         });
 
@@ -485,7 +486,7 @@ class WeeklyPointsService {
           standings,
           totalParticipants: standings.length,
           averagePoints: standings.reduce((sum, s) => sum + s.points, 0) / standings.length,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
           isMockData: true,
         });
 
@@ -724,8 +725,8 @@ class WeeklyPointsService {
         breakdown: teamCalculation.breakdown,
         playerContributions: teamCalculation.playerContributions,
         rank,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       return {
@@ -1080,7 +1081,7 @@ class WeeklyPointsService {
             originalSeason: season,
             standings: [],
             totalParticipants: 0,
-            lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+            lastUpdated: FieldValue.serverTimestamp(),
           });
 
         console.log(`[SUCCESS] Created empty gameweek standings for Gameweek ${gameweek}`);
@@ -1116,7 +1117,7 @@ class WeeklyPointsService {
           standings,
           totalParticipants: standings.length,
           averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.points, 0) / standings.length : 0,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         });
 
       console.log(`[SUCCESS] Updated gameweek standings for Gameweek ${gameweek} with ${standings.length} participants`);
@@ -1836,7 +1837,7 @@ class WeeklyPointsService {
         breakdown: pointsData.breakdown,
         stats: stats,
         rulesetId: pointsData.rulesetId,
-        assignedAt: admin.firestore.FieldValue.serverTimestamp(),
+        assignedAt: FieldValue.serverTimestamp(),
         status: "assigned",
       };
       await this.db
@@ -1917,8 +1918,8 @@ class WeeklyPointsService {
         highestRank,
         lowestRank,
         gameweekHistory,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db

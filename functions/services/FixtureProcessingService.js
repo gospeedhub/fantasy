@@ -1,8 +1,10 @@
 const UnifiedDataService = require("./UnifiedDataService");
+const MockDataService = require("./MockDataService");
 
 class FixtureProcessingService {
   constructor() {
     this.unifiedDataService = new UnifiedDataService();
+    this.mockDataService = new MockDataService();
   }
 
   // Process fixtures with team details and prediction status
