@@ -200,50 +200,103 @@ class _WeeklyMatchPredictionScreenState
           ? const MainAppBar(title: 'Match Predictions', showSearch: false)
           : null,
       body: Obx(() {
-        if (_predictionController.isLoading.value) {
+        if (_predictionController.showBootstrapSkeleton) {
           return const TeamListSkeleton();
+        }
+        if (_predictionController.showPredictionBootstrapError) {
+          return _buildPredictionErrorState();
         }
 
         // Check if prediction window is open
         final isWindowOpen = _predictionController.isPredictionWindowOpen();
+        final isRefreshing = _predictionController.isPredictionBackgroundRefreshing;
 
-        return RefreshIndicator(
-          onRefresh: () =>
-              _predictionController.loadAllPredictionData(forceRefresh: true),
-          color: AppTheme.primaryColor,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: Responsive.maxContentWidth(context),
-                ),
-                child: Column(
-                  children: [
-                    // Prediction countdown banner (shows countdown or "window opens in X" message)
-                    const PredictionCountdownBanner(
-                      showOnPredictionsScreen: true,
+        return Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: () =>
+                  _predictionController.loadAllPredictionData(forceRefresh: true),
+              color: AppTheme.primaryColor,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: Responsive.maxContentWidth(context),
                     ),
-                    SizedBox(
-                      height: Responsive.isMobile(context)
-                          ? 16.0
-                          : Responsive.isTablet(context)
-                          ? 20.0
-                          : 24.0,
+                    child: Column(
+                      children: [
+                        // Prediction countdown banner (shows countdown or "window opens in X" message)
+                        const PredictionCountdownBanner(
+                          showOnPredictionsScreen: true,
+                        ),
+                        SizedBox(
+                          height: Responsive.isMobile(context)
+                              ? 16.0
+                              : Responsive.isTablet(context)
+                              ? 20.0
+                              : 24.0,
+                        ),
+                        // Only show matches when window is open
+                        if (isWindowOpen)
+                          _buildMatchesList()
+                        else
+                          _buildWindowClosedMessage(),
+                      ],
                     ),
-                    // Only show matches when window is open
-                    if (isWindowOpen)
-                      _buildMatchesList()
-                    else
-                      _buildWindowClosedMessage(),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+            if (isRefreshing)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              ),
+          ],
         );
       }),
+    );
+  }
+
+  Widget _buildPredictionErrorState() {
+    return Center(
+      child: Padding(
+        padding: Responsive.responsivePadding(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 56, color: Colors.orange),
+            const SizedBox(height: 12),
+            Text(
+              _predictionController.predictionBootstrapError.value,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 14,
+                  tablet: 15,
+                  desktop: 16,
+                ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => _predictionController.loadAllPredictionData(
+                forceRefresh: true,
+              ),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
