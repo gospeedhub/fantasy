@@ -522,62 +522,64 @@ app.post("/api/auth/register", registrationLimiter, authenticateUser, async (req
       referralLevel: userData.referralLevel,
     });
 
-    // Use transaction for atomicity and checking existence safely
+    // Use batch write for atomicity
+    const batch = db.batch();
+
     try {
-      await db.runTransaction(async (transaction) => {
-        // 1. Re-check user existence inside transaction
-        const userRef = db.collection("users").doc(userId);
-        const userSnap = await transaction.get(userRef);
-        const userExistsInTx = userSnap.exists;
+      if (userExists) {
+        // Update existing user
+        console.log(`Updating user ${userId} with data:`, userData);
+        batch.update(db.collection("users").doc(userId), userData);
+      } else {
+        // Create new user
+        console.log(`Creating new user ${userId} with data:`, userData);
+        batch.set(db.collection("users").doc(userId), userData);
+      }
 
-        // Check if referral was already processed (Idempotency)
-        if (userExistsInTx && userSnap.data().referralProcessed) {
-          console.log(`Referral already processed for user ${userId}, skipping.`);
-          return;
-        }
-
-        // 2. Prepare user data
-        const currentData = userExistsInTx ? userSnap.data() : {};
-        const finalUserData = {
-          ...userData,
-          totalPoints: userExistsInTx ? (currentData.totalPoints || 0) + pointsToAward : pointsToAward,
-          totalReferrals: userExistsInTx ? (currentData.totalReferrals || 0) : 0,
-          referredBy: userExistsInTx ? (currentData.referredBy || referredBy) : referredBy,
-          hasReceivedSignupBonus: userExistsInTx ? (currentData.hasReceivedSignupBonus || signupBonusAwarded) : signupBonusAwarded,
-          signupBonus: userExistsInTx ? (currentData.signupBonus || 0) + (signupBonusAwarded ? 30 : 0) : (signupBonusAwarded ? 30 : 0),
-          referralProcessed: true, // Mark as processed
+      // Create or update invite code document
+      const inviteCodeDoc = await db.collection("inviteCodes").doc(inviteCode).get();
+      if (!inviteCodeDoc.exists) {
+        console.log(`Creating invite code document for ${inviteCode}`);
+        batch.set(db.collection("inviteCodes").doc(inviteCode), {
+          code: inviteCode,
+          userId,
+          isActive: true,
+          usageCount: 0,
+          maxUsage: null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        };
+        });
+      }
 
-        if (!userExistsInTx) {
-          finalUserData.createdAt = admin.firestore.FieldValue.serverTimestamp();
+      // Initialize or update referral hierarchy
+      const hierarchyDoc = await db.collection("referralHierarchy").doc(userId).get();
+      if (!hierarchyDoc.exists) {
+        console.log(`Creating referral hierarchy for user ${userId}`);
+        batch.set(db.collection("referralHierarchy").doc(userId), {
+          userId,
+          level1: [],
+          level2: [],
+          level3: [],
+          totalNetwork: 0,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      // If there's a referral, process it and capture unified points updates
+      let referralPointsUpdates = [];
+      if (referredBy && referralCode) {
+        console.log(`Processing referral for user ${userId} with code ${referralCode}`);
+        const result = await processReferral(batch, userId, displayName, referredBy, referralCode);
+        if (result && result.unifiedUpdates) {
+          referralPointsUpdates = result.unifiedUpdates;
         }
+      }
 
-        // 3. Update User Doc
-        transaction.set(userRef, finalUserData, { merge: true });
+      // UserPointsService handle transaction recording internally
 
-        // 4. Create/Update Invite Code
-        const inviteCodeRef = db.collection("inviteCodes").doc(inviteCode);
-        const inviteCodeSnap = await transaction.get(inviteCodeRef);
-        if (!inviteCodeSnap.exists) {
-          transaction.set(inviteCodeRef, {
-            code: inviteCode,
-            userId,
-            isActive: true,
-            usageCount: 0,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        }
-
-        // 5. Process Referral (Recursive hierarchy and points)
-        if (referredBy && referralCode) {
-          console.log(`Processing referral for user ${userId} with code ${referralCode}`);
-          await processReferral(transaction, userId, displayName, referredBy, referralCode);
-        }
-      });
-
-      console.log(`Successfully completed registration transaction for user ${userId}`);
+      console.log(`Committing batch for user ${userId}`);
+      await batch.commit();
+      console.log(`Successfully committed batch for user ${userId}`);
 
       // Phase 2: Unified Points System Updates (Must happen AFTER commit to ensure database consistency)
       const UserPointsService = require("./services/UserPointsService");
@@ -859,117 +861,215 @@ app.post("/api/notifications/send-welcome", authenticateUser, async (req, res) =
   }
 });
 
-// Process referral logic (Refined for distance-based awarding)
-async function processReferral(transaction, newUserId, referredUserName, referrerId, referralCode) {
+// Process referral logic
+async function processReferral(batch, newUserId, referredUserName, referrerId, referralCode) {
   try {
+    if (!db) {
+      throw new Error("Firebase not initialized");
+    }
+
     console.log(`Starting referral processing for user ${newUserId} referred by ${referrerId}`);
 
-    // 1. Create referral record (Direct Referral)
     const referralId = db.collection("referrals").doc().id;
-    const referralRef = db.collection("referrals").doc(referralId);
-    
-    transaction.set(referralRef, {
+
+    // Create referral record
+    batch.set(db.collection("referrals").doc(referralId), {
       id: referralId,
       referrerId,
       referredUserId: newUserId,
       inviteCode: referralCode,
-      pointsAwarded: 5, // Direct referrals always get 5 points
-      level: 1, // Depth 1
+      pointsAwarded: 5, // Both users get 5 points
+      level: 1,
       status: "completed",
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       completedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 2. Update invite code usage
-    const inviteCodeRef = db.collection("inviteCodes").doc(referralCode);
-    transaction.update(inviteCodeRef, {
+    // Update invite code usage
+    batch.update(db.collection("inviteCodes").doc(referralCode), {
       usageCount: admin.firestore.FieldValue.increment(1),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. Award points and update referral chain (Distance-based logic: 5/3/1)
-    await awardReferralPoints(transaction, newUserId, referredUserName, referrerId, referralId);
+    // Award 5 points to the new user for signing up with referral code
+    batch.update(db.collection("users").doc(newUserId), {
+      totalPoints: admin.firestore.FieldValue.increment(5),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
 
-    console.log(`Successfully processed referral for user ${newUserId}`);
+    // Award points and update referral chain for referrers, and return unified updates
+    const unifiedUpdates = await awardReferralPoints(batch, newUserId, referredUserName, referrerId, referralId);
+
+    // Add the new user's signup bonus to the unified updates list
+    unifiedUpdates.push({
+      userId: newUserId,
+      points: 5,
+      source: "referral_signup",
+      metadata: {
+        source: "referral_signup",
+        referralId,
+        referrerId,
+        description: "Referral signup bonus",
+      },
+    });
+
+    console.log(`Successfully processed referral batch entries for user ${newUserId}`);
+    return { referralId, unifiedUpdates };
   } catch (error) {
     console.error(`Error processing referral for user ${newUserId}:`, error);
     throw error;
   }
 }
 
-// Award referral points with distance-based logic (Direct: 5, L2: 3, L3: 1)
-async function awardReferralPoints(transaction, newUserId, referredUserName, directReferrerId, referralId) {
+// Award referral points to referrer and upstream levels
+async function awardReferralPoints(batch, newUserId, referredUserName, referrerId, referralId) {
+  if (!db) {
+    throw new Error("Firebase not initialized");
+  }
+
+  const unifiedUpdates = [];
+
   try {
-    // 1. Get Direct Referrer (Level 1)
-    const referrerRef = db.collection("users").doc(directReferrerId);
-    const referrerSnap = await transaction.get(referrerRef);
-    if (!referrerSnap.exists) return;
-    
-    const referrerData = referrerSnap.data();
-    
-    // Get the ancestor path from the direct referrer.
-    // If the referrer is "A", and A was referred by "B", and B by "S" (Support/System),
-    // then the path is [A, B, S].
-    const currentPath = referrerData.referralPath || [];
-    const fullPath = [directReferrerId, ...currentPath].slice(0, 3); // Max depth 3
+    // Get referrer's current level
+    const referrerDoc = await db.collection("users").doc(referrerId).get();
+    if (!referrerDoc.exists) return unifiedUpdates;
 
-    // 2. Store the new user's referral path (Ancestor chain)
-    const newUserRef = db.collection("users").doc(newUserId);
-    transaction.update(newUserRef, {
-      referralPath: fullPath, 
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    const referrerData = referrerDoc.data();
+    const referrerLevel = referrerData.referralLevel || 0;
 
-    // 3. Award points up the chain (Relative levels)
-    // Distance 0 (directReferrerId) -> Level 1 (5pts)
-    // Distance 1 (referrerData.referredBy) -> Level 2 (3pts)
-    // Distance 2 (etc.) -> Level 3 (1pt)
-    for (let depth = 0; depth < fullPath.length; depth++) {
-      const ancestorId = fullPath[depth];
-      const points = (depth === 0) ? 5 : (depth === 1) ? 3 : 1;
-      
-      console.log(`Awarding ${points} pts to ${ancestorId} at depth ${depth + 1} for referral ${newUserId}`);
+    // Award points based on referrer's level
+    let pointsToAward = 0;
+    switch (referrerLevel) {
+      case 0: // Direct referral
+        pointsToAward = 5;
+        break;
+      case 1: // Level 1 referral
+        pointsToAward = 3;
+        break;
+      case 2: // Level 2 referral
+        pointsToAward = 1;
+        break;
+      default:
+        pointsToAward = 0;
+    }
 
-      // Update ancestor points
-      transaction.update(db.collection("users").doc(ancestorId), {
-        totalPoints: admin.firestore.FieldValue.increment(points),
-        totalReferrals: (depth === 0) ? admin.firestore.FieldValue.increment(1) : admin.firestore.FieldValue.increment(0),
+    if (pointsToAward > 0) {
+      // Update referrer's points
+      batch.update(db.collection("users").doc(referrerId), {
+        totalPoints: admin.firestore.FieldValue.increment(pointsToAward),
+        totalReferrals: admin.firestore.FieldValue.increment(1),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
-      // Update ancestor's network counter (O(1) scalability)
-      const hierarchyRef = db.collection("referralHierarchy").doc(ancestorId);
-      const hierarchySnap = await transaction.get(hierarchyRef);
-      if (hierarchySnap.exists) {
-        transaction.update(hierarchyRef, {
+      // Create points transaction for referrer
+      const referrerTransactionId = db.collection("pointsTransactions").doc().id;
+      batch.set(db.collection("pointsTransactions").doc(referrerTransactionId), {
+        id: referrerTransactionId,
+        userId: referrerId,
+        type: `level${referrerLevel + 1}_bonus`,
+        points: pointsToAward,
+        referralId,
+        description: `Level ${referrerLevel + 1} referral bonus`,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      // Capture update for unified system
+      unifiedUpdates.push({
+        userId: referrerId,
+        points: pointsToAward,
+        source: "referral_bonus",
+        metadata: {
+          source: "referral_bonus",
+          referralId,
+          referredUserId: newUserId,
+          description: `Referral bonus (Level ${referrerLevel + 1})`,
+        },
+      });
+
+      // Update referral hierarchy
+      const hierarchyRef = db.collection("referralHierarchy").doc(referrerId);
+      const hierarchyDoc = await hierarchyRef.get();
+
+      if (hierarchyDoc.exists) {
+        batch.update(hierarchyRef, {
+          [`level${referrerLevel + 1}`]: admin.firestore.FieldValue.arrayUnion(newUserId),
+          [`userNames.${newUserId}`]: referredUserName,
           totalNetwork: admin.firestore.FieldValue.increment(1),
-          // We no longer store UIDs in arrays (O(N) limit), we use sub-counters or separate docs
-          // For now, we update the totalNetwork and rely on the 'referrals' collecton for details
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } else {
-        transaction.set(hierarchyRef, {
-          userId: ancestorId,
-          totalNetwork: 1,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
       }
-
-      // Record transaction
-      const txId = db.collection("pointsTransactions").doc().id;
-      transaction.set(db.collection("pointsTransactions").doc(txId), {
-        id: txId,
-        userId: ancestorId,
-        type: `level${depth + 1}_bonus`,
-        points,
-        referralId,
-        referredUserId: newUserId,
-        description: `Referral bonus (Level ${depth + 1})`,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
     }
 
+    // If referrer was referred by someone else, award points to their referrer (up to level 3)
+    if (referrerData.referredBy && referrerLevel < 2) {
+      const upstreamReferrerId = referrerData.referredBy;
+      const upstreamReferrerDoc = await db.collection("users").doc(upstreamReferrerId).get();
+
+      if (upstreamReferrerDoc.exists) {
+        const upstreamReferrerData = upstreamReferrerDoc.data();
+        const upstreamLevel = upstreamReferrerData.referralLevel || 0;
+
+        if (upstreamLevel < 2) {
+          let upstreamPoints = 0;
+          switch (upstreamLevel) {
+            case 0: // Level 2 referral
+              upstreamPoints = 3;
+              break;
+            case 1: // Level 3 referral
+              upstreamPoints = 1;
+              break;
+          }
+
+          if (upstreamPoints > 0) {
+            // Update upstream referrer's points
+            batch.update(db.collection("users").doc(upstreamReferrerId), {
+              totalPoints: admin.firestore.FieldValue.increment(upstreamPoints),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+
+            // Create points transaction for upstream referrer
+            const upstreamTransactionId = db.collection("pointsTransactions").doc().id;
+            batch.set(db.collection("pointsTransactions").doc(upstreamTransactionId), {
+              id: upstreamTransactionId,
+              userId: upstreamReferrerId,
+              type: `level${upstreamLevel + 2}_bonus`,
+              points: upstreamPoints,
+              referralId,
+              description: `Level ${upstreamLevel + 2} referral bonus`,
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+
+            // Capture update for unified system (Multi-level sync)
+            unifiedUpdates.push({
+              userId: upstreamReferrerId,
+              points: upstreamPoints,
+              source: "referral_bonus",
+              metadata: {
+                source: "referral_bonus",
+                referralId,
+                referredUserId: newUserId,
+                description: `Referral bonus (Level ${upstreamLevel + 2})`,
+              },
+            });
+
+            // Update upstream referrer's hierarchy
+            const upstreamHierarchyRef = db.collection("referralHierarchy").doc(upstreamReferrerId);
+            const upstreamHierarchyDoc = await upstreamHierarchyRef.get();
+
+            if (upstreamHierarchyDoc.exists) {
+              const upstreamLevelKey = `level${upstreamLevel + 2}`;
+              batch.update(upstreamHierarchyRef, {
+                [upstreamLevelKey]: admin.firestore.FieldValue.arrayUnion(newUserId),
+                [`userNames.${newUserId}`]: referredUserName,
+                totalNetwork: admin.firestore.FieldValue.increment(1),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        }
+      }
+    }
+    return unifiedUpdates;
   } catch (error) {
     console.error("Error awarding referral points:", error);
     throw error;
@@ -1119,54 +1219,35 @@ app.get("/api/referral/hierarchy/:userId", authenticateUser, async (req, res) =>
 
     const hierarchy = hierarchyDoc.data();
 
-    // Get user details for each level using scalable queries
-    // Level 1: Users directly referred by this user
-    const level1Query = db.collection("users").where("referredBy", "==", userId).orderBy("createdAt", "desc").limit(50);
-    
-    // Level 2 & 3: Users who have this user in their ancestor path
-    // referralPath = [parent, grandparent, great-grandparent]
-    // Level 2 for this user means they are the "grandparent" (index 1 in path)
-    const ancestorQuery = db.collection("users").where("referralPath", "array-contains", userId).orderBy("createdAt", "desc").limit(100);
+    // Get user details for each level
+    const getUserDetails = async (userIds) => {
+      if (!userIds || userIds.length === 0) return [];
 
-    const [level1Snap, ancestorSnap] = await Promise.all([
-      level1Query.get(),
-      ancestorQuery.get(),
+      const userPromises = userIds.map((id) => db.collection("users").doc(id).get());
+      const userDocs = await Promise.all(userPromises);
+
+      return userDocs
+        .filter((doc) => doc.exists)
+        .map((doc) => {
+          const data = doc.data();
+          return {
+            uid: data.uid,
+            displayName: data.displayName,
+            email: data.email,
+            photoURL: data.photoURL,
+            joinedAt: data.createdAt,
+          };
+        });
+    };
+
+    const [level1Users, level2Users, level3Users] = await Promise.all([
+      getUserDetails(hierarchy.level1),
+      getUserDetails(hierarchy.level2),
+      getUserDetails(hierarchy.level3),
     ]);
 
-    const level1Users = level1Snap.docs.map(doc => {
-      const data = doc.data();
-      return {
-        uid: data.uid,
-        displayName: data.displayName,
-        email: data.email,
-        photoURL: data.photoURL,
-        joinedAt: data.createdAt,
-      };
-    });
-
-    // Filter ancestorSnap for level 2 and level 3
-    const level2Users = [];
-    const level3Users = [];
-
-    ancestorSnap.docs.forEach(doc => {
-      const data = doc.data();
-      const path = data.referralPath || [];
-      const index = path.indexOf(userId);
-      
-      const user = {
-        uid: data.uid,
-        displayName: data.displayName,
-        email: data.email,
-        photoURL: data.photoURL,
-        joinedAt: data.createdAt,
-      };
-
-      if (index === 1) level2Users.push(user);
-      if (index === 2) level3Users.push(user);
-    });
-
     res.json({
-      totalNetwork: hierarchy.totalNetwork || 0,
+      totalNetwork: hierarchy.totalNetwork,
       levels: {
         level1: serializeFirestoreData(level1Users),
         level2: serializeFirestoreData(level2Users),

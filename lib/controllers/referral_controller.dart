@@ -240,7 +240,6 @@ class ReferralController extends GetxController {
     isLoading.value = false;
   }
 
-
   void _updateStats() {
     try {
       final userDoc = _userDoc.value;
@@ -317,7 +316,6 @@ class ReferralController extends GetxController {
       _setupReferralListeners();
     }
   }
-
 
   // Load user's referral network (Replaced by direct listeners)
   Future<void> loadReferralHierarchy() async {

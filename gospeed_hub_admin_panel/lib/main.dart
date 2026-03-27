@@ -10,6 +10,10 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
 // import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'theme/theme.dart';
 import 'routes/app_router.dart';
 import 'services/admin/admin_services_init.dart';
@@ -50,6 +54,22 @@ void main() async {
           options: DefaultFirebaseOptions.currentPlatform,
         );
         AppLogger.success('Firebase initialized');
+
+        // Connect to emulators if enabled
+        if (AppConfig.useEmulators) {
+          const String host = 'localhost';
+          AppLogger.warning('Connecting to Firebase Emulators at $host');
+          
+          try {
+            FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+            await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+            FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+            FirebaseStorage.instance.useStorageEmulator(host, 9199);
+            AppLogger.success('Successfully connected to all emulators');
+          } catch (e) {
+            AppLogger.error('Error connecting to emulators: $e');
+          }
+        }
 
         // Initialize Analytics and Crashlytics
         final analytics = FirebaseAnalytics.instance;
