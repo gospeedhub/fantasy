@@ -122,12 +122,12 @@ exports.verifyEmailOtp = onCall(async (request) => {
     // Verify OTP
     const ref = admin.firestore().collection(OTP_COLLECTION).doc(email);
     const snap = await ref.get();
-    
+
     if (!snap.exists) {
       logger.warn(`verifyEmailOtp: OTP not found for ${email}`);
       throw new HttpsError("not-found", "Verification code not found. Please request a new OTP.");
     }
-    
+
     const data = snap.data();
     const now = Date.now();
 
@@ -173,7 +173,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
     // Create or get user
     let userRecord;
     let isNewUser = false;
-    
+
     try {
       userRecord = await admin.auth().getUserByEmail(email);
       // User exists - sign-in logic
@@ -184,13 +184,13 @@ exports.verifyEmailOtp = onCall(async (request) => {
     } catch (authError) {
       // Re-throw our custom already-exists error if it was just thrown
       if (authError instanceof HttpsError) throw authError;
-      
+
       // User doesn't exist - register logic
       if (!isSignUp) {
         logger.warn(`verifyEmailOtp: No account found for ${email} during sign-in`);
         throw new HttpsError("not-found", "No account found with this email. Please sign up instead.");
       }
-      
+
       isNewUser = true;
       try {
         userRecord = await admin.auth().createUser({
@@ -243,7 +243,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
       }
       throw tokenError;
     }
-    
+
     logger.info(`verifyEmailOtp: Success for ${email} (New: ${isNewUser})`);
     return {
       customToken,
@@ -257,7 +257,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
     if (error instanceof HttpsError) {
       throw error;
     }
-    
+
     // Otherwise, wrap it in a generic internal error
     logger.error(`verifyEmailOtp: Unhandled error for ${email}:`, error);
     throw new HttpsError("internal", error.message || "An unexpected error occurred during verification.");
@@ -786,7 +786,7 @@ exports.createAdminUser = onCall(async (request) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         lastLogin: admin.firestore.FieldValue.serverTimestamp(),
       };
-      
+
       // Use set with merge: true to avoid overwriting existing non-admin data 
       // if the user already exists in the users collection.
       await db.collection("users").doc(userRecord.uid).set(userData, { merge: true });

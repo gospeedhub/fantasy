@@ -2,6 +2,11 @@
   "main": "index.js",
   "scripts": {
     "lint": "eslint --ext .js .",
+    "test:app-config": "node tests/test_app_config.js",
+    "test:serialization": "node tests/test_serialization.js",
+    "test:registration": "node tests/test_register_professional.js",
+    "test:weekly-email-template": "node tests/test_weekly_email_template_service.js",
+    "test:core": "node tests/run_core_suite.js",
     "serve": "firebase emulators:start --only functions",
     "shell": "firebase functions:shell",
     "start": "npm run shell",
@@ -40,7 +45,8 @@
     "eslint": "^8.9.0",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-import": "^2.25.4",
-    "firebase-functions-test": "^3.1.0"
+    "firebase-functions-test": "^3.1.0",
+    "jest": "^30.3.0"
   },
   "private": true
 }

@@ -288,8 +288,8 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               CircleAvatar(
                 radius: 12,
                 backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
-                backgroundImage: photoURL != null 
-                    ? NetworkImage(photoURL) 
+                backgroundImage: photoURL != null
+                    ? NetworkImage(photoURL)
                     : null,
                 child: photoURL == null
                     ? Icon(

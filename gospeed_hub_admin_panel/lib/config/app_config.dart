@@ -8,6 +8,9 @@ class AppConfig {
   static const bool isProduction =
       kReleaseMode || String.fromEnvironment('ENVIRONMENT') == 'production';
 
+  static const bool useEmulators =
+      !isProduction || String.fromEnvironment('ENVIRONMENT') == 'local';
+
   // Toggle for debug logs - set to false in production to suppress all prints
   static const bool enableDebugLogging = !isProduction;
 }

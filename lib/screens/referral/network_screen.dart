@@ -50,35 +50,56 @@ class NetworkScreen extends GetView<ReferralController> {
                   children: [
                     _buildNetworkSummary(context, network.total),
                     const SizedBox(height: 24),
-                    
+
                     // Primary Referrals
-                    _buildLevelHeader(context, 1, network.level1.length, Colors.green),
-                    ...network.level1.map((uid) => _buildUserNode(context, uid, 1)),
-                    
+                    _buildLevelHeader(
+                      context,
+                      1,
+                      network.level1.length,
+                      Colors.green,
+                    ),
+                    ...network.level1.map(
+                      (uid) => _buildUserNode(context, uid, 1),
+                    ),
+
                     const SizedBox(height: 24),
-                    
+
                     // Secondary Referrals
-                    _buildLevelHeader(context, 2, network.level2.length, Colors.orange),
-                    ...network.level2.map((uid) => _buildUserNode(context, uid, 2)),
-                    
+                    _buildLevelHeader(
+                      context,
+                      2,
+                      network.level2.length,
+                      Colors.orange,
+                    ),
+                    ...network.level2.map(
+                      (uid) => _buildUserNode(context, uid, 2),
+                    ),
+
                     const SizedBox(height: 24),
-                    
+
                     // Tertiary Referrals
-                    _buildLevelHeader(context, 3, network.level3.length, Colors.blue),
-                    ...network.level3.map((uid) => _buildUserNode(context, uid, 3)),
-                    
+                    _buildLevelHeader(
+                      context,
+                      3,
+                      network.level3.length,
+                      Colors.blue,
+                    ),
+                    ...network.level3.map(
+                      (uid) => _buildUserNode(context, uid, 3),
+                    ),
+
                     // Deleted Accounts Section
                     if (controller.deletedUsers.isNotEmpty) ...[
                       const SizedBox(height: 32),
                       _buildDeletedSection(context),
                     ],
-                    
+
                     if (isLoading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Center(child: CircularProgressIndicator()),
                       ),
-                      
+
                     const SizedBox(height: 100), // Space for FAB
                   ],
                 ),
@@ -117,7 +138,12 @@ class NetworkScreen extends GetView<ReferralController> {
     );
   }
 
-  Widget _buildLevelHeader(BuildContext context, int level, int count, Color color) {
+  Widget _buildLevelHeader(
+    BuildContext context,
+    int level,
+    int count,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -155,8 +181,10 @@ class NetworkScreen extends GetView<ReferralController> {
   Widget _buildUserNode(BuildContext context, String uid, int level) {
     final user = controller.networkUsers[uid];
     final isDeleted = controller.deletedUsers.containsKey(uid);
-    final displayName = isDeleted ? (controller.deletedUsers[uid] ?? 'Deleted Account') : (user?.displayName ?? 'Loading...');
-    
+    final displayName = isDeleted
+        ? (controller.deletedUsers[uid] ?? 'Deleted Account')
+        : (user?.displayName ?? 'Loading...');
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8, left: 8),
       decoration: BoxDecoration(
@@ -168,12 +196,16 @@ class NetworkScreen extends GetView<ReferralController> {
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: isDeleted ? Colors.grey.withOpacity(0.1) : AppTheme.accentColor.withOpacity(0.1),
-          backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
-          child: user?.photoURL == null 
+          backgroundColor: isDeleted
+              ? Colors.grey.withOpacity(0.1)
+              : AppTheme.accentColor.withOpacity(0.1),
+          backgroundImage: user?.photoURL != null
+              ? NetworkImage(user!.photoURL!)
+              : null,
+          child: user?.photoURL == null
               ? Icon(
-                  isDeleted ? Icons.person_off : Icons.person, 
-                  color: isDeleted ? Colors.grey : AppTheme.accentColor
+                  isDeleted ? Icons.person_off : Icons.person,
+                  color: isDeleted ? Colors.grey : AppTheme.accentColor,
                 )
               : null,
         ),
@@ -212,7 +244,9 @@ class NetworkScreen extends GetView<ReferralController> {
           ],
         ),
         const SizedBox(height: 12),
-        ...controller.deletedUsers.keys.map((uid) => _buildUserNode(context, uid, 0)),
+        ...controller.deletedUsers.keys.map(
+          (uid) => _buildUserNode(context, uid, 0),
+        ),
       ],
     );
   }
@@ -225,7 +259,9 @@ class NetworkScreen extends GetView<ReferralController> {
           Icon(
             Icons.account_tree_outlined,
             size: 80,
-            color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withOpacity(0.5),
           ),
           const SizedBox(height: 20),
           Text(
