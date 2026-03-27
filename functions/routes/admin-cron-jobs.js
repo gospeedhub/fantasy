@@ -248,31 +248,12 @@ router.post("/:jobId/enable", async (req, res) => {
       updatePayload.lastStatus = null;
     }
 
-    // Update job to active and clear running state if needed
+    // Update job to active
     await db.collection("cronJobs").doc(jobId).update(updatePayload);
-
-    // Notify CronSchedulerManager to reschedule the job immediately
-    // This ensures the job starts running right away instead of waiting for Firestore listener
-    try {
-      const CronSchedulerManager = require("../services/CronSchedulerManager");
-      const schedulerManager = CronSchedulerManager.getInstance();
-      if (schedulerManager && schedulerManager.isInitialized) {
-        // Prepare job data with updated isActive status for scheduler
-        const updatedJobData = {
-          jobId,
-          ...jobData,
-          isActive: true,
-        };
-        await schedulerManager.handleJobUpdate(updatedJobData);
-      }
-    } catch (managerError) {
-      console.warn(`[ADMIN CRON JOBS] Could not notify scheduler manager: ${managerError.message}`);
-      // Continue anyway - Firestore listener should catch the change
-    }
 
     res.json({
       success: true,
-      message: "Cron job enabled",
+      message: "Cron job enabled in Firestore (Native Scheduler will now execute it)",
     });
   } catch (error) {
     console.error("[ADMIN CRON JOBS] Error enabling cron job:", error);
@@ -309,22 +290,12 @@ router.post("/:jobId/disable", async (req, res) => {
       updatePayload.lastStatus = null; // Clear running status
     }
 
+    // Update job to inactive
     await db.collection("cronJobs").doc(jobId).update(updatePayload);
-
-    // Notify CronSchedulerManager to unschedule the job (it will handle clearing running state)
-    try {
-      const CronSchedulerManager = require("../services/CronSchedulerManager");
-      const schedulerManager = CronSchedulerManager.getInstance();
-      if (schedulerManager && schedulerManager.isInitialized) {
-        await schedulerManager.unscheduleJob(jobId);
-      }
-    } catch (managerError) {
-      console.warn(`[ADMIN CRON JOBS] Could not notify scheduler manager: ${managerError.message}`);
-    }
 
     res.json({
       success: true,
-      message: "Cron job disabled",
+      message: "Cron job disabled in Firestore",
     });
   } catch (error) {
     console.error("[ADMIN CRON JOBS] Error disabling cron job:", error);
@@ -358,62 +329,21 @@ router.post("/:jobId/trigger", async (req, res) => {
 
     const jobData = jobDoc.data();
 
-    // Use CronSchedulerManager if available (preferred method)
     const CronSchedulerManager = require("../services/CronSchedulerManager");
     const schedulerManager = CronSchedulerManager.getInstance();
 
-    if (schedulerManager && schedulerManager.isInitialized) {
-      // Use the manager's trigger method
-      try {
-        const result = await schedulerManager.triggerJob(jobId);
+    const result = await schedulerManager.triggerJob(jobId);
 
-        if (result.queued) {
-          res.json({
-            success: true,
-            queued: true,
-            message: result.message,
-            queueInfo: result.queueInfo,
-            executionTime: new Date().toISOString(),
-          });
-          return;
-        }
-
-        res.json({
-          success: result.success !== false,
-          queued: false,
-          message: result.success !== false ?
-            `Cron job '${jobData.jobName}' triggered successfully` :
-            `Cron job '${jobData.jobName}' execution failed: ${result.error}`,
-          executionTime: new Date().toISOString(),
-          error: result.error || null,
-        });
-        return;
-      } catch (managerError) {
-        console.error(`[ADMIN CRON JOBS] Error triggering via manager: ${managerError.message}`);
-        // Fall through to fallback
-      }
-    }
-
-    // Trigger asynchronously by updating the Firestore document
-    // This will be picked up by the 'onManualCronTrigger' background function
-    try {
-      await db.collection("cronJobs").doc(jobId).update({
-        isRunning: true,
-        lastStatus: "pending", // Indicates it's waiting for background execution
-        lastExecutionTime: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
+    if (result.success) {
       res.json({
         success: true,
-        message: `Cron job '${jobData.jobName}' triggered successfully in the background`,
-        executionTime: new Date().toISOString(),
+        message: `Task '${jobId}' triggered successfully via Native Bridge`,
+        queued: result.queued || false,
       });
-    } catch (updateError) {
-      console.error(`[ADMIN CRON JOBS] Error triggering background job: ${updateError.message}`);
+    } else {
       res.status(500).json({
         success: false,
-        error: "Failed to initiate background trigger",
+        error: result.error || "Failed to trigger cron job",
       });
     }
   } catch (error) {

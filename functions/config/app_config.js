@@ -45,7 +45,7 @@ class AppConfig {
     ];
 
     // Season configuration
-    this.currentSeasonYear = 2024;
+    this.currentSeasonYear = 2025;
 
     this.validateConfiguration();
   }

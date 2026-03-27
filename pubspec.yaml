@@ -71,6 +71,7 @@ dependencies:
   shimmer: ^3.0.0
   connectivity_plus: ^7.0.0
   android_play_install_referrer: ^0.1.0
+  pointer_interceptor: ^0.10.1+2
   
 
 

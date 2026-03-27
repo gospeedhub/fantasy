@@ -1,21 +1,68 @@
 require("dotenv").config();
-
 const { setGlobalOptions } = require("firebase-functions");
 const { onCall, HttpsError, onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onValueUpdated } = require("firebase-functions/v2/database");
-const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const { onDocumentUpdated, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+
+
+if (admin.apps.length === 0) {
+  admin.initializeApp();
+}
+
 const { randomInt, randomBytes } = require("crypto");
 const EmailServiceManager = require("./email-service-manager");
 const WeeklyEmailDataService = require("./services/WeeklyEmailDataService");
 const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateService");
 const app = require("./express_app");
+const scheduler = require("./scheduler");
 
-admin.initializeApp();
+// Global configuration
+setGlobalOptions({ 
+  maxInstances: 5,
+  region: "us-central1"
+});
 
-setGlobalOptions({ maxInstances: 2 });
+// 1. Export the Express API
+exports.api = onRequest({
+  memory: "1GiB",
+  timeoutSeconds: 300,
+}, app);
+
+// 2. Export standalone onManualCronTrigger for Admin Panel compatibility
+exports.onManualCronTrigger = onCall({
+  memory: "512MiB",
+}, async (request) => {
+  const { jobId } = request.data;
+  if (!jobId) {
+    throw new HttpsError("invalid-argument", "The function must be called with a 'jobId'.");
+  }
+
+  const ExecutionBridgeService = require("./services/ExecutionBridgeService");
+  const bridge = ExecutionBridgeService.getInstance();
+  const result = await bridge.execute(jobId, { isManual: true });
+
+  if (!result.success) {
+    throw new HttpsError("internal", result.errorMessage || "Execution failed");
+  }
+
+  return result;
+});
+
+// 3. Map Scheduled Functions for discovery
+exports.draftReminders = scheduler.draftReminders;
+exports.draftCleanup = scheduler.draftCleanup;
+exports.inactivityReminders = scheduler.inactivityReminders;
+exports.inactivityCleanup = scheduler.inactivityCleanup;
+exports.predictionOpenNotifications = scheduler.predictionOpenNotifications;
+exports.dailyGameweekUpdate = scheduler.dailyGameweekUpdate;
+exports.dataHealthMonitoring = scheduler.dataHealthMonitoring;
+exports.realtimeScoringCheck = scheduler.realtimeScoringCheck;
+exports.fixtureCompletionCheck = scheduler.fixtureCompletionCheck;
+exports.gameweekAutoProcessing = scheduler.gameweekAutoProcessing;
+exports.sendWeeklySummary = scheduler.sendWeeklySummary;
+exports.aggregateApiUsage = scheduler.aggregateApiUsage;
 
 const OTP_COLLECTION = "emailOtps";
 const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
