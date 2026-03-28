@@ -410,11 +410,6 @@ class ReferralController extends GetxController {
         // Load referral stats for the newly registered user
         await loadReferralStats();
 
-        ToastService.showSuccess(
-          referralCode != null
-              ? 'Registration successful! You\'ve been referred and points have been awarded.'
-              : 'Registration successful! Your invite code: ${result['inviteCode']}',
-        );
         return true;
       }
       return false;
@@ -556,7 +551,6 @@ class ReferralController extends GetxController {
         await _unifiedPointsController!.refreshData();
       }
 
-      ToastService.showSuccess('Referral data updated.');
     } catch (e) {
       print('[ERROR] ReferralController: Failed to refresh referral data: $e');
       ToastService.showError('Failed to refresh referral data.');

@@ -599,8 +599,6 @@ class AuthService extends GetxController {
     }
   }
 
-
-
   // Google Sign In with enhanced logic
   Future<UserCredential?> signInWithGoogle() async {
     try {
@@ -829,7 +827,7 @@ class AuthService extends GetxController {
   }
 
   // Sign Out with immediate UI feedback
-  Future<void> signOut() async {
+  Future<void> signOut({bool navigate = true}) async {
     try {
       print(
         '[INFO] AuthService: Starting optimized sign out process (testMode: ${Get.testMode})...',
@@ -840,7 +838,7 @@ class AuthService extends GetxController {
       isAdmin.value = false;
 
       // 2. Immediate navigation for responsiveness
-      if (!Get.testMode) {
+      if (!Get.testMode && navigate) {
         Get.offAllNamed(kIsWeb ? AppRoutes.auth : AppRoutes.login);
       }
 
@@ -893,7 +891,7 @@ class AuthService extends GetxController {
     } catch (e) {
       print('[ERROR] AuthService: Critical error during sign out: $e');
       _isLoggingOut.value = false;
-      if (!Get.testMode) {
+      if (!Get.testMode && navigate) {
         Get.offAllNamed(kIsWeb ? AppRoutes.login : AppRoutes.login);
       }
     }

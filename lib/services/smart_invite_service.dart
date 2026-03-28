@@ -87,7 +87,6 @@ class SmartInviteService extends GetxController {
       final inviteLink = generateSmartInviteLink(inviteCode);
       await Clipboard.setData(ClipboardData(text: inviteLink));
       _log('Link copied: $inviteLink');
-      ToastService.showSuccess('Invite link copied to clipboard!');
     } catch (e) {
       _log('Error copying link: $e');
       ToastService.showError('Failed to copy link.');
@@ -113,7 +112,6 @@ class SmartInviteService extends GetxController {
 
       await Clipboard.setData(ClipboardData(text: inviteCode));
       _log('Code copied: $inviteCode');
-      ToastService.showSuccess('Invite code $inviteCode copied!');
     } catch (e) {
       _log('Error copying code: $e');
       ToastService.showError('Failed to copy code.');

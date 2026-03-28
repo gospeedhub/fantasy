@@ -849,32 +849,32 @@ class _LoginScreenState extends State<LoginScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      isDismissible: true,
-      enableDrag: true,
-      builder: (context) => _GoogleSignInDialog(
-        initialIs18: is18,
-        initialShowReferralField: showReferralField,
-        initialInviteCode: pendingCode,
-        referralCodeController: referralCodeController,
-        referralController: _referralController,
-        accent: accent,
-        onContinue: (bool is18, bool showReferralField) async {
-          final dialogTime = dialogStopwatch.elapsedMilliseconds;
-          print(
-            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
-          );
+      backgroundColor: Colors.transparent,
+        builder: (context) => GoogleSignInDialog(
+          initialIs18: is18,
+          initialShowReferralField: showReferralField,
+          initialInviteCode: pendingCode ?? referralCodeController.text,
+          referralCodeController: referralCodeController,
+          referralController: _referralController,
+          accent: accent,
+          onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
+            final dialogTime = dialogStopwatch.elapsedMilliseconds;
+            print(
+              '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+            );
 
-          setState(() {
-            this.is18 = is18;
-            this.showReferralField = showReferralField;
-          });
-          print(
-            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
-          );
-          await _handleGoogleSignIn();
-        },
-      ),
-    );
+            setState(() {
+              is18 = confirmedIs18;
+              showReferralField = confirmedShowReferral;
+            });
+
+            print(
+              '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+            );
+            await _handleGoogleSignIn();
+          },
+        ),
+      );
   }
 
   void _validateReferralCode(String code) async {
@@ -1041,9 +1041,8 @@ class _LoginScreenState extends State<LoginScreen> {
       print('[INFO] [LoginScreen] Calling AuthService.signInWithGoogle()...');
       final authServiceStopwatch = Stopwatch()..start();
 
-      // Pre-sign-in cleanup: Force clear any existing session before starting Google flow
-      // This eliminates "ghost" sessions and ensures a fresh sign-in attempt.
-      await _authService.signOut();
+      // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
+      await _authService.signOut(navigate: false);
 
       // Sign in with Google
       final result = await _authService.signInWithGoogle();
@@ -1325,8 +1324,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// Google Sign-in Dialog Widget
-class _GoogleSignInDialog extends StatefulWidget {
+// Google Sign-in Dialog Widget "used in registration sreen"
+
+class GoogleSignInDialog extends StatefulWidget {
   final bool initialIs18;
   final bool initialShowReferralField;
   final String? initialInviteCode;
@@ -1335,7 +1335,8 @@ class _GoogleSignInDialog extends StatefulWidget {
   final Color accent;
   final Function(bool, bool) onContinue;
 
-  const _GoogleSignInDialog({
+  const GoogleSignInDialog({
+    super.key,
     required this.initialIs18,
     required this.initialShowReferralField,
     this.initialInviteCode,
@@ -1346,10 +1347,10 @@ class _GoogleSignInDialog extends StatefulWidget {
   });
 
   @override
-  State<_GoogleSignInDialog> createState() => _GoogleSignInDialogState();
+  State<GoogleSignInDialog> createState() => _GoogleSignInDialogState();
 }
 
-class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
+class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
   late bool is18;
   late bool showReferralField;
   bool _isReferralCodeValid = false;
@@ -1389,6 +1390,10 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
     return Container(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
