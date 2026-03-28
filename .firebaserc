@@ -12,6 +12,14 @@
           "dev-gospeedhub"
         ]
       }
+    },
+    "fantasy-league-b583f": {
+      "hosting": {
+        "app": [
+          "dev-gospeedhub"
+        ],
+        "admin": ["admindev-gospeedhub"]
+      }
     }
   },
   "etags": {}
