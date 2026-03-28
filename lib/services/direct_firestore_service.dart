@@ -884,7 +884,9 @@ class DirectFirestoreService extends GetxService {
   // ============================================================================
 
   /// Convert Firestore player data to PremierLeaguePlayer model
-  PremierLeaguePlayer? convertToPremierLeaguePlayer(Map<String, dynamic> playerData) {
+  PremierLeaguePlayer? convertToPremierLeaguePlayer(
+    Map<String, dynamic> playerData,
+  ) {
     try {
       return PremierLeaguePlayer.fromJson(playerData);
     } catch (e) {

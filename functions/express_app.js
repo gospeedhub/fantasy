@@ -532,7 +532,7 @@ app.post("/api/notifications/send-welcome", authenticateUser, async (req, res) =
       const FCMService = require("./services/FCMService");
       const fcmService = new FCMService();
 
-      await fcmService.sendNotificationToUserId(
+      await getFcmService().sendNotificationToUserId(
         userId,
         "🎉 Welcome Bonus Earned!",
         "🎁Congratulations! You've earned 30 points for joining GoSpeed Hub!",
@@ -1128,7 +1128,7 @@ app.get("/api/premier-league/table", async (req, res) => {
 // Get fixtures
 app.get("/api/premier-league/fixtures", async (req, res) => {
   try {
-    const fixtures = await premierLeagueService.getFixtures();
+    const fixtures = await getPremierLeagueService().getFixtures();
     res.json({ success: true, data: fixtures });
   } catch (error) {
     console.error("Error fetching fixtures:", error);
@@ -1139,7 +1139,7 @@ app.get("/api/premier-league/fixtures", async (req, res) => {
 // Get formations
 app.get("/api/premier-league/formations", async (req, res) => {
   try {
-    const formations = await premierLeagueService.getFormations();
+    const formations = await getPremierLeagueService().getFormations();
     res.json({ success: true, data: formations });
   } catch (error) {
     console.error("Error fetching formations:", error);
@@ -1182,7 +1182,7 @@ app.get("/api/premier-league/players-batch", async (req, res) => {
 app.get("/api/premier-league/players/:playerId/stats", async (req, res) => {
   try {
     const { playerId } = req.params;
-    const stats = await premierLeagueService.getPlayerStats(playerId);
+    const stats = await getPremierLeagueService().getPlayerStats(playerId);
     res.json({ success: true, data: stats });
   } catch (error) {
     console.error("Error fetching player stats:", error);
@@ -1196,7 +1196,7 @@ app.get("/api/premier-league/players/:playerId", async (req, res) => {
   const { teamName } = req.query; // Get team name from query parameters
   try {
     console.log(`[PREMIER LEAGUE] Fetching player details for ID: ${playerId}${teamName ? ` (Team: ${teamName})` : ""}`);
-    const playerDetails = await premierLeagueService.getPlayerDetails(playerId, teamName);
+    const playerDetails = await getPremierLeagueService().getPlayerDetails(playerId, teamName);
 
     // Check if the response contains an error
     if (playerDetails.error) {
@@ -1224,7 +1224,7 @@ app.get("/api/premier-league/teams/:teamId/players-bulk", async (req, res) => {
   try {
     const { teamId } = req.params;
     console.log(`[PREMIER LEAGUE] Fetching bulk players for team ID: ${teamId}`);
-    const players = await premierLeagueService.fetchTeamPlayersFromApiFootball(teamId);
+    const players = await getPremierLeagueService().fetchTeamPlayersFromApiFootball(teamId);
     console.log(`[PREMIER LEAGUE] Successfully fetched ${players.length} players for team ${teamId}`);
     res.json({
       success: true,
@@ -1241,7 +1241,7 @@ app.get("/api/premier-league/teams/:teamId/players-bulk", async (req, res) => {
 // Get API-Football usage statistics
 app.get("/api/premier-league/api-usage", async (req, res) => {
   try {
-    const usageStats = premierLeagueService.apiFootballService.getUsageStats();
+    const usageStats = getPremierLeagueService().apiFootballService.getUsageStats();
     res.json({
       success: true,
       data: usageStats,
@@ -1350,7 +1350,7 @@ const getFcmService = () => {
 // Mock data health check
 app.get("/api/mock/health", async (req, res) => {
   try {
-    const health = await mockDataService.healthCheck();
+    const health = await getMockDataService().healthCheck();
     res.json(health);
   } catch (error) {
     res.status(500).json({ error: "Mock data service health check failed" });
@@ -1393,7 +1393,7 @@ app.get("/api/mock/players/:id", async (req, res) => {
 
 app.get("/api/mock/players/:id/statistics", async (req, res) => {
   try {
-    const stats = await mockDataService.getPlayerStatistics(req.params.id);
+    const stats = await getMockDataService().getPlayerStatistics(req.params.id);
     if (!stats) {
       return res.status(404).json({ error: "Player statistics not found" });
     }
@@ -1407,7 +1407,7 @@ app.get("/api/mock/players/:id/statistics", async (req, res) => {
 app.get("/api/mock/teams", async (req, res) => {
   try {
     console.log("[MOCK DATA] Fetching all teams...");
-    const teams = await mockDataService.getTeams();
+    const teams = await getMockDataService().getTeams();
     console.log(`[MOCK DATA] Successfully fetched ${teams.length} teams`);
     res.json(teams);
   } catch (error) {
@@ -1420,7 +1420,7 @@ app.get("/api/mock/teams/:id", async (req, res) => {
   try {
     const teamId = req.params.id;
     console.log(`[MOCK DATA] Fetching team with ID: ${teamId}`);
-    const team = await mockDataService.getTeam(teamId);
+    const team = await getMockDataService().getTeam(teamId);
     if (!team) {
       console.log(` [MOCK DATA] Team not found with ID: ${teamId}`);
       return res.status(404).json({ error: "Team not found" });
@@ -1435,7 +1435,7 @@ app.get("/api/mock/teams/:id", async (req, res) => {
 
 app.post("/api/mock/teams", async (req, res) => {
   try {
-    const newTeam = await mockDataService.createTeam(req.body);
+    const newTeam = await getMockDataService().createTeam(req.body);
     res.json(newTeam);
   } catch (error) {
     res.status(500).json({ error: "Failed to create team" });
@@ -1444,7 +1444,7 @@ app.post("/api/mock/teams", async (req, res) => {
 
 app.put("/api/mock/teams", async (req, res) => {
   try {
-    const updatedTeam = await mockDataService.updateTeam(req.body);
+    const updatedTeam = await getMockDataService().updateTeam(req.body);
     res.json(updatedTeam);
   } catch (error) {
     res.status(500).json({ error: "Failed to update team" });
@@ -1455,7 +1455,7 @@ app.put("/api/mock/teams", async (req, res) => {
 app.get("/api/mock/formations", async (req, res) => {
   try {
     console.log("[MOCK DATA] Fetching all formations...");
-    const formations = await mockDataService.getFormations();
+    const formations = await getMockDataService().getFormations();
     console.log(`[MOCK DATA] Successfully fetched ${formations.length} formations`);
     res.json(formations);
   } catch (error) {
@@ -1468,7 +1468,7 @@ app.get("/api/mock/formations", async (req, res) => {
 app.get("/api/mock/coaches", async (req, res) => {
   try {
     console.log("[MOCK DATA] Fetching all coaches...");
-    const coaches = await mockDataService.getCoaches();
+    const coaches = await getMockDataService().getCoaches();
     console.log(`[MOCK DATA] Successfully fetched ${coaches.length} coaches`);
     res.json(coaches);
   } catch (error) {
@@ -1480,7 +1480,7 @@ app.get("/api/mock/coaches", async (req, res) => {
 // Fixtures endpoints
 app.get("/api/mock/fixtures", async (req, res) => {
   try {
-    const fixtures = await mockDataService.getFixtures();
+    const fixtures = await getMockDataService().getFixtures();
     res.json(fixtures);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch fixtures" });
@@ -1489,7 +1489,7 @@ app.get("/api/mock/fixtures", async (req, res) => {
 
 app.get("/api/mock/fixtures/:id", async (req, res) => {
   try {
-    const fixture = await mockDataService.getFixture(req.params.id);
+    const fixture = await getMockDataService().getFixture(req.params.id);
     if (!fixture) {
       return res.status(404).json({ error: "Fixture not found" });
     }
@@ -1502,7 +1502,7 @@ app.get("/api/mock/fixtures/:id", async (req, res) => {
 // Matches endpoints
 app.get("/api/mock/matches/completed", async (req, res) => {
   try {
-    const matches = await mockDataService.getCompletedMatches();
+    const matches = await getMockDataService().getCompletedMatches();
     res.json(matches);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch completed matches" });
@@ -1511,7 +1511,7 @@ app.get("/api/mock/matches/completed", async (req, res) => {
 
 app.get("/api/mock/matches/upcoming", async (req, res) => {
   try {
-    const matches = await mockDataService.getUpcomingMatches();
+    const matches = await getMockDataService().getUpcomingMatches();
     res.json(matches);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch upcoming matches" });
@@ -1521,7 +1521,7 @@ app.get("/api/mock/matches/upcoming", async (req, res) => {
 // Standings endpoint
 app.get("/api/mock/standings", async (req, res) => {
   try {
-    const standings = await mockDataService.getStandings();
+    const standings = await getMockDataService().getStandings();
     res.json(standings);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch standings" });
@@ -1535,8 +1535,8 @@ app.get("/api/mock/league-table", async (req, res) => {
 
     // Get standings and teams data
     const [standings, teams] = await Promise.all([
-      mockDataService.getStandings(),
-      mockDataService.getTeams(),
+      getMockDataService().getStandings(),
+      getMockDataService().getTeams(),
     ]);
 
     // Create a map of team data for quick lookup
@@ -1640,7 +1640,7 @@ app.get("/api/mock/league-table", async (req, res) => {
 app.post("/api/standings/initialize", async (req, res) => {
   try {
     console.log("[FIREBASE] Initializing standings in Firebase...");
-    const result = await mockDataService.initializeFirebaseStandings();
+    const result = await getMockDataService().initializeFirebaseStandings();
 
     res.json({
       success: true,
@@ -1659,7 +1659,7 @@ app.post("/api/standings/initialize", async (req, res) => {
 // Get standings from Firebase
 app.get("/api/standings/firebase", async (req, res) => {
   try {
-    const standings = await mockDataService.getFirebaseStandings();
+    const standings = await getMockDataService().getFirebaseStandings();
 
     res.json({
       success: true,
@@ -1688,7 +1688,7 @@ app.post("/api/standings/update", async (req, res) => {
     }
 
     console.log("[FIREBASE] Updating standings with", updates.length, "changes...");
-    const result = await mockDataService.updateFirebaseStandings(updates);
+    const result = await getMockDataService().updateFirebaseStandings(updates);
 
     res.json({
       success: true,
@@ -1795,7 +1795,7 @@ app.post("/api/standings/simulate", async (req, res) => {
       updates.push(update);
     }
 
-    const result = await mockDataService.updateFirebaseStandings(updates);
+    const result = await getMockDataService().updateFirebaseStandings(updates);
 
     res.json({
       success: true,
@@ -1849,7 +1849,7 @@ function generateFormString(points, won, drawn, lost) {
 app.get("/api/mock/points", async (req, res) => {
   try {
     const { playerId } = req.query;
-    const points = await mockDataService.getPoints(playerId);
+    const points = await getMockDataService().getPoints(playerId);
     res.json(points);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch points" });
@@ -1858,7 +1858,7 @@ app.get("/api/mock/points", async (req, res) => {
 
 app.put("/api/mock/points", async (req, res) => {
   try {
-    const result = await mockDataService.updatePoints(req.body);
+    const result = await getMockDataService().updatePoints(req.body);
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: "Failed to update points" });
@@ -1868,7 +1868,7 @@ app.put("/api/mock/points", async (req, res) => {
 // Users endpoints
 app.post("/api/mock/users", async (req, res) => {
   try {
-    const newUser = await mockDataService.createUser(req.body);
+    const newUser = await getMockDataService().createUser(req.body);
     res.json(newUser);
   } catch (error) {
     res.status(500).json({ error: "Failed to create user" });
@@ -1877,7 +1877,7 @@ app.post("/api/mock/users", async (req, res) => {
 
 app.post("/api/mock/users/login", async (req, res) => {
   try {
-    const result = await mockDataService.mockLogin(req.body);
+    const result = await getMockDataService().mockLogin(req.body);
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: "Failed to login user" });
@@ -1886,7 +1886,7 @@ app.post("/api/mock/users/login", async (req, res) => {
 
 app.get("/api/mock/users/:id/teams", async (req, res) => {
   try {
-    const userTeams = await mockDataService.getUserTeams(req.params.id);
+    const userTeams = await getMockDataService().getUserTeams(req.params.id);
     res.json(userTeams);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch user teams" });
@@ -1999,7 +1999,7 @@ app.get("/api/leagues/fantasy-team", async (req, res) => {
 
     console.log("👤 Fetching team for user ID:", userId);
 
-    const fantasyTeam = await userTeamService.getGeneralFantasyTeam(userId);
+    const fantasyTeam = await getUserTeamService().getGeneralFantasyTeam(userId);
 
     console.log("[RESULT] Team fetch result:", fantasyTeam ? "Team found" : "No team found");
 
@@ -2033,7 +2033,7 @@ app.delete("/api/leagues/fantasy-team", async (req, res) => {
     const userId = req.query.userId || req.headers["user-id"] || "current_user_id";
 
     // Delete the fantasy team using UserTeamService
-    await userTeamService.deleteGeneralFantasyTeam(userId);
+    await getUserTeamService().deleteGeneralFantasyTeam(userId);
 
     res.json({
       success: true,
@@ -2057,7 +2057,7 @@ app.post("/api/draft-team", authenticateUser, async (req, res) => {
     draftData.userId = userId;
 
     // Save the draft team using UserTeamService
-    const savedDraft = await userTeamService.saveDraftTeam(userId, draftData);
+    const savedDraft = await getUserTeamService().saveDraftTeam(userId, draftData);
 
     console.log("[DRAFT TEAM] Draft team saved successfully for user:", userId);
 
@@ -2096,7 +2096,7 @@ app.get("/api/draft-team", async (req, res) => {
     console.log("[DRAFT TEAM] Fetching draft team for user:", userId);
 
     // Get the draft team using UserTeamService
-    const draftTeam = await userTeamService.getDraftTeam(userId);
+    const draftTeam = await getUserTeamService().getDraftTeam(userId);
 
     console.log("[DRAFT TEAM] Draft team fetch result:", draftTeam ? "Found" : "Not found");
 
@@ -2136,7 +2136,7 @@ app.delete("/api/draft-team", async (req, res) => {
     console.log("[DRAFT TEAM] Deleting draft team for user:", userId);
 
     // Delete the draft team using UserTeamService
-    await userTeamService.deleteDraftTeam(userId);
+    await getUserTeamService().deleteDraftTeam(userId);
 
     res.json({
       success: true,
@@ -2155,7 +2155,7 @@ app.delete("/api/draft-team", async (req, res) => {
 // Transfers endpoints
 app.get("/api/mock/transfers", async (req, res) => {
   try {
-    const transfers = await mockDataService.getTransfers();
+    const transfers = await getMockDataService().getTransfers();
     res.json(transfers);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch transfers" });
@@ -2164,7 +2164,7 @@ app.get("/api/mock/transfers", async (req, res) => {
 
 app.post("/api/mock/transfers", async (req, res) => {
   try {
-    const newTransfer = await mockDataService.createTransfer(req.body);
+    const newTransfer = await getMockDataService().createTransfer(req.body);
     res.json(newTransfer);
   } catch (error) {
     res.status(500).json({ error: "Failed to create transfer" });
@@ -2174,7 +2174,7 @@ app.post("/api/mock/transfers", async (req, res) => {
 // Trades endpoints
 app.get("/api/mock/trades", async (req, res) => {
   try {
-    const trades = await mockDataService.getTrades();
+    const trades = await getMockDataService().getTrades();
     res.json(trades);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch trades" });
@@ -2183,7 +2183,7 @@ app.get("/api/mock/trades", async (req, res) => {
 
 app.post("/api/mock/trades", async (req, res) => {
   try {
-    const newTrade = await mockDataService.createTrade(req.body);
+    const newTrade = await getMockDataService().createTrade(req.body);
     res.json(newTrade);
   } catch (error) {
     res.status(500).json({ error: "Failed to create trade" });
@@ -2193,7 +2193,7 @@ app.post("/api/mock/trades", async (req, res) => {
 // Additional data endpoints
 app.get("/api/mock/historical-stats", async (req, res) => {
   try {
-    const stats = await mockDataService.getHistoricalStats();
+    const stats = await getMockDataService().getHistoricalStats();
     res.json(stats);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch historical stats" });
@@ -2202,7 +2202,7 @@ app.get("/api/mock/historical-stats", async (req, res) => {
 
 app.get("/api/mock/notifications", async (req, res) => {
   try {
-    const notifications = await mockDataService.getNotifications();
+    const notifications = await getMockDataService().getNotifications();
     res.json(notifications);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch notifications" });
@@ -2211,7 +2211,7 @@ app.get("/api/mock/notifications", async (req, res) => {
 
 app.get("/api/mock/how-to-play", async (req, res) => {
   try {
-    const howToPlay = await mockDataService.getHowToPlay();
+    const howToPlay = await getMockDataService().getHowToPlay();
     res.json(howToPlay);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch how to play" });
@@ -2220,7 +2220,7 @@ app.get("/api/mock/how-to-play", async (req, res) => {
 
 app.get("/api/mock/leaderboard", async (req, res) => {
   try {
-    const leaderboard = await mockDataService.getLeaderboard();
+    const leaderboard = await getMockDataService().getLeaderboard();
     res.json(leaderboard);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch leaderboard" });
@@ -2230,7 +2230,7 @@ app.get("/api/mock/leaderboard", async (req, res) => {
 // Cache management endpoints
 app.get("/api/mock/cache/status", (req, res) => {
   try {
-    const status = mockDataService.getCacheStatus();
+    const status = getMockDataService().getCacheStatus();
     res.json(status);
   } catch (error) {
     res.status(500).json({ error: "Failed to get cache status" });
@@ -2239,7 +2239,7 @@ app.get("/api/mock/cache/status", (req, res) => {
 
 app.delete("/api/mock/cache", (req, res) => {
   try {
-    const result = mockDataService.clearCache();
+    const result = getMockDataService().clearCache();
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: "Failed to clear cache" });
@@ -2531,7 +2531,7 @@ app.post("/api/fcm/test/send", async (req, res) => {
       return res.status(400).json({ error: "FCM token is required" });
     }
 
-    const result = await fcmService.sendNotificationToUser(
+    const result = await getFcmService().sendNotificationToUser(
       fcmToken,
       title || "Test Notification",
       body || "This is a test notification from GoSpeed Hub",
@@ -2551,7 +2551,7 @@ app.post("/api/fcm/test/send-to-user/:userId", async (req, res) => {
     const { userId } = req.params;
     const { title, body, data } = req.body;
 
-    const result = await fcmService.sendNotificationToUserId(
+    const result = await getFcmService().sendNotificationToUserId(
       userId,
       title || "Test Notification",
       body || "This is a test notification from GoSpeed Hub",
@@ -2569,7 +2569,7 @@ app.post("/api/fcm/test/send-to-user/:userId", async (req, res) => {
 app.get("/api/fcm/stats", async (req, res) => {
   try {
     const { days = 7 } = req.query;
-    const result = await fcmService.getNotificationStats(parseInt(days));
+    const result = await getFcmService().getNotificationStats(parseInt(days));
     res.json(result);
   } catch (error) {
     console.error("FCM stats error:", error);
@@ -2580,15 +2580,8 @@ app.get("/api/fcm/stats", async (req, res) => {
 // Internal Scheduler Management endpoints
 app.get("/api/scheduler/status", (req, res) => {
   try {
-    if (!scheduler) {
-      return res.status(503).json({
-        error: "Scheduler service not available",
-        scheduler: null,
-      });
-    }
-
-    const status = scheduler.getStatus();
-    const nextRuns = scheduler.getNextRunTimes();
+    const status = getScheduler().getStatus();
+    const nextRuns = getScheduler().getNextRunTimes();
 
     res.json({
       scheduler: status,
@@ -2604,14 +2597,8 @@ app.get("/api/scheduler/status", (req, res) => {
 // Manual trigger for testing
 app.post("/api/scheduler/trigger/:taskName", async (req, res) => {
   try {
-    if (!scheduler) {
-      return res.status(503).json({
-        error: "Scheduler service not available",
-      });
-    }
-
     const { taskName } = req.params;
-    await scheduler.triggerTask(taskName);
+    await getScheduler().triggerTask(taskName);
 
     res.json({
       success: true,

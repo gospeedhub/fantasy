@@ -1319,7 +1319,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await _authService.signOut(navigate: false);
           
           ToastService.showError(
-            'the account with this email address already exists, please sign in instead',
+            'The account with this email address already exists, please sign in instead',
           );
           
           _authService.setRegistrationInProgress(false);
