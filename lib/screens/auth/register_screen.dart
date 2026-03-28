@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:flutter/services.dart'; // Added for FilteringTextInputFormatter
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/auth_service.dart';
@@ -15,6 +16,7 @@ import '../../utils/responsive.dart';
 import '../../utils/validators.dart';
 import '../../routes/app_router.dart';
 import 'tutorial_gate_screen.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   final bool isDialog;
@@ -43,6 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
+  bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
   bool _otpSent = false;
   bool _canResend = true;
   int _resendCooldown = 0;
@@ -274,6 +277,80 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fontWeight: FontWeight.w400,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+
+                  // Google Sign-in button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomButton(
+                          text: 'Continue with Google',
+                          leading: _isGoogleSignInLoading
+                              ? SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Theme.of(context).colorScheme.error,
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Theme.of(context).colorScheme.onSurface,
+                                    ),
+                                  ),
+                                )
+                              : SvgPicture.asset(
+                                  'lib/assets/svgs/google.svg',
+                                  width: 24,
+                                  height: 24,
+                                ),
+                          onPressed: _isGoogleSignInLoading
+                              ? null
+                              : () => _showGoogleSignInDialog(),
+                          isOutlined: true,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.surface,
+                          textColor: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Divider with "or" text
+                  SizedBox(height: Responsive.responsiveSpacing(context) * 3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.responsiveSpacing(context) * 2,
+                        ),
+                        child: Text(
+                          'or',
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                    ],
                   ),
                   SizedBox(height: Responsive.responsiveSpacing(context) * 3),
                   Padding(
@@ -1031,10 +1108,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           '[INFO] [RegisterScreen] Registration successful, navigating to home...',
         );
         Get.offAllNamed(AppRoutes.home);
-      } else {
-        ToastService.showInfo(
-          'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-        );
       }
       return true;
     }
@@ -1100,25 +1173,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             // Clear pending invite code upon successful registration
             Get.find<DeepLinkService>().consumePendingInviteCode();
 
-            // ToastService.showSuccess('Account created successfully!');
             print(
               'RegisterScreen: Referral registration successful',
-            ); // Debug print
-          } else {
-            ToastService.showInfo(
-              'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-            );
-            print(
-              'RegisterScreen: Referral registration failed',
             ); // Debug print
           }
         } catch (e) {
           print(
             'RegisterScreen: Referral registration error: $e',
           ); // Debug print
-          ToastService.showInfo(
-            'Your account was created but there was an issue with the referral system. You can still use the app normally.',
-          );
         }
 
         // Explicitly navigate to home
@@ -1146,6 +1208,136 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _validateReferralCode(String code) async {
     if (code.length == 8) {
       await _referralController.validateInviteCodeForSignup(code);
+    }
+  }
+
+  void _showGoogleSignInDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => GoogleSignInDialog(
+        initialIs18: is18,
+        initialShowReferralField: showReferralField,
+        initialInviteCode: referralCodeController.text,
+        referralCodeController: referralCodeController,
+        referralController: _referralController,
+        accent: accent,
+        onContinue: (bool confirmedIs18, bool confirmedShowReferral) {
+          setState(() {
+            is18 = confirmedIs18;
+            showReferralField = confirmedShowReferral;
+          });
+          _handleGoogleSignIn();
+        },
+      ),
+    );
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (!is18) {
+      ToastService.showError('You must be 18 years or older to register.');
+      return;
+    }
+
+    setState(() {
+      _isGoogleSignInLoading = true;
+    });
+
+    try {
+      final referralCode = referralCodeController.text.trim().toUpperCase();
+
+      // Validate referral code if provided
+      if (referralCode.isNotEmpty) {
+        if (referralCode.length != 8) {
+          ToastService.showError('Referral code must be 8 characters long.');
+          setState(() => _isGoogleSignInLoading = false);
+          return;
+        }
+        try {
+          final isValid = await _referralController.validateInviteCodeForSignup(
+            referralCode,
+          );
+          if (!isValid) {
+            ToastService.showError(
+              'Please check your referral code and try again.',
+            );
+            setState(() => _isGoogleSignInLoading = false);
+            return;
+          }
+        } catch (e) {
+          print('Referral code validation error: $e');
+          setState(() => _isGoogleSignInLoading = false);
+          return;
+        }
+      }
+
+      // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
+      await _authService.signOut(navigate: false);
+
+     
+      // This prevents AuthWrapper from redirecting to Home as soon as the user is authenticated.
+      _authService.setRegistrationInProgress(true);
+
+      // Sign in with Google
+      final result = await _authService.signInWithGoogle();
+
+      if (result != null) {
+        final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
+
+        if (isNewUser) {
+          // NEW USER: Show tutorial then register
+
+          await Get.to(
+            () => TutorialGateScreen(
+              title: 'Watch Tutorial Video',
+              description:
+                  'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+              onVideoCompleted: () async {
+                try {
+                  final registrationResult =
+                      await _referralController.registerWithReferral(
+                    displayName: result.user?.displayName ?? 'New Manager',
+                    referralCode: referralCode.isNotEmpty ? referralCode : null,
+                  );
+
+                  if (registrationResult) {
+                    Get.find<DeepLinkService>().consumePendingInviteCode();
+                  }
+                } catch (e) {
+                  print('Referral registration error: $e');
+                }
+
+                _authService.setRegistrationInProgress(false);
+                Get.offAllNamed(AppRoutes.home);
+              },
+            ),
+          );
+        } else {
+          // EXISTING USER: Clear the temporary session but STAY on this screen
+          // We set navigate: false to prevent AuthService from redirection to Login/Landing
+          await _authService.signOut(navigate: false);
+          
+          ToastService.showError(
+            'The account with this email address already exists, please sign in instead',
+          );
+          
+          _authService.setRegistrationInProgress(false);
+          // Do NOT call widget.onSwitchToLogin?.call() as per user request to stay on register
+        }
+      } else {
+        // Sign-in cancelled or failed
+        _authService.setRegistrationInProgress(false);
+      }
+    } catch (e) {
+      print('Google Sign-in error: $e');
+      ToastService.showError('Google sign-in failed. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleSignInLoading = false;
+        });
+      }
     }
   }
 

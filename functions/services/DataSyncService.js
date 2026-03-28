@@ -188,35 +188,35 @@ class DataSyncService {
 
     try {
       switch (dataType) {
-      case "teams":
-        await this.updateSyncStatus("teams", "syncing");
-        const teams = await this.apiService.getPremierLeagueTeams();
-        await this.dbService.upsertTeams(teams);
-        await this.updateSyncStatus("teams", "completed", teams.length);
-        return { success: true, records: teams.length };
+        case "teams":
+          await this.updateSyncStatus("teams", "syncing");
+          const teams = await this.apiService.getPremierLeagueTeams();
+          await this.dbService.upsertTeams(teams);
+          await this.updateSyncStatus("teams", "completed", teams.length);
+          return { success: true, records: teams.length };
 
-      case "standings":
-        await this.updateSyncStatus("standings", "syncing");
-        const standings = await this.apiService.getPremierLeagueStandings();
-        await this.dbService.upsertLeagueStandings(standings);
-        await this.updateSyncStatus("standings", "completed", standings.length);
-        return { success: true, records: standings.length };
+        case "standings":
+          await this.updateSyncStatus("standings", "syncing");
+          const standings = await this.apiService.getPremierLeagueStandings();
+          await this.dbService.upsertLeagueStandings(standings);
+          await this.updateSyncStatus("standings", "completed", standings.length);
+          return { success: true, records: standings.length };
 
-      case "fixtures":
-        await this.updateSyncStatus("fixtures", "syncing");
-        const fixtures = await this.apiService.getPremierLeagueFixtures();
-        await this.dbService.upsertFixtures(fixtures);
-        await this.updateSyncStatus("fixtures", "completed", fixtures.length);
-        return { success: true, records: fixtures.length };
+        case "fixtures":
+          await this.updateSyncStatus("fixtures", "syncing");
+          const fixtures = await this.apiService.getPremierLeagueFixtures();
+          await this.dbService.upsertFixtures(fixtures);
+          await this.updateSyncStatus("fixtures", "completed", fixtures.length);
+          return { success: true, records: fixtures.length };
 
-      case "players":
-        await this.updateSyncStatus("players", "syncing");
-        const playersResult = await this.syncPlayers();
-        await this.updateSyncStatus("players", "completed", playersResult.totalPlayers);
-        return { success: true, records: playersResult.totalPlayers };
+        case "players":
+          await this.updateSyncStatus("players", "syncing");
+          const playersResult = await this.syncPlayers();
+          await this.updateSyncStatus("players", "completed", playersResult.totalPlayers);
+          return { success: true, records: playersResult.totalPlayers };
 
-      default:
-        throw new Error(`Unknown data type: ${dataType}`);
+        default:
+          throw new Error(`Unknown data type: ${dataType}`);
       }
     } catch (error) {
       await this.updateSyncStatus(dataType, "failed", 0, error.message);
@@ -232,23 +232,23 @@ class DataSyncService {
   async getDataFromFirestore(dataType, filters = {}) {
     try {
       switch (dataType) {
-      case "teams":
-        return await this.dbService.getTeams();
+        case "teams":
+          return await this.dbService.getTeams();
 
-      case "players":
-        return await this.dbService.getPlayers(filters);
+        case "players":
+          return await this.dbService.getPlayers(filters);
 
-      case "player_stats":
-        return await this.dbService.getPlayerStatistics(filters.playerId);
+        case "player_stats":
+          return await this.dbService.getPlayerStatistics(filters.playerId);
 
-      case "standings":
-        return await this.dbService.getLeagueStandings();
+        case "standings":
+          return await this.dbService.getLeagueStandings();
 
-      case "fixtures":
-        return await this.dbService.getFixtures();
+        case "fixtures":
+          return await this.dbService.getFixtures();
 
-      default:
-        throw new Error(`Unknown data type: ${dataType}`);
+        default:
+          throw new Error(`Unknown data type: ${dataType}`);
       }
     } catch (error) {
       console.error(`[ERROR] DataSync: Error getting ${dataType} from Firestore:`, error.message);
@@ -327,11 +327,10 @@ class DataSyncService {
         return await this.getDataFromFirestore(dataType, filters);
       } catch (error) {
         console.error(`[ERROR] DataSync: Failed to sync ${dataType}:`, error.message);
-        // Fall back to Firestore if available
-        if (await this.isDataAvailable(dataType)) {
-          return await this.getDataFromFirestore(dataType, filters);
-        }
-        throw error;
+        // Fall back to Firestore as a last resort, even if it might not be fully synced
+        // This is better than returning an empty list/throwing when the API is unreachable
+        console.log(`[INFO] DataSync: Falling back to available Firestore data for ${dataType}`);
+        return await this.getDataFromFirestore(dataType, filters);
       }
     }
 

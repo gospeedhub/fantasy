@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class ApiUsageAggregationService {
   constructor() {
@@ -107,7 +108,7 @@ class ApiUsageAggregationService {
         endpoints,
         methods,
         statusCodes,
-        aggregatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        aggregatedAt: FieldValue.serverTimestamp(),
       };
 
       await this.saveDailySummary(dateString, summary);

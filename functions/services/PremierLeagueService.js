@@ -1,5 +1,6 @@
 // const MockDataService = require('./MockDataService'); // COMMENTED OUT - Using Firestore instead
 const ApiFootballService = require("./ApiFootballService");
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class PremierLeagueService {
@@ -1647,7 +1648,7 @@ class PremierLeagueService {
       const playerRef = this.db.collection("cachedPlayers").doc(player.id.toString());
       await playerRef.set({
         ...player,
-        cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+        cachedAt: FieldValue.serverTimestamp(),
         source: "api-football",
       });
     } catch (error) {
@@ -1664,7 +1665,7 @@ class PremierLeagueService {
         batch.set(playerRef, {
           ...player,
           teamId: teamId,
-          cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+          cachedAt: FieldValue.serverTimestamp(),
           source: "api-football",
         });
       });

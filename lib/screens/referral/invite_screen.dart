@@ -267,7 +267,7 @@ class InviteScreen extends StatelessWidget {
                             ),
                             _buildRewardRow(
                               icon: Icons.person_add,
-                              title: 'Direct Invite (Primary)',
+                              title: 'Primary Referral',
                               points: '5 points',
                               color: Colors.green,
                               context: context,
@@ -546,10 +546,13 @@ class InviteScreen extends StatelessWidget {
                                       ),
                                     ),
                                     child:
-                                        (stats.inviteLink != null &&
-                                            stats.inviteLink!.isNotEmpty)
+                                        (stats.inviteCode != null &&
+                                            stats.inviteCode!.isNotEmpty)
                                         ? QrImageView(
-                                            data: stats.inviteLink!,
+                                            data: Get.find<SmartInviteService>()
+                                                .generateQRCodeData(
+                                                  stats.inviteCode!,
+                                                ),
                                             version: QrVersions.auto,
                                             size: Responsive.isMobile(context)
                                                 ? 160.0

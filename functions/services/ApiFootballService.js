@@ -1,5 +1,6 @@
 const axios = require("axios");
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const LocalCacheService = require("./LocalCacheService");
 
 class ApiFootballService {
@@ -109,8 +110,8 @@ class ApiFootballService {
 
       await ref.set({
         date: today,
-        count: admin.firestore.FieldValue.increment(1),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        count: FieldValue.increment(1),
+        updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
       this.requestCount++;
@@ -276,7 +277,7 @@ class ApiFootballService {
         logId: this.db.collection("apiUsage").doc().id,
         endpoint,
         method,
-        requestTime: admin.firestore.FieldValue.serverTimestamp(),
+        requestTime: FieldValue.serverTimestamp(),
         responseTime,
         statusCode,
         success,

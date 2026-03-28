@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class UserTeamService {
   constructor() {
@@ -85,10 +86,10 @@ class UserTeamService {
         totalTeamValue: calculatedTotalValue, // Server calculated
         remainingBudget: teamData.remainingBudget, // Server calculated
         realTeamId: targetTeamId, // Store the real club ID they selected
-        lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdatedAt: FieldValue.serverTimestamp(),
         isComplete: this.validateBoolean(teamData.isComplete),
         season: season,
-        createdAt: isUpdate ? existingTeam.createdAt : admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: isUpdate ? existingTeam.createdAt : FieldValue.serverTimestamp(),
         creationGameweek: isUpdate ? (existingTeam.creationGameweek || currentGameweek) : currentGameweek,
         // Basic stats for fantasy teams
         stats: {
@@ -386,7 +387,7 @@ class UserTeamService {
         .doc(userId)
         .update({
           isComplete: isComplete,
-          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdatedAt: FieldValue.serverTimestamp(),
         });
     } catch (error) {
       console.error("Error updating team completion:", error);
@@ -566,12 +567,12 @@ class UserTeamService {
         coach: draftData.coach ? this.validateCoach(draftData.coach) : null,
         totalTeamValue: this.validateNumber(draftData.totalTeamValue, 0, 200),
         remainingBudget: this.validateNumber(draftData.remainingBudget, 0, 50),
-        lastSavedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastSavedAt: FieldValue.serverTimestamp(),
         isComplete: this.validateBoolean(draftData.isComplete),
         captainId: this.validatePlayerId(draftData.captainId),
         viceCaptainId: this.validatePlayerId(draftData.viceCaptainId),
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       // Save to Firestore
@@ -696,7 +697,7 @@ class UserTeamService {
         draftBonus: (userData.draftBonus || 0) + 20,
         hasReceivedDraftBonus: true,
         totalPoints: (userData.totalPoints || 0) + 20,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Create unified points transaction record
@@ -711,7 +712,7 @@ class UserTeamService {
           description: "Draft bonus - Congratulations on creating your first team!",
           type: "draft_bonus",
         },
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       });
 
       console.log("[SUCCESS] Draft bonus points awarded successfully to user:", userId);

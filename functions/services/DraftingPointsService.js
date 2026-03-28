@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class DraftingPointsService {
@@ -33,8 +34,8 @@ class DraftingPointsService {
 
       // Update user's used drafting points
       await this.db.collection("users").doc(userId).update({
-        usedDraftingPoints: admin.firestore.FieldValue.increment(points),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        usedDraftingPoints: FieldValue.increment(points),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Create drafting transaction record
@@ -80,8 +81,8 @@ class DraftingPointsService {
 
       // Update user's used drafting points (decrease)
       await this.db.collection("users").doc(userId).update({
-        usedDraftingPoints: admin.firestore.FieldValue.increment(-points),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        usedDraftingPoints: FieldValue.increment(-points),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Create drafting transaction record
@@ -156,7 +157,7 @@ class DraftingPointsService {
           playerId: playerId,
           source: "drafting_system",
         },
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       };
 
       await this.db.collection("userPointsTransactions").doc(transactionId).set(transactionData);
@@ -242,7 +243,7 @@ class DraftingPointsService {
       await this.db.collection("users").doc(userId).update({
         draftingPoints: cappedPoints,
         hasReceivedTeamDraftingPoints: true,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Create transaction record only if points were actually awarded
@@ -314,7 +315,7 @@ class DraftingPointsService {
         // Update user's used drafting points
         transaction.update(userRef, {
           usedDraftingPoints: newUsedPoints,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         });
 
         // Create transaction records for each player
@@ -327,7 +328,7 @@ class DraftingPointsService {
             points: player.cost,
             reason: "Bulk Refund - Team Cleared",
             playerId: player.playerId,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
           };
 
           transaction.set(this.db.collection("draftingTransactions").doc(transactionId), transactionData);
@@ -372,7 +373,7 @@ class DraftingPointsService {
 
         await this.db.collection("users").doc(userId).update({
           draftingPoints: 50,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         });
 
         // Create transaction record for the correction

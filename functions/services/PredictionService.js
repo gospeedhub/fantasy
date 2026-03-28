@@ -1,3 +1,4 @@
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const { SeasonWinnerPrediction, WeeklyMatchPrediction, PredictionStats } = require("../models/Prediction");
 const FixtureProcessingService = require("./FixtureProcessingService");
@@ -16,8 +17,8 @@ class PredictionService {
       const prediction = new SeasonWinnerPrediction({
         ...predictionData,
         userId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Validate prediction
@@ -85,7 +86,7 @@ class PredictionService {
     try {
       const updateData = {
         ...updates,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db
@@ -110,8 +111,8 @@ class PredictionService {
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
         userId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Validate prediction
@@ -338,7 +339,7 @@ class PredictionService {
     try {
       const updateData = {
         ...updates,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db
@@ -480,7 +481,7 @@ class PredictionService {
       statsSnapshot.forEach((doc) => {
         batch.update(doc.ref, {
           rank: rank++,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         });
       });
 
@@ -557,7 +558,7 @@ class PredictionService {
             matchStats: matchDataWithStats.matchStats || {}, // Store match stats for More Options
             scoringBreakdown: scoringResult.breakdown,
             calculationDetails: scoringResult.details,
-            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedAt: FieldValue.serverTimestamp(),
           });
 
           // Update user stats with gameweek tracking
@@ -853,7 +854,7 @@ class PredictionService {
               ...playerResult.validationDetails,
               modifiers: finalCalculation.appliedModifiers,
             },
-            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedAt: FieldValue.serverTimestamp(),
           });
 
           // Update user stats
@@ -1082,8 +1083,8 @@ class PredictionService {
         ...predictionData,
         predictionType: "ADVANCED_PREDICTION",
         userId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Validate prediction

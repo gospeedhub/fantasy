@@ -1,3 +1,4 @@
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class UserSessionService {
@@ -6,7 +7,7 @@ class UserSessionService {
   }
 
   _timestampFrom(date) {
-    return admin.firestore.Timestamp.fromDate(date);
+    return Timestamp.fromDate(date);
   }
 
   _now() {

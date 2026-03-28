@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart'; // Added for debugPrint
+import 'package:flutter/foundation.dart' as foundation; // Use prefix to avoid Tristate/SemanticsRole collision
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -71,16 +71,18 @@ void main() async {
           }
         }
 
-        // Initialize Analytics and Crashlytics
-        final analytics = FirebaseAnalytics.instance;
-        await analytics.setAnalyticsCollectionEnabled(true);
+        // Initialize Analytics and Crashlytics (Guarded for Web)
+        if (!foundation.kIsWeb) {
+          final analytics = FirebaseAnalytics.instance;
+          await analytics.setAnalyticsCollectionEnabled(true);
 
-        FlutterError.onError =
-            FirebaseCrashlytics.instance.recordFlutterFatalError;
-        PlatformDispatcher.instance.onError = (error, stack) {
-          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-          return true;
-        };
+          FlutterError.onError =
+              FirebaseCrashlytics.instance.recordFlutterFatalError;
+          PlatformDispatcher.instance.onError = (error, stack) {
+            FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+            return true;
+          };
+        }
       } catch (e) {
         AppLogger.error('Error during Firebase initialization: $e');
       }
@@ -108,7 +110,9 @@ void main() async {
         debugPrint('Uncaught error in zoned region: $error');
         debugPrint(stack.toString());
       }
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      if (!foundation.kIsWeb) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      }
     },
     zoneSpecification: ZoneSpecification(
       print: (Zone self, ZoneDelegate parent, Zone zone, String message) {
@@ -136,7 +140,7 @@ class AdminPanelApp extends StatelessWidget {
       getPages: AppRoutes.routes,
       // Add navigator observers for Firebase Analytics + Usage Logging
       navigatorObservers: [
-        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
+        if (!foundation.kIsWeb) FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
         UsageLoggingNavigatorObserver(),
       ],
     );

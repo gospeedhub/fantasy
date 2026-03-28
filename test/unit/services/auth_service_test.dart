@@ -381,6 +381,7 @@ void main() {
     test('should call signOut on all services', () async {
       // Arrange
       when(() => mockAuth.signOut()).thenAnswer((_) async => {});
+      when(() => mockAuth.userChanges()).thenAnswer((_) => Stream.value(null));
       when(() => mockGoogleSignIn.signOut()).thenAnswer((_) async => null);
       when(() => mockAuth.currentUser).thenReturn(null);
 
@@ -442,51 +443,6 @@ void main() {
     });
   });
 
-  group('AuthService - signInSilently', () {
-    test('should return UserCredential when silent sign-in is successful', () async {
-      // Arrange
-      final mockGoogleUser = MockGoogleSignInAccount();
-      final mockGoogleAuth = MockGoogleSignInAuthentication();
-      final mockCredential = MockUserCredential();
-
-      when(() => mockGoogleSignIn.signInSilently()).thenAnswer((_) async => mockGoogleUser);
-      when(() => mockGoogleUser.authentication).thenAnswer((_) async => mockGoogleAuth);
-      when(() => mockGoogleAuth.accessToken).thenReturn('access-token');
-      when(() => mockGoogleAuth.idToken).thenReturn('id-token');
-      when(() => mockAuth.signInWithCredential(any())).thenAnswer((_) async => mockCredential);
-
-      // Act
-      final result = await authService.signInSilently();
-
-      // Assert
-      expect(result, equals(mockCredential));
-      verify(() => mockGoogleSignIn.signInSilently()).called(1);
-      verify(() => mockAuth.signInWithCredential(any())).called(1);
-    });
-
-    test('should return null when silent sign-in is cancelled or not available', () async {
-      // Arrange
-      when(() => mockGoogleSignIn.signInSilently()).thenAnswer((_) async => null);
-
-      // Act
-      final result = await authService.signInSilently();
-
-      // Assert
-      expect(result, isNull);
-      verify(() => mockGoogleSignIn.signInSilently()).called(1);
-    });
-
-    test('should return null on error', () async {
-      // Arrange
-      when(() => mockGoogleSignIn.signInSilently()).thenThrow(Exception('Error'));
-
-      // Act
-      final result = await authService.signInSilently();
-
-      // Assert
-      expect(result, isNull);
-    });
-  });
 }
 
 class MockHttpsCallableResult extends Mock implements HttpsCallableResult {

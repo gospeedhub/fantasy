@@ -1,10 +1,14 @@
-const admin = require("firebase-admin");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const GameweekService = require("./GameweekService");
-const gameweekService = new GameweekService();
 
 class UserPointsService {
-  constructor() {
-    this.db = admin.firestore();
+  /**
+   * @param {Object} db - Firestore database instance.
+   */
+  constructor(db) {
+    this.admin = require("firebase-admin");
+    this.db = db || this.admin.firestore();
+    this.gameweekService = new GameweekService(this.db);
     this.batchSize = 500; // Optimized for 1M+ users
     this.cache = new Map(); // Simple in-memory cache
     this.cacheTimeout = 300000; // 5 minutes
@@ -109,7 +113,7 @@ class UserPointsService {
       const initialPoints = await this.calculateAllPointsSources(userId);
 
       // Get current gameweek to populate initial breakdown
-      const currentGameweek = await gameweekService.getCurrentGameweek();
+      const currentGameweek = await this.gameweekService.getCurrentGameweek();
       const season = "2025/26";
 
       const userPointsData = {
@@ -127,15 +131,15 @@ class UserPointsService {
             draftBonus: initialPoints.breakdown.draftBonus,
             referralPoints: initialPoints.breakdown.referralPoints,
             predictionPoints: initialPoints.breakdown.predictionPoints,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
             season: season.replace(/\//g, "-"),
           },
         },
         displayName: userData.displayName || userData.name || `User ${userId.substring(0, 8)}`,
         teamName: teamName,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         season: season,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
         _version: 1,
       };
 
@@ -383,6 +387,8 @@ class UserPointsService {
         "prediction_points": "predictionPoints",
         "referralPoints": "referralPoints",
         "referral_points": "referralPoints",
+        "referral_bonus": "referralPoints",
+        "referral_signup": "referralPoints",
         "signupBonus": "signupBonus",
         "signup_bonus": "signupBonus",
         "draftBonus": "draftBonus",
@@ -390,6 +396,9 @@ class UserPointsService {
       };
 
       const gameweekFieldName = sourceFieldMap[source] || source;
+
+      const additiveSources = ["referralPoints", "predictionPoints"];
+      const isAdditive = additiveSources.includes(gameweekFieldName) || metadata.isAdditive;
 
       if (metadata.gameweek && userPointsDoc.exists) {
         const data = userPointsDoc.data();
@@ -399,10 +408,18 @@ class UserPointsService {
         if (data.gameweekBreakdown &&
           data.gameweekBreakdown[gameweek] &&
           data.gameweekBreakdown[gameweek][gameweekFieldName] !== undefined) {
-          previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
-          delta = points - previousPoints;
-
-          console.log(`[IDEMPOTENT] Found existing points for ${source} in GW${gameweek}: ${previousPoints}. New: ${points}. Delta: ${delta}`);
+          
+          if (isAdditive) {
+            // For additive sources, delta is just the points to add
+            // We don't subtract previous points because each call is a new event
+            delta = points;
+            previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
+            console.log(`[ADDITIVE] Adding ${points} points to existing ${previousPoints} for ${source} in GW${gameweek}`);
+          } else {
+            previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
+            delta = points - previousPoints;
+            console.log(`[IDEMPOTENT] Found existing points for ${source} in GW${gameweek}: ${previousPoints}. New: ${points}. Delta: ${delta}`);
+          }
         }
       }
 
@@ -422,12 +439,12 @@ class UserPointsService {
 
       // Update unified userPoints collection
       const updateData = {
-        [`pointsBreakdown.${gameweekFieldName}`]: admin.firestore.FieldValue.increment(mainDelta),
-        totalPoints: admin.firestore.FieldValue.increment(mainDelta),
+        [`pointsBreakdown.${gameweekFieldName}`]: FieldValue.increment(mainDelta),
+        totalPoints: FieldValue.increment(mainDelta),
         displayName: displayName,
         teamName: teamName,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
-        _version: admin.firestore.FieldValue.increment(1),
+        lastUpdated: FieldValue.serverTimestamp(),
+        _version: FieldValue.increment(1),
       };
 
       // Store ALL point sources per gameweek if gameweek is provided
@@ -435,20 +452,24 @@ class UserPointsService {
         const gameweek = metadata.gameweek;
         const season = metadata.season || "2025/26";
 
-        // Update the specific source field for this gameweek - SET to absolute value, not increment
-        updateData[`gameweekBreakdown.${gameweek}.${gameweekFieldName}`] = points;
+        // Update the specific source field for this gameweek
+        if (isAdditive) {
+          updateData[`gameweekBreakdown.${gameweek}.${gameweekFieldName}`] = FieldValue.increment(points);
+        } else {
+          updateData[`gameweekBreakdown.${gameweek}.${gameweekFieldName}`] = points;
+        }
 
         // Update total points for this gameweek - Increment by delta
-        updateData[`gameweekBreakdown.${gameweek}.points`] = admin.firestore.FieldValue.increment(delta);
-        updateData[`gameweekBreakdown.${gameweek}.total`] = admin.firestore.FieldValue.increment(delta);
-        updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = admin.firestore.FieldValue.serverTimestamp();
+        updateData[`gameweekBreakdown.${gameweek}.points`] = FieldValue.increment(delta);
+        updateData[`gameweekBreakdown.${gameweek}.total`] = FieldValue.increment(delta);
+        updateData[`gameweekBreakdown.${gameweek}.updatedAt`] = FieldValue.serverTimestamp();
         updateData[`gameweekBreakdown.${gameweek}.season`] = season.replace(/\//g, "-");
 
         // Initialize other fields if they don't exist
         const otherFields = ["teamPerformance", "signupBonus", "draftBonus", "referralPoints", "predictionPoints"];
         for (const field of otherFields) {
           if (field !== gameweekFieldName) {
-            updateData[`gameweekBreakdown.${gameweek}.${field}`] = admin.firestore.FieldValue.increment(0);
+            updateData[`gameweekBreakdown.${gameweek}.${field}`] = FieldValue.increment(0);
           }
         }
 
@@ -470,7 +491,7 @@ class UserPointsService {
         delta, // The actual change applied
         previousPoints,
         metadata,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       });
 
       await batch.commit();
@@ -544,11 +565,11 @@ class UserPointsService {
 
       // Remove team performance points
       await userPointsRef.update({
-        ["pointsBreakdown.teamPerformance"]: admin.firestore.FieldValue.increment(-pointsToRemove),
-        totalPoints: admin.firestore.FieldValue.increment(-pointsToRemove),
+        ["pointsBreakdown.teamPerformance"]: FieldValue.increment(-pointsToRemove),
+        totalPoints: FieldValue.increment(-pointsToRemove),
         teamName: "No Team",
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
-        _version: admin.firestore.FieldValue.increment(1),
+        lastUpdated: FieldValue.serverTimestamp(),
+        _version: FieldValue.increment(1),
       });
 
       console.log(`[SUCCESS] Removed ${pointsToRemove} team points for user ${userId}`);
@@ -590,8 +611,8 @@ class UserPointsService {
       await userPointsRef.update({
         totalPoints: newPoints.totalPoints,
         pointsBreakdown: newPoints.breakdown,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
-        _version: admin.firestore.FieldValue.increment(1),
+        lastUpdated: FieldValue.serverTimestamp(),
+        _version: FieldValue.increment(1),
       });
 
       // CRITICAL: Fix any inconsistent gameweek points totals
@@ -746,8 +767,8 @@ class UserPointsService {
           [`gameweekBreakdown.${gameweek}.rank`]: gameweekRank,
           [`gameweekBreakdown.${gameweek}.points`]: gameweekPoints,
           [`gameweekBreakdown.${gameweek}.season`]: safeSeason,
-          [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          [`gameweekBreakdown.${gameweek}.updatedAt`]: FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
         });
 
         console.log(`[SUCCESS] Updated gameweek rank for user ${userId}: ${gameweekRank} in gameweek ${gameweek}`);
@@ -799,8 +820,8 @@ class UserPointsService {
           [`gameweekBreakdown.${gameweek}.rank`]: gameweekRank,
           [`gameweekBreakdown.${gameweek}.points`]: gameweekPoints,
           [`gameweekBreakdown.${gameweek}.season`]: safeSeason,
-          [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          [`gameweekBreakdown.${gameweek}.updatedAt`]: FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
         });
 
         batchCount++;
@@ -1079,8 +1100,8 @@ class UserPointsService {
       await this.db.collection("userPoints").doc(userId).update({
         [`gameweekBreakdown.${gameweek}.points`]: totalPoints,
         [`gameweekBreakdown.${gameweek}.total`]: totalPoints, // Support both field names
-        [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        [`gameweekBreakdown.${gameweek}.updatedAt`]: FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Updated gameweek ${gameweek} points total for user ${userId}: ${totalPoints}`);
@@ -1304,8 +1325,8 @@ class UserPointsService {
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ?
           rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       };
 
       await this.db.collection("gameweekRankings").doc(`${gameweek}_${safeSeason}`).set(rankingsData);
@@ -1368,7 +1389,7 @@ class UserPointsService {
       // Update gameweek rankings document
       await this.db.collection("gameweekRankings").doc(gameweekDocId).update({
         rankings: rankings,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Update user's rank in userPoints collection
@@ -1377,8 +1398,8 @@ class UserPointsService {
         [`gameweekBreakdown.${gameweek}.rank`]: newUserRank,
         [`gameweekBreakdown.${gameweek}.points`]: currentPoints,
         [`gameweekBreakdown.${gameweek}.total`]: currentPoints, // Ensure both field names are updated
-        [`gameweekBreakdown.${gameweek}.updatedAt`]: admin.firestore.FieldValue.serverTimestamp(),
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        [`gameweekBreakdown.${gameweek}.updatedAt`]: FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
 
       console.log(`[SUCCESS] Updated gameweek ${gameweek} rank for user ${userId}: rank ${newUserRank}, points ${currentPoints}`);
@@ -1428,7 +1449,7 @@ class UserPointsService {
         rankings,
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ? rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
       console.log(`[GAMEWEEK_RANKING] Fast-Inserted user ${userId} in Gameweek ${gameweek} ranking with ${points} points.`);
     } catch (error) {
@@ -1478,7 +1499,7 @@ class UserPointsService {
         rankings,
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ? rankings.reduce((sum, r) => sum + r.totalSeasonPoints, 0) / rankings.length : 0,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
       });
       console.log(`[SEASONAL_RANKING] Fast-Inserted user ${userId} in seasonal ranking with ${points} points.`);
     } catch (error) {
@@ -1609,16 +1630,14 @@ class UserPointsService {
     return gameweek <= 3;
   }
 
-  getGameweekStartDate(gameweek, season) {
-    // Implementation depends on your gameweek date structure
-    // Return Firestore timestamp for gameweek start
-    return admin.firestore.Timestamp.fromDate(new Date());
+  getGameweekStartDate(gameweek, season = "2025/26") {
+    // This is a placeholder - in a real app, this would come from a database or config
+    return Timestamp.fromDate(new Date());
   }
 
-  getGameweekEndDate(gameweek, season) {
-    // Implementation depends on your gameweek date structure
-    // Return Firestore timestamp for gameweek end
-    return admin.firestore.Timestamp.fromDate(new Date());
+  getGameweekEndDate(gameweek, season = "2025/26") {
+    // This is a placeholder - in a real app, this would come from a database or config
+    return Timestamp.fromDate(new Date());
   }
 
   // Cache helper methods

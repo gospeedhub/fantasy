@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 /**
  * Centralized Gameweek Management Service
@@ -6,8 +7,11 @@ const admin = require("firebase-admin");
  * Updated daily by cron job from FPL API
  */
 class GameweekFirestoreService {
-  constructor() {
-    this.db = admin.firestore();
+  /**
+   * @param {admin.firestore.Firestore} db - Firestore database instance.
+   */
+  constructor(db) {
+    this.db = db || admin.firestore();
     this.collectionName = "systemConfig";
     this.documentId = "gameweekConfig";
   }
@@ -59,7 +63,7 @@ class GameweekFirestoreService {
       console.log(`[INFO] GameweekFirestoreService: Setting current gameweek to ${gameweek} (source: ${source})`);
 
       const docRef = this.db.collection(this.collectionName).doc(this.documentId);
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const now = FieldValue.serverTimestamp();
 
       await docRef.set({
         currentGameweek: gameweek,
@@ -96,15 +100,14 @@ class GameweekFirestoreService {
 
         // Update Firestore with new gameweek
         const docRef = this.db.collection(this.collectionName).doc(this.documentId);
-        const now = admin.firestore.FieldValue.serverTimestamp();
 
         await docRef.set({
           currentGameweek: fplGameweek,
-          lastUpdated: now,
-          source: "FPL API",
+          lastUpdated: FieldValue.serverTimestamp(),
+          source: "FPL API Daily Cron",
           season: season,
-          version: admin.firestore.FieldValue.increment(1),
-          updateHistory: admin.firestore.FieldValue.arrayUnion({
+          version: FieldValue.increment(1),
+          updateHistory: FieldValue.arrayUnion({
             gameweek: fplGameweek,
             season: season,
             timestamp: new Date().toISOString(),

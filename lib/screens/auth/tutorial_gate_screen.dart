@@ -12,6 +12,10 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/video_service.dart';
+import '../predictions/youtube_iframe_stub.dart'
+    if (dart.library.html) '../predictions/youtube_iframe_web.dart'
+    as iframe;
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../models/video_model.dart';
 import '../../services/toast_service.dart';
 
@@ -23,7 +27,7 @@ class TutorialGateScreen extends StatefulWidget {
   const TutorialGateScreen({
     super.key,
     this.onVideoCompleted,
-    this.title = 'Watch Tutorial Video',
+    this.title = 'Tutorial Video',
     this.description =
         'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
   });
@@ -32,7 +36,7 @@ class TutorialGateScreen extends StatefulWidget {
   State<TutorialGateScreen> createState() => _TutorialGateScreenState();
 }
 
-class _TutorialGateScreenState extends State<TutorialGateScreen> {
+class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBindingObserver {
   VideoPlayerController? _videoController;
   YoutubePlayerController? _youtubeController;
   bool _videoWatched = false;
@@ -47,6 +51,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
   final accent = AppTheme.accentColor;
   late ConnectivityService _connectivityService;
   final VideoService _videoService = VideoService();
+  bool _isMuted = true;
 
   @override
   void initState() {
@@ -58,6 +63,9 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
       _connectivityService = Get.put(ConnectivityService());
     }
     _checkConnectivityAndInitialize();
+    
+    // Add lifecycle observer for mobile backgrounding
+    WidgetsBinding.instance.addObserver(this);
   }
 
   Future<void> _checkConnectivityAndInitialize() async {
@@ -218,10 +226,27 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
       });
     }
 
-    // On Web, the standard YoutubePlayerController can crash due to addJavaScriptHandler
+    // On Web, use the iframe utility to avoid inappwebview crashes
     if (kIsWeb) {
       if (mounted) {
+        // Register iframe BEFORE setting _videoPlayerReady = true
+        // and before the next build() to avoid "unregistered_view_type"
+        final uniqueViewType = 'tutorial-$videoId';
+        iframe.registerYouTubeIframe(
+          uniqueViewType,
+          videoId,
+          true, // Start muted
+          onVideoEnd: () {
+            if (mounted) {
+              setState(() {
+                _videoWatched = true;
+              });
+            }
+          },
+        );
+
         setState(() {
+          _isMuted = true;
           _videoPlayerReady = true;
           _videoSetupFailed = false;
         });
@@ -492,29 +517,57 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
         builder: (context, player) => player,
       );
     } else if (!_isUsingUploadedVideo && kIsWeb && _uploadedVideo != null) {
-      // Simple fallback for Web to avoid inappwebview crashes
-      return Container(
-        color: Colors.black,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.play_circle_fill, color: Colors.white, size: 64),
-              const SizedBox(height: 16),
-              const Text(
-                'Video playback is optimized for mobile.',
-                style: TextStyle(color: Colors.white),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => url_launcher.launchUrl(
-                  Uri.parse('https://www.youtube.com/watch?v=${_uploadedVideo!.youtubeVideoId}'),
+      // YouTube iframe for Web
+      final videoId = _uploadedVideo!.youtubeVideoId ?? '';
+      final viewType = 'tutorial-$videoId';
+      
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          HtmlElementView(viewType: viewType),
+          // Mute/Unmute toggle for Web (Autoplay requires muted start)
+          Positioned(
+            bottom: 12,
+            right: 12,
+            child: PointerInterceptor(
+              child: Material(
+                color: Colors.black.withOpacity(0.6),
+                borderRadius: BorderRadius.circular(30),
+                child: IconButton(
+                  icon: Icon(
+                    _isMuted ? Icons.volume_off : Icons.volume_up,
+                    color: Colors.white,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _isMuted = !_isMuted;
+                    });
+                    iframe.toggleYouTubeMute(viewType, _isMuted);
+                  },
                 ),
-                child: const Text('Watch on YouTube'),
               ),
-            ],
+            ),
           ),
-        ),
+          // Info overlay about needing to unmute
+          if (_isMuted)
+            Positioned(
+              top: 12,
+              left: 12,
+              child: PointerInterceptor(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'Video is muted',
+                    style: TextStyle(color: Colors.white, fontSize: 10),
+                  ),
+                ),
+              ),
+            ),
+        ],
       );
     }
     return _buildVideoPlaceholder();
@@ -762,13 +815,21 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Pause video when app goes to background/inactive
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _videoController?.pause();
+      _youtubeController?.pause();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _loadingTimer?.cancel();
     _autoRetryTimer?.cancel();
-    // Only stop monitoring if we are the ones who started it for this specific screen context
-    // Ideally ConnectivityService is a singleton/GetxController so stopping it here might affect other listeners
-    // But based on the provided code, it seems safe.
-    _connectivityService.stopMonitoring();
+    // Do not stop monitoring globally as it may be used by other screens
+    // ConnectivityService is a singleton GetxController
     _videoController?.removeListener(_handleVideoPlayerState);
     _videoController?.dispose();
     _youtubeController?.removeListener(_handleYouTubeState);

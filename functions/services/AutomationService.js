@@ -1,5 +1,4 @@
-const cron = require("node-cron");
-const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const WeeklyPointsService = require("./WeeklyPointsService");
 const GameweekService = require("./GameweekService");
 const DataChangeListenerService = require("./DataChangeListenerService");
@@ -10,7 +9,8 @@ const path = require("path");
 
 class AutomationService {
   constructor() {
-    this.db = admin.firestore();
+    this.admin = require("firebase-admin");
+    this.db = this.admin.firestore();
     this.weeklyPointsService = new WeeklyPointsService();
     this.gameweekService = new GameweekService();
     this.dataChangeListener = new DataChangeListenerService();
@@ -42,7 +42,7 @@ class AutomationService {
     // Startup grace period to ignore existing changes
     this.startupGracePeriod = 30000; // 30 seconds
     this.startupTime = Date.now();
-    this.isInStartupGracePeriod = true;
+    this._isInStartupGracePeriod = true;
 
     // Feature flags for selective disabling - now controlled by environment variables
     this.featureFlags = {
@@ -80,14 +80,14 @@ class AutomationService {
    */
   isInStartupGracePeriod() {
     const elapsed = Date.now() - this.startupTime;
-    return elapsed < this.startupGracePeriod;
+    return this._isInStartupGracePeriod && elapsed < this.startupGracePeriod;
   }
 
   /**
    * End the startup grace period manually
    */
   endStartupGracePeriod() {
-    this.isInStartupGracePeriod = false;
+    this._isInStartupGracePeriod = false;
     console.log("[INFO] AutomationService: Startup grace period ended - now listening for changes");
   }
 
@@ -2029,7 +2029,7 @@ class AutomationService {
         leagueId: "premier_league",
         season,
         rankings: finalRankings,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
         status: "completed",
       });
 
@@ -2368,7 +2368,7 @@ class AutomationService {
         leagueId: "premier_league",
         season,
         status,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
       return {

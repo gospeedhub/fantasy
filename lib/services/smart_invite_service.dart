@@ -8,7 +8,6 @@ import '../controllers/referral_controller.dart';
 import 'auth_service.dart';
 
 class SmartInviteService extends GetxController {
-
   // Debug logging
   static const bool _enableDebugLogging = true;
 
@@ -39,7 +38,7 @@ class SmartInviteService extends GetxController {
     try {
       final authService = Get.find<AuthService>();
       final currentUser = authService.currentUser;
-      
+
       String? inviteCode;
       try {
         if (Get.isRegistered<ReferralController>()) {
@@ -57,8 +56,9 @@ class SmartInviteService extends GetxController {
       }
 
       final inviteLink = generateSmartInviteLink(inviteCode);
-      final message = customMessage ?? _getInviteMessage(inviteCode, inviteLink);
-      
+      final message =
+          customMessage ?? _getInviteMessage(inviteCode, inviteLink);
+
       _log('Opening share sheet with message: $message');
       await Share.share(message, subject: 'Join me on GoSpeed Hub!');
     } catch (e) {
@@ -87,7 +87,6 @@ class SmartInviteService extends GetxController {
       final inviteLink = generateSmartInviteLink(inviteCode);
       await Clipboard.setData(ClipboardData(text: inviteLink));
       _log('Link copied: $inviteLink');
-      ToastService.showSuccess('Invite link copied to clipboard!');
     } catch (e) {
       _log('Error copying link: $e');
       ToastService.showError('Failed to copy link.');
@@ -113,7 +112,6 @@ class SmartInviteService extends GetxController {
 
       await Clipboard.setData(ClipboardData(text: inviteCode));
       _log('Code copied: $inviteCode');
-      ToastService.showSuccess('Invite code $inviteCode copied!');
     } catch (e) {
       _log('Error copying code: $e');
       ToastService.showError('Failed to copy code.');

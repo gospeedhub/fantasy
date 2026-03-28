@@ -1,3 +1,4 @@
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const FCMService = require("./FCMService");
 
@@ -31,7 +32,7 @@ class PredictionNotificationService {
       .collection("fixtures")
       .doc("2025_26")
       .collection("matches")
-      .where("kickoff", ">", admin.firestore.Timestamp.now())
+      .where("kickoff", ">", Timestamp.now())
       .orderBy("kickoff", "asc")
       .limit(1)
       .get();
@@ -42,7 +43,7 @@ class PredictionNotificationService {
         .collection("fixtures")
         .doc("2025-26")
         .collection("matches")
-        .where("kickoff", ">", admin.firestore.Timestamp.now())
+        .where("kickoff", ">", Timestamp.now())
         .orderBy("kickoff", "asc")
         .limit(1)
         .get();
@@ -52,7 +53,7 @@ class PredictionNotificationService {
     if (matchesSnapshot.empty) {
       matchesSnapshot = await this.db
         .collection("matches")
-        .where("kickoff", ">", admin.firestore.Timestamp.now())
+        .where("kickoff", ">", Timestamp.now())
         .orderBy("kickoff", "asc")
         .limit(1)
         .get();
@@ -253,13 +254,13 @@ class PredictionNotificationService {
         .set({
           gameweek: gameweek,
           season: season,
-          sentAt: admin.firestore.Timestamp.now(),
-          firstMatchKickoff: admin.firestore.Timestamp.fromDate(kickoffTime),
+          sentAt: Timestamp.now(),
+          firstMatchKickoff: Timestamp.fromDate(kickoffTime),
           usersNotified: result.successCount || allFcmTokens.length,
           failures: result.failureCount || 0,
           fcmTokensCount: allFcmTokens.length,
           timeRemaining: timeRemaining,
-          createdAt: admin.firestore.Timestamp.now(),
+          createdAt: Timestamp.now(),
         });
 
       console.log(`[PREDICTION NOTIFICATION] ✅ Notifications sent successfully to ${result.successCount || allFcmTokens.length} users`);

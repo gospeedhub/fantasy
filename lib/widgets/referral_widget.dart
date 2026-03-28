@@ -197,22 +197,6 @@ class ReferralWidget extends StatelessWidget {
                         context,
                         icon: Icons.people,
                         label: 'Referrals',
-                        value: stats.totalReferrals.toString(),
-                        color: Colors.green,
-                      ),
-                    ),
-                    SizedBox(
-                      width: Responsive.isMobile(context)
-                          ? 12.0
-                          : Responsive.isTablet(context)
-                          ? 16.0
-                          : 20.0,
-                    ),
-                    Expanded(
-                      child: _buildQuickStat(
-                        context,
-                        icon: Icons.account_tree,
-                        label: 'Network',
                         value: stats.network.total.toString(),
                         color: Colors.blue,
                       ),

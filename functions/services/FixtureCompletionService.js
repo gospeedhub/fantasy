@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 /**
  * FixtureCompletionService
@@ -157,8 +158,8 @@ class FixtureCompletionService {
               homeScore: fixtureDetails.homeTeamScore,
               awayScore: fixtureDetails.awayTeamScore,
               actualResult: actualResult,
-              completedAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              completedAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
               autoCompleted: false, // It's real data now!
             });
 
@@ -192,7 +193,7 @@ class FixtureCompletionService {
                 status: fixtureDetails.status.short,
                 homeScore: fixtureDetails.homeTeamScore,
                 awayScore: fixtureDetails.awayTeamScore,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
               });
               console.log(`[LIVE_UPDATE] Updated live score for ${match.matchId}: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
             }

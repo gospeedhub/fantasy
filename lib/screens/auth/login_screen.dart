@@ -13,7 +13,6 @@ import '../../theme/theme.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/toast_service.dart';
-import '../../services/state_clear_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 import 'tutorial_gate_screen.dart';
@@ -68,28 +67,8 @@ class _LoginScreenState extends State<LoginScreen> {
       Get.lazyPut(() => ReferralController());
     }
     _referralController = Get.find<ReferralController>();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkExistingSession();
-    });
   }
 
-  /// Check for existing session and sign in silently
-  Future<void> _checkExistingSession() async {
-    if (_authService.isLoading.value) return;
-
-    try {
-      final currentUser = FirebaseAuth.instance.currentUser;
-
-      if (currentUser != null) {
-        return;
-      }
-
-      await _authService.signInSilently();
-    } catch (_) {
-      // Error handling is managed by the service
-    }
-  }
 
   void _startResendCooldown() {
     _canResend = false;
@@ -870,32 +849,32 @@ class _LoginScreenState extends State<LoginScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      isDismissible: true,
-      enableDrag: true,
-      builder: (context) => _GoogleSignInDialog(
-        initialIs18: is18,
-        initialShowReferralField: showReferralField,
-        initialInviteCode: pendingCode,
-        referralCodeController: referralCodeController,
-        referralController: _referralController,
-        accent: accent,
-        onContinue: (bool is18, bool showReferralField) async {
-          final dialogTime = dialogStopwatch.elapsedMilliseconds;
-          print(
-            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
-          );
+      backgroundColor: Colors.transparent,
+        builder: (context) => GoogleSignInDialog(
+          initialIs18: is18,
+          initialShowReferralField: showReferralField,
+          initialInviteCode: pendingCode ?? referralCodeController.text,
+          referralCodeController: referralCodeController,
+          referralController: _referralController,
+          accent: accent,
+          onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
+            final dialogTime = dialogStopwatch.elapsedMilliseconds;
+            print(
+              '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+            );
 
-          setState(() {
-            this.is18 = is18;
-            this.showReferralField = showReferralField;
-          });
-          print(
-            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
-          );
-          await _handleGoogleSignIn();
-        },
-      ),
-    );
+            setState(() {
+              is18 = confirmedIs18;
+              showReferralField = confirmedShowReferral;
+            });
+
+            print(
+              '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+            );
+            await _handleGoogleSignIn();
+          },
+        ),
+      );
   }
 
   void _validateReferralCode(String code) async {
@@ -1013,8 +992,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// 6. Provides comprehensive error handling and user feedback
   ///
   /// The method includes performance timing measurements and detailed logging
-  /// for debugging purposes. It ensures proper state management throughout
-  /// the authentication process.
+  /// the authentication process
   Future<void> _handleGoogleSignIn() async {
     print('[INFO] [LoginScreen] Starting Google Sign-In handler...');
 
@@ -1036,30 +1014,39 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       // Validate referral code if provided
-      if (referralCode.isNotEmpty && referralCode.length == 8) {
+      if (referralCode.isNotEmpty) {
+        if (referralCode.length != 8) {
+          ToastService.showError('Referral code must be 8 characters long.');
+          return;
+        }
         try {
-          print('Google sign-in: Referral code provided: $referralCode');
-
-          // Since the code was already validated in the dialog, we can trust it
-          // But let's do a quick sanity check
-          if (referralCode.length != 8) {
-            ToastService.showError('Referral code must be 8 characters long.');
+          final isValid = await _referralController.validateInviteCodeForSignup(
+            referralCode,
+          );
+          if (!isValid) {
+            ToastService.showError(
+              'Please check your referral code and try again.',
+            );
             return;
           }
-
-          print(
-            'Google sign-in: Referral code validation passed (already validated in dialog)',
-          );
         } catch (e) {
-          print('Referral validation error: $e');
-          // Don't show snackbar for validation errors to avoid delayed messages
+          print('Referral code validation error: $e');
+          ToastService.showError(
+            'Failed to validate referral code. Please try again.',
+          );
+          return;
         }
       }
 
       print('[INFO] [LoginScreen] Calling AuthService.signInWithGoogle()...');
       final authServiceStopwatch = Stopwatch()..start();
 
+      // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
+      await _authService.signOut(navigate: false);
+
+      // Sign in with Google
       final result = await _authService.signInWithGoogle();
+
       final authServiceTime = authServiceStopwatch.elapsedMilliseconds;
       print(
         '[TIMING] [LoginScreen] AuthService.signInWithGoogle() completed in ${authServiceTime}ms',
@@ -1069,129 +1056,52 @@ class _LoginScreenState extends State<LoginScreen> {
         print(
           '[SUCCESS] [LoginScreen] Google Sign-In successful, processing result...',
         );
-        // Check if this is a new user or existing user
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
           // NEW USER: Store credentials and show tutorial before creating account
           print(
-            '[INFO] [LoginScreen] New user detected, storing credentials and showing tutorial...',
+            '[INFO] [LoginScreen] New user detected, showing tutorial...',
           );
 
-          // Store user info before signing out
-          final userDisplayName = result.user?.displayName;
+          // Mark registration as in-progress to prevent AuthWrapper redirection
+          _authService.setRegistrationInProgress(true);
 
-          // Get Google credentials from the current Google sign-in session
-          // The GoogleSignIn instance should still have the account cached
-          String? storedAccessToken;
-          String? storedIdToken;
-
-          try {
-            // Try to get the current Google user (should be available from the sign-in we just did)
-            final googleUser = await _authService.getCurrentGoogleUser();
-            if (googleUser != null) {
-              final googleAuth = await googleUser.authentication;
-              storedAccessToken = googleAuth.accessToken;
-              storedIdToken = googleAuth.idToken;
-              print(
-                '[INFO] [LoginScreen] Google credentials stored for silent re-authentication',
-              );
-            } else {
-              print(
-                '[WARNING] [LoginScreen] Could not get Google user, will use normal sign-in flow',
-              );
-            }
-          } catch (e) {
-            print(
-              '[WARNING] [LoginScreen] Failed to store Google credentials: $e',
-            );
-          }
-
-          // Delete the temporary Firebase user so they can't skip the tutorial by restarting the app
-          try {
-            await result.user?.delete();
-            print(
-              '[INFO] [LoginScreen] Temporary Firebase user deleted until tutorial completion.',
-            );
-          } catch (e) {
-            print(
-              '[WARNING] [LoginScreen] Failed to delete temporary user before tutorial: $e',
-            );
-          }
-
-          // Sign out the user temporarily (but keep Google session)
-          await _authService.signOut();
-
-          // Navigate to tutorial gate screen
-          Get.to(
+          // Navigate directly to tutorial gate screen
+          await Get.to(
             () => TutorialGateScreen(
               title: 'Watch Tutorial Video',
               description:
                   'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
               onVideoCompleted: () async {
                 print(
-                  '[INFO] [LoginScreen] Tutorial video completed, completing registration...',
+                  '[INFO] [LoginScreen] Tutorial completed, completing registration...',
                 );
 
-                // Re-authenticate silently with stored credentials
-                UserCredential? reAuthResult;
-
-                if (storedAccessToken != null && storedIdToken != null) {
-                  // Use stored credentials for silent sign-in
-                  try {
-                    reAuthResult = await _authService
-                        .signInWithGoogleCredential(
-                          accessToken: storedAccessToken,
-                          idToken: storedIdToken,
-                        );
-                    print(
-                      '[INFO] [LoginScreen] Silent re-authentication successful',
-                    );
-                  } catch (e) {
-                    print(
-                      '[WARNING] [LoginScreen] Silent re-authentication failed, falling back to normal flow: $e',
-                    );
-                    // Fallback to normal Google sign-in if silent auth fails
-                    reAuthResult = await _authService.signInWithGoogle();
-                  }
-                } else {
-                  // Fallback to normal Google sign-in if credentials not stored
-                  print(
-                    '[WARNING] [LoginScreen] No stored credentials, using normal Google sign-in',
+                // Register the new user with their display name and referral code
+                try {
+                  final registrationResult =
+                      await _referralController.registerWithReferral(
+                    displayName: result.user?.displayName ?? 'New Manager',
+                    referralCode: referralCode.isNotEmpty ? referralCode : null,
                   );
-                  reAuthResult = await _authService.signInWithGoogle();
-                }
 
-                if (reAuthResult != null) {
-                  try {
-                    await _referralController.registerWithReferral(
-                      displayName:
-                          reAuthResult.user?.displayName ??
-                          userDisplayName ??
-                          'User',
-                      referralCode: referralCode.isNotEmpty
-                          ? referralCode
-                          : null,
-                    );
-                    
-                    // Registration successful! Clear pending invite code.
+                  if (registrationResult) {
                     Get.find<DeepLinkService>().consumePendingInviteCode();
-                  } catch (e) {
-                    print('Referral registration error for new user: $e');
                   }
-
-                  // Navigate to home after successful registration
-                  print(
-                    '[INFO] [LoginScreen] Google registration complete, navigating to home...',
-                  );
-                  Get.offAllNamed(AppRoutes.home);
-                } else {
-                  // Re-authentication failed
-                  ToastService.showError(
-                    'Failed to complete registration. Please try signing in again.',
-                  );
-                  Get.back(); // Go back to login if registration failed
+                } catch (e) {
+                  print('Referral registration error for new user: $e');
                 }
+
+                print(
+                  '[INFO] [LoginScreen] Google registration complete, navigating to home...',
+                );
+
+                // Reset registration progress flag before final navigation
+                _authService.setRegistrationInProgress(false);
+
+                // Manual navigation to home
+                Get.offAllNamed(AppRoutes.home);
               },
             ),
           );
@@ -1202,28 +1112,22 @@ class _LoginScreenState extends State<LoginScreen> {
             print(
               'Google sign-in: Existing user signed in, referral stats loaded',
             );
-            // Don't show snackbar for existing users to avoid delayed messages
           } catch (e) {
             print('Error loading referral stats for existing user: $e');
-            // Don't show snackbar for referral errors to avoid delayed messages
           }
-        }
 
-        // Explicitly navigate to home for existing users
-        // New users are handled inside the tutorial completion logic
-        if (!isNewUser) {
-          print(
-            '[INFO] [LoginScreen] Existing user signed in, navigating to home...',
-          );
+          // Reset registration progress for existing user to allow AuthWrapper navigation
+          _authService.setRegistrationInProgress(false);
+
+          // Manual navigation to home
           Get.offAllNamed(AppRoutes.home);
         }
+      } else {
+        // Sign-in cancelled or failed
+        _authService.setRegistrationInProgress(false);
       }
-
-      // Navigation is handled automatically by AuthWrapper ONLY if on /auth route.
-      // Since we are on a direct /login route, we handle it explicitly above.
     } catch (e) {
       print('Google Sign-in error: $e');
-      // Don't show snackbar here as AuthService already handles error messages
     } finally {
       // Reset loading state
       if (mounted) {
@@ -1266,7 +1170,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (hasError) return;
 
     // Validate referral code if provided
-    if (referralCode.isNotEmpty && referralCode.length == 8) {
+    if (referralCode.isNotEmpty) {
+      if (referralCode.length != 8) {
+        ToastService.showError('Referral code must be 8 characters long.');
+        return;
+      }
       try {
         final isValid = await _referralController.validateInviteCodeForSignup(
           referralCode,
@@ -1318,19 +1226,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   referralCode: referralCode.isNotEmpty ? referralCode : null,
                 );
 
-              if (referralSuccess) {
-                // Registration successful! Clear pending invite code.
-                Get.find<DeepLinkService>().consumePendingInviteCode();
+            if (referralSuccess) {
+              // Registration successful! Clear pending invite code.
+              Get.find<DeepLinkService>().consumePendingInviteCode();
 
-                if (referralCode.isNotEmpty) {
-                  // ToastService.showSuccess('Account created successfully with referral bonus!');
-                } else {
-                  // ToastService.showSuccess('Account created successfully! You are now registered in the referral system.');
-                }
-                print(
-                  'LoginScreen: Referral registration successful for new user',
-                ); // Debug print
+              if (referralCode.isNotEmpty) {
+                // ToastService.showSuccess('Account created successfully with referral bonus!');
               } else {
+                // ToastService.showSuccess('Account created successfully! You are now registered in the referral system.');
+              }
+              print(
+                'LoginScreen: Referral registration successful for new user',
+              ); // Debug print
+            } else {
               ToastService.showInfo(
                 'Your account was created but there was an issue with the referral system. You can still use the app normally.',
               );
@@ -1416,8 +1324,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// Google Sign-in Dialog Widget
-class _GoogleSignInDialog extends StatefulWidget {
+// Google Sign-in Dialog Widget "used in registration sreen"
+
+class GoogleSignInDialog extends StatefulWidget {
   final bool initialIs18;
   final bool initialShowReferralField;
   final String? initialInviteCode;
@@ -1426,7 +1335,8 @@ class _GoogleSignInDialog extends StatefulWidget {
   final Color accent;
   final Function(bool, bool) onContinue;
 
-  const _GoogleSignInDialog({
+  const GoogleSignInDialog({
+    super.key,
     required this.initialIs18,
     required this.initialShowReferralField,
     this.initialInviteCode,
@@ -1437,10 +1347,10 @@ class _GoogleSignInDialog extends StatefulWidget {
   });
 
   @override
-  State<_GoogleSignInDialog> createState() => _GoogleSignInDialogState();
+  State<GoogleSignInDialog> createState() => _GoogleSignInDialogState();
 }
 
-class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
+class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
   late bool is18;
   late bool showReferralField;
   bool _isReferralCodeValid = false;
@@ -1480,6 +1390,10 @@ class _GoogleSignInDialogState extends State<_GoogleSignInDialog> {
     return Container(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

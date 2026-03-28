@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class TeamScoreService {
@@ -342,8 +343,8 @@ class TeamScoreService {
         totalYellowCards: teamScore.totalYellowCards || 0,
         formation: teamScore.formation || "Unknown",
         playerBreakdown: cleanPlayerBreakdown,
-        calculatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        calculatedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       };
 
       await this.db
@@ -842,7 +843,7 @@ class TeamScoreService {
             totalYellowCards: (data.totalYellowCards || 0) + totalYellowCards,
             gameweeksPlayed,
             averagePoints: newTotal / gameweeksPlayed,
-            lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+            lastUpdated: FieldValue.serverTimestamp(),
             [`gameweek_${gameweek}_points`]: gameweekPoints,
           });
         } else {
@@ -856,8 +857,8 @@ class TeamScoreService {
             totalYellowCards,
             gameweeksPlayed: 1,
             averagePoints: gameweekPoints,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
+            lastUpdated: FieldValue.serverTimestamp(),
             [`gameweek_${gameweek}_points`]: gameweekPoints,
           });
         }
@@ -879,7 +880,7 @@ class TeamScoreService {
       await this.db.collection("team_score_logs").add({
         eventType,
         data,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        timestamp: FieldValue.serverTimestamp(),
         source: "TeamScoreService",
       });
     } catch (error) {

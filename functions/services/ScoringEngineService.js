@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const PlayerMatchStats = require("../models/PlayerMatchStats");
 const PlayerMatchPoints = require("../models/PlayerMatchPoints");
 const ScoringRuleset = require("../models/ScoringRuleset");
@@ -339,7 +340,7 @@ class ScoringEngineService {
             ...points.toFirestore(),
             bpsScore: player.bpsScore,
             bpsBonus: player.bpsBonus || 0,
-            computedAt: admin.firestore.FieldValue.serverTimestamp(),
+            computedAt: FieldValue.serverTimestamp(),
           });
 
           results.push({

@@ -1,5 +1,5 @@
-const admin = require("firebase-admin");
 const parser = require("cron-parser"); // ✅ Fixed import
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 
 /**
  * CronJobRegistrationService
@@ -8,7 +8,22 @@ const parser = require("cron-parser"); // ✅ Fixed import
  */
 class CronJobRegistrationService {
   constructor() {
-    this.db = admin.firestore();
+    this._admin = null;
+    this._db = null;
+  }
+
+  get admin() {
+    if (!this._admin) {
+      this._admin = require("firebase-admin");
+    }
+    return this._admin;
+  }
+
+  get db() {
+    if (!this._db) {
+      this._db = this.admin.firestore();
+    }
+    return this._db;
   }
 
   /**
@@ -142,7 +157,7 @@ class CronJobRegistrationService {
       ];
 
       const batch = this.db.batch();
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
 
       for (const job of cronJobs) {
         const jobRef = this.db.collection("cronJobs").doc(job.jobId);
@@ -187,7 +202,7 @@ class CronJobRegistrationService {
       if (!jobDoc.exists) return;
 
       const jobData = jobDoc.data();
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
 
       // Determine nextExecutionTime: manual override has priority
       const nextExecutionTime = jobData.manualNextExecutionTime || this.calculateNextRunTime(jobData.schedule);
@@ -246,14 +261,14 @@ class CronJobRegistrationService {
       // Convert to UTC for storage (Firestore Timestamps are always UTC)
       // The Date object returned by interval.next() is already in UTC internally
       const nextDate = interval.next().toDate();
-      return admin.firestore.Timestamp.fromDate(nextDate);
+      return Timestamp.fromDate(nextDate);
     } catch (error) {
       console.error(`[CRON REGISTRATION] Error calculating next run for "${cronExpression}"`, error);
       // fallback to +1 hour in server local time, then convert to UTC
       const fallback = new Date();
       const localHours = fallback.getHours();
       fallback.setHours(localHours + 1, 0, 0, 0);
-      return admin.firestore.Timestamp.fromDate(fallback);
+      return Timestamp.fromDate(fallback);
     }
   }
 
