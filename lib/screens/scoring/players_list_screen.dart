@@ -782,11 +782,17 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
         breakdown: Map<String, int>.from(fantasy?['breakdown'] ?? {}),
       );
 
+      final posRaw = player['position']?.toString() ?? '';
+      final posCode = _canonicalPositionCode(posRaw) ?? posRaw;
+
       return {
         'id': player['id'].toString(),
         'name': player['name'],
-        'position': player['position'],
+        'position': posCode,
         'team': player['teamName'],
+        'teamShortName': player['teamShortName'] ?? '',
+        'nationality': player['nationality'] ?? '',
+        'age': player['age'],
         'photoUrl': player['photoUrl'],
         'matchStats': playerStats,
         'scoringResult': scoringResult,
@@ -794,29 +800,63 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
     }).toList();
   }
 
+  /// Normalizes API/display position strings to GK / DEF / MID / FWD.
+  String? _canonicalPositionCode(Object? raw) {
+    final s = raw?.toString().trim() ?? '';
+    if (s.isEmpty) return null;
+    final upper = s.toUpperCase();
+    if (['GK', 'DEF', 'MID', 'FWD'].contains(upper)) return upper;
+    switch (s.toLowerCase()) {
+      case 'goalkeeper':
+        return 'GK';
+      case 'defender':
+        return 'DEF';
+      case 'midfielder':
+        return 'MID';
+      case 'forward':
+      case 'striker':
+        return 'FWD';
+      default:
+        return null;
+    }
+  }
+
+  bool _matchesPlayerSearch(Map<String, dynamic> player, String searchTerm) {
+    if (searchTerm.isEmpty) return true;
+    final pos = player['position']?.toString() ?? '';
+    final display = ScoringSystem.getPositionDisplayName(pos);
+    final haystacks = <String>[
+      player['name']?.toString() ?? '',
+      player['team']?.toString() ?? '',
+      player['teamShortName']?.toString() ?? '',
+      pos,
+      display,
+      player['nationality']?.toString() ?? '',
+      player['age']?.toString() ?? '',
+    ];
+    return haystacks.any((t) => t.toLowerCase().contains(searchTerm));
+  }
+
   List<Map<String, dynamic>> _filterPlayers(
     List<Map<String, dynamic>> players,
   ) {
     return players.where((player) {
-      // Search filter
       if (_searchController.text.isNotEmpty) {
-        final searchTerm = _searchController.text.toLowerCase();
-        final playerName = player['name'].toString().toLowerCase();
-        final teamName = player['team'].toString().toLowerCase();
-
-        if (!playerName.contains(searchTerm) &&
-            !teamName.contains(searchTerm)) {
+        final searchTerm = _searchController.text.toLowerCase().trim();
+        if (!_matchesPlayerSearch(player, searchTerm)) {
           return false;
         }
       }
 
-      // Position filter
-      if (_selectedPosition != 'All' &&
-          player['position'] != _selectedPosition) {
-        return false;
+      if (_selectedPosition != 'All') {
+        final code =
+            _canonicalPositionCode(player['position']) ??
+            player['position']?.toString();
+        if (code != _selectedPosition) {
+          return false;
+        }
       }
 
-      // Team filter
       if (_selectedTeam != 'All' && player['team'] != _selectedTeam) {
         return false;
       }
