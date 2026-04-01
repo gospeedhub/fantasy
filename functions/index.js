@@ -369,14 +369,15 @@ exports.validateInviteCode = onCall(async (request) => {
 exports.requestPasswordResetOtp = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   if (!isValidEmail(email)) {
-    throw new Error("Invalid email");
+    throw new HttpsError("invalid-argument", "Invalid email address");
   }
 
   // Check if user exists
   try {
     await admin.auth().getUserByEmail(email);
   } catch (e) {
-    throw new Error("No user found with this email address");
+    logger.warn(`Password reset OTP requested for non-existent email: ${email}`);
+    throw new HttpsError("not-found", "No user found with this email address");
   }
 
   const code = generateOtp();
@@ -404,7 +405,7 @@ exports.requestPasswordResetOtp = onCall(async (request) => {
     logger.error(`Failed to send password reset OTP to ${email}:`, error);
     // Clean up stored OTP if email fails
     await admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email).delete();
-    throw new Error("Failed to send password reset code. Please try again.");
+    throw new HttpsError("internal", "Failed to send password reset code. Please try again.");
   }
 });
 
@@ -568,45 +569,53 @@ exports.verifyPasswordResetOtp = onCall(async (request) => {
   const code = String(request.data?.code || "").trim();
 
   if (!isValidEmail(email) || !/^[0-9]{6}$/.test(code)) {
-    throw new Error("Invalid request");
+    throw new HttpsError("invalid-argument", "Invalid email or verification code format.");
   }
 
-  // Verify OTP
-  const ref = admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email);
-  const snap = await ref.get();
-  if (!snap.exists) {
-    throw new Error("Code not found. Request a new password reset code.");
-  }
-  const data = snap.data();
-  const now = Date.now();
-  if (now > data.expiresAt) {
+  try {
+    // Verify OTP
+    const ref = admin.firestore().collection(PASSWORD_RESET_COLLECTION).doc(email);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      throw new HttpsError("not-found", "Code not found. Request a new password reset code.");
+    }
+    const data = snap.data();
+    const now = Date.now();
+    if (now > data.expiresAt) {
+      await ref.delete();
+      throw new HttpsError("deadline-exceeded", "Code expired. Request a new password reset code.");
+    }
+    if (data.code !== code) {
+      const attempts = (data.attempts || 0) + 1;
+      await ref.update({ attempts });
+      throw new HttpsError("invalid-argument", "Incorrect code");
+    }
+
+    // OTP is verified - don't delete yet, wait for successful completion
+
+    // Instead of custom token, return success and store verification in Firestore
+    // This avoids the IAM permission issue
+    await admin.firestore().collection("passwordResetVerifications").doc(email).set({
+      verified: true,
+      verifiedAt: now,
+      expiresAt: now + (5 * 60 * 1000), // 5 minutes
+    });
+
+    // Now that verification is stored, clean up the OTP
     await ref.delete();
-    throw new Error("Code expired. Request a new password reset code.");
+
+    return {
+      ok: true,
+      message: "Code verified successfully. You can now reset your password.",
+      verificationId: email, // Use email as verification ID
+    };
+  } catch (error) {
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+    logger.error(`verifyPasswordResetOtp: Unhandled error for ${email}:`, error);
+    throw new HttpsError("internal", "Unable to verify reset code. Please try again.");
   }
-  if (data.code !== code) {
-    const attempts = (data.attempts || 0) + 1;
-    await ref.update({ attempts });
-    throw new Error("Incorrect code");
-  }
-
-  // OTP is verified - don't delete yet, wait for successful completion
-
-  // Instead of custom token, return success and store verification in Firestore
-  // This avoids the IAM permission issue
-  await admin.firestore().collection("passwordResetVerifications").doc(email).set({
-    verified: true,
-    verifiedAt: now,
-    expiresAt: now + (5 * 60 * 1000), // 5 minutes
-  });
-
-  // Now that verification is stored, clean up the OTP
-  await ref.delete();
-
-  return {
-    ok: true,
-    message: "Code verified successfully. You can now reset your password.",
-    verificationId: email, // Use email as verification ID
-  };
 });
 
 exports.createAdminInvite = onCall(async (request) => {

@@ -1089,7 +1089,7 @@ class HomeRightSidebar extends StatelessWidget {
         ToastService.showError('Service not available.');
       }
     } catch (e) {
-      ToastService.showError('Failed to share invite link. Please try again.');
+      ToastService.showError('Couldn\'t share the invite. Try again.');
     }
   }
 }
