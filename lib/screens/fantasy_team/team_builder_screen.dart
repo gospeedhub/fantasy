@@ -1083,77 +1083,60 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                 ),
               ),
               const SizedBox(width: 8),
-              // Formation Settings Button
-              PopupMenuButton<String>(
-                tooltip: 'Formation Settings',
-                onSelected: (value) {
-                  if (value == 'formation') {
-                    _showFormationDialog();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'formation',
-                    child: Row(
-                      children: [
-                        SvgPicture.asset(
-                          'lib/assets/svgs/formation.svg',
-                          width: 18,
-                          height: 18,
-                          colorFilter: ColorFilter.mode(
-                            AppTheme.primaryColor,
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text('Formation'),
-                      ],
-                    ),
-                  ),
-                ],
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.grey[700]
-                        : Colors.grey[200],
+              // Formation: single action opens dialog directly (no one-item popup menu)
+              Tooltip(
+                message: 'Formation',
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _showFormationDialog,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.grey[600]!
-                          : Colors.grey[300]!,
-                      width: 1,
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SvgPicture.asset(
-                        'lib/assets/svgs/formation.svg',
-                        width: 18,
-                        height: 18,
-                        colorFilter: ColorFilter.mode(
-                          Theme.of(context).brightness == Brightness.dark
-                              ? Colors.grey[400]!
-                              : Colors.grey[600]!,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Formation',
-                        style: TextStyle(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey[700]
+                            : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
                           color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.grey[400]
-                              : Colors.grey[600],
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                              ? Colors.grey[600]!
+                              : Colors.grey[300]!,
+                          width: 1,
                         ),
                       ),
-                    ],
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SvgPicture.asset(
+                            'lib/assets/svgs/formation.svg',
+                            width: 18,
+                            height: 18,
+                            colorFilter: ColorFilter.mode(
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.grey[400]!
+                                  : Colors.grey[600]!,
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Formation',
+                            style: TextStyle(
+                              color:
+                                  Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
