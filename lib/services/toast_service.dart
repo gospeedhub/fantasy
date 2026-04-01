@@ -63,6 +63,15 @@ class ToastService extends GetxService {
     }
   }
 
+  /// Show compact success toast for copy actions.
+  static void showCopyToast(String message) {
+    if (Get.isRegistered<ToastService>()) {
+      Get.find<ToastService>().copyToast(message);
+    } else {
+      debugPrint('Toast Copy: $message');
+    }
+  }
+
   // Instance methods for real usage
   void success(String message) {
     _showFadeToast(
@@ -116,6 +125,26 @@ class ToastService extends GetxService {
     );
   }
 
+  void copyToast(String message) {
+    final context = Get.context;
+    final isDarkMode =
+        context != null && Theme.of(context).brightness == Brightness.dark;
+    final Color copyBackground = isDarkMode ? Colors.green.shade500 : Colors.green.shade600;
+
+    _showFadeToast(
+      message: message,
+      backgroundColor: copyBackground,
+      icon: Icons.check_circle,
+      duration: const Duration(milliseconds: 1100),
+      borderRadius: 18,
+      maxWidth: 210,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      iconSize: 14,
+      fontSize: 12,
+      softWrap: false,
+    );
+  }
+
   /// Internal method to show fade in/out toast
   void _showFadeToast({
     required String message,
@@ -123,6 +152,13 @@ class ToastService extends GetxService {
     required Duration duration,
     IconData? icon,
     Color? textColor,
+    double borderRadius = 8,
+    double? maxWidth,
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    double iconSize = 20,
+    double? fontSize,
+    bool softWrap = true,
   }) {
     final overlay = Get.key.currentState?.overlay;
     if (overlay == null) {
@@ -150,6 +186,12 @@ class ToastService extends GetxService {
         icon: icon,
         textColor: textColor ?? Colors.white,
         duration: duration,
+        borderRadius: borderRadius,
+        maxWidth: maxWidth,
+        padding: padding,
+        iconSize: iconSize,
+        fontSize: fontSize,
+        softWrap: softWrap,
         onDismiss: removeEntry,
       ),
     );
@@ -170,6 +212,12 @@ class _FadeToastWidget extends StatefulWidget {
   final IconData? icon;
   final Color textColor;
   final Duration duration;
+  final double borderRadius;
+  final double? maxWidth;
+  final EdgeInsetsGeometry padding;
+  final double iconSize;
+  final double? fontSize;
+  final bool softWrap;
   final VoidCallback onDismiss;
 
   const _FadeToastWidget({
@@ -178,6 +226,12 @@ class _FadeToastWidget extends StatefulWidget {
     this.icon,
     required this.textColor,
     required this.duration,
+    required this.borderRadius,
+    required this.maxWidth,
+    required this.padding,
+    required this.iconSize,
+    required this.fontSize,
+    required this.softWrap,
     required this.onDismiss,
   });
 
@@ -228,8 +282,10 @@ class _FadeToastWidgetState extends State<_FadeToastWidget>
 
   @override
   Widget build(BuildContext context) {
+    final topOffset = MediaQuery.of(context).padding.top + 16;
+
     return Positioned(
-      top: 110,
+      top: topOffset,
       left: 0,
       right: 0,
       child: FadeTransition(
@@ -241,36 +297,40 @@ class _FadeToastWidgetState extends State<_FadeToastWidget>
               constraints: BoxConstraints(
                 maxWidth: Responsive.isMobile(context)
                     ? MediaQuery.of(context).size.width * 0.9
-                    : 400, // Cap width on larger screens
+                    : (widget.maxWidth ?? 400), // Cap width on larger screens
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: widget.padding,
               decoration: BoxDecoration(
                 color: widget.backgroundColor,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(widget.borderRadius),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (widget.icon != null) ...[
-                    Icon(widget.icon, color: widget.textColor, size: 20),
-                    const SizedBox(width: 12),
+                    Icon(widget.icon, color: widget.textColor, size: widget.iconSize),
+                    const SizedBox(width: 8),
                   ],
                   Flexible(
                     child: Text(
                       widget.message,
                       style: TextStyle(
                         color: widget.textColor,
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 14,
-                          tablet: 15,
-                          desktop: 16,
-                        ),
+                        fontSize:
+                            widget.fontSize ??
+                            Responsive.responsiveFontSize(
+                              context,
+                              mobile: 14,
+                              tablet: 15,
+                              desktop: 16,
+                            ),
                         fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
-                      softWrap: true,
+                      softWrap: widget.softWrap,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],

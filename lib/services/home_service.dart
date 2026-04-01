@@ -290,7 +290,7 @@ class HomeService extends GetxService {
         'dateRange': "Season 2025/26",
         'accentColor': 0xFFFFD700, // Gold
         'buttonText': 'See How',
-        'route': '/tutorial', //Navigate to tutorial
+        'route': '/tutorial/preview', // Navigate to tutorial preview
       },
       {
         'index': 1,

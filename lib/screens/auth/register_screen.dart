@@ -15,7 +15,6 @@ import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../utils/validators.dart';
 import '../../routes/app_router.dart';
-import 'tutorial_gate_screen.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -985,7 +984,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                                   // Navigate to tutorial gate screen only if email doesn't exist
                                   Get.toNamed(
-                                    AppRoutes.tutorial,
+                                    AppRoutes.tutorialOnboarding,
                                     arguments: {
                                       'title': 'Watch Tutorial Video',
                                       'description':
@@ -1288,12 +1287,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (isNewUser) {
           // NEW USER: Show tutorial then register
 
-          await Get.to(
-            () => TutorialGateScreen(
-              title: 'Watch Tutorial Video',
-              description:
+          await Get.toNamed(
+            AppRoutes.tutorialOnboarding,
+            arguments: {
+              'title': 'Watch Tutorial Video',
+              'description':
                   'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-              onVideoCompleted: () async {
+              'onVideoCompleted': () async {
                 try {
                   final registrationResult =
                       await _referralController.registerWithReferral(
@@ -1311,7 +1311,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 _authService.setRegistrationInProgress(false);
                 Get.offAllNamed(AppRoutes.home);
               },
-            ),
+            },
           );
         } else {
           // EXISTING USER: Clear the temporary session but STAY on this screen

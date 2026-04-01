@@ -59,11 +59,38 @@ class SmartInviteService extends GetxController {
       final message =
           customMessage ?? _getInviteMessage(inviteCode, inviteLink);
 
+      if (kIsWeb) {
+        await Clipboard.setData(ClipboardData(text: message));
+        _log('Invite copied to clipboard for web');
+        ToastService.showCopyToast('Invite copied');
+        return;
+      }
+
       _log('Opening share sheet with message: $message');
-      await Share.share(message, subject: 'Join me on GoSpeed Hub!');
+      final result = await Share.share(
+        message,
+        subject: 'Join me on GoSpeed Hub!',
+      );
+
+      if (result.status == ShareResultStatus.dismissed ||
+          result.status == ShareResultStatus.unavailable) {
+        _log('Share ended without confirmed action: ${result.status}');
+        return;
+      }
     } catch (e) {
+      final error = e.toString().toLowerCase();
+      final isUserDismiss =
+          error.contains('aborted') ||
+          error.contains('cancel') ||
+          error.contains('dismiss');
+
+      if (isUserDismiss) {
+        _log('Share cancelled by user: $e');
+        return;
+      }
+
       _log('Error in shareInvite: $e');
-      ToastService.showError('Failed to share invite link.');
+      ToastService.showError('Couldn\'t share the invite. Try again.');
     }
   }
 
@@ -87,6 +114,7 @@ class SmartInviteService extends GetxController {
       final inviteLink = generateSmartInviteLink(inviteCode);
       await Clipboard.setData(ClipboardData(text: inviteLink));
       _log('Link copied: $inviteLink');
+      ToastService.showCopyToast('Link copied');
     } catch (e) {
       _log('Error copying link: $e');
       ToastService.showError('Failed to copy link.');
@@ -112,6 +140,7 @@ class SmartInviteService extends GetxController {
 
       await Clipboard.setData(ClipboardData(text: inviteCode));
       _log('Code copied: $inviteCode');
+      ToastService.showCopyToast('Invite code copied');
     } catch (e) {
       _log('Error copying code: $e');
       ToastService.showError('Failed to copy code.');

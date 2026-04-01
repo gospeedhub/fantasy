@@ -441,7 +441,7 @@ class ReferralController extends GetxController {
       } catch (e) {
         print('Error using smart invite service: $e');
         ToastService.showError(
-          'Failed to share invite link. Please try again.',
+          'Couldn\'t share the invite. Try again.',
         );
       }
     } else {

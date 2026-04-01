@@ -22,6 +22,7 @@ import '../../widgets/home/welcome_carousel.dart';
 import '../../widgets/home/home_right_sidebar.dart';
 import '../../widgets/predictions/prediction_countdown_banner.dart';
 import '../../controllers/prediction_controller.dart';
+import '../../routes/app_router.dart';
 
 /// Refactored HomeScreen that focuses only on UI rendering
 /// Business logic is handled by HomeController
@@ -793,7 +794,7 @@ class HomeScreen extends StatelessWidget {
       case '/premier-league-teams':
         Get.to(() => const PremierLeagueTeamsScreen());
         break;
-      case '/tutorial':
+      case '/tutorial/preview':
         String userName = 'Challenger';
         try {
           if (Get.isRegistered<AuthService>()) {
@@ -809,7 +810,7 @@ class HomeScreen extends StatelessWidget {
         }
 
         Get.toNamed(
-          route,
+          AppRoutes.tutorialPreview,
           arguments: {
             'title': 'Welcome $userName!',
             'description':
@@ -1537,7 +1538,7 @@ class HomeScreen extends StatelessWidget {
         ToastService.showError('Service not available.');
       }
     } catch (e) {
-      ToastService.showError('Failed to share invite link. Please try again.');
+      ToastService.showError('Couldn\'t share the invite. Try again.');
     }
   }
 

@@ -180,6 +180,7 @@ users.json
 .fvmr
 
 #rules
+.cursor/rules/
 .agents/
 .agent/
 prompts/
