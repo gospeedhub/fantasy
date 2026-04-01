@@ -694,7 +694,8 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                         .scale(begin: const Offset(0.9, 0.9)),
 
                     OutlinedButton(
-                          onPressed: () => Get.toNamed(AppRoutes.tutorial),
+                          onPressed: () =>
+                              Get.toNamed(AppRoutes.tutorialPreview),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 42,

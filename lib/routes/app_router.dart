@@ -6,7 +6,8 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
-import '../screens/auth/tutorial_gate_screen.dart';
+import '../screens/auth/onboarding_tutorial_screen.dart';
+import '../screens/auth/tutorial_preview_screen.dart';
 // import '../screens/home/home_screen.dart'; // Mapped to MainScreen
 
 import '../screens/fantasy_team/team_builder_screen.dart';
@@ -88,7 +89,8 @@ class AppRoutes {
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';
   static const awards = '/awards';
-  static const tutorial = '/tutorial';
+  static const tutorialOnboarding = '/tutorial/onboarding';
+  static const tutorialPreview = '/tutorial/preview';
   static const settings = '/settings';
 
   static const main = '/main';
@@ -195,15 +197,27 @@ class AppRoutes {
     GetPage(name: pointsAnalysis, page: () => const PointsAnalysisScreen()),
     GetPage(name: awards, page: () => const AwardsScreen()),
     GetPage(
-      name: tutorial,
+      name: tutorialOnboarding,
       page: () {
         final args = Get.arguments as Map<String, dynamic>?;
-        return TutorialGateScreen(
+        return OnboardingTutorialScreen(
           onVideoCompleted: args?['onVideoCompleted'],
           title: args?['title'] ?? 'Watch Tutorial Video',
           description:
               args?['description'] ??
               'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+        );
+      },
+    ),
+    GetPage(
+      name: tutorialPreview,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return TutorialPreviewScreen(
+          title: args?['title'] ?? 'How to Play',
+          description:
+              args?['description'] ??
+              'Watch this short tutorial to learn gameplay basics before you start.',
         );
       },
     ),

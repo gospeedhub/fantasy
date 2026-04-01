@@ -15,7 +15,6 @@ import '../../controllers/referral_controller.dart';
 import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
-import 'tutorial_gate_screen.dart';
 import '../../services/deep_link_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -1067,13 +1066,13 @@ class _LoginScreenState extends State<LoginScreen> {
           // Mark registration as in-progress to prevent AuthWrapper redirection
           _authService.setRegistrationInProgress(true);
 
-          // Navigate directly to tutorial gate screen
-          await Get.to(
-            () => TutorialGateScreen(
-              title: 'Watch Tutorial Video',
-              description:
+          await Get.toNamed(
+            AppRoutes.tutorialOnboarding,
+            arguments: {
+              'title': 'Watch Tutorial Video',
+              'description':
                   'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-              onVideoCompleted: () async {
+              'onVideoCompleted': () async {
                 print(
                   '[INFO] [LoginScreen] Tutorial completed, completing registration...',
                 );
@@ -1103,7 +1102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Manual navigation to home
                 Get.offAllNamed(AppRoutes.home);
               },
-            ),
+            },
           );
         } else {
           // EXISTING USER: Only fetch referral stats, don't register

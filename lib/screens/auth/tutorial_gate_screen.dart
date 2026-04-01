@@ -7,7 +7,6 @@ import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart' as url_launcher;
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../services/connectivity_service.dart';
@@ -23,6 +22,11 @@ class TutorialGateScreen extends StatefulWidget {
   final Future<void> Function()? onVideoCompleted;
   final String title;
   final String description;
+  final bool showSkipAction;
+  final String pendingStatusText;
+  final String completedStatusText;
+  final String primaryButtonText;
+  final String primaryButtonTextWatched;
 
   const TutorialGateScreen({
     super.key,
@@ -30,6 +34,11 @@ class TutorialGateScreen extends StatefulWidget {
     this.title = 'Tutorial Video',
     this.description =
         'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+    this.showSkipAction = true,
+    this.pendingStatusText = 'You can skip this tutorial at any time.',
+    this.completedStatusText = 'Tutorial complete! You can now continue.',
+    this.primaryButtonText = 'Skip & Continue',
+    this.primaryButtonTextWatched = 'Continue',
   });
 
   @override
@@ -39,6 +48,7 @@ class TutorialGateScreen extends StatefulWidget {
 class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBindingObserver {
   VideoPlayerController? _videoController;
   YoutubePlayerController? _youtubeController;
+  final ScrollController _scrollController = ScrollController();
   bool _videoWatched = false;
   bool _videoSetupFailed = false;
   bool _videoPlayerReady = false;
@@ -597,8 +607,8 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
     final theme = Theme.of(context);
     final statusColor = _videoWatched ? Colors.green : accent;
     final statusText = _videoWatched
-        ? 'Tutorial complete! You can now continue.'
-        : 'You can skip this tutorial at any time.';
+        ? widget.completedStatusText
+        : widget.pendingStatusText;
 
     return Scaffold(
       appBar: MainAppBar(
@@ -608,7 +618,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
         showProfile: false,
         actions: [
           // Skip button - always visible
-          if (!_videoWatched)
+          if (widget.showSkipAction && !_videoWatched)
             TextButton(
               onPressed: _handleSkip,
               child: Text(
@@ -625,6 +635,8 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: Responsive.responsivePadding(context),
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -778,7 +790,9 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
                               ),
                             )
                           : Text(
-                              _videoWatched ? 'Continue' : 'Skip & Continue',
+                              _videoWatched
+                                  ? widget.primaryButtonTextWatched
+                                  : widget.primaryButtonText,
                               style: GoogleFonts.poppins(
                                 fontSize: Responsive.responsiveFontSize(
                                   context,
@@ -826,6 +840,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.dispose();
     _loadingTimer?.cancel();
     _autoRetryTimer?.cancel();
     // Do not stop monitoring globally as it may be used by other screens
