@@ -310,8 +310,20 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
       }
     }
 
+    bool matchesPlayerSearch(PremierLeaguePlayer player) {
+      if (searchLower.isEmpty) return true;
+      final haystacks = <String>[
+        player.name,
+        player.teamName,
+        player.teamShortName,
+        player.position,
+        player.positionDisplay,
+      ];
+      return haystacks.any((s) => s.toLowerCase().contains(searchLower));
+    }
+
     return _availablePlayers.where((player) {
-      final matchesSearch = player.name.toLowerCase().contains(searchLower);
+      final matchesSearch = matchesPlayerSearch(player);
       final matchesPosition =
           _positionFilter == 'All' || player.position == _positionFilter;
       final matchesTeam =
