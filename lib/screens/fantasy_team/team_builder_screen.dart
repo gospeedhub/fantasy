@@ -633,20 +633,17 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         : Responsive.isTablet(context)
         ? 24.0
         : 32.0;
+    final secondary = Theme.of(context).colorScheme.secondary;
     return Positioned(
       bottom: bottomOffset,
       right: rightOffset,
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppTheme.primaryColor, AppTheme.accentColor],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
+          color: secondary,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withOpacity(0.3),
+              color: secondary.withOpacity(0.35),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -673,7 +670,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               child: Text(
                 'Team Summary',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSecondary,
                   fontSize: Responsive.responsiveFontSize(
                     context,
                     mobile: 16,
