@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../routes/app_router.dart';
@@ -48,23 +49,25 @@ class SettingsScreen extends StatelessWidget {
                               : 40.0,
                         ),
 
-                        // Notifications Section
-                        _buildSectionTitle(context, 'Notifications'),
-                        SizedBox(
-                          height: Responsive.isMobile(context)
-                              ? 12.0
-                              : Responsive.isTablet(context)
-                              ? 16.0
-                              : 20.0,
-                        ),
-                        _buildNotificationSection(context),
-                        SizedBox(
-                          height: Responsive.isMobile(context)
-                              ? 24.0
-                              : Responsive.isTablet(context)
-                              ? 32.0
-                              : 40.0,
-                        ),
+                        // Push notifications: hide entire section on web (no parity with native push UX)
+                        if (!kIsWeb) ...[
+                          _buildSectionTitle(context, 'Notifications'),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 12.0
+                                : Responsive.isTablet(context)
+                                ? 16.0
+                                : 20.0,
+                          ),
+                          _buildNotificationSection(context),
+                          SizedBox(
+                            height: Responsive.isMobile(context)
+                                ? 24.0
+                                : Responsive.isTablet(context)
+                                ? 32.0
+                                : 40.0,
+                          ),
+                        ],
 
                         // Appearance Section
                         _buildSectionTitle(context, 'Appearance'),
