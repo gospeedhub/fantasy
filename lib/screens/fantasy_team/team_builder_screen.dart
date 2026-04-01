@@ -318,6 +318,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         player.teamShortName,
         player.position,
         player.positionDisplay,
+        player.nationality,
+        player.age.toString(),
       ];
       return haystacks.any((s) => s.toLowerCase().contains(searchLower));
     }
