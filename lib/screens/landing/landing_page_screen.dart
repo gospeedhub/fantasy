@@ -49,8 +49,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
     final DeepLinkService deepLinkService = Get.find<DeepLinkService>();
     final pendingCode = deepLinkService.pendingInviteCode.value;
 
-    // Show install prompt on mobile
-    if (Responsive.isMobile(context)) {
+    // Show install prompt on Android mobile only
+    if (Responsive.isMobile(context) &&
+        defaultTargetPlatform == TargetPlatform.android) {
       _showMobileInstallPrompt(pendingCode);
     } else if (pendingCode != null) {
       // Invite captured - UI will handle showing the banner/indicator
@@ -180,6 +181,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                 onPressed: () {
                   final url = AppConfig.getAppStoreUrlWithReferral(
                     inviteCode ?? '',
+                  );
+                  debugPrint(
+                    '[INFO] [LandingPage] Launching App Store URL: $url',
                   );
                   launchUrl(
                     Uri.parse(url),
@@ -403,6 +407,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                         Get.find<DeepLinkService>().pendingInviteCode.value;
                     final url = AppConfig.getAppStoreUrlWithReferral(
                       inviteCode ?? '',
+                    );
+                    debugPrint(
+                      '[INFO] [LandingPage] Launching App Store URL from NavBar: $url',
                     );
                     launchUrl(
                       Uri.parse(url),

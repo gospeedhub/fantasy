@@ -69,7 +69,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _referralController = Get.find<ReferralController>();
   }
 
-
   void _startResendCooldown() {
     _canResend = false;
     _resendCooldown = 60; // 1 minute cooldown
@@ -850,31 +849,31 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-        builder: (context) => GoogleSignInDialog(
-          initialIs18: is18,
-          initialShowReferralField: showReferralField,
-          initialInviteCode: pendingCode ?? referralCodeController.text,
-          referralCodeController: referralCodeController,
-          referralController: _referralController,
-          accent: accent,
-          onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
-            final dialogTime = dialogStopwatch.elapsedMilliseconds;
-            print(
-              '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
-            );
+      builder: (context) => GoogleSignInDialog(
+        initialIs18: is18,
+        initialShowReferralField: showReferralField,
+        initialInviteCode: pendingCode ?? referralCodeController.text,
+        referralCodeController: referralCodeController,
+        referralController: _referralController,
+        accent: accent,
+        onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
+          final dialogTime = dialogStopwatch.elapsedMilliseconds;
+          print(
+            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
+          );
 
-            setState(() {
-              is18 = confirmedIs18;
-              showReferralField = confirmedShowReferral;
-            });
+          setState(() {
+            is18 = confirmedIs18;
+            showReferralField = confirmedShowReferral;
+          });
 
-            print(
-              '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
-            );
-            await _handleGoogleSignIn();
-          },
-        ),
-      );
+          print(
+            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
+          );
+          await _handleGoogleSignIn();
+        },
+      ),
+    );
   }
 
   void _validateReferralCode(String code) async {
@@ -920,6 +919,11 @@ class _LoginScreenState extends State<LoginScreen> {
       print(
         'LoginScreen: Sign in result: ${result?.user?.email}',
       ); // Debug print
+
+      // Clear pending invite code upon successful login
+      if (result != null) {
+        Get.find<DeepLinkService>().consumePendingInviteCode();
+      }
       print('LoginScreen: Current route: ${Get.currentRoute}'); // Debug print
 
       // Navigation is handled automatically by AuthWrapper listening to user state changes
@@ -1060,9 +1064,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (isNewUser) {
           // NEW USER: Store credentials and show tutorial before creating account
-          print(
-            '[INFO] [LoginScreen] New user detected, showing tutorial...',
-          );
+          print('[INFO] [LoginScreen] New user detected, showing tutorial...');
 
           // Mark registration as in-progress to prevent AuthWrapper redirection
           _authService.setRegistrationInProgress(true);
@@ -1080,11 +1082,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // Register the new user with their display name and referral code
                 try {
-                  final registrationResult =
-                      await _referralController.registerWithReferral(
-                    displayName: result.user?.displayName ?? 'New Manager',
-                    referralCode: referralCode.isNotEmpty ? referralCode : null,
-                  );
+                  final registrationResult = await _referralController
+                      .registerWithReferral(
+                        displayName: result.user?.displayName ?? 'New Manager',
+                        referralCode: referralCode.isNotEmpty
+                            ? referralCode
+                            : null,
+                      );
 
                   if (registrationResult) {
                     Get.find<DeepLinkService>().consumePendingInviteCode();
@@ -1115,6 +1119,9 @@ class _LoginScreenState extends State<LoginScreen> {
           } catch (e) {
             print('Error loading referral stats for existing user: $e');
           }
+
+          // Clear pending invite code upon successful Google login for existing user
+          Get.find<DeepLinkService>().consumePendingInviteCode();
 
           // Reset registration progress for existing user to allow AuthWrapper navigation
           _authService.setRegistrationInProgress(false);
@@ -1268,6 +1275,9 @@ class _LoginScreenState extends State<LoginScreen> {
             );
             // ToastService.showSuccess('Signed in successfully with OTP!');
           }
+
+          // Clear pending invite code upon successful OTP login for existing user
+          Get.find<DeepLinkService>().consumePendingInviteCode();
         }
 
         // Navigation is handled automatically by AuthWrapper listening to user state changes

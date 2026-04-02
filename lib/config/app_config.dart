@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   // App Store URLs
   static const String androidPlayStoreUrl =
-      'intent://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub#Intent;scheme=http;package=com.android.vending;end;';
+      'https://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub';
 
   // Web landing page URL
   static const String webLandingPageUrl = 'https://gospeedhub.com';
@@ -28,11 +28,7 @@ class AppConfig {
       '282329571833-v5r1130mqe7ut83vsj6tu1muhi6c997q.apps.googleusercontent.com';
 
   // Deep link domains
-  static const List<String> deepLinkDomains = [
-    'gospeedhub.com',
-    'gospeed-hub.web.app',
-    'fantasyleague.page.link',
-  ];
+  static const List<String> deepLinkDomains = ['gospeedhub.com'];
 
   // Social media and marketing URLs
   static const String websiteUrl = 'https://gospeedhub.com';
@@ -47,8 +43,13 @@ class AppConfig {
   static const bool enableReferralSystem = true;
   static const bool enablePushNotifications = true;
 
-  // Referral parameters
-  static const String androidReferrerParam = 'referrer=invite_code_';
+  // Referral parameters (Structured for Google Play Install Referrer API)
+  static const String utmSourceInvite = 'invite';
+  static const String utmMediumReferral = 'referral';
+  static const String inviteCodeKey = 'invite_code';
+
+  // Legacy fallback parameter
+  static const String legacyAndroidReferrerParam = 'invite_code_';
 
   // QR code configuration
   static const int qrCodeVersion = 4;
@@ -94,7 +95,9 @@ class AppConfig {
   static const bool isStaging = environment == 'staging';
 
   // Debug configuration
-  static const bool enableDebugLogging = !isProduction;
+  static const bool enableDebugLogging =
+      !isProduction ||
+      bool.fromEnvironment('ENABLE_RELEASE_LOGGING', defaultValue: false);
   static const bool enableAnalytics = true;
   static const bool enableCrashReporting = true;
 
@@ -112,14 +115,28 @@ class AppConfig {
         return '${uri.scheme}://$host';
       }
     }
-    return webLandingPageUrl; 
+    return webLandingPageUrl;
   }
 
-  // App store URL with referral
+  // App store URL with structured referral
   static String getAppStoreUrlWithReferral(String inviteCode) {
-    final baseUrl = getAppStoreUrl();
-    final separator = baseUrl.contains('?') ? '&' : '?';
-    return '$baseUrl$separator$androidReferrerParam$inviteCode';
+    final baseUri = Uri.parse(androidPlayStoreUrl);
+
+    // Construct the structured referrer payload
+    final referrerPayload =
+        'utm_source=$utmSourceInvite'
+        '&utm_medium=$utmMediumReferral'
+        '&$inviteCodeKey=${Uri.encodeComponent(inviteCode)}';
+
+    // Add as query parameter to the base Play Store URL
+    final fullUri = baseUri.replace(
+      queryParameters: {
+        ...baseUri.queryParameters,
+        'referrer': referrerPayload,
+      },
+    );
+
+    return fullUri.toString();
   }
 
   // Download URL

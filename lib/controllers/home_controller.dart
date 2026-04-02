@@ -40,8 +40,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   final RxBool isPointsLoading = true.obs; // Start as true
   final RxBool isRankLoading = false.obs;
   final RxBool isFixturesLoading = false.obs;
-  final RxBool isTeamLoading =
-      true.obs; // Synchronize team state
+  final RxBool isTeamLoading = true.obs; // Synchronize team state
   final RxBool isWeekLoading = false.obs;
 
   // Cached data
@@ -139,9 +138,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      print(
-        '[INFO] HomeController: App resumed - refreshing data',
-      );
+      print('[INFO] HomeController: App resumed - refreshing data');
 
       // Update cached values
       _updateCachedValues();
@@ -505,13 +502,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-
   /// Refresh data
   Future<void> _refreshDataImmediately() async {
     try {
-      print(
-        '[INFO] HomeController: Refreshing data...',
-      );
+      print('[INFO] HomeController: Refreshing data...');
 
       // Load essential data
       await _loadEssentialDataOptimized();
@@ -519,9 +513,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       // Then load remaining data in background
       Future.microtask(() => _loadRemainingDataInBackground());
 
-      print(
-        '[SUCCESS] HomeController: Essential data loaded',
-      );
+      print('[SUCCESS] HomeController: Essential data loaded');
     } catch (e) {
       print('[ERROR] HomeController: Immediate data refresh failed: $e');
       // Set fallback values on error
@@ -543,9 +535,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         return;
       }
 
-      print(
-        '[INFO] HomeController: Loading essential data...',
-      );
+      print('[INFO] HomeController: Loading essential data...');
 
       final criticalTasks = [
         _refreshPointsImmediately(),
@@ -561,9 +551,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       // Then load background data
       await Future.wait(backgroundTasks);
 
-      print(
-        '[SUCCESS] HomeController: Essential data loaded',
-      );
+      print('[SUCCESS] HomeController: Essential data loaded');
     } catch (e) {
       print(
         '[ERROR] HomeController: Failed to load essential data with optimization: $e',
