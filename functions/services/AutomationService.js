@@ -10,6 +10,7 @@ const path = require("path");
 class AutomationService {
   constructor() {
     this.admin = require("firebase-admin");
+    const appConfig = require("../config/app_config");
     this.db = this.admin.firestore();
     this.weeklyPointsService = new WeeklyPointsService();
     this.gameweekService = new GameweekService();
@@ -279,7 +280,7 @@ class AutomationService {
       console.log("[REFRESHING] AutomationService: Starting real-time scoring check...");
 
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
 
       // Check if current gameweek is complete
       const isComplete = await this.gameweekService.isGameweekComplete(currentGameweek, season);
@@ -438,7 +439,7 @@ class AutomationService {
 
       // Check and complete finished fixtures
       const result = await this.retryOperation(
-        () => this.fixtureCompletionService.checkAndCompleteFinishedFixtures("2025/26"),
+        () => this.fixtureCompletionService.checkAndCompleteFinishedFixtures(appConfig.getCurrentSeasonString()),
         "check_fixture_completion",
       );
 
@@ -529,7 +530,7 @@ class AutomationService {
         // we MUST ensure rankings are updated here
         console.log("[RANKING] Starting nightly seasonal ranking recalculation...");
         try {
-          await this.realTimeScoring.calculateSeasonalRankings("2025/26");
+          await this.realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
           console.log("[SUCCESS] Nightly seasonal ranking recalculation completed");
 
           // Also recalculate prediction rankings
@@ -764,7 +765,7 @@ class AutomationService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Assignment result
    */
-  async triggerWeeklyPlayerPointsAssignment(gameweek, season = "2025/26") {
+  async triggerWeeklyPlayerPointsAssignment(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[ROBOT] AutomationService: Manually triggering player points assignment for Gameweek ${gameweek}`);
 
@@ -790,7 +791,7 @@ class AutomationService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Calculation result
    */
-  async triggerCompleteWeeklyCalculation(gameweek, season = "2025/26") {
+  async triggerCompleteWeeklyCalculation(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[ROBOT] AutomationService: Manually triggering complete weekly calculation for Gameweek ${gameweek}`);
 
@@ -1335,7 +1336,7 @@ class AutomationService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Validation results
    */
-  async validateAndFixDataAvailability(season = "2025/26") {
+  async validateAndFixDataAvailability(season = appConfig.getCurrentSeasonString()) {
     console.log("[DEBUG] AutomationService: Validating data availability...");
 
     const currentGameweek = await this.gameweekService.getCurrentGameweek();
@@ -1526,7 +1527,7 @@ class AutomationService {
         const batchResult = await this.processCollectionBatch(
           data.collection,
           data.missingGameweeks,
-          "2025/26",
+          appConfig.getCurrentSeasonString(),
         );
 
         results.processed.push({
@@ -1906,7 +1907,7 @@ class AutomationService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Validation and fix results
    */
-  async triggerDataValidationAndFix(season = "2025/26") {
+  async triggerDataValidationAndFix(season = appConfig.getCurrentSeasonString()) {
     console.log("[DEBUG] AutomationService: Triggering manual data validation...");
 
     try {
@@ -1945,7 +1946,7 @@ class AutomationService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Season end processing results
    */
-  async processSeasonEnd(actualWinnerTeamId, season = "2025/26") {
+  async processSeasonEnd(actualWinnerTeamId, season = appConfig.getCurrentSeasonString()) {
     console.log(`[SEASON END] Processing season end with winner ${actualWinnerTeamId} for season ${season}`);
 
     try {

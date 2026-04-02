@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { FieldValue } = require("firebase-admin/firestore");
 
 /**
@@ -105,7 +106,7 @@ class ReferralService {
                 description: `Referral bonus (Level ${level})`,
                 level: level,
                 gameweek: gameweek || 0,
-                season: season || "2025/26"
+                season: season || appConfig.getCurrentSeasonString()
             },
         });
     }

@@ -192,3 +192,7 @@ testing/
 .fvmrc
 lib/firebase_options.dart
 gospeed_hub_admin_panel/lib/firebase_options.dart
+emulator_data/
+.well-known/
+empty/
+deeplinklogs.txt

@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 const ScoringEngineService = require("./ScoringEngineService");
 const UserTeamService = require("./UserTeamService");
 const UserPointsService = require("./UserPointsService");
@@ -70,7 +71,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Real standings result
    */
-  async calculateRealWeeklyStandings(gameweek, season = "2025/26") {
+  async calculateRealWeeklyStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
     const processingKey = `calculate_standings_${gameweek}_${season}`;
 
     // Check if already processing this gameweek
@@ -326,7 +327,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Mock standings result
    */
-  async generateMockStandings(gameweek, season = "2025/26") {
+  async generateMockStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Generating mock standings for Gameweek ${gameweek}`);
 
@@ -428,7 +429,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Mock standings result
    */
-  async createMockTeamsAndStandings(gameweek, season = "2025/26") {
+  async createMockTeamsAndStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Creating mock teams and standings for Gameweek ${gameweek}`);
 
@@ -523,7 +524,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<boolean>} Whether points are already complete
    */
-  async isWeeklyPlayerPointsComplete(gameweek, season = "2025/26") {
+  async isWeeklyPlayerPointsComplete(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
 
@@ -561,10 +562,10 @@ class WeeklyPointsService {
   /**
    * Calculate weekly points for all users in a specific gameweek
    * @param {number} gameweek - Gameweek number
-   * @param {string} season - Season identifier (default: '2025/26')
+   * @param {string} season - Season identifier (default: from appConfig)
    * @return {Promise<Object>} Result object with calculation summary
    */
-  async calculateWeeklyPoints(gameweek, season = "2025/26") {
+  async calculateWeeklyPoints(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[STARTUP] WeeklyPointsService: Starting weekly points calculation for Gameweek ${gameweek}`);
 
@@ -684,7 +685,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} User team performance data
    */
-  async calculateUserTeamPerformance(userId, gameweek, season = "2025/26") {
+  async calculateUserTeamPerformance(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[CALCULATE] Calculating performance for user ${userId} in Gameweek ${gameweek}`);
 
@@ -849,7 +850,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of user teams
    */
-  async getAllUserTeamsForGameweek(gameweek, season = "2025/26") {
+  async getAllUserTeamsForGameweek(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Get all teams that belong to this season and were created before or in this gameweek
       const snapshot = await this.db
@@ -892,7 +893,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} User team data or null
    */
-  async getUserTeamForGameweek(userId, gameweek, season = "2025/26") {
+  async getUserTeamForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Use userId as document ID (consistent with UserTeamService)
       // Filter by season field if needed
@@ -944,7 +945,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of player points
    */
-  async getPlayerPointsForGameweek(playerIds, gameweek, season = "2025/26") {
+  async getPlayerPointsForGameweek(playerIds, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const playerPoints = [];
 
@@ -1002,7 +1003,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<number>} User's rank
    */
-  async calculateUserRank(userId, gameweek, season = "2025/26") {
+  async calculateUserRank(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Get all weekly performances for this gameweek
       const snapshot = await this.db
@@ -1054,7 +1055,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateGameweekStandings(gameweek, season = "2025/26") {
+  async updateGameweekStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating gameweek standings for Gameweek ${gameweek}`);
 
@@ -1134,7 +1135,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} Weekly performance data or null
    */
-  async getUserWeeklyPerformance(userId, gameweek, season = "2025/26") {
+  async getUserWeeklyPerformance(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const docId = `${userId}_${gameweek}_${season}`;
       const doc = await this.db
@@ -1159,7 +1160,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} Team performance history or null
    */
-  async getTeamPerformanceHistory(userId, season = "2025/26") {
+  async getTeamPerformanceHistory(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       // First check if we have stored performance history
       const doc = await this.db
@@ -1186,7 +1187,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} Calculated team performance or null
    */
-  async calculateTeamPerformanceFromUserTeam(userId, season = "2025/26") {
+  async calculateTeamPerformanceFromUserTeam(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[CALCULATE] Calculating team performance for user ${userId} from user team data`);
 
@@ -1311,7 +1312,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<number>} Total team points
    */
-  async calculateTeamPointsForGameweek(playerIds, gameweek, season = "2025/26") {
+  async calculateTeamPointsForGameweek(playerIds, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       let totalPoints = 0;
 
@@ -1343,7 +1344,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of available gameweeks
    */
-  async getAvailableGameweeks(season = "2025/26") {
+  async getAvailableGameweeks(season = appConfig.getCurrentSeasonString()) {
     try {
       // Use GameweekService to get available gameweeks
       const GameweekService = require("./GameweekService");
@@ -1361,7 +1362,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Array<number>>} Array of gameweeks with standings
    */
-  async getGameweeksWithStandings(season = "2025/26") {
+  async getGameweeksWithStandings(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Getting gameweeks with standings for season: ${season}`);
 
@@ -1421,7 +1422,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Assignment result
    */
-  async assignWeeklyPlayerPoints(gameweek, season = "2025/26") {
+  async assignWeeklyPlayerPoints(gameweek, season = appConfig.getCurrentSeasonString()) {
     const processingKey = `assign_points_${gameweek}_${season}`;
 
     // Check if already processing this gameweek
@@ -1572,7 +1573,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Calculation result
    */
-  async calculatePointsForSpecificPlayers(playerIds, gameweek, season = "2025/26") {
+  async calculatePointsForSpecificPlayers(playerIds, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[CALCULATE] Calculating points for ${playerIds.length} specific players in Gameweek ${gameweek}`);
 
@@ -1655,7 +1656,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} Player statistics for the gameweek (aggregated from all matches)
    */
-  async fetchPlayerStatsForGameweek(playerId, gameweek, season = "2025/26") {
+  async fetchPlayerStatsForGameweek(playerId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Query Firestore for player match stats
       // Note: Parse playerId to int/string matching what's stored
@@ -1741,7 +1742,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Points calculation result
    */
-  async calculatePlayerPoints(playerId, stats, position, season = "2025/26") {
+  async calculatePlayerPoints(playerId, stats, position, season = appConfig.getCurrentSeasonString()) {
     try {
       // Use the existing scoring engine to calculate points
       const ruleset = await this.scoringEngine.getActiveRuleset(season);
@@ -1858,7 +1859,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateTeamPerformanceHistory(userId, season = "2025/26") {
+  async updateTeamPerformanceHistory(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating team performance history for user ${userId}`);
 
@@ -1940,7 +1941,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object|null>} Gameweek standings or null
    */
-  async getGameweekStandings(gameweek, season = "2025/26") {
+  async getGameweekStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-"); // Replace / with - for Firestore compatibility
       const docId = `${gameweek}_${safeSeason}`;
@@ -1968,7 +1969,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateUnifiedPointsWithTeamPerformance(userId, gameweek, gameweekPoints, season = "2025/26") {
+  async updateUnifiedPointsWithTeamPerformance(userId, gameweek, gameweekPoints, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UNIFIED] Updating unified points for user ${userId}: +${gameweekPoints} team performance points (Gameweek ${gameweek})`);
 
@@ -1997,7 +1998,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Update result
    */
-  async triggerGameweekRankingUpdate(gameweek, season = "2025/26") {
+  async triggerGameweekRankingUpdate(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[GAMEWEEK] Triggering gameweek ranking update for Gameweek ${gameweek}`);
 
@@ -2030,7 +2031,7 @@ class WeeklyPointsService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Recalculation result
    */
-  async recalculateUserUnifiedPoints(userId, season = "2025/26") {
+  async recalculateUserUnifiedPoints(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[RECALCULATE] Recalculating unified points for user ${userId}`);
 
@@ -2049,7 +2050,7 @@ class WeeklyPointsService {
    * DEPRECATED: Use FixtureCompletionService + FirestoreSyncService stack instead
    * This method is kept for legacy compatibility but now just logs a warning.
    */
-  async populatePlayerMatchStatsForGameweek(gameweek, season = "2025/26") {
+  async populatePlayerMatchStatsForGameweek(gameweek, season = appConfig.getCurrentSeasonString()) {
     console.warn("[DEPRECATED] populatePlayerMatchStatsForGameweek called. Use real API sync instead.");
     return { success: true, populated: 0, message: "Deprecated - using real data flow" };
   }

@@ -1,5 +1,6 @@
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const GameweekService = require("./GameweekService");
+const appConfig = require("../config/app_config");
 
 class UserPointsService {
   /**
@@ -47,7 +48,7 @@ class UserPointsService {
         gameweekRank = {
           rank: gameweekData.rank || 0,
           points: gameweekData.points || gameweekData.total || 0,
-          season: gameweekData.season || "2025/26",
+          season: gameweekData.season || appConfig.getCurrentSeasonString(),
         };
       }
 
@@ -64,7 +65,7 @@ class UserPointsService {
           predictionPoints: 0,
         },
         lastUpdated: data.lastUpdated,
-        season: data.season || "2025/26",
+        season: data.season || appConfig.getCurrentSeasonString(),
         gameweekBreakdown: data.gameweekBreakdown || {},
       };
 
@@ -114,7 +115,7 @@ class UserPointsService {
 
       // Get current gameweek to populate initial breakdown
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
 
       const userPointsData = {
         userId,
@@ -161,7 +162,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Object>} Points breakdown and total
    */
-  async calculateAllPointsSources(userId, season = "2025/26") {
+  async calculateAllPointsSources(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[PARALLEL] Calculating all points sources for user ${userId} in parallel`);
 
@@ -220,7 +221,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Team performance points
    */
-  async getTeamPerformancePoints(userId, season = "2025/26") {
+  async getTeamPerformancePoints(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       // FIXED: Use userPoints.pointsBreakdown.teamPerformance directly
       // This is the correct source because WeeklyPointsService updates it via updateUserPoints()
@@ -450,7 +451,7 @@ class UserPointsService {
       // Store ALL point sources per gameweek if gameweek is provided
       if (metadata.gameweek) {
         const gameweek = metadata.gameweek;
-        const season = metadata.season || "2025/26";
+        const season = metadata.season || appConfig.getCurrentSeasonString();
 
         // Update the specific source field for this gameweek
         if (isAdditive) {
@@ -592,7 +593,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Object>} Recalculation result
    */
-  async recalculateUserPoints(userId, season = "2025/26") {
+  async recalculateUserPoints(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[RECALCULATE] Recalculating all points for user ${userId}`);
 
@@ -647,7 +648,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Object>} Batch recalculation result
    */
-  async batchRecalculateUserPoints(userIds, season = "2025/26") {
+  async batchRecalculateUserPoints(userIds, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[BATCH_RECALCULATE] Recalculating points for ${userIds.length} users`);
 
@@ -737,7 +738,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateUserGameweekRank(userId, gameweek, season = "2025/26") {
+  async updateUserGameweekRank(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[GAMEWEEK_RANK] Updating gameweek rank for user ${userId} in gameweek ${gameweek}`);
 
@@ -786,7 +787,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateAllUsersGameweekRanks(gameweek, season = "2025/26") {
+  async updateAllUsersGameweekRanks(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[BATCH_GAMEWEEK_RANK] Updating gameweek ranks for all users in gameweek ${gameweek}`);
 
@@ -853,7 +854,7 @@ class UserPointsService {
    * @param {Number} limit - Maximum number of users to return
    * @return {Promise<Array>} Sorted user rankings
    */
-  async getAllUsersRankings(season = "2025/26", limit = 1000) {
+  async getAllUsersRankings(season = appConfig.getCurrentSeasonString(), limit = 1000) {
     try {
       const snapshot = await this.db.collection("userPoints")
         .orderBy("totalPoints", "desc")
@@ -891,7 +892,7 @@ class UserPointsService {
    * @param {Number} limit - Maximum number of users to return
    * @return {Promise<Array>} Gameweek rankings
    */
-  async getGameweekRankings(gameweek, season = "2025/26", limit = 1000) {
+  async getGameweekRankings(gameweek, season = appConfig.getCurrentSeasonString(), limit = 1000) {
     try {
       console.log(`[GAMEWEEK] Getting comprehensive rankings for Gameweek ${gameweek} with parallel processing`);
 
@@ -993,7 +994,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Object>} Gameweek points breakdown
    */
-  async getUserGameweekPoints(userId, gameweek, season = "2025/26") {
+  async getUserGameweekPoints(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // First, try to get stored gameweek data from userPoints collection
       const userPointsDoc = await this.db.collection("userPoints").doc(userId).get();
@@ -1093,7 +1094,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<void>}
    */
-  async updateGameweekPointsTotal(userId, gameweek, totalPoints, season = "2025/26") {
+  async updateGameweekPointsTotal(userId, gameweek, totalPoints, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
 
@@ -1117,7 +1118,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Object>} Recalculation result
    */
-  async recalculateAllGameweekPointsTotals(userId, season = "2025/26") {
+  async recalculateAllGameweekPointsTotals(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[RECALCULATE] Recalculating all gameweek points totals for user ${userId}`);
 
@@ -1199,7 +1200,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Team performance points
    */
-  async getTeamPerformancePointsForGameweek(userId, gameweek, season = "2025/26") {
+  async getTeamPerformancePointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
 
@@ -1249,7 +1250,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Prediction points
    */
-  async getPredictionPointsForGameweek(userId, gameweek, season = "2025/26") {
+  async getPredictionPointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const predictionsSnapshot = await this.db
         .collection("weeklyMatchPredictions")
@@ -1278,7 +1279,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Referral points
    */
-  async getReferralPointsForGameweek(userId, gameweek, season = "2025/26") {
+  async getReferralPointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Get referrals completed in this gameweek
       const gameweekStart = this.getGameweekStartDate(gameweek, season);
@@ -1349,7 +1350,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<void>}
    */
-  async recalculateSingleGameweekRank(userId, gameweek, season = "2025/26") {
+  async recalculateSingleGameweekRank(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
       const gameweekDocId = `${gameweek}_${safeSeason}`;
@@ -1412,7 +1413,7 @@ class UserPointsService {
   /**
    * Fast path to safely insert a user directly into a gameweek ranking doc without heavy recalculation
    */
-  async insertUserIntoGameweekRanking(userId, points, displayName, teamName, gameweek, season = "2025/26") {
+  async insertUserIntoGameweekRanking(userId, points, displayName, teamName, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
       const docRef = this.db.collection("gameweekRankings").doc(`${gameweek}_${safeSeason}`);
@@ -1460,7 +1461,7 @@ class UserPointsService {
   /**
    * Fast path to safely insert a user directly into seasonal ranking doc without heavy recalculation
    */
-  async insertUserIntoSeasonalRanking(userId, points, displayName, teamName, season = "2025/26") {
+  async insertUserIntoSeasonalRanking(userId, points, displayName, teamName, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
       const docRef = this.db.collection("seasonalRankings").doc(`season_${safeSeason}`);
@@ -1513,7 +1514,7 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<void>}
    */
-  async recalculateUserGameweekRanks(userId, season = "2025/26") {
+  async recalculateUserGameweekRanks(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId}`);
 
@@ -1630,12 +1631,12 @@ class UserPointsService {
     return gameweek <= 3;
   }
 
-  getGameweekStartDate(gameweek, season = "2025/26") {
+  getGameweekStartDate(gameweek, season = appConfig.getCurrentSeasonString()) {
     // This is a placeholder - in a real app, this would come from a database or config
     return Timestamp.fromDate(new Date());
   }
 
-  getGameweekEndDate(gameweek, season = "2025/26") {
+  getGameweekEndDate(gameweek, season = appConfig.getCurrentSeasonString()) {
     // This is a placeholder - in a real app, this would come from a database or config
     return Timestamp.fromDate(new Date());
   }

@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 
 class RealTimeScoringService {
   constructor() {
@@ -119,7 +120,7 @@ class RealTimeScoringService {
    * @param {Number} gameweek - Gameweek number
    * @param {String} season - Season identifier
    */
-  async updateUserTeamPoints(gameweek, season = "2025/26") {
+  async updateUserTeamPoints(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating user team points for Gameweek ${gameweek}`);
 
@@ -205,7 +206,7 @@ class RealTimeScoringService {
   /**
    * Process all players for a gameweek using 5-step process (like WeeklyPointsService)
    */
-  async processAllPlayersForGameweek(gameweek, season = "2025/26") {
+  async processAllPlayersForGameweek(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[STARTUP] Starting 5-step process for Gameweek ${gameweek}`);
 
@@ -325,7 +326,7 @@ class RealTimeScoringService {
         playerId,
         matchId,
         playerPosition,
-        "2025/26",
+        appConfig.getCurrentSeasonString(),
       );
 
       if (pointsResult.success) {
@@ -342,12 +343,12 @@ class RealTimeScoringService {
         const usersWithPlayer = await this.getUsersWithPlayer(playerId);
         for (const userId of usersWithPlayer) {
           try {
-            await this.updateUserSeasonTotals(userId, "2025/26");
+            await this.updateUserSeasonTotals(userId, appConfig.getCurrentSeasonString());
 
             // : Trigger UserPoints recalculation for all users with this player
             const UserPointsService = require("./UserPointsService");
             const userPointsService = new UserPointsService();
-            await userPointsService.recalculateUserPoints(userId, "2025/26");
+            await userPointsService.recalculateUserPoints(userId, appConfig.getCurrentSeasonString());
             console.log(`[UNIFIED] Recalculated UserPoints for user ${userId} due to player ${playerId} stats change`);
           } catch (error) {
             console.log(`[WARNING] Could not update season totals for user ${userId}: ${error.message}`);
@@ -546,7 +547,7 @@ class RealTimeScoringService {
       const GameweekService = require("./GameweekService");
       const gameweekService = new GameweekService();
       const currentGameweek = await gameweekService.getCurrentGameweek();
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
 
       // Get the team's creation gameweek - only process from that gameweek onward
       const creationGameweek = teamData.creationGameweek || currentGameweek;
@@ -1323,7 +1324,7 @@ class RealTimeScoringService {
       const GameweekService = require("./GameweekService");
       const gameweekService = new GameweekService();
       const currentGameweek = await gameweekService.getCurrentGameweek();
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
 
       // Perform cleanup and re-ranking operations in parallel for maximum speed
       console.log("[PARALLEL] Starting parallel cleanup and re-ranking operations...");
@@ -1388,12 +1389,12 @@ class RealTimeScoringService {
    */
   async storeWeeklyPlayerPoints(playerId, gameweek, pointsData, playerStats) {
     try {
-      const safeSeason = "2025/26".replace(/\//g, "-");
+      const safeSeason = appConfig.getCurrentSeasonString().replace(/\//g, "-");
       const weeklyPlayerPoints = {
         playerId,
         gameweek,
         season: safeSeason,
-        originalSeason: "2025/26",
+        originalSeason: appConfig.getCurrentSeasonString(),
         playerName: playerStats.playerName || `Player ${playerId}`,
         position: playerStats.position || "Unknown",
         pointsTotal: pointsData.pointsTotal,
@@ -1422,14 +1423,16 @@ class RealTimeScoringService {
    */
   async updatePlayerSeasonTotals(playerId, pointsData) {
     try {
+      const season = appConfig.getCurrentSeasonString();
+      const safeSeason = season.replace(/\//g, "-");
       const playerSeasonDoc = await this.db
         .collection("player_season_totals")
-        .doc(`${playerId}_2025-26`)
+        .doc(`${playerId}_${safeSeason}`)
         .get();
 
       const currentTotals = playerSeasonDoc.exists ? playerSeasonDoc.data() : {
         playerId,
-        season: "2025-26",
+        season: season,
         totalPoints: 0,
         totalGameweeks: 0,
         averagePoints: 0,
@@ -1446,7 +1449,7 @@ class RealTimeScoringService {
 
       await this.db
         .collection("player_season_totals")
-        .doc(`${playerId}_2025-26`)
+        .doc(`${playerId}_${safeSeason}`)
         .set(updatedTotals);
 
       console.log(`[UPDATE] Updated season totals for player ${playerId}: ${updatedTotals.totalPoints} total points`);
@@ -1465,7 +1468,7 @@ class RealTimeScoringService {
       const teamScoreService = this.getTeamScoreService();
 
       // Get all users who have this player in their team
-      const usersWithPlayer = await this.getUsersWithPlayer(playerId, "2025/26");
+      const usersWithPlayer = await this.getUsersWithPlayer(playerId, appConfig.getCurrentSeasonString());
 
       if (usersWithPlayer.length === 0) {
         console.log(`[WARNING] No users found with player ${playerId}`);
@@ -1477,7 +1480,7 @@ class RealTimeScoringService {
       // Create parallel operations with retry mechanism
       const updateOperations = usersWithPlayer.map((userId) =>
         () => this.retryOperation(
-          () => teamScoreService.calculateTeamScore(userId, gameweek, "2025/26"),
+          () => teamScoreService.calculateTeamScore(userId, gameweek, appConfig.getCurrentSeasonString()),
           `team_score_update_${userId}_${gameweek}`,
         ),
       );
@@ -1666,7 +1669,7 @@ class RealTimeScoringService {
   /**
    * Get users with a specific player
    */
-  async getUsersWithPlayer(playerId, season = "2025/26") {
+  async getUsersWithPlayer(playerId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[QUERY] Fetching users with player ${playerId} for season ${season}`);
 
@@ -1790,7 +1793,7 @@ class RealTimeScoringService {
   /**
    * Calculate seasonal rankings using unified points system (OPTIMIZED FOR 1M+ USERS)
    */
-  async calculateSeasonalRankings(season = "2025/26") {
+  async calculateSeasonalRankings(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[CALCULATE] Calculating seasonal rankings for ${season} using unified points system`);
 
@@ -1917,13 +1920,13 @@ class RealTimeScoringService {
       // Check if gameweek is complete
       const GameweekService = require("./GameweekService");
       const gameweekService = new GameweekService();
-      const isComplete = await gameweekService.isGameweekComplete(gameweek, "2025/26");
+      const isComplete = await gameweekService.isGameweekComplete(gameweek, appConfig.getCurrentSeasonString());
 
       if (isComplete) {
         console.log(`[INFO] Gameweek ${gameweek} is complete, updating standings...`);
 
         const weeklyPointsService = this.getWeeklyPointsService();
-        await weeklyPointsService.updateGameweekStandings(gameweek, "2025/26");
+        await weeklyPointsService.updateGameweekStandings(gameweek, appConfig.getCurrentSeasonString());
 
         console.log(`[SUCCESS] Standings updated for gameweek ${gameweek}`);
       } else {
@@ -2285,7 +2288,7 @@ class RealTimeScoringService {
    * @param {String} season - Season identifier
    * @param {Number} startGameweek - Gameweek to start recalculation from
    */
-  async recalculateGameweekRankingsAfterTeamChange(currentGameweek, season = "2025/26", startGameweek = 1) {
+  async recalculateGameweekRankingsAfterTeamChange(currentGameweek, season = appConfig.getCurrentSeasonString(), startGameweek = 1) {
     try {
       console.log(`[GAMEWEEK_RANK_RECALC] Recalculating gameweek rankings after team change for season ${season} (Start: GW${startGameweek})`);
 
@@ -2323,7 +2326,7 @@ class RealTimeScoringService {
    * @param {String} season - Season identifier
    * @param {Number} startGameweek - Gameweek to start update from
    */
-  async updateUserPointsRankingsAfterTeamDeletion(currentGameweek, season = "2025/26", startGameweek = 1) {
+  async updateUserPointsRankingsAfterTeamDeletion(currentGameweek, season = appConfig.getCurrentSeasonString(), startGameweek = 1) {
     try {
       console.log(`[USERPOINTS_RANKING] Starting userPoints ranking update after team deletion for season ${season} (Start: GW${startGameweek})`);
 
@@ -2356,7 +2359,7 @@ class RealTimeScoringService {
    * Update seasonal rankings in userPoints collection
    * @param {String} season - Season identifier
    */
-  async updateSeasonalRankingsInUserPoints(season = "2025/26") {
+  async updateSeasonalRankingsInUserPoints(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[SEASONAL_RANKING] Updating seasonal rankings in userPoints collection for ${season}`);
 
@@ -2415,7 +2418,7 @@ class RealTimeScoringService {
   /**
    * Update user's season totals
    */
-  async updateUserSeasonTotals(userId, season = "2025/26") {
+  async updateUserSeasonTotals(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       const teamScoreService = this.getTeamScoreService();
       const seasonalStats = await teamScoreService.calculateSeasonalStats(userId, season.replace("/", "-"));
@@ -2440,7 +2443,7 @@ class RealTimeScoringService {
   /**
    * Update specific user's display name in gameweek standings (without recalculating standings)
    */
-  async updateUserDisplayNameInGameweekStandings(userId, newDisplayName, gameweek, season = "2025/26") {
+  async updateUserDisplayNameInGameweekStandings(userId, newDisplayName, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating display name for user ${userId} in gameweek ${gameweek} standings for ${season}`);
 
@@ -2495,7 +2498,7 @@ class RealTimeScoringService {
   /**
    * Update specific user's display name in seasonal rankings (without recalculating standings)
    */
-  async updateUserDisplayNameInSeasonalRankings(userId, newDisplayName, season = "2025/26") {
+  async updateUserDisplayNameInSeasonalRankings(userId, newDisplayName, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating display name for user ${userId} in seasonal rankings for ${season}`);
 
@@ -2550,7 +2553,7 @@ class RealTimeScoringService {
   /**
    * Update overall standings collection with fresh display names
    */
-  async updateOverallStandingsCollection(collectionName, season = "2025/26") {
+  async updateOverallStandingsCollection(collectionName, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[UPDATE] Updating ${collectionName} with fresh display names for ${season}`);
 
@@ -2645,7 +2648,7 @@ class RealTimeScoringService {
   /**
    * Get user's season totals
    */
-  async getUserSeasonTotals(userId, season = "2025/26") {
+  async getUserSeasonTotals(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       const docSnapshot = await this.db
         .collection("user_season_totals")
@@ -3170,7 +3173,7 @@ class RealTimeScoringService {
 
       // Update seasonal rankings
       console.log("[RANKING] Updating seasonal rankings...");
-      await this.calculateSeasonalRankings("2025/26");
+      await this.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
 
       console.log("[SUCCESS] Completed standings and seasonal rankings updates for all gameweeks");
     } catch (error) {

@@ -979,6 +979,7 @@ app.use("/api/admin/users", lazyRoute("./routes/admin-users"));
 
 // Admin Winners Routes
 app.use("/api/admin/winners", lazyRoute("./routes/admin-winners"));
+app.use("/api/admin/predictions", lazyRoute("./routes/admin-predictions"));
 
 // Intelligent automation features are now integrated into the existing automation routes
 
@@ -1621,7 +1622,7 @@ app.get("/api/mock/league-table", async (req, res) => {
     const response = {
       entries: leagueTable,
       lastUpdated: new Date().toISOString(),
-      season: "2025/26",
+      season: appConfig.getCurrentSeasonString(),
       gameweek: 4,
       totalTeams: leagueTable.length,
     };

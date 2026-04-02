@@ -1,4 +1,6 @@
 const express = require("express");
+const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const router = express.Router();
 const AutomationService = require("../services/AutomationService");
 const DataChangeListenerService = require("../services/DataChangeListenerService");
@@ -421,7 +423,7 @@ router.post("/test/add-to-standings", async (req, res) => {
       userId,
       teamData || { userId, teamName: "Test Team" },
       gameweek || 1,
-      season || "2025/26",
+      season || appConfig.getCurrentSeasonString(),
     );
 
     res.json({
@@ -431,7 +433,7 @@ router.post("/test/add-to-standings", async (req, res) => {
         userId,
         standingsUpdated,
         gameweek: gameweek || 1,
-        season: season || "2025/26",
+        season: season || appConfig.getCurrentSeasonString(),
       },
     });
   } catch (error) {
@@ -469,7 +471,7 @@ router.post("/test/add-to-all-gameweek-standings", async (req, res) => {
       userId,
       teamData || { userId, teamName: "Test Team" },
       currentGameweek || 5,
-      season || "2025/26",
+      season || appConfig.getCurrentSeasonString(),
     );
 
     res.json({
@@ -479,7 +481,7 @@ router.post("/test/add-to-all-gameweek-standings", async (req, res) => {
         userId,
         standingsUpdated,
         currentGameweek: currentGameweek || 5,
-        season: season || "2025/26",
+        season: season || appConfig.getCurrentSeasonString(),
       },
     });
   } catch (error) {

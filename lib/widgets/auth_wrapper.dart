@@ -4,9 +4,13 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
-import '../screens/auth/login_screen.dart';
-import '../screens/landing/landing_page_screen.dart'; // Add LandingPageScreen
+import '../services/deep_link_service.dart';
+import '../services/app_launch_service.dart';
 import '../routes/app_router.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/auth/register_screen.dart';
+import '../screens/landing/landing_page_screen.dart';
+
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
@@ -14,6 +18,8 @@ class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthService authService = Get.find<AuthService>();
+    final DeepLinkService deepLinkService = Get.find<DeepLinkService>();
+    final AppLaunchService appLaunchService = Get.find<AppLaunchService>();
 
     return Obx(() {
       final user = authService.user.value;
@@ -64,6 +70,19 @@ class AuthWrapper extends StatelessWidget {
           ),
         );
       } else {
+        // Unauthenticated state - Decide which screen to show
+        
+        // Priority 1: Deep Link Navigation (only if onboarding is complete)
+        final hasCode = deepLinkService.pendingInviteCode.value != null;
+        final onboardingComplete = !appLaunchService.isFirstLaunch.value && 
+                                  appLaunchService.hasCompletedOnboarding.value;
+
+        if (hasCode && onboardingComplete && !kIsWeb) {
+          print('AuthWrapper: Pending invite code detected and onboarding complete, showing RegisterScreen');
+          return const RegisterScreen();
+        }
+
+        // Default: Show Login or Landing
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
     });

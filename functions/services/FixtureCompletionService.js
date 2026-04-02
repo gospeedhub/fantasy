@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { FieldValue } = require("firebase-admin/firestore");
 
 /**
@@ -33,7 +34,7 @@ class FixtureCompletionService {
    * Ensures Firestore has the latest scheduled matches before we check for completion.
    * @param {string} season - Season identifier
    */
-  async syncCurrentGameweekFixtures(season = "2025/26") {
+  async syncCurrentGameweekFixtures(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log("[SYNC] Syncing current gameweek fixtures from API...");
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
@@ -59,7 +60,7 @@ class FixtureCompletionService {
    * Queries API-Football for final results.
    * @param {string} season - Season identifier
    */
-  async checkAndCompleteFinishedFixtures(season = "2025/26") {
+  async checkAndCompleteFinishedFixtures(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[FIXTURE_COMPLETION] Checking for finished fixtures in season ${season}...`);
 

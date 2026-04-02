@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 
 // Import services
 const UserPointsService = require("../services/UserPointsService");
@@ -13,7 +14,7 @@ const { authenticateUser, requireAdmin, requirePermission } = require("../middle
  */
 router.post("/recalculate-all", authenticateUser, requireAdmin, requirePermission("manage_data"), async (req, res) => {
   try {
-    const { season = "2025/26", batchSize = 100 } = req.body;
+    const { season = appConfig.getCurrentSeasonString(), batchSize = 100 } = req.body;
 
     console.log(`[ADMIN] Starting batch UserPoints recalculation for season ${season}`);
 
@@ -71,7 +72,7 @@ router.post("/recalculate-all", authenticateUser, requireAdmin, requirePermissio
 router.post("/recalculate-user/:userId", authenticateUser, requireAdmin, requirePermission("manage_data"), async (req, res) => {
   try {
     const { userId } = req.params;
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
 
     console.log(`[ADMIN] Recalculating UserPoints for user ${userId}`);
 
@@ -106,7 +107,7 @@ router.post("/recalculate-user/:userId", authenticateUser, requireAdmin, require
  */
 router.post("/initialize-missing", authenticateUser, requireAdmin, async (req, res) => {
   try {
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
 
     console.log(`[ADMIN] Initializing missing UserPoints documents for season ${season}`);
 
@@ -309,7 +310,7 @@ router.post("/trigger-data-change-listeners", authenticateUser, requireAdmin, as
       changeData = {
         userId: userId,
         gameweek: 1,
-        season: "2025/26",
+        season: appConfig.getCurrentSeasonString(),
       };
       break;
     case "referrals_change":

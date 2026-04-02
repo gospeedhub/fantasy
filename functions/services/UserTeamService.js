@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { FieldValue } = require("firebase-admin/firestore");
 
 class UserTeamService {
@@ -18,7 +19,7 @@ class UserTeamService {
       const GameweekService = require("./GameweekService");
       const gameweekService = new GameweekService();
       const currentGameweek = await gameweekService.getCurrentGameweek();
-      const season = "2025/26"; // Consistent season format
+      const season = appConfig.getCurrentSeasonString(); // Consistent season format
 
       // 2. Check if update or new creation
       const existingTeam = await this.getGeneralFantasyTeam(userId);
@@ -726,7 +727,7 @@ class UserTeamService {
         const GameweekService = require("./GameweekService");
         const gameweekService = new GameweekService();
         const currentGameweek = await gameweekService.getCurrentGameweek();
-        const season = "2025/26";
+        const season = appConfig.getCurrentSeasonString();
 
         await userPointsService.updateUserPoints(userId, "draft_bonus", 20, {
           source: "team_creation",

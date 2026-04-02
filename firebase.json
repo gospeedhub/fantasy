@@ -79,6 +79,27 @@
                     "destination": "/index.html"
                 }
             ]
+        },
+        {
+            "site": "gospeed-hub",
+            "public": "empty",
+            "headers": [
+                {
+                    "source": "**",
+                    "headers": [
+                        {
+                            "key": "X-Robots-Tag",
+                            "value": "noindex, nofollow"
+                        }
+                    ]
+                }
+            ],
+            "rewrites": [
+                {
+                    "source": "**",
+                    "destination": "/404.html"
+                }
+            ]
         }
     ],
     "emulators": {

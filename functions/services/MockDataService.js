@@ -2,6 +2,7 @@ const fs = require("fs").promises;
 const path = require("path");
 const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 
 class MockDataService {
   constructor() {
@@ -396,7 +397,7 @@ class MockDataService {
 
           // Metadata
           lastUpdated: FieldValue.serverTimestamp(),
-          season: "2025/26",
+          season: appConfig.getCurrentSeasonString(),
           gameweek: 4,
 
           // Change tracking

@@ -585,7 +585,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
 
   Widget _buildVideoPlaceholder() {
     final text = _videoSetupFailed
-        ? 'Tutorial video is not available.\nPlease contact support.'
+        ? 'Tutorial video is not available at the moment.\nYou can skip and continue.'
         : 'Loading tutorial video...';
     return Container(
       color: Colors.grey[200],

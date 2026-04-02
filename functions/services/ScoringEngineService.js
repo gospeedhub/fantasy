@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 const PlayerMatchStats = require("../models/PlayerMatchStats");
 const PlayerMatchPoints = require("../models/PlayerMatchPoints");
 const ScoringRuleset = require("../models/ScoringRuleset");
@@ -111,7 +112,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @return {Object} Active ruleset configuration
    */
-  async getActiveRuleset(season = "2025/26") {
+  async getActiveRuleset(season = appConfig.getCurrentSeasonString()) {
     const cacheKey = `ruleset_${season}`;
     const cached = this.rulesetCache.get(cacheKey);
 
@@ -166,7 +167,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @return {Object} Computed points with breakdown
    */
-  async computePlayerMatchPoints(playerId, matchId, position, season = "2025/26") {
+  async computePlayerMatchPoints(playerId, matchId, position, season = appConfig.getCurrentSeasonString()) {
     try {
       // Get player stats - search by playerId and matchId fields instead of composite doc ID
       // Handle both string matchIds (like 'no_match_13') and numeric matchIds
@@ -248,7 +249,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @return {Object} Computation results
    */
-  async computeMatchPoints(matchId, season = "2025/26") {
+  async computeMatchPoints(matchId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[SCORING] Computing points with BPS for match: ${matchId}`);
       const startTime = Date.now();
@@ -394,7 +395,7 @@ class ScoringEngineService {
    * @param {String} season - Season identifier
    * @return {Object} Player stats with fantasy points
    */
-  async getPlayerStatistics(playerId, season = "2025/26") {
+  async getPlayerStatistics(playerId, season = appConfig.getCurrentSeasonString()) {
     try {
       // Use real data from PremierLeagueService
       const realPlayer = await this.premierLeagueService.getPlayerDetails(playerId);

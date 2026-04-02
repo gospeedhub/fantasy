@@ -109,8 +109,6 @@ void main() async {
           AppLogger.warning('Firebase initializeApp threw: $initError');
         }
 
-
-
         final firebaseInitTime = firebaseStopwatch.elapsedMilliseconds;
         AppLogger.success(
           '[Firebase Init] Firebase initialized successfully in ${firebaseInitTime}ms',
@@ -134,31 +132,45 @@ void main() async {
           // =========================
           if (NetworkConfig.isDevelopment) {
             final host = NetworkConfig.emulatorHost;
-            
+
             // For Android emulator to host machine localhost: 10.0.2.2
-            final String connectHost = (!kIsWeb && Platform.isAndroid && host == 'localhost') 
-                ? '10.0.2.2' 
+            final String connectHost =
+                (!kIsWeb && Platform.isAndroid && host == 'localhost')
+                ? '10.0.2.2'
                 : host;
 
-            AppLogger.info('[EMULATOR] Connecting to Firebase Emulators at $connectHost...');
-            
+            AppLogger.info(
+              '[EMULATOR] Connecting to Firebase Emulators at $connectHost...',
+            );
+
             // 1. Auth Emulator
-            await FirebaseAuth.instance.useAuthEmulator(connectHost, NetworkConfig.authEmulatorPort);
-            
+            await FirebaseAuth.instance.useAuthEmulator(
+              connectHost,
+              NetworkConfig.authEmulatorPort,
+            );
+
             // 2. Firestore Emulator
             FirebaseFirestore.instance.settings = Settings(
               host: '$connectHost:${NetworkConfig.firestoreEmulatorPort}',
               sslEnabled: false,
               persistenceEnabled: false,
             );
-            
-            // 3. Storage Emulator
-            await FirebaseStorage.instance.useStorageEmulator(connectHost, NetworkConfig.storageEmulatorPort);
-            
-            // 4. Functions Emulator (For Callable Functions like checkEmailExists)
-            FirebaseFunctions.instance.useFunctionsEmulator(connectHost, NetworkConfig.functionsEmulatorPort);
 
-            AppLogger.success('[EMULATOR] Connected to Auth(9099), Firestore(8080), Storage(9199), Functions(5001)');
+            // 3. Storage Emulator
+            await FirebaseStorage.instance.useStorageEmulator(
+              connectHost,
+              NetworkConfig.storageEmulatorPort,
+            );
+
+            // 4. Functions Emulator (For Callable Functions like checkEmailExists)
+            FirebaseFunctions.instance.useFunctionsEmulator(
+              connectHost,
+              NetworkConfig.functionsEmulatorPort,
+            );
+
+            AppLogger.success(
+              '[EMULATOR] Connected to Auth(9099), Firestore(8080), Storage(9199), Functions(5001)',
+            );
           }
 
           // Initialize Firebase Analytics
@@ -215,10 +227,13 @@ void main() async {
 
         Get.put(ToastService(), permanent: true);
         Get.put(StateClearService(), permanent: true);
-        Get.put(AuthService(
-          stateClearService: Get.find<StateClearService>(),
-          toastService: Get.find<ToastService>(),
-        ), permanent: true);
+        Get.put(
+          AuthService(
+            stateClearService: Get.find<StateClearService>(),
+            toastService: Get.find<ToastService>(),
+          ),
+          permanent: true,
+        );
         AppLogger.success('AuthService initialized');
 
         Get.put(PresenceService(), permanent: true);
@@ -434,10 +449,13 @@ void main() async {
         AppLogger.error('Error during service initialization: $e');
         // Try to register at least the essential services
         try {
-          Get.put(AuthService(
-            stateClearService: Get.find<StateClearService>(),
-            toastService: Get.find<ToastService>(),
-          ), permanent: true);
+          Get.put(
+            AuthService(
+              stateClearService: Get.find<StateClearService>(),
+              toastService: Get.find<ToastService>(),
+            ),
+            permanent: true,
+          );
           AppLogger.success('AuthService registered as fallback');
         } catch (fallbackError) {
           AppLogger.error(

@@ -12,6 +12,7 @@ import 'analytics_service.dart';
 import 'admin_presence_service.dart';
 import 'global_cron_state_service.dart';
 import 'firestore_admin_service.dart';
+import 'admin_prediction_service.dart';
 
 /// Initialize all admin services
 /// Call this before accessing admin dashboard
@@ -79,6 +80,11 @@ void initializeAdminServices() {
   // Register Firestore admin service (for direct Firestore access)
   if (!Get.isRegistered<FirestoreAdminService>()) {
     Get.put(FirestoreAdminService(), permanent: true);
+  }
+
+  // Register prediction management service
+  if (!Get.isRegistered<AdminPredictionService>()) {
+    Get.put(AdminPredictionService(), permanent: true);
   }
 }
 

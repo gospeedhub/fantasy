@@ -59,6 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _passwordError;
   String? _confirmPasswordError;
   String? _otpError;
+  Worker? _linkWorker;
 
   @override
   void initState() {
@@ -80,6 +81,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     // Pre-fill referral code from a pending deep link
     _applyPendingInviteCode();
+
+    // Listen for late-arriving codes from Play Store (background fetch)
+
+    _linkWorker = ever(Get.find<DeepLinkService>().pendingInviteCode, (String? code) {
+      if (mounted && code != null && referralCodeController.text.isEmpty) {
+        _applyPendingInviteCode();
+      }
+    });
   }
 
   void _applyPendingInviteCode() {
@@ -790,115 +799,107 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Obx(
-                                () {
-                                  try {
-                                    if (_referralController
-                                        .isValidatingCode
-                                        .value) {
-                                      return const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      );
-                                    }
-
-                                    final result = _referralController
-                                        .codeValidationResult
-                                        .value;
-                                    if (result != null) {
-                                      return Icon(
-                                        result['valid'] == true
-                                            ? Icons.check_circle
-                                            : Icons.error,
-                                        color: result['valid'] == true
-                                            ? Colors.green
-                                            : Colors.red,
-                                        size: 24,
-                                      );
-                                    }
-
-                                    return const SizedBox(width: 24);
-                                  } catch (e) {
-                                    print(
-                                      'Error accessing referral controller: $e',
+                              Obx(() {
+                                try {
+                                  if (_referralController
+                                      .isValidatingCode
+                                      .value) {
+                                    return const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     );
-                                    return const SizedBox(width: 24);
                                   }
-                                },
-                              ),
+
+                                  final result = _referralController
+                                      .codeValidationResult
+                                      .value;
+                                  if (result != null) {
+                                    return Icon(
+                                      result['valid'] == true
+                                          ? Icons.check_circle
+                                          : Icons.error,
+                                      color: result['valid'] == true
+                                          ? Colors.green
+                                          : Colors.red,
+                                      size: 24,
+                                    );
+                                  }
+
+                                  return const SizedBox(width: 24);
+                                } catch (e) {
+                                  print(
+                                    'Error accessing referral controller: $e',
+                                  );
+                                  return const SizedBox(width: 24);
+                                }
+                              }),
                             ],
                           ),
 
                           // Show referrer info when code is valid
-                          Obx(
-                            () {
-                              try {
-                                final result = _referralController
-                                    .codeValidationResult
-                                    .value;
-                                if (result != null &&
-                                    result['valid'] == true &&
-                                    result['referrer'] != null) {
-                                  final referrer = result['referrer'];
-                                  return Container(
-                                    margin: const EdgeInsets.only(top: 12),
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: Colors.green.withOpacity(0.3),
-                                      ),
+                          Obx(() {
+                            try {
+                              final result = _referralController
+                                  .codeValidationResult
+                                  .value;
+                              if (result != null &&
+                                  result['valid'] == true &&
+                                  result['referrer'] != null) {
+                                final referrer = result['referrer'];
+                                return Container(
+                                  margin: const EdgeInsets.only(top: 12),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.green.withOpacity(0.3),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 16,
-                                          backgroundImage:
-                                              referrer['photoURL'] != null
-                                              ? NetworkImage(
-                                                  referrer['photoURL'],
-                                                )
-                                              : null,
-                                          child: referrer['photoURL'] == null
-                                              ? const Icon(
-                                                  Icons.person,
-                                                  size: 16,
-                                                  color: Colors.green,
-                                                )
-                                              : null,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Invited by ${referrer['displayName']}',
-                                            style: const TextStyle(
-                                              color: Colors.green,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundImage:
+                                            referrer['photoURL'] != null
+                                            ? NetworkImage(referrer['photoURL'])
+                                            : null,
+                                        child: referrer['photoURL'] == null
+                                            ? const Icon(
+                                                Icons.person,
+                                                size: 16,
+                                                color: Colors.green,
+                                              )
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Invited by ${referrer['displayName']}',
+                                          style: const TextStyle(
+                                            color: Colors.green,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
-                                        const Icon(
-                                          Icons.verified,
-                                          color: Colors.green,
-                                          size: 16,
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }
-                                return const SizedBox.shrink();
-                              } catch (e) {
-                                print(
-                                  'Error accessing referral controller: $e',
+                                      ),
+                                      const Icon(
+                                        Icons.verified,
+                                        color: Colors.green,
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ),
                                 );
-                                return const SizedBox.shrink();
                               }
-                            },
-                          ),
+                              return const SizedBox.shrink();
+                            } catch (e) {
+                              print('Error accessing referral controller: $e');
+                              return const SizedBox.shrink();
+                            }
+                          }),
                         ],
 
                         const SizedBox(height: 16),
@@ -1274,7 +1275,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
       await _authService.signOut(navigate: false);
 
-     
       // This prevents AuthWrapper from redirecting to Home as soon as the user is authenticated.
       _authService.setRegistrationInProgress(true);
 
@@ -1295,11 +1295,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
               'onVideoCompleted': () async {
                 try {
-                  final registrationResult =
-                      await _referralController.registerWithReferral(
-                    displayName: result.user?.displayName ?? 'New Manager',
-                    referralCode: referralCode.isNotEmpty ? referralCode : null,
-                  );
+                  final registrationResult = await _referralController
+                      .registerWithReferral(
+                        displayName: result.user?.displayName ?? 'New Manager',
+                        referralCode: referralCode.isNotEmpty
+                            ? referralCode
+                            : null,
+                      );
 
                   if (registrationResult) {
                     Get.find<DeepLinkService>().consumePendingInviteCode();
@@ -1317,11 +1319,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // EXISTING USER: Clear the temporary session but STAY on this screen
           // We set navigate: false to prevent AuthService from redirection to Login/Landing
           await _authService.signOut(navigate: false);
-          
+
           ToastService.showError(
             'The account with this email address already exists, please sign in instead',
           );
-          
+
           _authService.setRegistrationInProgress(false);
           // Do NOT call widget.onSwitchToLogin?.call() as per user request to stay on register
         }
@@ -1349,6 +1351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     confirmPasswordController.dispose();
     otpController.dispose();
     referralCodeController.dispose();
+    _linkWorker?.dispose();
     super.dispose();
   }
 }

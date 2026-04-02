@@ -1,5 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const WeeklyPointsService = require("../services/WeeklyPointsService");
 const GameweekService = require("../services/GameweekService");
 const RealTimeScoringService = require("../services/RealTimeScoringService");
@@ -126,7 +128,7 @@ router.get("/performance/:userId/:gameweek", authenticateUser, async (req, res) 
 router.get("/team-management/:userId/:gameweek", authenticateUser, async (req, res) => {
   try {
     const { userId, gameweek } = req.params;
-    const { season = "2025/26" } = req.query;
+    const { season = appConfig.getCurrentSeasonString() } = req.query;
 
     // Check if user is requesting their own data or is admin
     if (req.user.uid !== userId && req.user.role !== "admin") {
@@ -570,7 +572,7 @@ router.get("/player-points/:playerId/:gameweek", async (req, res) => {
     const { season } = req.query;
 
     const db = require("firebase-admin").firestore();
-    const safeSeason = (season || "2025/26").replace(/\//g, "-"); // Replace / with - for Firestore compatibility
+    const safeSeason = (season || appConfig.getCurrentSeasonString()).replace(/\//g, "-"); // Replace / with - for Firestore compatibility
     const doc = await db
       .collection("weekly_player_points")
       .doc(`${playerId}_${gameweek}_${safeSeason}`)
@@ -604,7 +606,7 @@ router.get("/player-points/gameweek/:gameweek", async (req, res) => {
     const { season, limit } = req.query;
 
     const db = require("firebase-admin").firestore();
-    const safeSeason = (season || "2025/26").replace(/\//g, "-"); // Replace / with - for Firestore compatibility
+    const safeSeason = (season || appConfig.getCurrentSeasonString()).replace(/\//g, "-"); // Replace / with - for Firestore compatibility
     let query = db
       .collection("weekly_player_points")
       .where("gameweek", "==", parseInt(gameweek))
@@ -626,7 +628,7 @@ router.get("/player-points/gameweek/:gameweek", async (req, res) => {
       success: true,
       data: {
         gameweek: parseInt(gameweek),
-        season: season || "2025/26",
+        season: season || appConfig.getCurrentSeasonString(),
         playerPoints,
         totalPlayers: playerPoints.length,
       },
@@ -799,7 +801,7 @@ router.post("/calculate-real-standings/:gameweek", authenticateUser, async (req,
 
     console.log(`[SUCCESS] Calculating real standings for Gameweek ${gameweek}`);
 
-    const result = await weeklyPointsService.calculateRealWeeklyStandings(parseInt(gameweek), season || "2025/26");
+    const result = await weeklyPointsService.calculateRealWeeklyStandings(parseInt(gameweek), season || appConfig.getCurrentSeasonString());
 
     if (result.success) {
       res.json({
@@ -830,7 +832,7 @@ router.post("/generate-mock-standings/:gameweek", authenticateUser, async (req, 
 
     console.log(`[INFO] Generating mock standings for Gameweek ${gameweek}`);
 
-    const result = await weeklyPointsService.generateMockStandings(parseInt(gameweek), season || "2025/26");
+    const result = await weeklyPointsService.generateMockStandings(parseInt(gameweek), season || appConfig.getCurrentSeasonString());
 
     if (result.success) {
       res.json({
@@ -857,7 +859,7 @@ router.post("/generate-mock-standings/:gameweek", authenticateUser, async (req, 
 router.get("/seasonal-rankings", authenticateUser, async (req, res) => {
   try {
     const { season } = req.query;
-    const targetSeason = season || "2025/26";
+    const targetSeason = season || appConfig.getCurrentSeasonString();
 
     console.log(`[SUCCESS] Fetching seasonal rankings for ${targetSeason}`);
 
@@ -909,7 +911,7 @@ router.get("/seasonal-rankings", authenticateUser, async (req, res) => {
 router.post("/calculate-seasonal-rankings", authenticateUser, async (req, res) => {
   try {
     const { season } = req.body;
-    const targetSeason = season || "2025/26";
+    const targetSeason = season || appConfig.getCurrentSeasonString();
 
     console.log(`[SUCCESS] Calculating seasonal rankings for ${targetSeason}`);
 
@@ -946,7 +948,7 @@ router.post("/process-all-players/:gameweek", authenticateUser, async (req, res)
 
     const result = await realTimeScoringService.processAllPlayersForGameweek(
       parseInt(gameweek),
-      season || "2025/26",
+      season || appConfig.getCurrentSeasonString(),
     );
 
     if (result.success) {
@@ -992,7 +994,7 @@ router.post("/trigger-weekly-winner/:gameweek", authenticateUser, async (req, re
 
     const result = await winnerSelectionService.processWeeklyWinner(
       parseInt(gameweek),
-      season || "2025/26",
+      season || appConfig.getCurrentSeasonString(),
     );
 
     if (result.success) {

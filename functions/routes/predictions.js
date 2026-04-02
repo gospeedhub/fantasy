@@ -3,6 +3,66 @@ const router = express.Router();
 const PredictionService = require("../services/PredictionService");
 const FixtureProcessingService = require("../services/FixtureProcessingService");
 
+// Get global prediction settings
+router.get("/settings", async (req, res) => {
+  try {
+    const admin = require("firebase-admin");
+    const db = admin.firestore();
+    const predictionService = new PredictionService();
+    const currentGameweek = await predictionService.getCurrentGameweek();
+    const nextGameweek = await predictionService.getNextGameweek();
+    const scorableGameweeks = await predictionService.getScorableGameweeks();
+
+    const settingsDoc = await db.collection("systemConfig").doc("predictions").get();
+    const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+
+    res.json({
+      success: true,
+      data: {
+        status: settings.status || "scheduled",
+        reason: settings.reason || "",
+        updatedBy: settings.updatedBy || "System",
+        currentGameweek: currentGameweek,
+        nextGameweek: nextGameweek,
+        scorableGameweeks: scorableGameweeks,
+        lastUpdated: settings.updatedAt || settings.lastUpdated || new Date().toISOString(),
+      },
+      message: "Prediction settings retrieved successfully",
+    });
+  } catch (error) {
+    console.error("Error getting prediction settings:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * @swagger
+ * /api/predictions/scorable-gameweeks:
+ *   get:
+ *     summary: Get list of gameweeks that can be scored (completed)
+ *     tags: [Predictions]
+ */
+router.get("/scorable-gameweeks", async (req, res) => {
+  try {
+    const predictionService = new PredictionService();
+    const scorableGameweeks = await predictionService.getScorableGameweeks();
+    
+    res.json({
+      success: true,
+      data: scorableGameweeks,
+    });
+  } catch (error) {
+    console.error("Get scorable gameweeks error:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
 // Get fixtures with prediction status
 router.get("/fixtures/:leagueId", async (req, res) => {
   try {
@@ -59,7 +119,8 @@ router.get("/live-matches", async (req, res) => {
 //                                   if false, returns all upcoming matches (for banner countdown)
 router.get("/upcoming-matches", async (req, res) => {
   try {
-    const { limit, filterWithin24Hours } = req.query;
+    const { limit, filterWithin24Hours, admin: isAdminParam } = req.query;
+    const isAdmin = isAdminParam === "true";
 
     const predictionService = new PredictionService();
     // Default to true (filter to 24 hours) for predictions screen
@@ -69,6 +130,7 @@ router.get("/upcoming-matches", async (req, res) => {
     const upcomingMatches = await predictionService.getUpcomingMatchesForPrediction(
       limit ? parseInt(limit) : 10,
       shouldFilter,
+      isAdmin,
     );
 
     res.json({
@@ -166,8 +228,8 @@ router.get("/fixtures/gameweek/:gameweek", async (req, res) => {
 router.get("/gameweek/current", async (req, res) => {
   try {
     const predictionService = new PredictionService();
-    const currentGameweek = predictionService.getCurrentGameweek();
-    const nextGameweek = predictionService.getNextGameweek();
+    const currentGameweek = await predictionService.getCurrentGameweek();
+    const nextGameweek = await predictionService.getNextGameweek();
 
     res.json({
       success: true,
@@ -626,6 +688,27 @@ router.get("/options/:matchId", async (req, res) => {
     });
   } catch (error) {
     console.error("Error getting prediction options:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get authoritative prediction status (Single Source of Truth)
+router.get("/status", async (req, res) => {
+  try {
+    const { kickoff } = req.query;
+    const predictionService = new PredictionService();
+    const status = await predictionService.evaluatePredictionStatus(kickoff);
+
+    res.json({
+      success: true,
+      data: status,
+      message: "Prediction status evaluated successfully",
+    });
+  } catch (error) {
+    console.error("Error evaluating prediction status:", error);
     res.status(500).json({
       success: false,
       error: error.message,

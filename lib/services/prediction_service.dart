@@ -271,4 +271,14 @@ class PredictionService {
   Future<Map<String, dynamic>> getPredictionOptions(String matchId) async {
     return await _apiService.getPredictionOptions(matchId);
   }
+
+  /// Get global prediction settings
+  Future<Map<String, dynamic>> getPredictionSettings() async {
+    return await _apiService.getPredictionSettings();
+  }
+
+  /// Get authoritative prediction status from server
+  Future<Map<String, dynamic>> getPredictionStatus({String? kickoff}) async {
+    return await _apiService.getPredictionStatus(kickoff: kickoff);
+  }
 }
