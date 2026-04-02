@@ -1,12 +1,11 @@
 const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
-const Admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const ScoringEngineService = require("./ScoringEngineService");
 const PremierLeagueService = require("./PremierLeagueService");
 
 class TeamStatisticsService {
   constructor() {
-    this.db = admin.firestore();
     this.db = admin.firestore();
     // mockDataService removed
     this.scoringEngine = new ScoringEngineService();
@@ -19,7 +18,7 @@ class TeamStatisticsService {
    * @param {String} season - Season identifier
    * @return {Object} Computed statistics
    */
-  async computeTeamStatistics(userId, season = "2025/26") {
+  async computeTeamStatistics(userId, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[STATISTICS] Computing team statistics for user: ${userId}`);
 
@@ -209,9 +208,11 @@ class TeamStatisticsService {
       console.log(`[SEASON TOTALS] Fetching player statistics for player: ${playerId}`);
 
       // Get player statistics from player_season_totals collection
+      const season = appConfig.getCurrentSeasonString();
+      const safeSeason = season.replace(/\//g, "-");
       const seasonTotalsDoc = await this.db
         .collection("player_season_totals")
-        .doc(`${playerId}_2025-26`)
+        .doc(`${playerId}_${safeSeason}`)
         .get();
 
       if (seasonTotalsDoc.exists) {
@@ -229,7 +230,7 @@ class TeamStatisticsService {
           averagePoints: stats.averagePoints || 0,
           position: playerData.position || "MID",
           // Additional stats from season totals
-          season: stats.season || "2025-26",
+          season: season,
           lastUpdated: stats.lastUpdated,
           // Fantasy-specific stats
           fantasyPoints: stats.totalPoints || 0,
@@ -258,7 +259,7 @@ class TeamStatisticsService {
       console.log(`[STATISTICS] Fetching player statistics for player: ${playerId}`);
 
       // Use the scoring engine to get player statistics with proper fantasy points
-      const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, "2025/26");
+      const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, appConfig.getCurrentSeasonString());
 
       if (scoringResult.success && scoringResult.data) {
         const playerData = scoringResult.data.player;
@@ -571,7 +572,7 @@ class TeamStatisticsService {
       const statsMap = await this.premierLeagueService.getPlayersStatisticsBatch(playerIds);
 
       // Get active ruleset once for scoring
-      const ruleset = await this.scoringEngine.getActiveRuleset("2025/26");
+      const ruleset = await this.scoringEngine.getActiveRuleset(appConfig.getCurrentSeasonString());
 
       // Combine basic info and stats, mapping to names expected by Flutter TeamManagementController
       const playerDetails = players.map((player) => {
@@ -622,7 +623,7 @@ class TeamStatisticsService {
   async getPlayerWithDetails(playerId) {
     try {
       // Use the scoring engine to get comprehensive player data
-      const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, "2025/26");
+      const scoringResult = await this.scoringEngine.getPlayerStatistics(playerId, appConfig.getCurrentSeasonString());
 
       if (scoringResult.success && scoringResult.data) {
         const playerData = scoringResult.data.player;
@@ -732,7 +733,7 @@ class TeamStatisticsService {
    * @param {String} season - Season identifier
    * @return {Object} Batch operation results
    */
-  async updateAllTeamStatistics(season = "2025/26") {
+  async updateAllTeamStatistics(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log("[STATISTICS] Starting batch update of team statistics");
 

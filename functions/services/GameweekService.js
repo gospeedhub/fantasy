@@ -1,6 +1,7 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 const GameweekFirestoreService = require("./GameweekFirestoreService");
+const appConfig = require("../config/app_config");
 
 class GameweekService {
   /**
@@ -10,10 +11,10 @@ class GameweekService {
     this.db = db || admin.firestore();
     this.gameweekFirestoreService = new GameweekFirestoreService(this.db);
 
-    // Season configuration for 2025/26 Premier League season
+    // Season configuration from appConfig
     this.seasonConfig = {
-      season: "2025/26",
-      seasonStart: new Date("2025-08-15"), // Premier League 2025/26 start date
+      season: appConfig.getCurrentSeasonString(),
+      seasonStart: new Date(`${appConfig.getCurrentSeasonYear()}-08-15`), // Approx start date
       totalGameweeks: 38,
       gameweekDuration: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     };
@@ -35,9 +36,9 @@ class GameweekService {
     } catch (error) {
       console.error("[ERROR] GameweekService: Error getting current gameweek from Firestore:", error);
 
-      // Fallback: Safe default (do not use availableGameweeks as it includes future gameweeks)
-      console.log("[WARNING] GameweekService: Using safe fallback gameweek: 6");
-      return 6; // Safe fallback for current season (current is 6, upcoming is 7)
+      // Fallback: Safe default
+      console.log("[WARNING] GameweekService: Using safe fallback gameweek: 1");
+      return 1; // Safe fallback for current season
     }
   }
 
@@ -151,7 +152,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of fixtures
    */
-  async getGameweekFixtures(gameweek, season = "2025/26") {
+  async getGameweekFixtures(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`📋 Getting fixtures for Gameweek ${gameweek} (Season: ${season})`);
 
@@ -202,7 +203,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<boolean>} True if gameweek is complete
    */
-  async isGameweekComplete(gameweek, season = "2025/26") {
+  async isGameweekComplete(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       // Only check fixtures
       const fixtures = await this.getGameweekFixtures(gameweek, season);
@@ -231,7 +232,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Calculation result
    */
-  async triggerWeeklyCalculation(gameweek, season = "2025/26") {
+  async triggerWeeklyCalculation(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Triggering weekly calculation for Gameweek ${gameweek}`);
 
@@ -273,7 +274,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Gameweek status information
    */
-  async getGameweekStatus(gameweek, season = "2025/26") {
+  async getGameweekStatus(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const fixtures = await this.getGameweekFixtures(gameweek, season);
       const isComplete = await this.isGameweekComplete(gameweek, season);
@@ -307,7 +308,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of all gameweeks with their fixtures
    */
-  async getSeasonSchedule(season = "2025/26") {
+  async getSeasonSchedule(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`📅 Getting season schedule for ${season}`);
 
@@ -358,7 +359,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<void>}
    */
-  async createMockFixtures(gameweek, season = "2025/26") {
+  async createMockFixtures(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Creating mock fixtures for Gameweek ${gameweek}`);
 
@@ -417,7 +418,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of available gameweeks
    */
-  async getAvailableGameweeks(season = "2025/26") {
+  async getAvailableGameweeks(season = appConfig.getCurrentSeasonString()) {
     try {
       // First try to get from Firestore
       const snapshot = await this.db
@@ -452,7 +453,7 @@ class GameweekService {
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Detailed gameweek status
    */
-  async getGameweekStatus(gameweek, season = "2025/26") {
+  async getGameweekStatus(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const fixtures = await this.getGameweekFixtures(gameweek, season);
       const isComplete = await this.isGameweekComplete(gameweek, season);
@@ -508,12 +509,12 @@ class GameweekService {
   }
 
   /**
-   * Create realistic mock fixtures for 2025/26 season
+   * Create realistic mock fixtures for the current season
    * @param {number} gameweek - Gameweek number
    * @param {string} season - Season identifier
    * @return {Promise<void>}
    */
-  async createRealisticMockFixtures(gameweek, season = "2025/26") {
+  async createRealisticMockFixtures(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[INFO] Creating realistic mock fixtures for Gameweek ${gameweek} (Season: ${season})`);
 

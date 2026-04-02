@@ -12,29 +12,47 @@ class FixtureProcessingService {
     try {
       console.log("[FIXTURE] Processing fixtures with team details...");
 
+      // Fetch global prediction settings from Firestore
+      const admin = require("firebase-admin");
+      const db = admin.firestore();
+      const settingsDoc = await db.collection("systemConfig").doc("predictions").get();
+      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+
       const fixtures = await this.unifiedDataService.getFixtures();
       const teams = await this.unifiedDataService.getTeams();
 
       const processedFixtures = fixtures.map((fixture) => {
-        const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
-        const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
+          const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
+          const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
 
-        // Use stadium information from fixture data (from updated fixtures.json)
-        const venue = fixture.stadium ? fixture.stadium.name : "TBD";
+          // Use stadium information from fixture data (from updated fixtures.json)
+          const venue = fixture.stadium ? fixture.stadium.name : "TBD";
 
-        return {
-          ...fixture,
-          homeTeam: homeTeam || null,
-          awayTeam: awayTeam || null,
-          status: this.getFixtureStatus(fixture),
-          canPredict: this.canMakePrediction(fixture),
-          lockTime: this.getLockTime(fixture.kickoff),
-          matchId: `match_${fixture.id}`,
-          homeTeamName: homeTeam?.name || "Unknown Team",
-          awayTeamName: awayTeam?.name || "Unknown Team",
-          venue: venue,
-        };
-      });
+          // Calculate canPredict using both time-based logic and admin overrides
+          let canPredict = this.canMakePrediction(fixture);
+          
+          // Apply admin overrides
+          if (settings.status === "forced_closed") {
+            canPredict = false;
+          } else if (fixture.predictionEnabled === false) {
+            canPredict = false;
+          }
+
+          return {
+            ...fixture,
+            homeTeam: homeTeam || null,
+            awayTeam: awayTeam || null,
+            status: this.getFixtureStatus(fixture),
+            canPredict: canPredict,
+            lockTime: this.getLockTime(fixture.kickoff),
+            matchId: `match_${fixture.id}`,
+            homeTeamName: homeTeam?.name || "Unknown Team",
+            awayTeamName: awayTeam?.name || "Unknown Team",
+            venue: venue,
+            predictionEnabled: fixture.predictionEnabled !== false,
+            isHidden: fixture.isHidden === true,
+          };
+        });
 
       // Apply filters
       let filteredFixtures = processedFixtures;
@@ -103,10 +121,13 @@ class FixtureProcessingService {
       const predictionService = new PredictionService();
 
       const fixtures = await this.getProcessedFixtures({ gameweek });
+        
+      // Filter out hidden matches for the user's prediction screen
+      const visibleFixtures = fixtures.filter(f => f.isHidden !== true);
 
       // Get user's predictions for these fixtures
       const userPredictions = await Promise.all(
-        fixtures.map(async (fixture) => {
+        visibleFixtures.map(async (fixture) => {
           const prediction = await predictionService.getWeeklyMatchPredictionByUser(userId, fixture.matchId);
           return {
             fixtureId: fixture.id,
@@ -116,7 +137,7 @@ class FixtureProcessingService {
         }),
       );
 
-      const fixturesWithPredictions = fixtures.map((fixture) => {
+      const fixturesWithPredictions = visibleFixtures.map((fixture) => {
         const userPrediction = userPredictions.find((p) => p.fixtureId === fixture.id);
 
         return {
@@ -209,24 +230,26 @@ class FixtureProcessingService {
   // Get upcoming matches for prediction
   // filterWithin24Hours: if true, only returns matches within 24 hours (for making predictions)
   //                      if false, returns all upcoming matches (for banner countdown)
-  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true) {
+  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true, isAdmin = false) {
     try {
       const logMessage = filterWithin24Hours ?
         "Getting upcoming matches for prediction (within 24 hours)..." :
         "Getting all upcoming matches for banner...";
-      console.log("[FIXTURE]", logMessage, { limit, filterWithin24Hours });
+      console.log("[FIXTURE]", logMessage, { limit, filterWithin24Hours, isAdmin });
 
       const fixtures = await this.getProcessedFixtures({
         upcoming: true,
+        isAdmin: isAdmin,
       });
 
       const now = new Date();
-      let filteredFixtures = fixtures;
+      // 1. Filter out hidden matches UNLESS an admin is viewing them (for management)
+      let filteredFixtures = isAdmin ? fixtures : fixtures.filter(f => f.isHidden !== true);
 
-      // Filter to matches within 24 hours if requested (for predictions screen)
+      // 2. Filter to matches within 24 hours if requested (for predictions screen)
       if (filterWithin24Hours) {
-        console.log(`[FIXTURE] Filtering ${fixtures.length} fixtures to those within 24 hours...`);
-        filteredFixtures = fixtures.filter((fixture) => {
+        console.log(`[FIXTURE] Filtering ${filteredFixtures.length} fixtures to those within 24 hours...`);
+        filteredFixtures = filteredFixtures.filter((fixture) => {
           const kickoff = new Date(fixture.kickoff);
           const timeUntilKickoff = kickoff.getTime() - now.getTime();
           const hoursUntilKickoff = timeUntilKickoff / (1000 * 60 * 60);
@@ -253,6 +276,7 @@ class FixtureProcessingService {
 
       const upcomingMatches = limitedFixtures.map((fixture) => ({
         matchId: fixture.matchId,
+        fixtureId: fixture.id.toString(),
         homeTeamId: fixture.homeTeamId.toString(),
         homeTeamName: fixture.homeTeamName,
         awayTeamId: fixture.awayTeamId.toString(),
@@ -264,6 +288,7 @@ class FixtureProcessingService {
         lockTime: fixture.lockTime,
         homeTeam: fixture.homeTeam,
         awayTeam: fixture.awayTeam,
+        isHidden: fixture.isHidden === true,
       }));
 
       const successMessage = filterWithin24Hours ?
@@ -301,8 +326,8 @@ class FixtureProcessingService {
       console.log("[WARNING] FixtureProcessingService: Firestore failed, using fallback calculation:", error.message);
 
       // Fallback to safe default
-      console.log("[INFO] FixtureProcessingService: Using safe fallback gameweek: 7");
-      return 7; // Safe fallback for current season
+      console.log("[INFO] FixtureProcessingService: Using safe fallback gameweek: 1");
+      return 1; // Safe fallback for current season
     }
   }
 

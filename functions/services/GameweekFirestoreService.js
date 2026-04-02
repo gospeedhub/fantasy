@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 
 /**
  * Centralized Gameweek Management Service
@@ -17,38 +18,76 @@ class GameweekFirestoreService {
   }
 
   /**
+   * Get highest completed gameweek from fixtures collection (Live Discovery)
+   * @param {string} season - Season identifier
+   * @return {Promise<number>} Highest gameweek with at least one completed match
+   */
+  async getHighestCompletedGameweek(season = appConfig.getCurrentSeasonString()) {
+    try {
+      console.log(`[INFO] GameweekFirestoreService: Discovering highest completed gameweek for ${season}...`);
+      
+      const seasonId = season.replace(/\//g, "_");
+      
+      // Query for all matches in the season that are finished
+      // Note: We don't filter by a single week because we want to find the MAX week
+      const snapshot = await this.db.collection("fixtures")
+        .doc(seasonId)
+        .collection("matches")
+        .where("status", "in", ["FT", "AET", "PEN"])
+        .get();
+
+      if (snapshot.empty) {
+        console.log("[WARNING] GameweekFirestoreService: No completed matches found in fixtures collection.");
+        return 0;
+      }
+
+      let maxGw = 0;
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        const gw = parseInt(data.gameweek || data.week || 0);
+        if (gw > maxGw) maxGw = gw;
+      });
+
+      console.log(`[SUCCESS] GameweekFirestoreService: Highest completed gameweek discovered: ${maxGw}`);
+      return maxGw;
+    } catch (error) {
+      console.error("[ERROR] GameweekFirestoreService: Error discovering highest completed gameweek:", error);
+      return 0;
+    }
+  }
+
+  /**
    * Get current gameweek from Firestore
    * @return {Promise<number>} Current gameweek number
    */
   async getCurrentGameweek() {
     try {
-      console.log("[INFO] GameweekFirestoreService: Fetching current gameweek from Firestore...");
+      console.log("[INFO] GameweekFirestoreService: Fetching current gameweek...");
 
+      // First attempt Live Discovery from fixtures
+      const discoveredGw = await this.getHighestCompletedGameweek();
+      
+      if (discoveredGw > 0) {
+        // Current week is typically the one AFTER the last completed one, 
+        // OR the last completed one if the season is in full swing.
+        // For the purpose of "scorable range", highest completed is the key.
+        return discoveredGw;
+      }
+
+      // Fallback: Check systemConfig ONLY if fixtures discovery fails/returns 0
+      console.log("[INFO] GameweekFirestoreService: Falling back to systemConfig check...");
       const docRef = this.db.collection(this.collectionName).doc(this.documentId);
       const doc = await docRef.get();
 
       if (doc.exists) {
-        const data = doc.data();
-        const gameweek = data.currentGameweek || 1;
-
-        console.log(`[SUCCESS] GameweekFirestoreService: Current gameweek from Firestore: ${gameweek}`);
-        console.log(`[INFO] Last updated: ${data.lastUpdated?.toDate?.() || data.lastUpdated}`);
-
-        return gameweek;
-      } else {
-        console.log("[WARNING] GameweekFirestoreService: No gameweek config found in Firestore, creating default...");
-
-        // Create default gameweek config
-        await this.setCurrentGameweek(1, "Default initialization");
-
-        return 1;
+        return doc.data().currentGameweek || 1;
       }
+
+      console.log("[WARNING] GameweekFirestoreService: No authoritative source found. Returning 1 as ultimate fallback.");
+      return 1;
     } catch (error) {
       console.error("[ERROR] GameweekFirestoreService: Error getting current gameweek:", error);
-
-      // Fallback to safe default if Firestore fails
-      console.log("[WARNING] GameweekFirestoreService: Using safe fallback gameweek due to Firestore error");
-      return 7; // Safe fallback for current season
+      return 1; // Ultimate fallback
     }
   }
 
@@ -69,7 +108,7 @@ class GameweekFirestoreService {
         currentGameweek: gameweek,
         lastUpdated: now,
         source: source,
-        season: "2025/26", // Will be updated by FPL API
+        season: appConfig.getCurrentSeasonString(), // Will be updated by FPL API
         version: 1,
       }, { merge: true });
 
@@ -151,7 +190,7 @@ class GameweekFirestoreService {
       } else {
         return {
           currentGameweek: 1,
-          season: "2025/26",
+          season: appConfig.getCurrentSeasonString(),
           source: "Default",
           lastUpdated: new Date(),
           version: 0,
@@ -253,7 +292,7 @@ class GameweekFirestoreService {
 
       return {
         currentGameweek: config.currentGameweek || 1,
-        season: config.season || "2025/26",
+        season: config.season || appConfig.getCurrentSeasonString(),
         lastUpdated: config.lastUpdated?.toDate?.() || config.lastUpdated,
         source: config.source || "Unknown",
         isStale: isStale,
@@ -263,7 +302,7 @@ class GameweekFirestoreService {
     } catch (error) {
       return {
         currentGameweek: 1,
-        season: "2025/26",
+        season: appConfig.getCurrentSeasonString(),
         lastUpdated: new Date(),
         source: "Error",
         isStale: true,

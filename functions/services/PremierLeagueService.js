@@ -2,6 +2,7 @@
 const ApiFootballService = require("./ApiFootballService");
 const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 
 class PremierLeagueService {
   constructor() {
@@ -469,7 +470,7 @@ class PremierLeagueService {
       }
 
       const players = [];
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
       const statsSeason = require("../config/app_config").getCurrentSeasonString(); // Use 2024/25 for real statistics
       const seasonId = this._sanitizeSeasonId(season);
       const statsSeasonId = this._sanitizeSeasonId(statsSeason);

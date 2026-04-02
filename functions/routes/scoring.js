@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const appConfig = require("../config/app_config");
 const ScoringEngineService = require("../services/ScoringEngineService");
 const PlayerMatchStats = require("../models/PlayerMatchStats");
 const ScoringRuleset = require("../models/ScoringRuleset");
@@ -10,7 +11,7 @@ const scoringService = new ScoringEngineService();
 // GET /api/scoring/config - Get active scoring ruleset
 router.get("/config", async (req, res) => {
   try {
-    const season = req.query.season || "2025/26";
+    const season = req.query.season || appConfig.getCurrentSeasonString();
     const ruleset = await scoringService.getActiveRuleset(season);
 
     res.json({
@@ -91,7 +92,7 @@ router.put("/config", async (req, res) => {
 router.get("/players/:playerId/statistics", async (req, res) => {
   try {
     const { playerId } = req.params;
-    const season = req.query.season || "2025/26";
+    const season = req.query.season || appConfig.getCurrentSeasonString();
 
     const result = await scoringService.getPlayerStatistics(playerId, season);
 
@@ -262,7 +263,7 @@ router.post("/recompute", async (req, res) => {
       });
     }
 
-    const result = await scoringService.computeMatchPoints(matchId, season || "2025/26");
+    const result = await scoringService.computeMatchPoints(matchId, season || appConfig.getCurrentSeasonString());
 
     if (!result.success) {
       return res.status(404).json({
@@ -306,7 +307,7 @@ router.get("/points", async (req, res) => {
 
       for (const playerId of playerIdArray) {
         try {
-          const result = await scoringService.getPlayerStatistics(playerId, season || "2025/26");
+          const result = await scoringService.getPlayerStatistics(playerId, season || appConfig.getCurrentSeasonString());
           if (result.success) {
             results.push(result.data);
           }
@@ -379,7 +380,7 @@ router.get("/leaderboard", async (req, res) => {
       data: {
         scope,
         key,
-        season: season || "2025/26",
+        season: season || appConfig.getCurrentSeasonString(),
         leaderboard: serializeFirestoreData(leaderboard),
       },
     });

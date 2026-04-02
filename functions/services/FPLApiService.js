@@ -1,4 +1,5 @@
 const https = require("https");
+const appConfig = require("../config/app_config");
 
 /**
  * FPL API Service for Backend
@@ -60,7 +61,7 @@ class FPLApiService {
 
   /**
    * Get current season from FPL API
-   * @return {Promise<string>} Current season (e.g., '2025/26')
+   * @return {Promise<string>} Current season
    */
   async getCurrentSeason() {
     try {
@@ -81,7 +82,7 @@ class FPLApiService {
       }
     } catch (error) {
       console.error("[ERROR] FPLApiService: Failed to get current season:", error);
-      return "2025/26"; // Default fallback
+      return appConfig.getCurrentSeasonString(); // Default fallback
     }
   }
 
@@ -277,8 +278,8 @@ class FPLApiService {
    */
   calculateFallbackGameweek() {
     try {
-      // 2025/26 Premier League Season Configuration
-      const seasonStart = new Date("2025-08-16");
+      // Premier League Season Configuration from appConfig
+      const seasonStart = new Date(`${appConfig.getCurrentSeasonYear()}-08-16`);
       const now = new Date();
 
       const daysSinceStart = Math.floor((now - seasonStart) / (24 * 60 * 60 * 1000));
@@ -289,7 +290,7 @@ class FPLApiService {
       return currentWeek;
     } catch (error) {
       console.error("[ERROR] FPLApiService: Fallback calculation failed:", error);
-      return 7; // Safe default
+      return 1; // Ultimate fallback
     }
   }
 

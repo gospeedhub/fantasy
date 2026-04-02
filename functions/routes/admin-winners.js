@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const appConfig = require("../config/app_config");
 const admin = require("firebase-admin");
 const WinnerSelectionService = require("../services/WinnerSelectionService");
 const { authenticateUser, requireAdmin, requirePermission } = require("../middleware/auth");
@@ -60,7 +61,7 @@ router.get("/season", authenticateUser, requireAdmin, async (req, res) => {
 router.post("/weekly/:gameweek", authenticateUser, requireAdmin, requirePermission("manage_awards"), async (req, res) => {
   try {
     const { gameweek } = req.params;
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
     console.log(`[ADMIN] Manual Weekly Winner triggered for GW${gameweek}, Season ${season}`);
     const result = await winnerService.processWeeklyWinner(parseInt(gameweek), season);
     res.json(result);
@@ -75,7 +76,7 @@ router.post("/weekly/:gameweek", authenticateUser, requireAdmin, requirePermissi
  */
 router.post("/season", authenticateUser, requireAdmin, requirePermission("manage_awards"), async (req, res) => {
   try {
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
     console.log(`[ADMIN] Manual Season Winner triggered for Season ${season}`);
     const result = await winnerService.processSeasonWinner(season);
     res.json(result);
@@ -118,7 +119,7 @@ router.delete("/season/:docId", authenticateUser, requireAdmin, requirePermissio
  */
 router.get("/season-prediction", authenticateUser, requireAdmin, async (req, res) => {
   try {
-    const { season = "2025/26" } = req.query;
+    const { season = appConfig.getCurrentSeasonString() } = req.query;
     const safeSeason = season.replace("/", "-");
     const docId = `pred_${safeSeason}`;
 
@@ -153,7 +154,7 @@ router.get("/season-prediction", authenticateUser, requireAdmin, async (req, res
  */
 router.post("/season-prediction", authenticateUser, requireAdmin, requirePermission("manage_awards"), async (req, res) => {
   try {
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
     console.log(`[ADMIN] Manual Prediction Winner triggered — season: ${season}`);
     const result = await winnerService.processPredictionWinner(season);
     res.json(result);
