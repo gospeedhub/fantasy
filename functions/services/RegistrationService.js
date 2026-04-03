@@ -13,13 +13,11 @@ class RegistrationService {
    * @param {admin.firestore.Firestore} db - Firestore database instance.
    * @param {Object} referralService - ReferralService instance.
    * @param {Object} userPointsService - UserPointsService instance.
-   * @param {Object} fcmService - FCMService instance.
    */
-  constructor(db, referralService, userPointsService, fcmService) {
+  constructor(db, referralService, userPointsService) {
     this.db = db || admin.firestore();
     this.referralService = referralService;
     this.userPointsService = userPointsService;
-    this.fcmService = fcmService;
     this.gameweekService = new GameweekService();
   }
 
@@ -241,15 +239,8 @@ class RegistrationService {
         }
       }
 
-      // 14. Welcome Notification
-      if (this.fcmService && signupBonusAwarded) {
-        this.fcmService.sendNotificationToUserId(
-            userId,
-            "🎉 Welcome Bonus Earned!",
-            "Congratulations! You've earned 30 points for joining GoSpeed Hub!",
-            { type: "signup_bonus", points: "30" }
-        ).catch(err => console.error("Welcome notification failed:", err));
-      }
+      // Welcome push is sent only via POST /api/notifications/send-welcome after the
+      // client registers FCM (avoids duplicate with registration + send-welcome).
 
       return {
         success: true,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,7 +17,6 @@ import '../../utils/responsive.dart';
 import '../../utils/validators.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'dart:io';
 import '../../widgets/main_app_bar.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -1278,21 +1278,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
 
-              const Divider(height: 1),
-
-              _buildBottomSheetOption(
-                context,
-                icon: Icons.camera_alt_outlined,
-                title: 'Take a Photo',
-                color: Colors.green,
-                onTap: () async {
-                  Navigator.pop(context);
-                  await _updateProfilePicture(
-                    profilePictureService,
-                    ImageSource.camera,
-                  );
-                },
-              ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                _buildBottomSheetOption(
+                  context,
+                  icon: Icons.camera_alt_outlined,
+                  title: 'Take a Photo',
+                  color: Colors.green,
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _updateProfilePicture(
+                      profilePictureService,
+                      ImageSource.camera,
+                    );
+                  },
+                ),
+              ],
 
               const SizedBox(height: 30),
             ],
@@ -1351,17 +1352,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ImageSource source,
   ) async {
     try {
-      File? imageFile;
+      XFile? picked;
 
       if (source == ImageSource.gallery) {
-        imageFile = await profilePictureService.pickImageFromGallery();
+        picked = await profilePictureService.pickImageFromGallery();
       } else if (source == ImageSource.camera) {
-        imageFile = await profilePictureService.takePhotoWithCamera();
+        picked = await profilePictureService.takePhotoWithCamera();
       }
 
-      if (imageFile != null) {
+      if (picked != null) {
         final photoURL = await profilePictureService.uploadProfilePicture(
-          imageFile,
+          picked,
         );
 
         if (photoURL != null) {
