@@ -1,8 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get/get.dart';
 import 'toast_service.dart';
 
 class ProfilePictureService {
@@ -11,7 +11,7 @@ class ProfilePictureService {
   final ImagePicker _picker = ImagePicker();
 
   /// Pick an image from gallery
-  Future<File?> pickImageFromGallery() async {
+  Future<XFile?> pickImageFromGallery() async {
     try {
       final XFile? image = await _picker.pickImage(
         source: ImageSource.gallery,
@@ -19,20 +19,19 @@ class ProfilePictureService {
         maxHeight: 1024,
         imageQuality: 85,
       );
-      
-      if (image != null) {
-        return File(image.path);
-      }
-      return null;
+
+      return image;
     } catch (e) {
       print('Error picking image from gallery: $e');
-      ToastService.showError('Failed to pick image from gallery. Please try again.');
+      ToastService.showError(
+        'Failed to pick image from gallery. Please try again.',
+      );
       return null;
     }
   }
 
   /// Take a photo with camera
-  Future<File?> takePhotoWithCamera() async {
+  Future<XFile?> takePhotoWithCamera() async {
     try {
       final XFile? image = await _picker.pickImage(
         source: ImageSource.camera,
@@ -40,20 +39,19 @@ class ProfilePictureService {
         maxHeight: 1024,
         imageQuality: 85,
       );
-      
-      if (image != null) {
-        return File(image.path);
-      }
-      return null;
+
+      return image;
     } catch (e) {
       print('Error taking photo with camera: $e');
-      ToastService.showError('Failed to take photo with camera. Please try again.');
+      ToastService.showError(
+        'Failed to take photo with camera. Please try again.',
+      );
       return null;
     }
   }
 
-  /// Upload profile picture to Firebase Storage
-  Future<String?> uploadProfilePicture(File imageFile) async {
+  /// Upload profile picture to Firebase Storage (web-safe: bytes + putData).
+  Future<String?> uploadProfilePicture(XFile imageFile) async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
@@ -61,16 +59,24 @@ class ProfilePictureService {
         return null;
       }
 
-      // Create a unique filename
-      final fileName = 'profile_pictures/${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      
-      // Create storage reference
+      final bytes = await imageFile.readAsBytes();
+      if (bytes.isEmpty) {
+        ToastService.showError('Could not read the selected image.');
+        return null;
+      }
+
+      final fileName =
+          'profile_pictures/${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+
       final storageRef = _storage.ref().child(fileName);
-      
-      // Upload the file
-      final uploadTask = storageRef.putFile(imageFile);
-      
-      // Wait for upload to complete
+
+      final uploadTask = storageRef.putData(
+        Uint8List.fromList(bytes),
+        SettableMetadata(
+          contentType: imageFile.mimeType ?? 'image/jpeg',
+        ),
+      );
+
       final snapshot = await uploadTask;
       
       // Get download URL

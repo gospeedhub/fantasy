@@ -16,7 +16,6 @@ import '../../utils/responsive.dart';
 import '../../utils/validators.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'dart:io';
 import '../../widgets/main_app_bar.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -1351,17 +1350,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ImageSource source,
   ) async {
     try {
-      File? imageFile;
+      XFile? picked;
 
       if (source == ImageSource.gallery) {
-        imageFile = await profilePictureService.pickImageFromGallery();
+        picked = await profilePictureService.pickImageFromGallery();
       } else if (source == ImageSource.camera) {
-        imageFile = await profilePictureService.takePhotoWithCamera();
+        picked = await profilePictureService.takePhotoWithCamera();
       }
 
-      if (imageFile != null) {
+      if (picked != null) {
         final photoURL = await profilePictureService.uploadProfilePicture(
-          imageFile,
+          picked,
         );
 
         if (photoURL != null) {

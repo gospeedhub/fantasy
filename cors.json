@@ -1,0 +1,27 @@
+[
+    {
+      "origin": [
+        "https://admin.gospeedhub.com",
+        "https://gospeedhub.com",
+        "https://www.gospeedhub.com",
+        "http://localhost:3000",
+        "http://localhost:5000",
+        "http://127.0.0.1:5000"
+      ],
+      "method": ["GET", "HEAD", "PUT", "POST", "DELETE", "OPTIONS"],
+      "responseHeader": [
+        "Content-Type",
+        "Authorization",
+        "Content-Length",
+        "x-goog-resumable",
+        "x-goog-upload-command",
+        "x-goog-upload-header-content-length",
+        "x-goog-upload-header-content-type",
+        "x-goog-upload-protocol",
+        "x-goog-upload-status",
+        "x-goog-upload-url",
+        "x-goog-upload-offset"
+      ],
+      "maxAgeSeconds": 3600
+    }
+  ]
