@@ -262,6 +262,7 @@ class AuthService extends GetxController {
             print(
               '[SUCCESS] [AuthService] FCM token obtained and saved for user: $userId',
             );
+            await _sendWelcomeNotificationIfNeeded(userId);
           }
         }
       } else {

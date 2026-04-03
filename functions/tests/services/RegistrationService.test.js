@@ -17,10 +17,6 @@ const mockUserPointsService = {
   initializeUserPoints: jest.fn(),
 };
 
-const mockFcmService = {
-  sendNotificationToUserId: jest.fn().mockResolvedValue({ success: true }),
-};
-
 // Mock GameweekService
 jest.mock("../../services/GameweekService", () => {
   return jest.fn().mockImplementation(() => ({
@@ -46,7 +42,6 @@ describe("RegistrationService", () => {
       mockDb,
       mockReferralService,
       mockUserPointsService,
-      mockFcmService
     );
   });
 

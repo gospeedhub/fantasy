@@ -41,7 +41,6 @@ const getRegistrationService = () => {
       getDb(),
       getReferralService(),
       new UserPointsService(getDb()),
-      new FCMService(getDb())
     );
   }
   return _registrationService;
