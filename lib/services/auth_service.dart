@@ -973,6 +973,28 @@ class AuthService extends GetxController {
     }
   }
 
+  /// Firebase Auth provider id for email/password is `password`.
+  static bool userHasPasswordProvider(User? user) {
+    if (user == null) return false;
+    return user.providerData.any(
+      (p) => p.providerId == EmailAuthProvider.EMAIL_PASSWORD_SIGN_IN_METHOD,
+    );
+  }
+
+  static bool userHasGoogleProvider(User? user) {
+    if (user == null) return false;
+    return user.providerData.any(
+      (p) => p.providerId == GoogleAuthProvider.GOOGLE_SIGN_IN_METHOD,
+    );
+  }
+
+  /// Google sign-in only, with an email on the account — can link a password.
+  static bool userCanAddPassword(User? user) {
+    return userHasGoogleProvider(user) &&
+        !userHasPasswordProvider(user) &&
+        (user?.email != null && user!.email!.isNotEmpty);
+  }
+
   // Change password for logged-in email/password users
   Future<String?> updatePasswordWithReauth({
     required String currentPassword,
@@ -982,6 +1004,9 @@ class AuthService extends GetxController {
       final u = _auth.currentUser;
       if (u == null) {
         return 'You are not signed in.';
+      }
+      if (!userHasPasswordProvider(u)) {
+        return 'Password sign-in is not set for this account. Use Add password if you sign in with Google.';
       }
       final email = u.email;
       if (email == null) {
@@ -1014,6 +1039,49 @@ class AuthService extends GetxController {
           return 'Account issue detected. Please sign in again.';
       }
       return e.message ?? message;
+    } catch (e) {
+      return 'An unexpected error occurred. Please try again.';
+    }
+  }
+
+  /// Link email/password to the current user (e.g. Google-only accounts).
+  Future<String?> linkPasswordToCurrentUser({required String newPassword}) async {
+    try {
+      final u = _auth.currentUser;
+      if (u == null) {
+        return 'You are not signed in.';
+      }
+      if (userHasPasswordProvider(u)) {
+        return 'A password is already set. Use Change password instead.';
+      }
+      final email = u.email?.trim();
+      if (email == null || email.isEmpty) {
+        return 'Your account has no email. Password sign-in cannot be added.';
+      }
+
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: newPassword,
+      );
+      await u.linkWithCredential(credential);
+      ToastService.showSuccess(
+        'Password added. You can sign in with email or Google.',
+      );
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'email-already-in-use':
+        case 'credential-already-in-use':
+          return 'Account already used by another user.';
+        case 'requires-recent-login':
+          return 'For security, sign out, sign in with Google again, then add a password.';
+        case 'weak-password':
+          return 'The new password is too weak.';
+        case 'provider-already-linked':
+          return 'A password is already linked to this account.';
+        default:
+          return e.message ?? 'Unable to add password. Please try again.';
+      }
     } catch (e) {
       return 'An unexpected error occurred. Please try again.';
     }

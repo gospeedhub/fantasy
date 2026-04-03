@@ -13,6 +13,7 @@ import '../../controllers/unified_points_controller.dart';
 import '../../controllers/weekly_performance_controller.dart';
 import '../../utils/network_config.dart';
 import '../../utils/responsive.dart';
+import '../../utils/validators.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:io';
@@ -303,19 +304,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           indent: 16,
                           endIndent: 16,
                         ),
-                        _buildModernTile(
-                          context,
-                          icon: Icons.lock_outline,
-                          title: 'profile_change_password'.tr,
-                          color: Colors.orange,
-                          onTap: () => _changePassword(context),
-                        ),
-                        Divider(
-                          height: 1,
-                          color: Theme.of(context).colorScheme.outline,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
+                        if (AuthService.userHasPasswordProvider(user)) ...[
+                          _buildModernTile(
+                            context,
+                            icon: Icons.lock_outline,
+                            title: 'profile_change_password'.tr,
+                            color: Colors.orange,
+                            onTap: () => _changePassword(context),
+                          ),
+                          Divider(
+                            height: 1,
+                            color: Theme.of(context).colorScheme.outline,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                        ] else if (AuthService.userCanAddPassword(user)) ...[
+                          _buildModernTile(
+                            context,
+                            icon: Icons.add_moderator_outlined,
+                            title: 'profile_add_password'.tr,
+                            subtitle: 'profile_add_password_subtitle'.tr,
+                            color: Colors.orange,
+                            onTap: () => _addPassword(context),
+                          ),
+                          Divider(
+                            height: 1,
+                            color: Theme.of(context).colorScheme.outline,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                        ],
                         _buildModernTile(
                           context,
                           icon: Icons.settings_outlined,
@@ -997,6 +1015,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _addPassword(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => const _AddPasswordDialog(),
+    );
+  }
+
   void _confirmDeleteAccount(BuildContext context, AuthService authService) {
     showDialog(
       context: context,
@@ -1573,6 +1598,219 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   }
 
   Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String label,
+    required bool obscure,
+    required VoidCallback onToggle,
+    String? errorText,
+    ValueChanged<String>? onChanged,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      onChanged: onChanged,
+      style: GoogleFonts.poppins(),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.poppins(),
+        errorText: errorText,
+        errorStyle: GoogleFonts.poppins(fontSize: 12),
+        errorMaxLines: 2,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+        ),
+        suffixIcon: IconButton(
+          icon: Icon(
+            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          onPressed: onToggle,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddPasswordDialog extends StatefulWidget {
+  const _AddPasswordDialog();
+
+  @override
+  State<_AddPasswordDialog> createState() => _AddPasswordDialogState();
+}
+
+class _AddPasswordDialogState extends State<_AddPasswordDialog> {
+  final newController = TextEditingController();
+  final confirmController = TextEditingController();
+  final AuthService authService = Get.find<AuthService>();
+
+  bool obscureNew = true;
+  bool obscureConfirm = true;
+  String? _newPasswordError;
+  String? _confirmPasswordError;
+  String? _generalError;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    newController.dispose();
+    confirmController.dispose();
+    super.dispose();
+  }
+
+  void _clearErrors() {
+    setState(() {
+      _newPasswordError = null;
+      _confirmPasswordError = null;
+      _generalError = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final email = authService.currentUser?.email ?? '';
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('profile_add_password'.tr, style: GoogleFonts.poppins()),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (email.isEmpty)
+              Text(
+                'Your account has no email. Password sign-in cannot be added.',
+                style: GoogleFonts.poppins(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 14,
+                ),
+              )
+            else ...[
+              Text(
+                email,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (_generalError != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _generalError!,
+                  style: GoogleFonts.poppins(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            if (email.isNotEmpty) ...[
+              _buildAddPasswordField(
+                controller: newController,
+                label: 'new_password'.tr,
+                obscure: obscureNew,
+                errorText: _newPasswordError,
+                onToggle: () => setState(() => obscureNew = !obscureNew),
+                onChanged: (_) => _clearErrors(),
+              ),
+              const SizedBox(height: 16),
+              _buildAddPasswordField(
+                controller: confirmController,
+                label: 'confirm_password'.tr,
+                obscure: obscureConfirm,
+                errorText: _confirmPasswordError,
+                onToggle: () =>
+                    setState(() => obscureConfirm = !obscureConfirm),
+                onChanged: (_) => _clearErrors(),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          child: Text('cancel'.tr, style: GoogleFonts.poppins()),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.accentColor,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          onPressed: _isLoading || email.isEmpty
+              ? null
+              : () async {
+                  _clearErrors();
+                  final newP = newController.text;
+                  final confirm = confirmController.text;
+
+                  final pwErr = Validators.validatePassword(newP);
+                  if (pwErr != null) {
+                    setState(() => _newPasswordError = pwErr);
+                    return;
+                  }
+                  if (confirm.isEmpty) {
+                    setState(
+                      () => _confirmPasswordError =
+                          'Please confirm your password',
+                    );
+                    return;
+                  }
+                  if (newP != confirm) {
+                    setState(
+                      () => _confirmPasswordError =
+                          'passwords_do_not_match'.tr,
+                    );
+                    return;
+                  }
+
+                  setState(() => _isLoading = true);
+                  final error = await authService.linkPasswordToCurrentUser(
+                    newPassword: newP.trim(),
+                  );
+
+                  if (mounted) {
+                    setState(() => _isLoading = false);
+                    if (error == null) {
+                      Navigator.of(context).pop();
+                    } else {
+                      if (error.toLowerCase().contains('weak')) {
+                        setState(() => _newPasswordError = error);
+                      } else {
+                        setState(() => _generalError = error);
+                      }
+                    }
+                  }
+                },
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text('Link', style: GoogleFonts.poppins()),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddPasswordField({
     required TextEditingController controller,
     required String label,
     required bool obscure,

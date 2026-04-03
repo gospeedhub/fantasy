@@ -192,3 +192,7 @@ testing/
 .fvmrc
 lib/firebase_options.dart
 gospeed_hub_admin_panel/lib/firebase_options.dart
+
+#emulator data
+emulator_data/
+ firebase-export-1775194670802cJQ0LH/
