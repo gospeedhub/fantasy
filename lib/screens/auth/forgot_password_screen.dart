@@ -6,7 +6,6 @@ import '../../widgets/custom_textfield.dart';
 import '../../widgets/otp_countdown_timer.dart';
 import '../../services/auth_service.dart';
 import '../../services/toast_service.dart';
-import '../../screens/auth/reset_password_screen.dart';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import 'package:get/get.dart';
@@ -27,15 +26,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final AuthService _authService = Get.find<AuthService>();
 
   bool _codeSent = false;
+  bool _isVerifying = false;
+  bool _isResending = false;
   bool _canResend = true;
   int _resendCooldown = 0;
   int _timerResetCounter = 0; // Counter to force new timer instance
   String _userEmail = '';
+  String _lastAutoVerifiedCode = '';
   Timer? _resendTimer;
 
   @override
   void initState() {
     super.initState();
+    otpController.addListener(_handleOtpChanged);
+  }
+
+  void _handleOtpChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+
+    if (!_codeSent) return;
+    final code = otpController.text.trim();
+    if (code.length != 6) return;
+    if (_isVerifying) return;
+    if (code == _lastAutoVerifiedCode) return;
+
+    _verifyCode(code: code, isAutoTriggered: true);
   }
 
   void _startResendCooldown() {
@@ -60,6 +77,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final codeLength = otpController.text.trim().length;
+    final canVerify = codeLength == 6 && !_isVerifying && !_isResending;
+    final verifyButtonText = _isVerifying ? 'Verifying...' : 'Verify Code';
+
     return Scaffold(
       appBar: const MainAppBar(
         title: 'Forgot Password',
@@ -186,7 +207,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         onExpired: () {
                           setState(() {
                             _codeSent = false;
+                            _isVerifying = false;
+                            _lastAutoVerifiedCode = '';
                           });
+                          otpController.clear();
                         },
                         onResend: () async {
                           if (!_canResend) {
@@ -200,40 +224,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       const SizedBox(height: 16),
                       // Manual resend button
-                      Obx(
-                        () => CustomButton(
-                          key: const Key('forgot_password_resend_button'),
-                          text: _authService.isLoading.value
-                              ? 'Sending...'
-                              : _canResend
-                              ? 'Resend Code'
-                              : 'Resend in ${_resendCooldown}s',
-                          backgroundColor: AppTheme.accentColor,
-                          textColor: Colors.white,
-                          onPressed:
-                              (_authService.isLoading.value || !_canResend)
-                              ? null
-                              : _onResendCode,
-                        ),
+                      CustomButton(
+                        key: const Key('forgot_password_resend_button'),
+                        text: _isResending
+                            ? 'Sending...'
+                            : _canResend
+                            ? 'Resend Code'
+                            : 'Resend in ${_resendCooldown}s',
+                        backgroundColor: AppTheme.accentColor,
+                        textColor: Colors.white,
+                        onPressed: (_isResending || _isVerifying || !_canResend)
+                            ? null
+                            : _onResendCode,
                       ),
                     ],
 
                     const SizedBox(height: 24),
-                    Obx(
-                      () => CustomButton(
-                        key: const Key('forgot_password_verify_button'),
-                        text: 'Verify Code',
-                        backgroundColor: AppTheme.accentColor,
-                        textColor: Colors.white,
-                        onPressed: _authService.isLoading.value
-                            ? null
-                            : _onVerifyCode,
-                      ),
+                    CustomButton(
+                      key: const Key('forgot_password_verify_button'),
+                      text: verifyButtonText,
+                      backgroundColor: AppTheme.accentColor,
+                      textColor: Colors.white,
+                      onPressed: canVerify ? _onVerifyCode : null,
                     ),
                     const SizedBox(height: 16),
                     Center(
                       child: TextButton(
-                        onPressed: _onBackToEmail,
+                        onPressed:
+                            (_isVerifying || _isResending) ? null : _onBackToEmail,
                         child: const Text('Back to Email'),
                       ),
                     ),
@@ -262,7 +280,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           _codeSent = true;
           _userEmail = email;
           _timerResetCounter++; // Force new timer instance for initial OTP
+          _lastAutoVerifiedCode = '';
         });
+        otpController.clear();
         _startResendCooldown();
       } else {
         // Don't start timer if there was an error (auth service returned false)
@@ -278,25 +298,58 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ToastService.showError('Please enter the verification code.');
       return;
     }
+    if (code.length != 6) {
+      ToastService.showError('Please enter the 6-digit verification code.');
+      return;
+    }
+    await _verifyCode(code: code, isAutoTriggered: false);
+  }
 
+  Future<void> _verifyCode({
+    required String code,
+    required bool isAutoTriggered,
+  }) async {
+    if (_isVerifying) return;
+
+    if (mounted) {
+      setState(() {
+        _isVerifying = true;
+        _lastAutoVerifiedCode = code;
+      });
+    }
     final verificationId = await _authService.verifyPasswordResetOtp(
       _userEmail,
       code,
     );
+
+    if (!mounted) return;
+    setState(() {
+      _isVerifying = false;
+    });
+
     if (verificationId != null) {
-      // Navigate to reset password screen with email
       Get.toNamed(AppRoutes.resetPassword, arguments: _userEmail);
+    } else if (!isAutoTriggered) {
+      // Manual verify remains available after failed auto/manual attempts.
     }
   }
 
   Future<void> _onResendCode() async {
+    if (_isResending || _isVerifying) return;
+
+    setState(() {
+      _isResending = true;
+    });
+
     try {
       final ok = await _authService.requestPasswordResetOtp(_userEmail);
       if (ok) {
         // Reset timer on successful resend by incrementing counter
         setState(() {
           _timerResetCounter++; // Force new timer instance
+          _lastAutoVerifiedCode = '';
         });
+        otpController.clear();
         _startResendCooldown();
         ToastService.showSuccess('New verification code sent.');
       } else {
@@ -312,6 +365,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ToastService.showError(
         'Failed to send new verification code. Please try again.',
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResending = false;
+        });
+      }
     }
   }
 
@@ -320,12 +379,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _codeSent = false;
       _userEmail = '';
       _timerResetCounter = 0; // Reset timer counter
+      _isVerifying = false;
+      _isResending = false;
+      _lastAutoVerifiedCode = '';
     });
     otpController.clear();
   }
 
   @override
   void dispose() {
+    otpController.removeListener(_handleOtpChanged);
     _resendTimer?.cancel();
     emailController.dispose();
     otpController.dispose();
