@@ -1,4 +1,6 @@
 const express = require("express");
+const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const router = express.Router();
 const AutomationService = require("../services/AutomationService");
 const DataChangeListenerService = require("../services/DataChangeListenerService");
@@ -570,7 +572,7 @@ router.post("/validate-data", authenticateUser, requireAdmin, async (req, res) =
     const { season } = req.body;
 
     console.log("[DEBUG] Triggering comprehensive data validation...");
-    const result = await automationService.triggerDataValidationAndFix(season || "2025/26");
+    const result = await automationService.triggerDataValidationAndFix(season || appConfig.getCurrentSeasonString());
 
     res.json({
       success: result.success,

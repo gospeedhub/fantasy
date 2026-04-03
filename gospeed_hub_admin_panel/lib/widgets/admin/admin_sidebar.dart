@@ -340,12 +340,24 @@ class AdminSidebar extends StatelessWidget {
       );
     }
 
+    // Predictions - requires view_users permission
+    if (auth.hasPermission('view_users')) {
+      navItems.add(
+        _buildNavItem(
+          context,
+          icon: Icons.online_prediction,
+          title: 'Predictions',
+          index: 11,
+        ),
+      );
+    }
+
     navItems.add(
       _buildNavItem(
         context,
         icon: Icons.person_outline,
         title: 'Profile',
-        index: 11,
+        index: 12,
       ),
     );
     // Switch to Main App
@@ -389,7 +401,7 @@ class AdminSidebar extends StatelessWidget {
         context,
         icon: Icons.logout,
         title: 'Logout',
-        index: 12,
+        index: 13,
         isLogout: true,
       ),
     );

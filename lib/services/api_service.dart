@@ -714,6 +714,42 @@ class ApiService {
     throw Exception('Failed to fetch upcoming fixtures');
   }
 
+  /// Get global prediction settings
+  Future<Map<String, dynamic>> getPredictionSettings() async {
+    try {
+      final data = await _get('$_predictionBaseUrl/settings', requiresAuth: false);
+      if (data['success'] == true && data['data'] != null) {
+        return Map<String, dynamic>.from(data['data']);
+      }
+      return {'status': 'scheduled', 'reason': ''};
+    } catch (e) {
+      debugPrint('[ERROR] ApiService: Error getting prediction settings: $e');
+      return {'status': 'scheduled', 'reason': ''};
+    }
+  }
+
+  /// Get authoritative prediction status from server
+  Future<Map<String, dynamic>> getPredictionStatus({String? kickoff}) async {
+    try {
+      final queryParams = <String, String>{};
+      if (kickoff != null) queryParams['kickoff'] = kickoff;
+
+      final data = await _get(
+        '$_predictionBaseUrl/status',
+        queryParams: queryParams,
+        requiresAuth: false,
+      );
+
+      if (data['success'] == true && data['data'] != null) {
+        return Map<String, dynamic>.from(data['data']);
+      }
+      return {'isOpen': false, 'status': 'scheduled'};
+    } catch (e) {
+      debugPrint('[ERROR] ApiService: Error getting prediction status: $e');
+      return {'isOpen': false, 'status': 'scheduled', 'error': e.toString()};
+    }
+  }
+
   /// Get team players
   Future<List<PremierLeaguePlayer>> getPremierLeagueTeamPlayers(
     String teamId,

@@ -40,8 +40,11 @@ class SeasonWinnerPrediction {
       createdAt: json['createdAt'] != null
           ? (json['createdAt'] is Map<String, dynamic>
                 ? DateTime.fromMillisecondsSinceEpoch(
-                    (json['createdAt']['_seconds'] as int) * 1000 +
-                        ((json['createdAt']['_nanoseconds'] as int) / 1000000)
+                    ((json['createdAt']['_seconds'] as int?) ??
+                            (DateTime.now().millisecondsSinceEpoch ~/ 1000)) *
+                        1000 +
+                        (((json['createdAt']['_nanoseconds'] as int?) ?? 0) /
+                                1000000)
                             .round(),
                   )
                 : DateTime.parse(json['createdAt'] as String))
@@ -49,8 +52,11 @@ class SeasonWinnerPrediction {
       updatedAt: json['updatedAt'] != null
           ? (json['updatedAt'] is Map<String, dynamic>
                 ? DateTime.fromMillisecondsSinceEpoch(
-                    (json['updatedAt']['_seconds'] as int) * 1000 +
-                        ((json['updatedAt']['_nanoseconds'] as int) / 1000000)
+                    ((json['updatedAt']['_seconds'] as int?) ??
+                            (DateTime.now().millisecondsSinceEpoch ~/ 1000)) *
+                        1000 +
+                        (((json['updatedAt']['_nanoseconds'] as int?) ?? 0) /
+                                1000000)
                             .round(),
                   )
                 : DateTime.parse(json['updatedAt'] as String))
@@ -174,8 +180,10 @@ class WeeklyMatchPrediction {
       matchKickoff: json['matchKickoff'] != null
           ? (json['matchKickoff'] is Map<String, dynamic>
                 ? DateTime.fromMillisecondsSinceEpoch(
-                    (json['matchKickoff']['_seconds'] as int) * 1000 +
-                        ((json['matchKickoff']['_nanoseconds'] as int) /
+                    ((json['matchKickoff']['_seconds'] as int?) ??
+                            (DateTime.now().millisecondsSinceEpoch ~/ 1000)) *
+                        1000 +
+                        (((json['matchKickoff']['_nanoseconds'] as int?) ?? 0) /
                                 1000000)
                             .round(),
                   )
@@ -184,8 +192,11 @@ class WeeklyMatchPrediction {
       createdAt: json['createdAt'] != null
           ? (json['createdAt'] is Map<String, dynamic>
                 ? DateTime.fromMillisecondsSinceEpoch(
-                    (json['createdAt']['_seconds'] as int) * 1000 +
-                        ((json['createdAt']['_nanoseconds'] as int) / 1000000)
+                    ((json['createdAt']['_seconds'] as int?) ??
+                            (DateTime.now().millisecondsSinceEpoch ~/ 1000)) *
+                        1000 +
+                        (((json['createdAt']['_nanoseconds'] as int?) ?? 0) /
+                                1000000)
                             .round(),
                   )
                 : DateTime.parse(json['createdAt'] as String))
@@ -193,8 +204,11 @@ class WeeklyMatchPrediction {
       updatedAt: json['updatedAt'] != null
           ? (json['updatedAt'] is Map<String, dynamic>
                 ? DateTime.fromMillisecondsSinceEpoch(
-                    (json['updatedAt']['_seconds'] as int) * 1000 +
-                        ((json['updatedAt']['_nanoseconds'] as int) / 1000000)
+                    ((json['updatedAt']['_seconds'] as int?) ??
+                            (DateTime.now().millisecondsSinceEpoch ~/ 1000)) *
+                        1000 +
+                        (((json['updatedAt']['_nanoseconds'] as int?) ?? 0) /
+                                1000000)
                             .round(),
                   )
                 : DateTime.parse(json['updatedAt'] as String))

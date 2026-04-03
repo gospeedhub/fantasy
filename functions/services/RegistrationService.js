@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { FieldValue } = require("firebase-admin/firestore");
 const { v4: uuidv4 } = require("uuid");
 const GameweekService = require("./GameweekService");
@@ -54,7 +55,7 @@ class RegistrationService {
     try {
       // 0. Fetch current gameweek context
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
-      const season = "2025/26";
+      const season = appConfig.getCurrentSeasonString();
 
       // 1. Check if user already exists
       const userRef = this.db.collection("users").doc(userId);

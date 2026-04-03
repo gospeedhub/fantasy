@@ -99,7 +99,7 @@ class WinnerSelectionService {
   /**
      * Finalize weekly winners by reading the pre-computed gameweekRankings doc.
      */
-  async processWeeklyWinner(gameweek, season = "2025/26") {
+  async processWeeklyWinner(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[WINNER SELECTION] Processing weekly winners — GW${gameweek} (${season})`);
 
@@ -162,7 +162,7 @@ class WinnerSelectionService {
   /**
      * Finalize season winners by reading the pre-computed seasonalRankings doc.
      */
-  async processSeasonWinner(season = "2025/26") {
+  async processSeasonWinner(season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[WINNER SELECTION] Processing season winners — ${season}`);
 

@@ -1,5 +1,6 @@
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const FCMService = require("./FCMService");
 
 /**
@@ -139,7 +140,7 @@ class PredictionNotificationService {
 
       // Get gameweek to check if we've already sent notification
       const gameweek = firstMatch.gameweek || 1;
-      const season = firstMatch.season || "2025/26";
+      const season = firstMatch.season || appConfig.getCurrentSeasonString();
       const safeSeason = season.replace(/\//g, "-");
       const notificationDocId = `gw${gameweek}_${safeSeason}`;
 
@@ -226,6 +227,19 @@ class PredictionNotificationService {
         };
       }
 
+      // Fetch current prediction settings to check status
+      const settingsDoc = await this.db.collection("systemConfig").doc("predictions").get();
+      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+
+      // If predictions are explicitly closed by admin, skip notifications
+      if (settings.status === "forced_closed") {
+        console.log("[PREDICTION NOTIFICATION] Predictions are forcefully CLOSED. Skipping notification.");
+        return {
+          success: false,
+          message: "Predictions are closed by administrator",
+        };
+      }
+
       console.log(`[PREDICTION NOTIFICATION] Sending notifications to ${allFcmTokens.length} users`);
 
       // Prepare notification data
@@ -247,20 +261,20 @@ class PredictionNotificationService {
         notificationData,
       );
 
-      // Store notification sent record in Firestore (persistent, not in-memory cache)
+      // Store notification sent record in Firestore
       await this.db
         .collection("predictionNotifications")
         .doc(notificationDocId)
         .set({
           gameweek: gameweek,
           season: season,
-          sentAt: Timestamp.now(),
+          sentAt: FieldValue.serverTimestamp(),
           firstMatchKickoff: Timestamp.fromDate(kickoffTime),
           usersNotified: result.successCount || allFcmTokens.length,
           failures: result.failureCount || 0,
           fcmTokensCount: allFcmTokens.length,
           timeRemaining: timeRemaining,
-          createdAt: Timestamp.now(),
+          createdAt: FieldValue.serverTimestamp(),
         });
 
       console.log(`[PREDICTION NOTIFICATION] ✅ Notifications sent successfully to ${result.successCount || allFcmTokens.length} users`);

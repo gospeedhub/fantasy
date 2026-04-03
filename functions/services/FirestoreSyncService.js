@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { FieldValue } = require("firebase-admin/firestore");
 
 /**
@@ -22,7 +23,7 @@ class FirestoreSyncService {
   /**
    * Get season from API response and sanitize it
    */
-  getSanitizedSeason(season, defaultSeason = "2025/26") {
+  getSanitizedSeason(season, defaultSeason = appConfig.getCurrentSeasonString()) {
     const seasonStr = season || defaultSeason;
     return this.sanitizeSeasonId(seasonStr);
   }
@@ -208,7 +209,7 @@ class FirestoreSyncService {
           .doc(seasonId);
 
         const statsData = {
-          season: stats.season || "2025/26",
+          season: stats.season || appConfig.getCurrentSeasonString(),
           appearances: stats.appearances || 0,
           goals: stats.goals || 0,
           assists: stats.assists || 0,

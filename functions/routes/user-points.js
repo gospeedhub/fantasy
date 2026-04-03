@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 
 // Import services
 const UserPointsService = require("../services/UserPointsService");
@@ -48,7 +49,7 @@ router.get("/user/:userId", authenticateUser, async (req, res) => {
 router.get("/rankings", authenticateUser, async (req, res) => {
   try {
     const { season, limit = 100 } = req.query;
-    const targetSeason = season || "2025/26";
+    const targetSeason = season || appConfig.getCurrentSeasonString();
 
     const userPointsService = new UserPointsService();
     const rankings = await userPointsService.getAllUsersRankings(targetSeason, parseInt(limit));
@@ -78,7 +79,7 @@ router.get("/gameweek-rankings/:gameweek", authenticateUser, async (req, res) =>
   try {
     const { gameweek } = req.params;
     const { season, limit = 100 } = req.query;
-    const targetSeason = season || "2025/26";
+    const targetSeason = season || appConfig.getCurrentSeasonString();
     const gameweekNumber = parseInt(gameweek);
 
     if (isNaN(gameweekNumber) || gameweekNumber < 1) {
@@ -117,7 +118,7 @@ router.get("/user/:userId/gameweek/:gameweek", authenticateUser, async (req, res
   try {
     const { userId, gameweek } = req.params;
     const { season } = req.query;
-    const targetSeason = season || "2025/26";
+    const targetSeason = season || appConfig.getCurrentSeasonString();
     const gameweekNumber = parseInt(gameweek);
     const requestingUserId = req.user.uid;
 
@@ -171,7 +172,7 @@ router.post("/calculate-gameweek-rankings", authenticateUser, async (req, res) =
       });
     }
 
-    const { gameweek, season = "2025/26" } = req.body;
+    const { gameweek, season = appConfig.getCurrentSeasonString() } = req.body;
 
     if (!gameweek || isNaN(gameweek) || gameweek < 1) {
       return res.status(400).json({
@@ -223,7 +224,7 @@ router.post("/recalculate/:userId", authenticateUser, async (req, res) => {
       });
     }
 
-    const { season = "2025/26" } = req.body;
+    const { season = appConfig.getCurrentSeasonString() } = req.body;
     const userPointsService = new UserPointsService();
 
     const result = await userPointsService.recalculateUserPoints(userId, season);
@@ -255,7 +256,7 @@ router.post("/batch-recalculate", authenticateUser, async (req, res) => {
       });
     }
 
-    const { userIds, season = "2025/26" } = req.body;
+    const { userIds, season = appConfig.getCurrentSeasonString() } = req.body;
 
     if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
       return res.status(400).json({
@@ -294,7 +295,7 @@ router.get("/validate-consistency", authenticateUser, async (req, res) => {
       });
     }
 
-    const { season = "2025/26" } = req.query;
+    const { season = appConfig.getCurrentSeasonString() } = req.query;
     const db = admin.firestore();
 
     // Get users from both collections
@@ -478,7 +479,7 @@ router.post("/fix-inconsistencies", authenticateUser, async (req, res) => {
 
         // Recalculate points for existing user
         if (!dryRun) {
-          await userPointsService.recalculateUserPoints(userId, "2025/26");
+          await userPointsService.recalculateUserPoints(userId, appConfig.getCurrentSeasonString());
         }
 
         results.push({
@@ -626,7 +627,7 @@ router.post("/trigger-weekly-automation", authenticateUser, async (req, res) => 
       });
     }
 
-    const { gameweek, season = "2025/26" } = req.body;
+    const { gameweek, season = appConfig.getCurrentSeasonString() } = req.body;
 
     if (!gameweek || gameweek < 1 || gameweek > 38) {
       return res.status(400).json({

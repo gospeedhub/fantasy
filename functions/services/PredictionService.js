@@ -1,5 +1,6 @@
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 const { SeasonWinnerPrediction, WeeklyMatchPrediction, PredictionStats } = require("../models/Prediction");
 const FixtureProcessingService = require("./FixtureProcessingService");
 
@@ -7,6 +8,64 @@ class PredictionService {
   constructor() {
     this.db = admin.firestore();
     this.fixtureService = new FixtureProcessingService();
+  }
+
+  // Centralized logic for evaluating if predictions are allowed
+  async evaluatePredictionStatus(matchKickoff = null) {
+    try {
+      const settingsDoc = await this.db.collection("systemConfig").doc("predictions").get();
+      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+      
+      const statusMap = {
+        "auto": "scheduled",
+        "open": "forced_open",
+        "closed": "forced_closed",
+        "scheduled": "scheduled",
+        "forced_open": "forced_open",
+        "forced_closed": "forced_closed"
+      };
+      
+      const status = statusMap[settings.status] || "scheduled";
+      
+      if (status === "forced_open") {
+        return { isOpen: true, status: "forced_open", message: "Predictions are forced open by admin" };
+      }
+      
+      if (status === "forced_closed") {
+        return { 
+          isOpen: false, 
+          status: "forced_closed", 
+          message: "Predictions are currently closed by administration.",
+          reason: settings.reason || "Administrative maintenance"
+        };
+      }
+      
+      // Default: Scheduled (Auto-window)
+      if (!matchKickoff) {
+        // If no specific match provided, we check if ANY upcoming match is within 24h
+        const earliestMatch = await this.fixtureService.getUpcomingMatchesForPrediction(1, false, false);
+        if (!earliestMatch || earliestMatch.length === 0) {
+          return { isOpen: false, status: "scheduled", message: "No upcoming matches found" };
+        }
+        matchKickoff = earliestMatch[0].kickoff;
+      }
+      
+      const now = new Date();
+      const kickoff = new Date(matchKickoff);
+      const hoursUntilKickoff = (kickoff.getTime() - now.getTime()) / (1000 * 60 * 60);
+      
+      const isOpen = hoursUntilKickoff <= 24 && hoursUntilKickoff >= -2; // Open 24h before, close 2h after (or handled by canPredict)
+      
+      return { 
+        isOpen, 
+        status: "scheduled", 
+        message: isOpen ? "Prediction window is open" : "Prediction window not open yet (opens 24 hours before kickoff)",
+        hoursRemaining: hoursUntilKickoff > 0 ? hoursUntilKickoff : 0
+      };
+    } catch (error) {
+      console.error("[PREDICTION SERVICE] Error evaluating status:", error);
+      return { isOpen: false, status: "error", message: error.message };
+    }
   }
 
   // Season Winner Prediction Methods
@@ -106,7 +165,7 @@ class PredictionService {
   // Weekly Match Prediction Methods
   async createWeeklyMatchPrediction(predictionData, userId) {
     try {
-      console.log("[PREDICTION] Creating weekly match prediction:", { predictionData, userId });
+      console.log("[PREDICTION] Creating weekly match prediction (Transactional):", { predictionData, userId });
 
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
@@ -121,25 +180,61 @@ class PredictionService {
         throw new Error(`Validation failed: ${errors.join(", ")}`);
       }
 
-      // Check if prediction can still be made
-      if (!prediction.canPredict()) {
-        throw new Error("Cannot make prediction after match has started");
-      }
+      let createdPrediction;
 
-      // Check if user already has a prediction for this match
-      const existingPrediction = await this.getWeeklyMatchPredictionByUser(userId, predictionData.matchId);
-      if (existingPrediction) {
-        throw new Error("User already has a prediction for this match");
-      }
+      // Use Transaction to prevent race conditions
+      await this.db.runTransaction(async (transaction) => {
+        // 1. Check Authority Status
+        const statusEval = await this.evaluatePredictionStatus(predictionData.matchKickoff);
+        if (!statusEval.isOpen) {
+          throw new Error(statusEval.message);
+        }
 
-      // Create the prediction document
-      const docRef = await this.db.collection("weeklyMatchPredictions").add(prediction.toFirestore());
+        // 2. Check individual match lockout and hidden status
+        const numericId = predictionData.matchId.replace("match_", "");
+        const appConfig = require("../config/app_config");
+        const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+        const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
+        const matchSnapshot = await transaction.get(matchRef);
+        
+        if (!matchSnapshot.exists) {
+          throw new Error("Match information not found.");
+        }
+        
+        const matchData = matchSnapshot.data();
+        if (matchData.isHidden === true) {
+          throw new Error("This match is currently unavailable for predictions.");
+        }
 
-      // Get the created prediction
-      const createdDoc = await docRef.get();
-      const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
+        if (!prediction.canPredict()) {
+          throw new Error("Cannot make prediction after match has started or within 5 minutes of kickoff");
+        }
 
-      console.log("[SUCCESS] Weekly match prediction created successfully:", createdPrediction.id);
+        // 3. Check for duplicate within transaction
+        const existingRef = this.db.collection("weeklyMatchPredictions")
+          .where("userId", "==", userId)
+          .where("matchId", "==", predictionData.matchId)
+          .limit(1);
+        
+        const existingSnapshot = await transaction.get(existingRef);
+        if (!existingSnapshot.empty) {
+          throw new Error("User already has a prediction for this match");
+        }
+
+        // 4. Perform Write
+        const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
+        transaction.set(newDocRef, prediction.toFirestore());
+        
+        // Prepare return value with resolved timestamps for the frontend
+        createdPrediction = { 
+          id: newDocRef.id, 
+          ...prediction.toFirestore(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      console.log("[SUCCESS] Weekly match prediction created successfully (Transactional):", createdPrediction.id);
       return createdPrediction;
     } catch (error) {
       console.error("[ERROR] Error creating weekly match prediction:", error);
@@ -188,9 +283,9 @@ class PredictionService {
     }
   }
 
-  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true) {
+  async getUpcomingMatchesForPrediction(limit = 10, filterWithin24Hours = true, isAdmin = false) {
     try {
-      return await this.fixtureService.getUpcomingMatchesForPrediction(limit, filterWithin24Hours);
+      return await this.fixtureService.getUpcomingMatchesForPrediction(limit, filterWithin24Hours, isAdmin);
     } catch (error) {
       console.error("[ERROR] Error getting upcoming matches:", error);
       throw error;
@@ -324,15 +419,41 @@ class PredictionService {
     } catch (error) {
       console.log("[WARNING] PredictionService: Firestore failed, using safe fallback:", error.message);
 
-      // Fallback to safe default (do not use fixture service to avoid circular dependency)
-      console.log("[INFO] PredictionService: Using safe fallback gameweek: 6");
-      return 6; // Safe fallback for current season (current is 6, upcoming is 7)
+      // Fallback to safe default
+      console.log("[INFO] PredictionService: Using ultimate fallback gameweek: 1");
+      return 1;
     }
   }
 
   // Get next gameweek
-  getNextGameweek() {
-    return this.fixtureService.getNextGameweek();
+  async getNextGameweek() {
+    try {
+      const current = await this.getCurrentGameweek();
+      return Math.min(38, current + 1);
+    } catch (error) {
+      return 1;
+    }
+  }
+
+  /**
+   * Get list of gameweeks that can be scored (completed)
+   * @return {Promise<Array<number>>} Array of completed gameweek numbers
+   */
+  async getScorableGameweeks() {
+    try {
+      const GameweekFirestoreService = require("./GameweekFirestoreService");
+      const gameweekFirestoreService = new GameweekFirestoreService();
+      
+      const maxCompleted = await gameweekFirestoreService.getHighestCompletedGameweek();
+      
+      if (maxCompleted === 0) return [1];
+      
+      // Return range from 1 to maxCompleted
+      return Array.from({ length: maxCompleted }, (_, i) => i + 1);
+    } catch (error) {
+      console.error("[ERROR] PredictionService: Error getting scorable gameweeks:", error);
+      return [1];
+    }
   }
 
   async updateWeeklyMatchPrediction(predictionId, updates) {
@@ -389,7 +510,7 @@ class PredictionService {
     }
   }
 
-  async updatePredictionStats(userId, leagueId, isCorrect, pointsEarned, isSeasonPrediction = false, gameweek = null, season = "2025/26") {
+  async updatePredictionStats(userId, leagueId, isCorrect, pointsEarned, isSeasonPrediction = false, gameweek = null, season = appConfig.getCurrentSeasonString()) {
     try {
       const targetLeagueId = leagueId || "premier_league";
       const statsRef = this.db.collection("predictionStats").doc(`${userId}_${targetLeagueId}`);
@@ -518,7 +639,15 @@ class PredictionService {
       console.log("🔮 Processing match result with enhanced scoring:", { matchId, actualResult, actualHomeScore, actualAwayScore });
 
       // Get match data including matchStats
-      const matchDoc = await this.db.collection("matches").doc(matchId).get();
+      const appConfig = require("../config/app_config");
+      const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+      const numericId = matchId.replace("match_", "");
+      const matchDoc = await this.db
+        .collection("fixtures")
+        .doc(seasonId)
+        .collection("matches")
+        .doc(numericId)
+        .get();
       const matchDataWithStats = matchDoc.exists ? matchDoc.data() : {};
 
       // Get all predictions for this match
@@ -569,7 +698,7 @@ class PredictionService {
             scoringResult.totalPoints,
             false, // isSeasonPrediction = false
             matchData.gameweek || null, // Pass gameweek for proper tracking
-            matchData.season || "2025/26", // Pass season
+            matchData.season || appConfig.getCurrentSeasonString(), // Pass season
           );
 
           totalPointsAwarded += scoringResult.totalPoints;
@@ -1077,7 +1206,7 @@ class PredictionService {
   // Advanced prediction methods
   async createAdvancedPrediction(predictionData, userId) {
     try {
-      console.log("[PREDICTION] Creating advanced prediction:", { predictionData, userId });
+      console.log("[PREDICTION] Creating advanced prediction (Transactional):", { predictionData, userId });
 
       const prediction = new WeeklyMatchPrediction({
         ...predictionData,
@@ -1099,25 +1228,61 @@ class PredictionService {
         throw new Error(`Advanced prediction validation failed: ${advancedErrors.join(", ")}`);
       }
 
-      // Check if prediction can still be made
-      if (!prediction.canPredict()) {
-        throw new Error("Cannot make prediction after match has started");
-      }
+      let createdPrediction;
 
-      // Check if user already has a prediction for this match
-      const existingPrediction = await this.getWeeklyMatchPredictionByUser(userId, predictionData.matchId);
-      if (existingPrediction) {
-        throw new Error("User already has a prediction for this match");
-      }
+      // Use Transaction to prevent race conditions
+      await this.db.runTransaction(async (transaction) => {
+        // 1. Check Authority Status
+        const statusEval = await this.evaluatePredictionStatus(predictionData.matchKickoff);
+        if (!statusEval.isOpen) {
+          throw new Error(statusEval.message);
+        }
 
-      // Create the prediction document
-      const docRef = await this.db.collection("weeklyMatchPredictions").add(prediction.toFirestore());
+        // 2. Check individual match lockout and hidden status
+        const numericId = predictionData.matchId.replace("match_", "");
+        const appConfig = require("../config/app_config");
+        const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+        const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
+        const matchSnapshot = await transaction.get(matchRef);
+        
+        if (!matchSnapshot.exists) {
+          throw new Error("Match information not found.");
+        }
+        
+        const matchData = matchSnapshot.data();
+        if (matchData.isHidden === true) {
+          throw new Error("This match is currently unavailable for predictions.");
+        }
 
-      // Get the created prediction
-      const createdDoc = await docRef.get();
-      const createdPrediction = WeeklyMatchPrediction.fromFirestore(createdDoc);
+        if (!prediction.canPredict()) {
+          throw new Error("Cannot make prediction after match has started or within 5 minutes of kickoff");
+        }
 
-      console.log("[SUCCESS] Advanced prediction created successfully:", createdPrediction.id);
+        // 3. Check for duplicate within transaction
+        const existingRef = this.db.collection("weeklyMatchPredictions")
+          .where("userId", "==", userId)
+          .where("matchId", "==", predictionData.matchId)
+          .limit(1);
+        
+        const existingSnapshot = await transaction.get(existingRef);
+        if (!existingSnapshot.empty) {
+          throw new Error("User already has a prediction for this match");
+        }
+
+        // 4. Perform Write
+        const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
+        transaction.set(newDocRef, prediction.toFirestore());
+        
+        // Prepare return value with resolved timestamps for the frontend
+        createdPrediction = { 
+          id: newDocRef.id, 
+          ...prediction.toFirestore(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      console.log("[SUCCESS] Advanced prediction created successfully (Transactional):", createdPrediction.id);
       return createdPrediction;
     } catch (error) {
       console.error("[ERROR] Error creating advanced prediction:", error);

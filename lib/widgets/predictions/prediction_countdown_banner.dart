@@ -153,7 +153,7 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
         _isDismissed = _storage.read<bool>(gameweekKey) ?? false;
       }
 
-      // Use controller's method to check if window is open
+      // Use controller's method to check if window is open (Controlled by status and backend automation)
       final isWindowOpen = controller.isPredictionWindowOpen();
 
       // Get time until prediction window opens (24 hours before kickoff)
@@ -183,12 +183,14 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
             timeStr = '0s';
           }
         } else {
-          // Window is not open - show time until window opens (24 hours before kickoff)
-          if (timeUntilWindowOpens != null &&
+          // Window is not open (either explicitly closed or waiting for auto-timer)
+          if (controller.predictionStatus.value == 'closed') {
+            timeStr = 'Locked';
+          } else if (timeUntilWindowOpens != null &&
               !timeUntilWindowOpens.isNegative) {
             timeStr = controller.formatCountdown(timeUntilWindowOpens);
           } else {
-            timeStr = 'Soon';
+            timeStr = 'Opening soon';
           }
         }
 
@@ -299,7 +301,11 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: (_isWindowOpen ? AppTheme.accentColor : Colors.orange)
+              color: (_isWindowOpen
+                  ? AppTheme.accentColor
+                  : (controller.predictionStatus.value == 'forced_closed'
+                      ? Colors.red
+                      : Colors.orange))
                   .withOpacity(0.3),
               blurRadius: 8,
               offset: const Offset(0, 2),
@@ -322,7 +328,11 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                _isWindowOpen ? Icons.check_circle : Icons.schedule,
+                _isWindowOpen
+                    ? Icons.check_circle
+                    : (controller.predictionStatus.value == 'forced_closed'
+                        ? Icons.lock_outline
+                        : Icons.schedule),
                 color: Colors.white,
                 size: Responsive.isMobile(context)
                     ? 24.0
@@ -348,7 +358,9 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                   Text(
                     _isWindowOpen
                         ? 'Predictions Open!'
-                        : 'The Prediction window is currently closed',
+                        : (controller.predictionStatus.value == 'forced_closed'
+                            ? 'Predictions Locked for This Round'
+                            : 'Prediction Window Closed'),
                     style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: Responsive.responsiveFontSize(
@@ -370,7 +382,9 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                   Text(
                     _isWindowOpen
                         ? 'First match starts in $_timeRemaining'
-                        : 'Prediction window opens in $_timeRemaining',
+                        : (controller.predictionStatus.value == 'forced_closed'
+                            ? 'Check back soon for updates'
+                            : 'Prediction window opens in $_timeRemaining'),
                     style: GoogleFonts.poppins(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: Responsive.responsiveFontSize(

@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 
 class DataChangeListenerService {
   constructor() {
@@ -802,7 +803,7 @@ class DataChangeListenerService {
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
 
-      await userPointsService.recalculateUserPoints(changeData.userId, "2025/26");
+      await userPointsService.recalculateUserPoints(changeData.userId, appConfig.getCurrentSeasonString());
 
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to team scores change`);
 
@@ -834,7 +835,7 @@ class DataChangeListenerService {
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
 
-      await userPointsService.recalculateUserPoints(changeData.referrerId, "2025/26");
+      await userPointsService.recalculateUserPoints(changeData.referrerId, appConfig.getCurrentSeasonString());
 
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.referrerId} due to referrals change`);
 
@@ -865,7 +866,7 @@ class DataChangeListenerService {
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
 
-      await userPointsService.recalculateUserPoints(changeData.userId, "2025/26");
+      await userPointsService.recalculateUserPoints(changeData.userId, appConfig.getCurrentSeasonString());
 
       console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to predictions change`);
 
@@ -897,9 +898,9 @@ class DataChangeListenerService {
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
 
-      await userPointsService.recalculateUserPoints(changeData.userId, "2025/26");
+      await userPointsService.recalculateUserPoints(changeData.userId, appConfig.getCurrentSeasonString());
 
-      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to users collection change`);
+      console.log(`[UNIFIED] Recalculated UserPoints for user ${changeData.userId} due to manual point update`);
 
       // Log the event
       await this.logAutomationEvent("users_change", {
@@ -1194,7 +1195,7 @@ class DataChangeListenerService {
       const userPointsService = new UserPointsService();
 
       // Recalculate UserPoints
-      const result = await userPointsService.recalculateUserPoints(userId, "2025/26");
+      const result = await userPointsService.recalculateUserPoints(userId, appConfig.getCurrentSeasonString());
 
       console.log(`[UNIFIED] UserPoints recalculation completed for user ${userId}: ${result.totalPoints} total points`);
 
@@ -1329,7 +1330,7 @@ class DataChangeListenerService {
       for (let gameweek = 1; gameweek <= currentGameweek; gameweek++) {
         try {
           console.log(`[REFRESHING] Updating display name for user ${userData.uid} in gameweek ${gameweek} standings...`);
-          await realTimeScoring.updateUserDisplayNameInGameweekStandings(userData.uid, userData.displayName, gameweek, "2025/26");
+          await realTimeScoring.updateUserDisplayNameInGameweekStandings(userData.uid, userData.displayName, gameweek, appConfig.getCurrentSeasonString());
           console.log(`[SUCCESS] Updated display name for user ${userData.uid} in gameweek ${gameweek} standings`);
         } catch (error) {
           console.log(`[WARNING] Error updating display name for user ${userData.uid} in gameweek ${gameweek}: ${error.message}`);
@@ -1339,7 +1340,7 @@ class DataChangeListenerService {
       // Update seasonal rankings display name for the specific user only
       console.log(`[STATUS] Updating seasonal rankings display name for user ${userData.uid}...`);
       try {
-        await realTimeScoring.updateUserDisplayNameInSeasonalRankings(userData.uid, userData.displayName, "2025/26");
+        await realTimeScoring.updateUserDisplayNameInSeasonalRankings(userData.uid, userData.displayName, appConfig.getCurrentSeasonString());
         console.log(`[SUCCESS] Updated seasonal rankings display name for user ${userData.uid}`);
       } catch (error) {
         console.log(`[WARNING] Error updating seasonal rankings display name for user ${userData.uid}: ${error.message}`);
@@ -1421,11 +1422,11 @@ class DataChangeListenerService {
             console.log(`[REFRESHING] Recalculating standings for gameweek ${gameweek} due to document removal`);
 
             // Recalculate standings for this specific gameweek
-            await realTimeScoring.recalculateGameweekStandings(gameweek, "2025/26");
+            await realTimeScoring.recalculateGameweekStandings(gameweek, appConfig.getCurrentSeasonString());
           }
         } else if (collectionName === "seasonalRankings") {
           console.log("[REFRESHING] Recalculating seasonal rankings due to document removal");
-          await realTimeScoring.calculateSeasonalRankings("2025/26");
+          await realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
         }
       } else if (changeType === "modified") {
         console.log(`[INFO] Standings document modified: ${collectionName}/${docId}`);
@@ -1451,10 +1452,10 @@ class DataChangeListenerService {
             const gameweekMatch = docId.match(/^(\d+)_/);
             if (gameweekMatch) {
               const gameweek = parseInt(gameweekMatch[1]);
-              await realTimeScoring.recalculateGameweekStandings(gameweek, '2025/26');
+              await realTimeScoring.recalculateGameweekStandings(gameweek, appConfig.getCurrentSeasonString());
             }
           } else if (collectionName === 'seasonalRankings') {
-            await realTimeScoring.calculateSeasonalRankings('2025/26');
+            await realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
           }
         }
         */
@@ -1501,7 +1502,7 @@ class DataChangeListenerService {
         console.log(`[DELETE] Seasonal rankings document removed: ${docId}`);
 
         // Recalculate seasonal rankings
-        await realTimeScoring.calculateSeasonalRankings("2025/26");
+        await realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
       } else if (changeType === "modified") {
         console.log(`[INFO] Seasonal rankings document modified: ${docId}`);
 
@@ -1513,7 +1514,7 @@ class DataChangeListenerService {
 
         if (needsRecalculation) {
           console.log("[REFRESHING] Seasonal rankings need recalculation");
-          await realTimeScoring.calculateSeasonalRankings("2025/26");
+          await realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
         }
       }
 
@@ -1632,7 +1633,7 @@ class DataChangeListenerService {
           // Use nightly cron job for global ranking updates instead
           /*
           if (Math.abs(newTotalPoints - oldTotalPoints) >= 10) {
-            await realTimeScoring.calculateSeasonalRankings('2025/26');
+            await realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
           }
           */
         }

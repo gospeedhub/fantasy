@@ -1,4 +1,5 @@
 const admin = require('firebase-admin');
+const appConfig = require("../config/app_config");
 
 class WeeklyEmailDataService {
   constructor() {
@@ -177,7 +178,7 @@ class WeeklyEmailDataService {
         try {
           // Get player points for this gameweek using correct document ID format
           const currentSeason = await this.getCurrentSeason();
-          const safeSeason = currentSeason.replace(/\//g, '-'); // Convert 2025/26 to 2025-26
+          const safeSeason = currentSeason.replace(/\//g, "-"); // Convert to Firestore-safe format
           const pointsDoc = await this.db
             .collection('weekly_player_points')
             .doc(`${playerId}_${gameweek}_${safeSeason}`)
@@ -243,7 +244,7 @@ class WeeklyEmailDataService {
       const seasonDoc = await this.db.collection('config').doc('currentSeason').get();
 
       if (seasonDoc.exists) {
-        return seasonDoc.data().season || '2025/26';
+        return seasonDoc.data().season || appConfig.getCurrentSeasonString();
       }
 
       // Try to get season from gameweekRankings collection
@@ -255,10 +256,10 @@ class WeeklyEmailDataService {
       if (!standingsSnapshot.empty) {
         const standingsData = standingsSnapshot.docs[0].data();
         if (standingsData.originalSeason) {
-          return standingsData.originalSeason; // e.g., "2025/26"
+          return standingsData.originalSeason; // e.g., Current season format
         }
         if (standingsData.season) {
-          // Convert "2025-26" back to "2025/26"
+          // Convert back to original season format
           return standingsData.season.replace(/-/g, '/');
         }
       }
@@ -276,21 +277,10 @@ class WeeklyEmailDataService {
         }
       }
 
-      // Fallback: calculate based on current date
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1; // 0-based
-
-      // Premier League season runs August to May
-      if (month >= 8) {
-        return `${year}/${(year + 1).toString().slice(-2)}`;
-      } else {
-        return `${year - 1}/${year.toString().slice(-2)}`;
-      }
-
+      return appConfig.getCurrentSeasonString();
     } catch (error) {
       console.error('[ERROR] Error getting current season:', error);
-      return '2025/26'; // Fallback
+      return appConfig.getCurrentSeasonString(); // Fallback
     }
   }
 

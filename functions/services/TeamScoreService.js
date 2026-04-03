@@ -1,5 +1,6 @@
 const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
+const appConfig = require("../config/app_config");
 
 class TeamScoreService {
   constructor() {
@@ -37,7 +38,7 @@ class TeamScoreService {
    * @param {String} season - Season identifier
    * @return {Object} Team score calculation result
    */
-  async calculateTeamScore(userId, gameweek, season = "2025/26") {
+  async calculateTeamScore(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[CALCULATE] Calculating team score for user ${userId}, gameweek ${gameweek}, season ${season}`);
 
@@ -648,7 +649,7 @@ class TeamScoreService {
    * @param {String} season - Season identifier
    * @return {Object} Team score calculation result
    */
-  async calculateTeamScoreRealtime(userId, gameweek, season = "2025/26") {
+  async calculateTeamScoreRealtime(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       console.log(`[REFRESHING] Calculating real-time team score for user ${userId} in Gameweek ${gameweek}`);
 

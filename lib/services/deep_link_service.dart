@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:app_links/app_links.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import 'package:android_play_install_referrer/android_play_install_referrer.dart';
+import 'package:play_install_referrer/play_install_referrer.dart';
 import '../config/app_config.dart';
 import 'referral_service.dart';
 
@@ -14,15 +16,18 @@ class DeepLinkService extends GetxController {
   static const bool _enableDebugLogging = true;
   static const String _storageKey = 'pending_invite_code';
   static const String _inviterDataKey = 'pending_inviter_data';
+  static const String _referrerCheckedKey = 'install_referrer_checked';
 
   final GetStorage _storage;
-  
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _linkSubscription;
+
   DeepLinkService({GetStorage? storage}) : _storage = storage ?? GetStorage();
 
-  /// Pending deep link code
+  /// Deep link code
   final RxnString pendingInviteCode = RxnString(null);
 
-  /// Pending inviter data (name, photo, etc.)
+  /// Inviter data
   final Rxn<Map<String, dynamic>> inviterData = Rxn<Map<String, dynamic>>(null);
 
   /// Get inviter display name
@@ -40,7 +45,17 @@ class DeepLinkService extends GetxController {
     _log('Service initialized');
     _restorePersistedCode();
     _captureWebUrlCode();
-    _captureInstallReferrer();
+    
+    // Referrer check execution
+    final alreadyChecked = _storage.read<bool>(_referrerCheckedKey) ?? false;
+    if (!alreadyChecked) {
+      // Deferred referrer capture
+      Future.delayed(const Duration(seconds: 2), () => _captureInstallReferrer());
+    } else {
+      _log('Install referrer already checked, skipping');
+    }
+    
+    _initAppLinks();
 
     // Auto-fetch inviter data if code exists but data doesn't
     if (pendingInviteCode.value != null && inviterData.value == null) {
@@ -48,7 +63,36 @@ class DeepLinkService extends GetxController {
     }
   }
 
-  /// Fetch inviter data if there's a pending code
+  void _initAppLinks() async {
+    if (kIsWeb) return;
+    try {
+      final initialLink = await _appLinks.getInitialLink();
+      if (initialLink != null) {
+        _log('Captured initial app link: $initialLink');
+        handleIncomingLink(initialLink.toString());
+      }
+
+      _linkSubscription = _appLinks.uriLinkStream.listen(
+        (uri) {
+          _log('Received foreground app link: $uri');
+          handleIncomingLink(uri.toString());
+        },
+        onError: (err) {
+          _log('Error listening to app links: $err');
+        },
+      );
+    } catch (e) {
+      _log('Error initializing app links: $e');
+    }
+  }
+
+  @override
+  void onClose() {
+    _linkSubscription?.cancel();
+    super.onClose();
+  }
+
+  /// Inviter data retrieval
   Future<void> fetchInviterDataIfPending() async {
     final code = pendingInviteCode.value;
     if (code == null || code.isEmpty) return;
@@ -58,7 +102,7 @@ class DeepLinkService extends GetxController {
       // Using ReferralService via Get.find
       final ReferralService referralService = Get.find<ReferralService>();
       final result = await referralService.validateInviteCodePublic(code);
-      
+
       if (result['valid'] == true && result['referrer'] != null) {
         final data = Map<String, dynamic>.from(result['referrer']);
         inviterData.value = data;
@@ -84,7 +128,9 @@ class DeepLinkService extends GetxController {
       if (storedData != null) {
         try {
           inviterData.value = Map<String, dynamic>.from(storedData);
-          _log('Restored persisted inviter data: ${inviterData.value?['displayName']}');
+          _log(
+            'Restored persisted inviter data: ${inviterData.value?['displayName']}',
+          );
         } catch (e) {
           _log('Error restoring inviter data: $e');
         }
@@ -92,7 +138,7 @@ class DeepLinkService extends GetxController {
     }
   }
 
-  /// Web URL code capture
+  /// Web code capture
   void _captureWebUrlCode() {
     if (!kIsWeb) return;
     try {
@@ -107,31 +153,98 @@ class DeepLinkService extends GetxController {
     }
   }
 
-  /// Play Referrer code capture
+  /// Referrer extraction
+  @visibleForTesting
+  String? extractInviteCodeFromReferrer(String rawReferrer) {
+    if (rawReferrer.isEmpty) return null;
+
+    _log('Extracting code from: $rawReferrer');
+
+    // Referrer normalization
+    String normalized = rawReferrer;
+    if (normalized.startsWith('?')) normalized = normalized.substring(1);
+    try {
+      if (normalized.contains('%')) {
+        normalized = Uri.decodeComponent(normalized);
+        _log('Decoded referrer to: $normalized');
+      }
+    } catch (e) {
+      _log('Decoding failed: $e');
+    }
+
+    // 2. Structured parsing (Standard Query Params)
+    try {
+      final queryParams = Uri.splitQueryString(normalized);
+      final structuredCode =
+          queryParams[AppConfig.inviteCodeKey] ?? queryParams['code'];
+
+      if (structuredCode != null && structuredCode.isNotEmpty) {
+        return structuredCode;
+      }
+    } catch (e) {
+      _log('Structured parsing failed: $e');
+    }
+
+    // Pattern based extraction
+    try {
+      // Look for invite_code=ABC or code=ABC
+      final codeRegex = RegExp(r'(?:invite_code|code)=([^&]+)');
+      final match = codeRegex.firstMatch(normalized);
+      if (match != null && match.groupCount >= 1) {
+        final code = match.group(1);
+        if (code != null && code.isNotEmpty) {
+          _log('Regex captured code: $code');
+          return code;
+        }
+      }
+    } catch (e) {
+      _log('Regex parsing failed: $e');
+    }
+
+    // 4. Legacy fallback for "invite_code_XXXX" format
+    if (normalized.contains(AppConfig.legacyAndroidReferrerParam)) {
+      final parts = normalized.split(AppConfig.legacyAndroidReferrerParam);
+      if (parts.length > 1) {
+        final code = parts[1].split('&')[0];
+        if (code.isNotEmpty) {
+          _log('Legacy prefix captured code: $code');
+          return code;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /// Referrer capture
   Future<void> _captureInstallReferrer() async {
     if (kIsWeb || !Platform.isAndroid) return;
 
     try {
       _log('Checking Play Install Referrer...');
-      final ReferrerDetails? details = await AndroidPlayInstallReferrer.installReferrer;
-      
+      final ReferrerDetails? details =
+          await PlayInstallReferrer.installReferrer;
+
       if (details != null && details.installReferrer != null) {
-        _log('Raw referrer string: ${details.installReferrer}');
-        
-        // Expected format: ...&referrer=invite_code_ABC123...
         final String rawReferrer = details.installReferrer!;
-        if (rawReferrer.contains('invite_code_')) {
-          final parts = rawReferrer.split('invite_code_');
-          if (parts.length > 1) {
-            // Take the part after invite_code_ and stop at next parameter if any
-            final potentialCode = parts[1].split('&')[0];
-            if (potentialCode.isNotEmpty) {
-              _log('Captured invite code from Play Store: $potentialCode');
-              _persistCode(potentialCode);
-            }
-          }
+        _log('Raw referrer string: $rawReferrer');
+        _log('Referrer click timestamp: ${details.referrerClickTimestampSeconds}');
+        _log('Install begin timestamp: ${details.installBeginTimestampSeconds}');
+
+        final extractedCode = extractInviteCodeFromReferrer(rawReferrer);
+
+        if (extractedCode != null && extractedCode.isNotEmpty) {
+          _log('Captured invite code from Play Store: $extractedCode');
+          _persistCode(extractedCode);
+        } else {
+          _log('No invite code found in referrer string: $rawReferrer');
         }
       }
+      
+      _log('Referrer check complete signal sent');
+      
+      // Update check status
+      _storage.write(_referrerCheckedKey, true);
     } catch (e) {
       _log('Error capturing install referrer: $e');
     }
@@ -143,12 +256,12 @@ class DeepLinkService extends GetxController {
     pendingInviteCode.value = code;
     _storage.write(_storageKey, code);
     _log('Invite code persisted: $code');
-    
+
     // Trigger data fetch for the new code
     fetchInviterDataIfPending();
   }
 
-  /// Consume pending code (removes from storage)
+  /// Code consumption
   String? consumePendingInviteCode() {
     final code = pendingInviteCode.value;
     if (code != null) {
@@ -161,7 +274,7 @@ class DeepLinkService extends GetxController {
     return code;
   }
 
-  /// Peek pending code (does NOT remove from storage)
+  /// Code inspection
   String? peekPendingInviteCode() {
     return pendingInviteCode.value;
   }
@@ -176,7 +289,10 @@ class DeepLinkService extends GetxController {
       } else {
         url = _androidPlayStoreUrl;
       }
-      final success = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      final success = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
       _log('App store launch ${success ? 'successful' : 'failed'}');
       return success;
     } catch (e) {
@@ -194,7 +310,10 @@ class DeepLinkService extends GetxController {
         _log('URL cannot be launched: $url');
         return false;
       }
-      final success = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final success = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
       _log('URL launch ${success ? 'successful' : 'failed'}: $url');
       return success;
     } catch (e) {
@@ -223,7 +342,7 @@ class DeepLinkService extends GetxController {
     return _androidPlayStoreUrl;
   }
 
-  /// URL handling check
+  /// URL validation
   Future<bool> canHandleUrl(String url) async {
     try {
       final uri = Uri.parse(url);
@@ -261,7 +380,9 @@ class DeepLinkService extends GetxController {
 
   /// Web link processing
   void _handleWebLink(Uri uri) {
-    _log('Handling web link - Path: ${uri.path}, Query: ${uri.queryParameters}');
+    _log(
+      'Handling web link - Path: ${uri.path}, Query: ${uri.queryParameters}',
+    );
     final inviteCode = uri.queryParameters['code'];
     if (inviteCode != null && inviteCode.isNotEmpty) {
       _log('Handling web invite link - Code: $inviteCode');

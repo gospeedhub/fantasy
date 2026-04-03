@@ -23,6 +23,7 @@ import 'analytics/analytics_screen.dart';
 import 'server/server_metrics_screen.dart';
 import 'logs/usage_logs_screen.dart';
 import 'videos/videos_management_screen.dart';
+import 'predictions/prediction_management_screen.dart';
 import 'profile/admin_profile_screen.dart';
 
 /// Main admin dashboard screen
@@ -58,6 +59,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     const ServerMetricsScreen(),
     const UsageLogsScreen(),
     const VideosManagementScreen(),
+    const PredictionManagementScreen(),
     const AdminProfileScreen(),
   ];
 
@@ -416,6 +418,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 10:
         return 'Video Management';
       case 11:
+        return 'Prediction Management';
+      case 12:
         return 'My Profile';
       default:
         return 'Admin Dashboard';
@@ -423,7 +427,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Future<void> _onItemSelected(int index) async {
-    if (index == 12) {
+    if (index == 13) {
       // Logout
       try {
         final authService = getAdminAuthService();
@@ -954,7 +958,7 @@ class _DashboardContent extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _buildStatCard(
-            title: 'Active Cron Jobs',
+            title: 'Cron Jobs',
             value:
                 '${controller.activeCronJobs.value}/${controller.totalCronJobs.value}',
             icon: Icons.schedule,
