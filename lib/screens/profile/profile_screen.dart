@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1277,21 +1278,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
 
-              const Divider(height: 1),
-
-              _buildBottomSheetOption(
-                context,
-                icon: Icons.camera_alt_outlined,
-                title: 'Take a Photo',
-                color: Colors.green,
-                onTap: () async {
-                  Navigator.pop(context);
-                  await _updateProfilePicture(
-                    profilePictureService,
-                    ImageSource.camera,
-                  );
-                },
-              ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                _buildBottomSheetOption(
+                  context,
+                  icon: Icons.camera_alt_outlined,
+                  title: 'Take a Photo',
+                  color: Colors.green,
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _updateProfilePicture(
+                      profilePictureService,
+                      ImageSource.camera,
+                    );
+                  },
+                ),
+              ],
 
               const SizedBox(height: 30),
             ],
