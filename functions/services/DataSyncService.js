@@ -42,8 +42,8 @@ class DataSyncService {
 
       // Production: Use dynamic season data
       const appConfig = require("../config/app_config");
-      const season = appConfig.getCurrentSeasonString(); // Firestore format (e.g., '2024/25')
-      const seasonYear = appConfig.getCurrentSeasonYear(); // API-Football numeric year (e.g., 2024)
+      const season = appConfig.getCurrentSeasonString(); // Firestore format (e.g., '2025/26')
+      const seasonYear = appConfig.getCurrentSeasonYear(); // API-Football numeric year (e.g., 2025)
 
       try {
         const teams = await this.apiService.getPremierLeagueTeams();
@@ -137,7 +137,7 @@ class DataSyncService {
       try {
         console.log(`📋 DataSync: Syncing players for ${team.name}...`);
 
-        // Get players from API (using 2024 season)
+        // Get players from API (using configured season)
         // Note: apiService.getTeamPlayers already includes essential statistics for each player!
         const players = await this.apiService.getTeamPlayers(team.id, seasonYear);
 
@@ -162,7 +162,7 @@ class DataSyncService {
           }
         }
 
-        // Save player statistics (using 2024/25 season format)
+        // Save player statistics (using configured season format)
         if (Object.keys(playerStats).length > 0) {
           await this.dbService.upsertPlayerStatistics(playerStats, season);
         }
@@ -282,9 +282,30 @@ class DataSyncService {
    */
   async isDataAvailable(dataType) {
     try {
-      const syncStatus = await this.getSyncStatus();
-      const status = syncStatus.find((s) => s.data_type === dataType);
-      return status && status.sync_status === "completed";
+      // Instead of relying on syncStatus doc, check if we actually have data
+      let hasData = false;
+      const admin = require("firebase-admin");
+      const db = admin.firestore();
+
+      if (dataType === "teams") {
+        const snapshot = await db.collection("teams").limit(1).get();
+        hasData = !snapshot.empty;
+      } else if (dataType === "players") {
+        const snapshot = await db.collection("players").limit(1).get();
+        hasData = !snapshot.empty;
+      } else if (dataType === "standings") {
+        const snapshot = await db.collection("standings").limit(1).get();
+        hasData = !snapshot.empty;
+      } else if (dataType === "fixtures") {
+        const snapshot = await db.collection("fixtures").limit(1).get();
+        hasData = !snapshot.empty;
+      } else {
+        const syncStatus = await this.getSyncStatus();
+        const status = syncStatus.find((s) => s.data_type === dataType);
+        hasData = status && status.sync_status === "completed";
+      }
+
+      return hasData;
     } catch (error) {
       console.error("[ERROR] DataSync: Error checking data availability:", error.message);
       return false;
@@ -297,13 +318,14 @@ class DataSyncService {
   async getData(dataType, filters = {}) {
     const apiUsage = await this.apiService.getApiUsageStats();
 
-    // Special handling for single player stats smart sync (granular)
+    // 1. Special handling for statistics (Granular, per-player)
     if (dataType === "player_stats" && filters.playerId) {
+      // Always check Firestore first
       const stats = await this.getDataFromFirestore(dataType, filters);
 
-      // If no stats in Firestore, sync from API
+      // Only sync if missing and API is allowed
       if (!stats && apiUsage.canMakeRequest) {
-        console.log(`[REFRESHING] DataSync: Missing stats for player ${filters.playerId}, syncing from API...`);
+        console.log(`[REFRESHING] DataSync: Missing stats for player ${filters.playerId} in Firestore, syncing from API...`);
         await this.syncPlayerStatistics(filters.playerId);
         return await this.getDataFromFirestore(dataType, filters);
       }
@@ -311,44 +333,29 @@ class DataSyncService {
       return stats;
     }
 
+    // 2. Generic handling for other data types (Teams, Players, Standings, etc.)
     const dataAvailable = await this.isDataAvailable(dataType);
 
-    // If we have data in Firestore and API limit is reached, use Firestore
-    if (dataAvailable && !apiUsage.canMakeRequest) {
-      console.log(`[INFO] DataSync: Using Firestore data for ${dataType} (API limit reached)`);
+    // Prioritize Firestore: return if we have ANY data
+    if (dataAvailable) {
+      console.log(`[INFO] DataSync: Using existing Firestore data for ${dataType}`);
       return await this.getDataFromFirestore(dataType, filters);
     }
 
-    // If we don't have data in Firestore, try to sync
-    if (!dataAvailable && apiUsage.canMakeRequest) {
-      console.log(`[REFRESHING] DataSync: Syncing ${dataType} from API...`);
+    // Only if no data in Firestore and we can make requests, sync
+    if (apiUsage.canMakeRequest) {
+      console.log(`[REFRESHING] DataSync: Missing ${dataType} in Firestore, syncing from API...`);
       try {
         await this.syncDataType(dataType);
         return await this.getDataFromFirestore(dataType, filters);
       } catch (error) {
-        console.error(`[ERROR] DataSync: Failed to sync ${dataType}:`, error.message);
-        // Fall back to Firestore as a last resort, even if it might not be fully synced
-        // This is better than returning an empty list/throwing when the API is unreachable
-        console.log(`[INFO] DataSync: Falling back to available Firestore data for ${dataType}`);
+        console.error(`[ERROR] DataSync: Sync failed for ${dataType}:`, error.message);
+        // Last resort: return whatever Firestore has
         return await this.getDataFromFirestore(dataType, filters);
       }
     }
 
-    // Special handling for single player stats smart sync
-    if (dataType === "player_stats" && filters.playerId) {
-      const stats = await this.getDataFromFirestore(dataType, filters);
-
-      // If no stats in Firestore, or explicit refresh requested (not implemented yet, but good practice), sync
-      if (!stats && apiUsage.canMakeRequest) {
-        console.log(`[REFRESHING] DataSync: Missing stats for player ${filters.playerId}, syncing from API...`);
-        await this.syncPlayerStatistics(filters.playerId);
-        return await this.getDataFromFirestore(dataType, filters);
-      }
-
-      if (stats) return stats;
-    }
-
-    // Use Firestore data
+    // Final fallback: Return whatever is in Firestore if we can't sync
     return await this.getDataFromFirestore(dataType, filters);
   }
 

@@ -717,7 +717,10 @@ class ApiService {
   /// Get global prediction settings
   Future<Map<String, dynamic>> getPredictionSettings() async {
     try {
-      final data = await _get('$_predictionBaseUrl/settings', requiresAuth: false);
+      final data = await _get(
+        '$_predictionBaseUrl/settings',
+        requiresAuth: false,
+      );
       if (data['success'] == true && data['data'] != null) {
         return Map<String, dynamic>.from(data['data']);
       }
@@ -831,11 +834,14 @@ class ApiService {
   /// Get player details from API-Football via our backend
   Future<Map<String, dynamic>> getApiFootballPlayerData(
     String playerId, {
-    String season = '2024',
+    String? season,
   }) async {
+    final queryParams = <String, String>{};
+    if (season != null) queryParams['season'] = season;
+
     final data = await _get(
       '$_apiFootballBaseUrl/players/$playerId/statistics',
-      queryParams: {'season': season},
+      queryParams: queryParams.isEmpty ? null : queryParams,
       requiresAuth: false,
     );
     if (data['success'] == true && data['data'] != null) {
@@ -1085,10 +1091,12 @@ class ApiService {
     String playerId, {
     String? season,
   }) async {
-    final queryParams = season != null ? {'season': season} : null;
+    final queryParams = <String, String>{};
+    if (season != null) queryParams['season'] = season;
+
     final data = await _get(
       '$_scoringBaseUrl/players/$playerId/statistics',
-      queryParams: queryParams,
+      queryParams: queryParams.isEmpty ? null : queryParams,
     );
     if (data['success'] == true) {
       return data['data'];

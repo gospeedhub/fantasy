@@ -14,10 +14,11 @@ class PredictionService {
   async evaluatePredictionStatus(matchKickoff = null) {
     try {
       const settingsDoc = await this.db.collection("systemConfig").doc("predictions").get();
-      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "auto_24h" };
       
       const statusMap = {
-        "auto": "scheduled",
+        "auto": "auto_24h",
+        "auto_24h": "auto_24h",
         "open": "forced_open",
         "closed": "forced_closed",
         "scheduled": "scheduled",
@@ -25,7 +26,7 @@ class PredictionService {
         "forced_closed": "forced_closed"
       };
       
-      const status = statusMap[settings.status] || "scheduled";
+      const status = statusMap[settings.status] || "auto_24h";
       
       if (status === "forced_open") {
         return { isOpen: true, status: "forced_open", message: "Predictions are forced open by admin" };
@@ -39,18 +40,49 @@ class PredictionService {
           reason: settings.reason || "Administrative maintenance"
         };
       }
+
+      const now = new Date();
+
+      // Case: Scheduled Window (Explicit timestamps)
+      if (status === "scheduled") {
+        const openingTime = settings.predictionOpeningTime ? settings.predictionOpeningTime.toDate() : null;
+        const closingTime = settings.predictionClosingTime ? settings.predictionClosingTime.toDate() : null;
+
+        if (!openingTime || !closingTime) {
+          return { isOpen: false, status: "scheduled", message: "Scheduled window is not properly configured." };
+        }
+
+        if (now < openingTime) {
+          return { 
+            isOpen: false, 
+            status: "scheduled", 
+            message: `Predictions will open at ${openingTime.toISOString()}`,
+            opensAt: openingTime.toISOString()
+          };
+        }
+
+        if (now > closingTime) {
+          return { 
+            isOpen: false, 
+            status: "scheduled", 
+            message: "Predictions for this period have closed.",
+            closedAt: closingTime.toISOString()
+          };
+        }
+
+        return { isOpen: true, status: "scheduled", message: "Predictions are currently open within the scheduled window." };
+      }
       
-      // Default: Scheduled (Auto-window)
+      // Case: Auto (24h Window logic)
       if (!matchKickoff) {
         // If no specific match provided, we check if ANY upcoming match is within 24h
         const earliestMatch = await this.fixtureService.getUpcomingMatchesForPrediction(1, false, false);
         if (!earliestMatch || earliestMatch.length === 0) {
-          return { isOpen: false, status: "scheduled", message: "No upcoming matches found" };
+          return { isOpen: false, status: "auto_24h", message: "No upcoming matches found" };
         }
         matchKickoff = earliestMatch[0].kickoff;
       }
       
-      const now = new Date();
       const kickoff = new Date(matchKickoff);
       const hoursUntilKickoff = (kickoff.getTime() - now.getTime()) / (1000 * 60 * 60);
       
@@ -58,7 +90,7 @@ class PredictionService {
       
       return { 
         isOpen, 
-        status: "scheduled", 
+        status: "auto_24h", 
         message: isOpen ? "Prediction window is open" : "Prediction window not open yet (opens 24 hours before kickoff)",
         hoursRemaining: hoursUntilKickoff > 0 ? hoursUntilKickoff : 0
       };

@@ -9,12 +9,14 @@ class AdminPredictionService extends GetxService {
     return _apiService.get('/api/admin/predictions/settings');
   }
 
-  /// Update prediction global status (scheduled, forced_open, forced_closed)
+  /// Update prediction global status (auto_24h, scheduled, forced_open, forced_closed)
   Future<Map<String, dynamic>> updateStatus(String status,
-      {int? gameweek, String? reason}) async {
+      {int? gameweek, String? reason, DateTime? openingTime, DateTime? closingTime}) async {
     final Map<String, dynamic> body = {'status': status};
     if (gameweek != null) body['gameweek'] = gameweek;
     if (reason != null) body['reason'] = reason;
+    if (openingTime != null) body['openingTime'] = openingTime.toUtc().toIso8601String();
+    if (closingTime != null) body['closingTime'] = closingTime.toUtc().toIso8601String();
     return _apiService.post('/api/admin/predictions/toggle', body);
   }
 

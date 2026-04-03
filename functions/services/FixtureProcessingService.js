@@ -22,37 +22,37 @@ class FixtureProcessingService {
       const teams = await this.unifiedDataService.getTeams();
 
       const processedFixtures = fixtures.map((fixture) => {
-          const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
-          const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
+        const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
+        const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
 
-          // Use stadium information from fixture data (from updated fixtures.json)
-          const venue = fixture.stadium ? fixture.stadium.name : "TBD";
+        // Use stadium information from fixture data (from updated fixtures.json)
+        const venue = fixture.stadium ? fixture.stadium.name : "TBD";
 
-          // Calculate canPredict using both time-based logic and admin overrides
-          let canPredict = this.canMakePrediction(fixture);
-          
-          // Apply admin overrides
-          if (settings.status === "forced_closed") {
-            canPredict = false;
-          } else if (fixture.predictionEnabled === false) {
-            canPredict = false;
-          }
+        // Calculate canPredict using both time-based logic and admin overrides
+        let canPredict = this.canMakePrediction(fixture);
 
-          return {
-            ...fixture,
-            homeTeam: homeTeam || null,
-            awayTeam: awayTeam || null,
-            status: this.getFixtureStatus(fixture),
-            canPredict: canPredict,
-            lockTime: this.getLockTime(fixture.kickoff),
-            matchId: `match_${fixture.id}`,
-            homeTeamName: homeTeam?.name || "Unknown Team",
-            awayTeamName: awayTeam?.name || "Unknown Team",
-            venue: venue,
-            predictionEnabled: fixture.predictionEnabled !== false,
-            isHidden: fixture.isHidden === true,
-          };
-        });
+        // Apply admin overrides
+        if (settings.status === "forced_closed") {
+          canPredict = false;
+        } else if (fixture.predictionEnabled === false) {
+          canPredict = false;
+        }
+
+        return {
+          ...fixture,
+          homeTeam: homeTeam || null,
+          awayTeam: awayTeam || null,
+          status: this.getFixtureStatus(fixture),
+          canPredict: canPredict,
+          lockTime: this.getLockTime(fixture.kickoff),
+          matchId: `match_${fixture.id}`,
+          homeTeamName: homeTeam?.name || "Unknown Team",
+          awayTeamName: awayTeam?.name || "Unknown Team",
+          venue: venue,
+          predictionEnabled: fixture.predictionEnabled !== false,
+          isHidden: fixture.isHidden === true,
+        };
+      });
 
       // Apply filters
       let filteredFixtures = processedFixtures;
@@ -121,7 +121,7 @@ class FixtureProcessingService {
       const predictionService = new PredictionService();
 
       const fixtures = await this.getProcessedFixtures({ gameweek });
-        
+
       // Filter out hidden matches for the user's prediction screen
       const visibleFixtures = fixtures.filter(f => f.isHidden !== true);
 

@@ -98,11 +98,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/teams',
-          queryParams: {
-            'leagueId':
-                '39', // Premier League ID - kept for compatibility though likely ignored by internal API
-            'season': '2024',
-          },
+          queryParams: null,
           basePath: '/api/premier-league',
         );
 
@@ -219,7 +215,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/teams',
-          queryParams: {'teamId': teamId},
+          queryParams: <String, String>{'teamId': teamId},
           basePath:
               '/api/premier-league', // IMPORTANT: Branded colors are in this base path
         );
@@ -322,7 +318,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/players',
-          queryParams: {'teamId': teamId, 'season': '2024'},
+          queryParams: <String, String>{'teamId': teamId},
           basePath: '/api/premier-league',
         );
 
@@ -517,7 +513,6 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/players/$playerId/statistics',
-          queryParams: {'season': '2024'},
         );
 
         if (data['response'] != null && (data['response'] as List).isNotEmpty) {
@@ -635,7 +630,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/standings',
-          queryParams: {'leagueId': '39', 'season': '2024'},
+          queryParams: <String, String>{},
         );
 
         if (data['response'] != null && (data['response'] as List).isNotEmpty) {
@@ -761,7 +756,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/standings',
-          queryParams: {'leagueId': '39', 'season': '2024'},
+          queryParams: <String, String>{},
         );
 
         if (data['response'] != null && (data['response'] as List).isNotEmpty) {
@@ -856,7 +851,7 @@ class EnhancedPremierLeagueService {
         );
         final data = await _makeBackendRequest(
           '/fixtures',
-          queryParams: {'leagueId': '39', 'season': '2024'},
+          queryParams: <String, String>{},
         );
 
         if (data['response'] != null) {
