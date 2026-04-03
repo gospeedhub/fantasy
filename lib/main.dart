@@ -574,6 +574,11 @@ class AppTranslations extends Translations {
       'profile_edit_name': 'Edit display name',
       'profile_email': 'Email',
       'profile_change_password': 'Change password',
+      'profile_add_password': 'Add password',
+      'profile_add_password_subtitle':
+          'Link email/password sign-in',
+      'profile_add_password_email_label': 'Account email',
+      'add_password': 'Link',
       'profile_about': 'About',
       'profile_about_desc': 'Fantora is your global fantasy football league.',
       'logout_title': 'Logout',
