@@ -313,6 +313,11 @@ class _WeeklyMatchPredictionScreenState
     // If status is forced_closed, it means admin manually locked it.
     final bool isForcedClosed = status == 'forced_closed';
 
+    // Differentiate between future scheduled and passed scheduled
+    final bool isScheduledFuture = status == 'scheduled' && 
+        _predictionController.predictionOpeningTime.value != null && 
+        _predictionController.predictionOpeningTime.value!.isAfter(DateTime.now());
+
     return Container(
       margin: Responsive.responsivePadding(context),
       padding: EdgeInsets.all(
@@ -360,8 +365,10 @@ class _WeeklyMatchPredictionScreenState
           // First heading
           Text(
             isForcedClosed
-                ? 'Predictions Currently Closed'
-                : 'Prediction Window Not Open Yet',
+                ? 'Predictions currently closed'
+                : (status == 'scheduled' 
+                   ? (isScheduledFuture ? 'Prediction window not open yet' : 'Predictions closed for this round')
+                   : 'Prediction window not open yet'),
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: Responsive.responsiveFontSize(
@@ -386,7 +393,11 @@ class _WeeklyMatchPredictionScreenState
             child: Text(
               isForcedClosed
                   ? 'Predictions are locked for this round. New picks will open soon. Stay ready.'
-                  : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.',
+                  : (status == 'scheduled' 
+                      ? (isScheduledFuture 
+                         ? 'The prediction window will open soon. Check the banner for the opening time.'
+                         : 'Predictions for this round are now closed. Stay tuned for the next round.')
+                      : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.'),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: Responsive.responsiveFontSize(

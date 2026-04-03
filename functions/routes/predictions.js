@@ -14,19 +14,25 @@ router.get("/settings", async (req, res) => {
     const scorableGameweeks = await predictionService.getScorableGameweeks();
 
     const settingsDoc = await db.collection("systemConfig").doc("predictions").get();
-    const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+    const settings = settingsDoc.exists ? settingsDoc.data() : { status: "auto_24h" };
+
+    const data = {
+      status: settings.status || "auto_24h",
+      reason: settings.reason || "",
+      updatedBy: settings.updatedBy || "System",
+      currentGameweek: currentGameweek,
+      nextGameweek: nextGameweek,
+      scorableGameweeks: scorableGameweeks,
+      lastUpdated: settings.updatedAt || settings.lastUpdated || new Date().toISOString(),
+    };
+
+    // Include scheduling timestamps if they exist
+    if (settings.predictionOpeningTime) data.predictionOpeningTime = settings.predictionOpeningTime.toDate().toISOString();
+    if (settings.predictionClosingTime) data.predictionClosingTime = settings.predictionClosingTime.toDate().toISOString();
 
     res.json({
       success: true,
-      data: {
-        status: settings.status || "scheduled",
-        reason: settings.reason || "",
-        updatedBy: settings.updatedBy || "System",
-        currentGameweek: currentGameweek,
-        nextGameweek: nextGameweek,
-        scorableGameweeks: scorableGameweeks,
-        lastUpdated: settings.updatedAt || settings.lastUpdated || new Date().toISOString(),
-      },
+      data: data,
       message: "Prediction settings retrieved successfully",
     });
   } catch (error) {

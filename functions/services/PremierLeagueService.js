@@ -52,11 +52,10 @@ class PremierLeagueService {
     try {
       // REAL DATA: Fetch from Firestore
       const teamsSnapshot = await this.db.collection("teams").get();
-      const teams = [];
 
-      teamsSnapshot.forEach((doc) => {
+      let teams = teamsSnapshot.docs.map((doc) => {
         const data = doc.data();
-        teams.push({
+        return {
           id: data.id || doc.id,
           name: data.name,
           shortName: data.shortName || data.short_name,
@@ -66,6 +65,7 @@ class PremierLeagueService {
           capacity: data.capacity || 0,
           founded: data.founded || 0,
           logoUrl: data.logoUrl || data.logo_url || "",
+          crestUrl: data.crestUrl || data.logo_url || data.logoUrl || "",
           primaryColor: data.primaryColor || data.primary_color || "#1e40af",
           secondaryColor: data.secondaryColor || data.secondary_color || "#ffffff",
           leaguePosition: data.leaguePosition || data.league_position || 0,
@@ -79,17 +79,8 @@ class PremierLeagueService {
           goalDifference: data.goalDifference || data.goal_difference || 0,
           manager: data.manager || "Unknown",
           website: data.website || "",
-        });
+        };
       });
-
-      // Sort by league position if available
-      teams.sort((a, b) => {
-        const posA = a.leaguePosition || 999;
-        const posB = b.leaguePosition || 999;
-        return posA - posB;
-      });
-
-      console.log(`[FIRESTORE] Fetched ${teams.length} teams from Firestore`);
 
       // If no teams in Firestore, trigger a sync
       if (teams.length === 0) {
@@ -97,9 +88,9 @@ class PremierLeagueService {
         await this.syncAllTeamsToFirestore();
         // Re-fetch after sync
         const syncedSnapshot = await this.db.collection("teams").get();
-        syncedSnapshot.forEach((doc) => {
+        teams = syncedSnapshot.docs.map((doc) => {
           const data = doc.data();
-          teams.push({
+          return {
             id: data.id || doc.id,
             name: data.name,
             shortName: data.shortName || data.short_name,
@@ -109,6 +100,7 @@ class PremierLeagueService {
             capacity: data.capacity || 0,
             founded: data.founded || 0,
             logoUrl: data.logoUrl || data.logo_url || "",
+            crestUrl: data.crestUrl || data.logo_url || data.logoUrl || "",
             primaryColor: data.primaryColor || data.primary_color || "#1e40af",
             secondaryColor: data.secondaryColor || data.secondary_color || "#ffffff",
             leaguePosition: data.leaguePosition || data.league_position || 0,
@@ -122,10 +114,48 @@ class PremierLeagueService {
             goalDifference: data.goalDifference || data.goal_difference || 0,
             manager: data.manager || "Unknown",
             website: data.website || "",
-          });
+          };
         });
       }
 
+      // BACKEND MERGE: Automatically merge with standings to get live stats
+      try {
+        const standings = await this.getLeagueTable();
+        const standingsMap = {};
+        standings.forEach((s) => {
+          standingsMap[s.teamId.toString()] = s;
+        });
+
+        teams = teams.map((team) => {
+          const stats = standingsMap[team.id.toString()];
+          if (stats) {
+            return {
+              ...team,
+              leaguePosition: stats.position ?? team.leaguePosition ?? 0,
+              points: stats.points ?? team.points ?? 0,
+              gamesPlayed: stats.gamesPlayed ?? team.gamesPlayed ?? 0,
+              wins: stats.wins ?? team.wins ?? 0,
+              draws: stats.draws ?? team.draws ?? 0,
+              losses: stats.losses ?? team.losses ?? 0,
+              goalsFor: stats.goalsFor ?? team.goalsFor ?? 0,
+              goalsAgainst: stats.goalsAgainst ?? team.goalsAgainst ?? 0,
+              goalDifference: stats.goalDifference ?? team.goalDifference ?? 0,
+            };
+          }
+          return team;
+        });
+      } catch (mergeError) {
+        console.error("[PREMIER LEAGUE] Error merging standings during getAllTeams:", mergeError.message);
+      }
+
+      // Sort by league position after merge
+      teams.sort((a, b) => {
+        const posA = a.leaguePosition || 999;
+        const posB = b.leaguePosition || 999;
+        return posA - posB;
+      });
+
+      console.log(`[FIRESTORE] Fetched and merged ${teams.length} teams from Firestore`);
       return teams;
 
       /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
@@ -270,6 +300,30 @@ class PremierLeagueService {
       };
 
       console.log(`[FIRESTORE] Fetched team ${teamId} from Firestore: ${team.name}`);
+
+      // BACKEND MERGE: Automatically merge with standings to get live stats
+      try {
+        const standings = await this.getLeagueTable();
+        const teamStanding = standings.find((s) => s.teamId.toString() === team.id.toString());
+
+        if (teamStanding) {
+          return {
+            ...team,
+            leaguePosition: teamStanding.position ?? team.leaguePosition ?? 0,
+            points: teamStanding.points ?? team.points ?? 0,
+            gamesPlayed: teamStanding.gamesPlayed ?? team.gamesPlayed ?? 0,
+            wins: teamStanding.wins ?? team.wins ?? 0,
+            draws: teamStanding.draw ?? team.draws ?? 0,
+            losses: teamStanding.losses ?? team.losses ?? 0,
+            goalsFor: teamStanding.goalsFor ?? team.goalsFor ?? 0,
+            goalsAgainst: teamStanding.goalsAgainst ?? team.goalsAgainst ?? 0,
+            goalDifference: teamStanding.goalDifference ?? team.goalDifference ?? 0,
+          };
+        }
+      } catch (mergeError) {
+        console.error(`[PREMIER LEAGUE] Error merging standings for team ${teamId}:`, mergeError.message);
+      }
+
       return team;
     } catch (error) {
       console.error("[ERROR] Error fetching team from Firestore:", error);
@@ -652,12 +706,43 @@ class PremierLeagueService {
       // REAL DATA: Fetch from Firestore
       const season = require("../config/app_config").getCurrentSeasonString(); // Current season format
       const seasonId = this._sanitizeSeasonId(season);
-      const standingsSnapshot = await this.db
+      let standingsSnapshot = await this.db
         .collection("standings")
         .doc(seasonId)
         .collection("teams")
         .orderBy("position", "asc")
         .get();
+
+      // SEASON FALLBACK: If requested season doesn't exist, search for any available season
+      if (standingsSnapshot.empty) {
+        console.log(`[PREMIER LEAGUE] Standings for ${seasonId} not found, searching for available seasons...`);
+        const allStandingsSnapshot = await this.db.collection("standings").limit(5).get();
+
+        if (!allStandingsSnapshot.empty) {
+          for (const doc of allStandingsSnapshot.docs) {
+            if (doc.id === seasonId) continue;
+
+            const fallbackSnapshot = await this.db
+              .collection("standings")
+              .doc(doc.id)
+              .collection("teams")
+              .orderBy("position", "asc")
+              .limit(1)
+              .get();
+
+            if (!fallbackSnapshot.empty) {
+              console.log(`[INFO] PremierLeague: Using fallback standings from season ${doc.id} for UI stats`);
+              standingsSnapshot = await this.db
+                .collection("standings")
+                .doc(doc.id)
+                .collection("teams")
+                .orderBy("position", "asc")
+                .get();
+              break;
+            }
+          }
+        }
+      }
 
       const standings = [];
       standingsSnapshot.forEach((doc) => {
@@ -771,7 +856,6 @@ class PremierLeagueService {
       if (!statsDoc.exists) {
         console.log(`[SMART-SYNC] Stats missing for player ${playerId}. Attempting on-demand sync...`);
         // Trigger sync for this player to populate stats
-        // We don't await this to keep the response fast, but it will populate for next time
         this.syncPlayerToFirestore(playerId).catch((err) =>
           console.error(`[SMART-SYNC] Failed on-demand sync for ${playerId}:`, err),
         );

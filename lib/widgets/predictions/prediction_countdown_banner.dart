@@ -176,18 +176,38 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
       if (shouldShow) {
         String timeStr;
         if (isWindowOpen) {
-          // Window is open - show time until kickoff
-          if (!timeUntilKickoff.isNegative) {
-            timeStr = controller.formatCountdown(timeUntilKickoff);
+          // If scheduled, show time until closingTime. Otherwise, show time until kickoff.
+          if (controller.predictionStatus.value == 'scheduled' && 
+              controller.predictionClosingTime.value != null) {
+            final diff = controller.predictionClosingTime.value!.difference(now);
+            timeStr = controller.formatCountdown(diff.isNegative ? Duration.zero : diff);
           } else {
-            timeStr = '0s';
+            // Default: time until kickoff (24h or forced_open)
+            if (!timeUntilKickoff.isNegative) {
+              timeStr = controller.formatCountdown(timeUntilKickoff);
+            } else {
+              timeStr = '0s';
+            }
           }
         } else {
           // Window is not open (either explicitly closed or waiting for auto-timer)
-          if (controller.predictionStatus.value == 'closed') {
+          final status = controller.predictionStatus.value;
+          if (status == 'forced_closed') {
             timeStr = 'Locked';
-          } else if (timeUntilWindowOpens != null &&
+          } else if (status == 'scheduled') {
+            // Handle Scheduled mode exclusively
+            if (controller.predictionOpeningTime.value != null && 
+                controller.predictionOpeningTime.value!.isAfter(now)) {
+              final diff = controller.predictionOpeningTime.value!.difference(now);
+              timeStr = controller.formatCountdown(diff);
+            } else {
+              // If the opening time has passed but isWindowOpen is false, 
+              // it means the closing time has also passed.
+              timeStr = 'Closed';
+            }
+          } else if (status == 'auto_24h' && timeUntilWindowOpens != null &&
               !timeUntilWindowOpens.isNegative) {
+            // Only handle 24h timer if mode is explicitly auto_24h
             timeStr = controller.formatCountdown(timeUntilWindowOpens);
           } else {
             timeStr = 'Opening soon';
@@ -360,7 +380,9 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                         ? 'Predictions Open!'
                         : (controller.predictionStatus.value == 'forced_closed'
                             ? 'Predictions Locked for This Round'
-                            : 'Prediction Window Closed'),
+                            : (controller.predictionStatus.value == 'scheduled' 
+                               ? (_timeRemaining == 'Closed' ? 'Prediction window is currently closed' : 'Prediction Window is currently closed') 
+                               : 'Prediction Window is currently closed')),
                     style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: Responsive.responsiveFontSize(
@@ -381,10 +403,14 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                   ),
                   Text(
                     _isWindowOpen
-                        ? 'First match starts in $_timeRemaining'
+                        ? (controller.predictionStatus.value == 'scheduled' 
+                           ? 'Predictions close in $_timeRemaining' 
+                           : 'First match starts in $_timeRemaining')
                         : (controller.predictionStatus.value == 'forced_closed'
                             ? 'Check back soon for updates'
-                            : 'Prediction window opens in $_timeRemaining'),
+                            : (controller.predictionStatus.value == 'scheduled'
+                               ? (_timeRemaining == 'Closed' ? 'Check back soon for the next round' : 'Opens in $_timeRemaining')
+                               : 'Prediction window opens in $_timeRemaining')),
                     style: GoogleFonts.poppins(
                       color: Colors.white.withOpacity(0.9),
                       fontSize: Responsive.responsiveFontSize(

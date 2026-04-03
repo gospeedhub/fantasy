@@ -145,13 +145,38 @@ class FPLApiService {
         res.on("end", () => {
           try {
             const jsonData = JSON.parse(data);
-            resolve(jsonData);
+            resolve(Array.isArray(jsonData) ? jsonData : []);
           } catch (error) {
             reject(new Error(`Failed to parse FPL fixtures response: ${error.message}`));
           }
         });
       }).on("error", (error) => {
         reject(new Error(`FPL fixtures request failed: ${error.message}`));
+      });
+    });
+  }
+
+  /**
+   * Get exhaustive player summary including history
+   * @param {number} fplPlayerId - FPL element ID
+   * @return {Promise<Object>} Player summary data
+   */
+  async getPlayerSummary(fplPlayerId) {
+    return new Promise((resolve, reject) => {
+      const url = `${this.baseUrl}/element-summary/${fplPlayerId}/`;
+
+      https.get(url, (res) => {
+        let data = "";
+        res.on("data", (chunk) => { data += chunk; });
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(data));
+          } catch (error) {
+            reject(new Error(`Failed to parse FPL element-summary: ${error.message}`));
+          }
+        });
+      }).on("error", (error) => {
+        reject(new Error(`FPL element-summary request failed: ${error.message}`));
       });
     });
   }

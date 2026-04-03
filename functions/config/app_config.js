@@ -46,6 +46,7 @@ class AppConfig {
 
     // Season configuration
     this.currentSeasonYear = 2025;
+    this.leagueId = 39; // Premier League
 
     this.validateConfiguration();
   }
@@ -214,6 +215,10 @@ class AppConfig {
     console.log(`   Firebase Project ID: ${this.firebaseProjectId ? "[SUCCESS] Set" : "[ERROR] Missing"}`);
     console.log(`   Google Credentials: ${this.googleApplicationCredentials ? "[SUCCESS] Set" : "[ERROR] Missing"}`);
     console.log(`   Premier League API Key: ${this.premierLeagueApiKey ? "[SUCCESS] Set" : "[ERROR] Missing"}`);
+  }
+
+  getLeagueId() {
+    return this.leagueId;
   }
 }
 

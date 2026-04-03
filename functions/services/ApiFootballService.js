@@ -18,9 +18,10 @@ class ApiFootballService {
     this._cachedStatus = null;
     this._cachedStatusTime = 0;
 
-    // Get current season from central config
+    // Get current season and league from central config
     const appConfig = require("../config/app_config");
     this.currentSeason = appConfig.getCurrentSeasonYear();
+    this.leagueId = appConfig.getLeagueId();
 
     // Cache TTL configuration (in milliseconds)
     // Different data types have different freshness requirements
@@ -378,7 +379,7 @@ class ApiFootballService {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/teams", {
-        league: 39, // Premier League ID
+        league: this.leagueId, // Configured League ID
         season: season,
       });
 
@@ -441,7 +442,7 @@ class ApiFootballService {
 
         const players = data.response.map((player) => {
           // Find Premier League statistics specifically (League ID 39)
-          let stats = player.statistics.find((s) => s.league && s.league.id === 39);
+          let stats = player.statistics.find((s) => s.league && s.league.id === this.leagueId);
           if (!stats && player.statistics.length > 0) {
             stats = player.statistics[0];
           }
@@ -538,7 +539,7 @@ class ApiFootballService {
 
       // Find Premier League statistics specifically (League ID 39)
       // If not found, fall back to the first available statistics entry
-      let stats = data.response[0].statistics.find((s) => s.league && s.league.id === 39);
+      let stats = data.response[0].statistics.find((s) => s.league && s.league.id === this.leagueId);
       if (!stats && data.response[0].statistics.length > 0) {
         console.log(`[API-FOOTBALL] PL stats not found for player ${playerId}, falling back to ${data.response[0].statistics[0]?.league?.name || "first available"}`);
         stats = data.response[0].statistics[0];
@@ -687,7 +688,7 @@ class ApiFootballService {
         gameweek: gameweekValue,
         week: gameweekValue,
         season: fixture.league.season || null,
-        leagueId: fixture.league.id || 39,
+        leagueId: fixture.league.id || this.leagueId,
       };
     } catch (error) {
       console.error(`[ERROR] API-Football: Error fetching fixture details for ${fixtureId}:`, error.message);
@@ -703,7 +704,7 @@ class ApiFootballService {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/standings", {
-        league: 39, // Premier League ID
+        league: this.leagueId, // Configured League ID
         season: season,
       });
 
@@ -807,7 +808,7 @@ class ApiFootballService {
     try {
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/fixtures", {
-        league: 39, // Premier League ID
+        league: this.leagueId, // Configured League ID
         season: season,
       });
 
@@ -833,7 +834,7 @@ class ApiFootballService {
           gameweek: gameweekValue, // Extract gameweek number
           week: gameweekValue, // Flutter compatibility: also store as 'week'
           season: fixture.league.season || null,
-          leagueId: fixture.league.id || 39,
+          leagueId: fixture.league.id || this.leagueId,
         };
       });
 

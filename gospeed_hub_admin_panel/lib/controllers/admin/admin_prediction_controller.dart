@@ -7,8 +7,10 @@ class AdminPredictionController extends GetxController {
 
   final RxBool isLoading = false.obs;
   final RxString predictionStatus =
-      'scheduled'.obs; // 'scheduled', 'forced_open', 'forced_closed'
+      'auto_24h'.obs; // 'auto_24h', 'scheduled', 'forced_open', 'forced_closed'
   final RxInt currentGameweek = 1.obs;
+  final Rxn<DateTime> openingTime = Rxn<DateTime>();
+  final Rxn<DateTime> closingTime = Rxn<DateTime>();
   final RxBool isUpdatingStatus = false.obs;
   final RxList<dynamic> upcomingMatches = <dynamic>[].obs;
 
@@ -36,13 +38,27 @@ class AdminPredictionController extends GetxController {
       final response = await _service.getSettings();
       if (response['success'] == true && response['data'] != null) {
         final data = response['data'];
-        String rawStatus = data['status'] ?? 'scheduled';
-        if (rawStatus == 'auto') rawStatus = 'scheduled';
+        String rawStatus = data['status'] ?? 'auto_24h';
+        
+        // Normalize status
+        if (rawStatus == 'auto') rawStatus = 'auto_24h';
         if (rawStatus == 'open') rawStatus = 'forced_open';
         if (rawStatus == 'closed') rawStatus = 'forced_closed';
 
         predictionStatus.value = rawStatus;
         currentGameweek.value = data['currentGameweek'] ?? 1;
+
+        if (data['predictionOpeningTime'] != null) {
+          openingTime.value = DateTime.parse(data['predictionOpeningTime']).toLocal();
+        } else {
+          openingTime.value = null;
+        }
+
+        if (data['predictionClosingTime'] != null) {
+          closingTime.value = DateTime.parse(data['predictionClosingTime']).toLocal();
+        } else {
+          closingTime.value = null;
+        }
       }
     } catch (e) {
       print('Error fetching prediction settings: $e');
@@ -60,21 +76,28 @@ class AdminPredictionController extends GetxController {
     }
   }
 
-  Future<void> updatePredictionStatus(String status, {String? reason}) async {
+  Future<void> updatePredictionStatus(String status, {String? reason, DateTime? openTime, DateTime? closeTime}) async {
     isUpdatingStatus.value = true;
     try {
       final response = await _service.updateStatus(
         status,
         gameweek: currentGameweek.value,
         reason: reason,
+        openingTime: openTime,
+        closingTime: closeTime,
       );
       if (response['success'] == true) {
         predictionStatus.value = status;
+        if (openTime != null) openingTime.value = openTime;
+        if (closeTime != null) closingTime.value = closeTime;
+        
         String message;
-        if (status == 'scheduled') {
-          message = 'Prediction mode: auto';
+        if (status == 'auto_24h') {
+          message = 'Prediction mode: Auto (24h Window)';
+        } else if (status == 'scheduled') {
+          message = 'Prediction mode: Scheduled Window';
         } else if (status == 'forced_open') {
-          message = 'Predictions are opened successfully';
+          message = 'Predictions were opened successfully';
         } else {
           message = 'Predictions closed';
         }

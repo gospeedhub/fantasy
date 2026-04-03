@@ -16,8 +16,18 @@ class FirestoreSyncService {
    * Firestore document IDs cannot contain "/" - replace with "_"
    */
   sanitizeSeasonId(season) {
-    if (!season) return "2025_26"; // Default fallback
-    return season.toString().replace(/\//g, "_");
+    if (!season) return appConfig.getCurrentSeasonString().toString().replace(/\//g, "_");
+
+    let seasonStr = season.toString();
+
+    // If it's just a year (e.g., "2025"), convert to "2025_26"
+    if (/^\d{4}$/.test(seasonStr)) {
+      const year = parseInt(seasonStr);
+      return `${year}_${(year + 1).toString().slice(-2)}`;
+    }
+
+    // Default: replace "/" with "_"
+    return seasonStr.replace(/\//g, "_");
   }
 
   /**
@@ -656,16 +666,30 @@ class FirestoreSyncService {
     try {
       // Sanitize season ID for Firestore document ID
       const seasonId = this.sanitizeSeasonId(season);
-      const statsRef = this.db
+      let statsRef = this.db
         .collection("players")
         .doc(playerId.toString())
         .collection("statistics")
         .doc(seasonId);
 
-      const statsDoc = await statsRef.get();
+      let statsDoc = await statsRef.get();
 
       if (!statsDoc.exists) {
-        return null;
+        // Fallback: If requested season doesn't exist, try to find any available season
+        console.log(`[INFO] FirestoreSync: Season ${seasonId} not found for player ${playerId}, searching for available seasons...`);
+        const allStatsSnapshot = await this.db
+          .collection("players")
+          .doc(playerId.toString())
+          .collection("statistics")
+          .limit(1)
+          .get();
+
+        if (allStatsSnapshot.empty) {
+          return null;
+        }
+
+        statsDoc = allStatsSnapshot.docs[0];
+        console.log(`[INFO] FirestoreSync: Using fallback season ${statsDoc.id} for player ${playerId}`);
       }
 
       const data = statsDoc.data();
