@@ -1673,7 +1673,10 @@ class _AddPasswordDialogState extends State<_AddPasswordDialog> {
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text('profile_add_password'.tr, style: GoogleFonts.poppins()),
+      title: Text(
+        'profile_add_password'.tr,
+        style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1804,7 +1807,10 @@ class _AddPasswordDialogState extends State<_AddPasswordDialog> {
                     color: Colors.white,
                   ),
                 )
-              : Text('Link', style: GoogleFonts.poppins()),
+              : Text(
+                  'Link',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                ),
         ),
       ],
     );
