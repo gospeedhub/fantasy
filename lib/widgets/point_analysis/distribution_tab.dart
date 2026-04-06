@@ -60,13 +60,13 @@ class DistributionTab extends StatelessWidget {
                 'Statistical analysis of point accumulation patterns',
                 style: GoogleFonts.poppins(
                   fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
-                  color: Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
               SizedBox(
                 height: Responsive.isMobile(context) ? 400.0 : Responsive.isTablet(context) ? 450.0 : 500.0,
-                child: _buildDistributionChart(),
+                child: _buildDistributionChart(context),
               ),
               SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
               _buildDistributionStats(context),
@@ -77,7 +77,7 @@ class DistributionTab extends StatelessWidget {
     );
   }
 
-  Widget _buildDistributionChart() {
+  Widget _buildDistributionChart(BuildContext context) {
     final positiveSources = pointSources
         .where((source) => source.points > 0)
         .toList();
@@ -90,7 +90,7 @@ class DistributionTab extends StatelessWidget {
           drawVerticalLine: false,
           drawHorizontalLine: true,
           getDrawingHorizontalLine: (value) => FlLine(
-            color: Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
             strokeWidth: 1,
             dashArray: [3, 3],
           ),
@@ -102,7 +102,10 @@ class DistributionTab extends StatelessWidget {
               reservedSize: 50,
               getTitlesWidget: (value, meta) => Text(
                 value.toInt().toString(),
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -119,7 +122,7 @@ class DistributionTab extends StatelessWidget {
                       child: Text(
                         positiveSources[value.toInt()].category,
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
                       ),
@@ -240,9 +243,9 @@ class DistributionTab extends StatelessWidget {
     return Container(
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +262,7 @@ class DistributionTab extends StatelessWidget {
                 child: Text(
                   title,
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
                     fontWeight: FontWeight.w500,
                   ),
@@ -271,7 +274,7 @@ class DistributionTab extends StatelessWidget {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
               fontWeight: FontWeight.bold,
             ),

@@ -365,9 +365,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     tablet: 15,
                     desktop: 16,
                   ),
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(
@@ -1028,11 +1026,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey[600]!
-              : Colors.grey[200]!,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1085,9 +1079,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   tablet: 13,
                   desktop: 14,
                 ),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey[400]
-                    : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
               maxLines: 2,

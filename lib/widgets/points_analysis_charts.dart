@@ -171,12 +171,12 @@ class PerformanceChartWidget extends StatelessWidget {
         return FlSpot(entry.key.toDouble() + 1, entry.value.points.toDouble());
       }).toList(),
       isCurved: true,
-      color: AppTheme.primaryColor,
+      color: AppTheme.darkPrimaryColor,
       barWidth: 3,
       dotData: FlDotData(show: true),
       belowBarData: BarAreaData(
         show: true,
-        color: AppTheme.primaryColor.withOpacity(0.1),
+        color: AppTheme.darkPrimaryColor.withOpacity(0.18),
       ),
     );
   }

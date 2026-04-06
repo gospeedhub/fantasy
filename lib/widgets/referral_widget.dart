@@ -145,9 +145,7 @@ class ReferralWidget extends StatelessWidget {
                           desktop: 19,
                         ),
                         fontWeight: FontWeight.bold,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const Spacer(),
@@ -235,9 +233,11 @@ class ReferralWidget extends StatelessWidget {
                           : 10.0,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.7),
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -251,7 +251,7 @@ class ReferralWidget extends StatelessWidget {
                               tablet: 12,
                               desktop: 13,
                             ),
-                            color: AppTheme.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         Text(
@@ -413,9 +413,7 @@ class ReferralWidget extends StatelessWidget {
               tablet: 10,
               desktop: 11,
             ),
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.grey
-                : AppTheme.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],

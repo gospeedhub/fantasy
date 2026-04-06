@@ -264,7 +264,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                         ),
                       ),
                       style: GoogleFonts.poppins(
-                        color: Colors.black,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 14,
@@ -280,7 +280,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             style: GoogleFonts.poppins(
-                              color: Colors.black,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 14,
@@ -340,7 +340,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                         ),
                       ),
                       style: GoogleFonts.poppins(
-                        color: Colors.black,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 14,
@@ -356,7 +356,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             style: GoogleFonts.poppins(
-                              color: Colors.black,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 14,
@@ -416,7 +416,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                         ),
                       ),
                       style: GoogleFonts.poppins(
-                        color: Colors.black,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 14,
@@ -430,7 +430,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                           child: Text(
                             'Total',
                             style: GoogleFonts.poppins(
-                              color: Colors.black,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
                                 mobile: 14,
@@ -448,7 +448,7 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                               style: GoogleFonts.poppins(
-                                color: Colors.black,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: Responsive.responsiveFontSize(
                                   context,
                                   mobile: 14,
