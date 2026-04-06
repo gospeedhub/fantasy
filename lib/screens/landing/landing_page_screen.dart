@@ -15,6 +15,7 @@ import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 import '../../services/deep_link_service.dart';
 import '../../config/app_config.dart';
+import '../../controllers/settings_controller.dart';
 
 class LandingPageScreen extends StatefulWidget {
   const LandingPageScreen({super.key});
@@ -68,7 +69,7 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.2),
               blurRadius: 20,
               offset: const Offset(0, -5),
             ),
@@ -96,7 +97,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Theme.of(context).colorScheme.shadow.withOpacity(
+                          0.1,
+                        ),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -200,16 +203,16 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black87,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: Colors.grey.shade200),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outline),
                   ),
                   elevation: 2,
                 ),
@@ -291,14 +294,15 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               // Minimalist Avatar
               CircleAvatar(
                 radius: 12,
-                backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                backgroundColor: Theme.of(context).colorScheme.primary
+                    .withOpacity(0.16),
                 backgroundImage: photoURL != null
                     ? NetworkImage(photoURL)
                     : null,
                 child: photoURL == null
                     ? Icon(
                         Icons.person_rounded,
-                        color: AppTheme.primaryColor,
+                        color: Theme.of(context).colorScheme.onSurface,
                         size: 14,
                       )
                     : null,
@@ -308,7 +312,7 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               Text(
                 "$displayName invited you to join Gospeedhub",
                 style: GoogleFonts.poppins(
-                  color: AppTheme.primaryColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                   letterSpacing: -0.2,
@@ -334,6 +338,10 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
   // ==============================
 
   Widget _buildNavBar(BuildContext context) {
+    final SettingsController? settingsController =
+        Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : null;
     return Positioned(
       top: 0,
       left: 0,
@@ -350,7 +358,7 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.2),
               blurRadius: 15,
               offset: const Offset(0, 5),
             ),
@@ -373,7 +381,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.shadow.withOpacity(0.1),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -429,8 +439,8 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black87,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
                     elevation: 2,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -569,6 +579,28 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                   ],
                 ),
               ],
+              if (settingsController != null) const SizedBox(width: 12),
+              if (settingsController != null)
+                Obx(() {
+                  final bool isDark = settingsController.currentTheme == 'dark';
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: IconButton(
+                      tooltip: isDark
+                          ? 'Switch to light mode'
+                          : 'Switch to dark mode',
+                      icon: Icon(
+                        isDark ? Icons.light_mode : Icons.dark_mode,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      onPressed: () async {
+                        await settingsController.setThemeMode(
+                          isDark ? 'light' : 'dark',
+                        );
+                      },
+                    ),
+                  );
+                }),
             ],
           ),
         ),

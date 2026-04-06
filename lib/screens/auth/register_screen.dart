@@ -1208,6 +1208,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => GoogleSignInDialog(
+        isSignUpFlow: true,
         initialIs18: is18,
         initialShowReferralField: showReferralField,
         initialInviteCode: referralCodeController.text,

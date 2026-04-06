@@ -832,26 +832,15 @@ class _LoginScreenState extends State<LoginScreen> {
     print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
     final dialogStopwatch = Stopwatch()..start();
 
-    // Consume pending invite code from deep link
-    String? pendingCode;
-    try {
-      final deepLinkService = Get.find<DeepLinkService>();
-      pendingCode = deepLinkService.peekPendingInviteCode();
-      if (pendingCode != null && pendingCode.isNotEmpty) {
-        print('[INFO] [LoginScreen] Found pending invite code: $pendingCode');
-      }
-    } catch (e) {
-      print('[WARN] [LoginScreen] DeepLinkService not available: $e');
-    }
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => GoogleSignInDialog(
+        isSignUpFlow: false,
         initialIs18: is18,
         initialShowReferralField: showReferralField,
-        initialInviteCode: pendingCode ?? referralCodeController.text,
+        initialInviteCode: null,
         referralCodeController: referralCodeController,
         referralController: _referralController,
         accent: accent,
@@ -1308,6 +1297,8 @@ class _LoginScreenState extends State<LoginScreen> {
 // Google Sign-in Dialog Widget "used in registration sreen"
 
 class GoogleSignInDialog extends StatefulWidget {
+  /// When false (login), copy matches sign-in and referral UI is hidden.
+  final bool isSignUpFlow;
   final bool initialIs18;
   final bool initialShowReferralField;
   final String? initialInviteCode;
@@ -1318,6 +1309,7 @@ class GoogleSignInDialog extends StatefulWidget {
 
   const GoogleSignInDialog({
     super.key,
+    required this.isSignUpFlow,
     required this.initialIs18,
     required this.initialShowReferralField,
     this.initialInviteCode,
@@ -1428,7 +1420,9 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                 ),
                 SizedBox(height: Responsive.responsiveSpacing(context)),
                 Text(
-                  'To complete your Google sign-in, please provide the following information:',
+                  widget.isSignUpFlow
+                      ? 'To finish creating your account with Google, please provide the following information:'
+                      : 'To continue signing in with Google, please confirm the following:',
                   style: GoogleFonts.poppins(
                     fontSize: Responsive.responsiveFontSize(
                       context,
@@ -1507,96 +1501,97 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
 
                     const SizedBox(height: 20),
 
-                    // Referral code section
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
+                    if (widget.isSignUpFlow) ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.card_giftcard,
-                                color: widget.accent,
-                                size: 24,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Have a referral code?',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: Responsive.responsiveFontSize(
-                                      context,
-                                      mobile: 16,
-                                      tablet: 17,
-                                      desktop: 18,
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.card_giftcard,
+                                  color: widget.accent,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Have a referral code?',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 16,
+                                        tablet: 17,
+                                        desktop: 18,
+                                      ),
+                                      fontWeight: FontWeight.w600,
+                                      color: widget.accent,
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    showReferralField = !showReferralField;
+                                  });
+
+                                  if (showReferralField) {
+                                    try {
+                                      widget.referralController
+                                          .clearValidationResult();
+                                    } catch (e) {
+                                      print(
+                                        'Error clearing validation result: $e',
+                                      );
+                                    }
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: showReferralField
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceVariant
+                                      : widget.accent,
+                                  foregroundColor: showReferralField
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant
+                                      : Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                child: Text(
+                                  showReferralField
+                                      ? 'Hide Code'
+                                      : 'Enter Code',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: widget.accent,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                setState(() {
-                                  showReferralField = !showReferralField;
-                                });
-
-                                // Clear validation result when toggling referral field
-                                if (showReferralField) {
-                                  try {
-                                    widget.referralController
-                                        .clearValidationResult();
-                                  } catch (e) {
-                                    print(
-                                      'Error clearing validation result: $e',
-                                    );
-                                  }
-                                }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: showReferralField
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceVariant
-                                    : widget.accent,
-                                foregroundColor: showReferralField
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant
-                                    : Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: Text(
-                                showReferralField ? 'Hide Code' : 'Enter Code',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
 
-                    if (showReferralField) ...[
+                      if (showReferralField) ...[
                       const SizedBox(height: 16),
                       Container(
                         decoration: BoxDecoration(
@@ -1770,6 +1765,7 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                           }
                         }),
                       ],
+                    ],
                     ],
                   ],
                 ),
