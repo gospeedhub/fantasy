@@ -5,7 +5,6 @@ import '../../controllers/referral_controller.dart';
 import '../../models/points_transaction_model.dart';
 import '../../theme/theme.dart';
 import '../../routes/app_router.dart';
-import '../../models/referral_model.dart';
 import '../../utils/responsive.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -112,7 +111,9 @@ class ReferralStatsScreen extends StatelessWidget {
                                     tablet: 15,
                                     desktop: 16,
                                   ),
-                                  color: AppTheme.textSecondary,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
@@ -378,8 +379,9 @@ class ReferralStatsScreen extends StatelessWidget {
                                                   .textTheme
                                                   .bodyMedium
                                                   ?.copyWith(
-                                                    color:
-                                                        AppTheme.textSecondary,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
                                                   ),
                                             ),
                                           ],
@@ -480,9 +482,7 @@ class ReferralStatsScreen extends StatelessWidget {
                           tablet: 12,
                           desktop: 13,
                         ),
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.grey
-                            : AppTheme.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -601,9 +601,7 @@ class ReferralStatsScreen extends StatelessWidget {
                     tablet: 13,
                     desktop: 14,
                   ),
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey
-                      : AppTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -713,9 +711,7 @@ class ReferralStatsScreen extends StatelessWidget {
                       tablet: 13,
                       desktop: 14,
                     ),
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.grey
-                        : AppTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -980,7 +976,7 @@ class ReferralStatsScreen extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),

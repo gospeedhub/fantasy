@@ -241,15 +241,22 @@ class PresenceService extends GetxService {
 
     print('[PresenceService] [INFO] Attempting to mark online for user: $uid');
 
-    // Update Firestore using set(merge: true) for maximum reliability
+    // update() only — user doc must exist (created by backend registration).
     try {
       final docRef = _firestore.collection(FirestoreCollections.users).doc(uid);
-      await docRef.set({
+      final snap = await docRef.get();
+      if (!snap.exists) {
+        print(
+          '[PresenceService] [WARNING] User doc missing; skip online presence ($uid)',
+        );
+        return;
+      }
+      await docRef.update({
         'isOnline': true,
         'lastSeen': FieldValue.serverTimestamp(),
         'platform': GetPlatform.isAndroid ? 'android' : 'ios',
         'presence_source': 'PresenceService',
-      }, SetOptions(merge: true));
+      });
 
       print(
         '[PresenceService] [SUCCESS] Updated Firestore presence: ONLINE ($uid)',

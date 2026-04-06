@@ -6,6 +6,7 @@ import 'package:shimmer/shimmer.dart';
 import '../theme/theme.dart';
 import '../utils/responsive.dart';
 import '../controllers/home_controller.dart';
+import '../controllers/settings_controller.dart';
 import '../services/auth_service.dart';
 import '../utils/network_config.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -94,7 +95,10 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 leading: isHome
                     ? Padding(
                         padding: const EdgeInsets.only(left: 24.0),
-                        child: buildLogo(context, iconOnly: false),
+                        child: buildLogo(
+                          context,
+                          iconOnly: false,
+                        ),
                       )
                     : (Responsive.isMobile(context) &&
                           Navigator.of(context).canPop() &&
@@ -179,7 +183,10 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget buildLogo(BuildContext context, {bool iconOnly = false}) {
+  Widget buildLogo(
+    BuildContext context, {
+    bool iconOnly = false,
+  }) {
     final bool isTablet = Responsive.isTablet(context);
     final bool isMobile = Responsive.isMobile(context);
     // Show text if not explicitly iconOnly and not on mobile (except if it's home)
@@ -353,6 +360,9 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget buildRightActions(BuildContext context, AuthService authService) {
+    final settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -393,6 +403,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
         // Profile Menu
         Obx(() {
           final user = authService.currentUser;
+          final bool isDark = settingsController?.currentTheme == 'dark';
           return PopupMenuButton<String>(
             offset: const Offset(0, 48),
             shape: RoundedRectangleBorder(
@@ -419,6 +430,9 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (await canLaunchUrl(url)) {
                   await launchUrl(url, webOnlyWindowName: '_self');
                 }
+              } else if (value == 'toggle_theme' && settingsController != null) {
+                final bool isDark = settingsController.currentTheme == 'dark';
+                await settingsController.setThemeMode(isDark ? 'light' : 'dark');
               }
             },
             child: Stack(
@@ -503,6 +517,15 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                     context,
                     Icons.settings_outlined,
                     'Settings',
+                  ),
+                ),
+              if (settingsController != null)
+                PopupMenuItem(
+                  value: 'toggle_theme',
+                  child: _buildPopupItem(
+                    context,
+                    isDark ? Icons.light_mode : Icons.dark_mode,
+                    isDark ? 'Light Mode' : 'Dark Mode',
                   ),
                 ),
               const PopupMenuDivider(),

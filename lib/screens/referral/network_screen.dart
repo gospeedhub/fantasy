@@ -162,7 +162,7 @@ class NetworkScreen extends GetView<ReferralController> {
           child: Text(
             '$count Referrals',
             style: GoogleFonts.poppins(
-              color: AppTheme.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: Responsive.responsiveFontSize(context, mobile: 13, tablet: 14, desktop: 15),
             ),
           ),
@@ -214,7 +214,7 @@ class NetworkScreen extends GetView<ReferralController> {
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.bold,
             fontSize: Responsive.responsiveFontSize(context, mobile: 16, tablet: 17, desktop: 18),
-            color: isDeleted ? AppTheme.textSecondary : null,
+            color: isDeleted ? Theme.of(context).colorScheme.onSurfaceVariant : null,
           ),
         ),
         subtitle: isDeleted
@@ -222,7 +222,7 @@ class NetworkScreen extends GetView<ReferralController> {
                 'Account Deleted',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                 ),
               )
@@ -236,7 +236,7 @@ class NetworkScreen extends GetView<ReferralController> {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               )
@@ -294,7 +294,9 @@ class NetworkScreen extends GetView<ReferralController> {
           const SizedBox(height: 10),
           Text(
             'Invite friends to start growing your refferal network!',
-            style: GoogleFonts.poppins(color: AppTheme.textSecondary),
+            style: GoogleFonts.poppins(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 30),
           ElevatedButton(

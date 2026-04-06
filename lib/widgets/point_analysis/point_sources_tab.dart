@@ -92,7 +92,7 @@ class PointSourcesTab extends StatelessWidget {
               'Breakdown of total points by category',
               style: GoogleFonts.poppins(
                 fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
@@ -175,7 +175,7 @@ class PointSourcesTab extends StatelessWidget {
             Text(
               'Detailed breakdown with positive and negative contributors',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
@@ -193,9 +193,9 @@ class PointSourcesTab extends StatelessWidget {
       ),
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -215,7 +215,7 @@ class PointSourcesTab extends StatelessWidget {
             child: Text(
               source.category,
               style: GoogleFonts.poppins(
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w500,
                 fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
               ),
@@ -237,7 +237,7 @@ class PointSourcesTab extends StatelessWidget {
               Text(
                 '${source.percentage >= 0 ? '+' : ''}${source.percentage.toStringAsFixed(1)}%',
                 style: GoogleFonts.poppins(
-                  color: Colors.grey[500],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
                 ),
               ),

@@ -155,12 +155,12 @@ class _RealTimeFantasyRankingsTableState
           ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppTheme.primaryColor.withOpacity(0.15),
+            color: Theme.of(context).colorScheme.outline,
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
               blurRadius: 8,
               spreadRadius: 1,
               offset: const Offset(0, 3),
@@ -192,8 +192,10 @@ class _RealTimeFantasyRankingsTableState
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppTheme.primaryColor,
-                              AppTheme.primaryColor.withOpacity(0.8),
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.primary.withOpacity(
+                                0.85,
+                              ),
                             ],
                           )
                         : null,
@@ -204,7 +206,9 @@ class _RealTimeFantasyRankingsTableState
                     boxShadow: widget.selectedViewType == 'seasonal'
                         ? [
                             BoxShadow(
-                              color: AppTheme.primaryColor.withOpacity(0.3),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withOpacity(0.28),
                               blurRadius: 6,
                               spreadRadius: 1,
                               offset: const Offset(0, 2),
@@ -219,7 +223,9 @@ class _RealTimeFantasyRankingsTableState
                         Icons.calendar_today,
                         color: widget.selectedViewType == 'seasonal'
                             ? Theme.of(context).colorScheme.surface
-                            : AppTheme.primaryColor.withOpacity(0.7),
+                            : Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                         size: Responsive.isMobile(context)
                             ? 18.0
                             : Responsive.isTablet(context)
@@ -238,7 +244,9 @@ class _RealTimeFantasyRankingsTableState
                         style: GoogleFonts.poppins(
                           color: widget.selectedViewType == 'seasonal'
                               ? Theme.of(context).colorScheme.surface
-                              : AppTheme.primaryColor.withOpacity(0.8),
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                           fontWeight: widget.selectedViewType == 'seasonal'
                               ? FontWeight.w700
                               : FontWeight.w600,
@@ -273,8 +281,10 @@ class _RealTimeFantasyRankingsTableState
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppTheme.primaryColor,
-                              AppTheme.primaryColor.withOpacity(0.8),
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.primary.withOpacity(
+                                0.85,
+                              ),
                             ],
                           )
                         : null,
@@ -285,7 +295,9 @@ class _RealTimeFantasyRankingsTableState
                     boxShadow: widget.selectedViewType == 'weekly'
                         ? [
                             BoxShadow(
-                              color: AppTheme.primaryColor.withOpacity(0.3),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withOpacity(0.28),
                               blurRadius: 6,
                               spreadRadius: 1,
                               offset: const Offset(0, 2),
@@ -300,7 +312,9 @@ class _RealTimeFantasyRankingsTableState
                         Icons.date_range,
                         color: widget.selectedViewType == 'weekly'
                             ? Theme.of(context).colorScheme.surface
-                            : AppTheme.primaryColor.withOpacity(0.7),
+                            : Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                         size: Responsive.isMobile(context)
                             ? 18.0
                             : Responsive.isTablet(context)
@@ -319,7 +333,9 @@ class _RealTimeFantasyRankingsTableState
                         style: GoogleFonts.poppins(
                           color: widget.selectedViewType == 'weekly'
                               ? Theme.of(context).colorScheme.surface
-                              : AppTheme.primaryColor.withOpacity(0.8),
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                           fontWeight: widget.selectedViewType == 'weekly'
                               ? FontWeight.w700
                               : FontWeight.w600,
@@ -456,7 +472,7 @@ class _RealTimeFantasyRankingsTableState
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.1)),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
         boxShadow: [
           BoxShadow(
             color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
@@ -497,9 +513,9 @@ class _RealTimeFantasyRankingsTableState
             : 20.0,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppTheme.primaryColor.withOpacity(0.2)
-            : AppTheme.primaryColor.withOpacity(0.1),
+        color: Theme.of(context).colorScheme.primary.withOpacity(
+          Theme.of(context).brightness == Brightness.dark ? 0.2 : 0.1,
+        ),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
@@ -524,7 +540,7 @@ class _RealTimeFantasyRankingsTableState
                   Text(
                     'Week ${widget.selectedWeek} Rankings',
                     style: GoogleFonts.poppins(
-                      color: AppTheme.primaryColor,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       fontSize: Responsive.responsiveFontSize(
                         context,
@@ -536,7 +552,9 @@ class _RealTimeFantasyRankingsTableState
                   ),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.1),
+                      color: Theme.of(context).colorScheme.primary.withOpacity(
+                        0.15,
+                      ),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: TextButton(
@@ -549,7 +567,7 @@ class _RealTimeFantasyRankingsTableState
                       child: Text(
                         'View All',
                         style: GoogleFonts.poppins(
-                          color: AppTheme.primaryColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                           fontSize: Responsive.responsiveFontSize(
                             context,
@@ -601,9 +619,7 @@ class _RealTimeFantasyRankingsTableState
                 child: Text(
                   "User Info",
                   style: GoogleFonts.poppins(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : AppTheme.primaryColor,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                     fontSize: Responsive.responsiveFontSize(
                       context,
@@ -643,9 +659,7 @@ class _RealTimeFantasyRankingsTableState
       child: Text(
         text,
         style: GoogleFonts.poppins(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white
-              : AppTheme.primaryColor,
+          color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w600,
           fontSize: Responsive.responsiveFontSize(
             context,
@@ -969,9 +983,7 @@ class _RealTimeFantasyRankingsTableState
             style: GoogleFonts.poppins(
               color: isCurrentUser
                   ? Colors.green[700]
-                  : Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : AppTheme.primaryColor,
+                  : Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: Responsive.responsiveFontSize(
                 context,

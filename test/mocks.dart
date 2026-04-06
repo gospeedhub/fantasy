@@ -203,6 +203,8 @@ class MockAuthService extends GetxController with Mock implements AuthService {
   final inviteLink = ''.obs;
   @override
   final isLoggingOut = false.obs;
+  @override
+  final firestoreUserGate = FirestoreUserGate.loggedOut().obs;
 
   @override
   User? get currentUser => user.value;
