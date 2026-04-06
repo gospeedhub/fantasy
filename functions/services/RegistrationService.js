@@ -121,7 +121,10 @@ class RegistrationService {
         updatedAt: FieldValue.serverTimestamp(),
       };
 
+      userUpdate.onboardingCompleted = userData.onboardingCompleted === true;
+
       if (!userExists) {
+        userUpdate.onboardingCompleted = false;
         userUpdate.createdAt = FieldValue.serverTimestamp();
         batch.set(userRef, userUpdate);
       } else {

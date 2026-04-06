@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../utils/network_config.dart';
@@ -18,6 +19,67 @@ import 'usage_logging_service.dart';
 import 'toast_service.dart';
 import 'presence_service.dart';
 import '../routes/app_router.dart';
+
+/// Firestore `users/{uid}` fields that drive post-auth routing (tutorial vs home).
+class FirestoreUserGate {
+  const FirestoreUserGate({
+    required this.isLoading,
+    required this.hasUserDoc,
+    required this.hasReferralProfile,
+    required this.onboardingExplicitlyIncomplete,
+  });
+
+  final bool isLoading;
+  final bool hasUserDoc;
+  final bool hasReferralProfile;
+  final bool onboardingExplicitlyIncomplete;
+
+  bool get shouldShowOnboarding =>
+      hasReferralProfile && onboardingExplicitlyIncomplete;
+
+  bool get canEnterHome =>
+      hasReferralProfile && !onboardingExplicitlyIncomplete;
+
+  static FirestoreUserGate loggedOut() => const FirestoreUserGate(
+        isLoading: false,
+        hasUserDoc: false,
+        hasReferralProfile: false,
+        onboardingExplicitlyIncomplete: false,
+      );
+
+  static FirestoreUserGate loading() => const FirestoreUserGate(
+        isLoading: true,
+        hasUserDoc: false,
+        hasReferralProfile: false,
+        onboardingExplicitlyIncomplete: false,
+      );
+
+  static FirestoreUserGate fromSnapshot(
+    DocumentSnapshot<Map<String, dynamic>> snap,
+  ) {
+    if (!snap.exists || snap.data() == null) {
+      return const FirestoreUserGate(
+        isLoading: false,
+        hasUserDoc: false,
+        hasReferralProfile: false,
+        onboardingExplicitlyIncomplete: false,
+      );
+    }
+    final d = snap.data()!;
+    final invite = d['inviteCode'];
+    final hasRef = invite != null && invite.toString().trim().isNotEmpty;
+    final oc = d['onboardingCompleted'];
+    // Fallback: if onboarding flag is missing but referral profile exists, treat as incomplete.
+    // This avoids skipping tutorial when some registration paths didn't write the field yet.
+    final explicitIncomplete = hasRef && (oc != true);
+    return FirestoreUserGate(
+      isLoading: false,
+      hasUserDoc: true,
+      hasReferralProfile: hasRef,
+      onboardingExplicitlyIncomplete: explicitIncomplete,
+    );
+  }
+}
 
 class AuthService extends GetxController {
   final FirebaseAuth _auth;
@@ -69,14 +131,18 @@ class AuthService extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
-  final RxBool _isRegistrationInProgress = false.obs;
+
+  /// Snapshot-driven gate for referral profile + mandatory app tutorial.
+  final Rx<FirestoreUserGate> firestoreUserGate =
+      FirestoreUserGate.loggedOut().obs;
+
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userDocSub;
 
   Rx<User?> get user => _user;
   RxBool get isAdmin => _isAdmin;
   RxBool get isLoading => _isLoading;
   RxString get inviteLink => _inviteLink;
   RxBool get isLoggingOut => _isLoggingOut;
-  RxBool get isRegistrationInProgress => _isRegistrationInProgress;
 
   ToastService get _toast => _toastService;
   StateClearService get _stateClear => _stateClearService;
@@ -127,11 +193,39 @@ class AuthService extends GetxController {
         'AuthService: User state changed - user: ${user?.email}',
       ); // Debug print
 
-      // Reinitialize controllers when user logs in
       if (user != null) {
+        _bindUserDocumentListener(user.uid);
         _handleUserLogin(user);
+      } else {
+        _userDocSub?.cancel();
+        _userDocSub = null;
+        firestoreUserGate.value = FirestoreUserGate.loggedOut();
       }
     });
+  }
+
+  @override
+  void onClose() {
+    _userDocSub?.cancel();
+    super.onClose();
+  }
+
+  void _bindUserDocumentListener(String uid) {
+    _userDocSub?.cancel();
+    firestoreUserGate.value = FirestoreUserGate.loading();
+    _userDocSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .listen(
+      (snap) {
+        firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
+      },
+      onError: (Object e) {
+        print('[AuthService] User doc subscription error: $e');
+        firestoreUserGate.value = FirestoreUserGate.loggedOut();
+      },
+    );
   }
 
   // Handle user login - reinitialize controllers for new user
@@ -913,10 +1007,23 @@ class AuthService extends GetxController {
     } catch (_) {}
   }
 
-  /// Set the registration in progress flag to block AuthWrapper navigation
-  void setRegistrationInProgress(bool value) {
-    print('AuthService: Setting isRegistrationInProgress to $value');
-    _isRegistrationInProgress.value = value;
+  /// Client-only: mark Firestore onboarding done, then open home.
+  Future<void> completeOnboardingAndGoHome() async {
+    final u = _auth.currentUser;
+    if (u == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(u.uid).update({
+        'onboardingCompleted': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      print('[AuthService] completeOnboardingAndGoHome failed: $e');
+      _toast.error('Could not finish onboarding. Please try again.');
+      return;
+    }
+    if (!Get.testMode) {
+      Get.offAllNamed(AppRoutes.home);
+    }
   }
 
   // Generate user invite link (via callable function)

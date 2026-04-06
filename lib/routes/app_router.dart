@@ -202,6 +202,7 @@ class AppRoutes {
         final args = Get.arguments as Map<String, dynamic>?;
         return OnboardingTutorialScreen(
           onVideoCompleted: args?['onVideoCompleted'],
+          preventBack: args?['preventBack'] == true,
           title: args?['title'] ?? 'Watch Tutorial Video',
           description:
               args?['description'] ??
