@@ -662,7 +662,7 @@ class _TeamCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         _StatItem(
-                          label: 'P',
+                          label: 'Pts',
                           value: '${team.points}',
                           color: Colors.blue,
                         ),

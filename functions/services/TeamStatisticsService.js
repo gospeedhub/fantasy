@@ -561,6 +561,364 @@ class TeamStatisticsService {
     }
   }
 
+  /**
+   * Upsert a weekly team-management snapshot for live and historical views
+   * @param {String} userId - User ID
+   * @param {Object} weeklyData - Weekly performance payload
+   * @param {String} season - Season identifier
+   * @param {Object} options - Additional snapshot metadata
+   */
+  async upsertTeamManagementHistorySnapshot(userId, weeklyData, season = appConfig.getCurrentSeasonString(), options = {}) {
+    try {
+      if (!weeklyData || weeklyData.gameweek == null) {
+        throw new Error("Weekly data with a gameweek is required to store team management history");
+      }
+
+      const gameweek = Number(weeklyData.gameweek);
+      const safeSeason = season.replace(/\//g, "-");
+      const historyDocId = `${userId}_${gameweek}_${safeSeason}`;
+
+      const [liveDoc, teamDoc] = await Promise.all([
+        this.db.collection("teamManagementStats").doc(userId).get(),
+        this.db.collection("userTeams").doc(userId).get(),
+      ]);
+
+      const liveData = liveDoc.exists ? liveDoc.data() : {};
+      const teamData = teamDoc.exists ? teamDoc.data() : {};
+      const creationGameweek =
+        liveData.creationGameweek ||
+        teamData.creationGameweek ||
+        gameweek;
+
+      const liveTeamStatistics = liveData.teamStatistics || {};
+      const liveSeasonStats = liveData.seasonStats || {};
+      const liveWeeklyScores = Array.isArray(liveData.weeklyScores)
+        ? [...liveData.weeklyScores]
+        : [];
+
+      const weeklyPoints = Number(
+        weeklyData.totalPoints ?? weeklyData.totalScore ?? 0,
+      );
+      const weeklyRank = Number(weeklyData.rank ?? weeklyData.currentRank ?? 0);
+      const teamSize = Number(
+        liveTeamStatistics.totalPlayers ||
+          liveTeamStatistics.playerCount ||
+          teamData.selectedPlayers?.length ||
+          0,
+      );
+      const averageScore = teamSize > 0 ? weeklyPoints / teamSize : weeklyPoints;
+
+      const weeklyScoreEntry = {
+        gameweek,
+        points: weeklyPoints,
+        rank: weeklyRank,
+        captainPoints: weeklyData.captainPoints ?? null,
+        benchPoints: weeklyData.benchPoints ?? null,
+        updatedAt: FieldValue.serverTimestamp(),
+        source: options.source || weeklyData.source || "weekly_calculation",
+      };
+
+      const existingIndex = liveWeeklyScores.findIndex(
+        (entry) => Number(entry.gameweek) === gameweek,
+      );
+
+      if (existingIndex >= 0) {
+        liveWeeklyScores[existingIndex] = {
+          ...liveWeeklyScores[existingIndex],
+          ...weeklyScoreEntry,
+        };
+      } else {
+        liveWeeklyScores.push(weeklyScoreEntry);
+      }
+
+      liveWeeklyScores.sort((a, b) => Number(a.gameweek) - Number(b.gameweek));
+
+      const weeklyScoresToStore = liveWeeklyScores.filter(
+        (entry) => Number(entry.gameweek) <= gameweek,
+      );
+
+      const cumulativePoints = options.cumulativePoints ??
+        weeklyScoresToStore.reduce((sum, entry) => sum + Number(entry.points || 0), 0);
+
+      const snapshot = {
+        userId,
+        teamName: liveData.teamName || teamData.teamName || "My Team",
+        managerName: liveData.managerName || teamData.managerName || "",
+        season,
+        safeSeason,
+        gameweek,
+        creationGameweek,
+        source: options.source || weeklyData.source || "weekly_calculation",
+        snapshotType: "teamManagementHistory",
+
+        formation: liveData.formation || teamData.formation || null,
+        captain: liveData.captain || teamData.captain || null,
+        viceCaptain: liveData.viceCaptain || teamData.viceCaptain || null,
+        selectedPlayers: liveData.selectedPlayers || teamData.selectedPlayers || [],
+        substitutes: liveData.substitutes || teamData.substitutes || [],
+
+        totalTeamValue: liveData.totalTeamValue || teamData.totalTeamValue || 0,
+        remainingBudget: liveData.remainingBudget || teamData.remainingBudget || 0,
+        totalCost: liveData.totalCost || teamData.totalTeamValue || 0,
+
+        playersData: liveData.playersData || [],
+        teamInfo: liveData.teamInfo || {},
+        processingStatus: {
+          ...(liveData.processingStatus || {}),
+          teamScoresCalculated: true,
+          standingsUpdated: true,
+          statisticsComputed: true,
+        },
+
+        teamStatistics: {
+          ...(liveTeamStatistics || {}),
+          totalFantasyPoints: weeklyPoints,
+          totalScore: weeklyPoints,
+          averagePoints: averageScore,
+          averageScore,
+          totalPlayers: teamSize,
+          playerCount: teamSize,
+          currentGameweek: gameweek,
+          currentGameweekPoints: weeklyPoints,
+          currentGameweekRank: weeklyRank,
+          computedAt: FieldValue.serverTimestamp(),
+        },
+
+        seasonStats: {
+          ...(liveSeasonStats || {}),
+          totalFantasyPoints: cumulativePoints,
+          averagePointsPerWeek:
+            weeklyScoresToStore.length > 0 ? cumulativePoints / weeklyScoresToStore.length : weeklyPoints,
+          totalWeeks: weeklyScoresToStore.length,
+        },
+
+        weeklyScores: weeklyScoresToStore,
+        weeksPlayed: weeklyScoresToStore.length,
+        lastUpdatedAt: FieldValue.serverTimestamp(),
+        lastStatisticsUpdate: FieldValue.serverTimestamp(),
+        historyUpdatedAt: FieldValue.serverTimestamp(),
+        finalised: !!options.finalised,
+        rank: weeklyRank,
+        gameweekPoints: weeklyPoints,
+      };
+
+      await this.db.collection("teamManagementStats").doc(userId).set(
+        {
+          ...snapshot,
+          currentGameweek: gameweek,
+          currentGameweekPoints: weeklyPoints,
+          lastUpdatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+
+      await this.db.collection("teamManagementStatsHistory").doc(historyDocId).set(
+        snapshot,
+        { merge: true },
+      );
+
+      console.log(
+        `[SUCCESS] Upserted team management history for user ${userId} GW${gameweek}`,
+      );
+
+      return snapshot;
+    } catch (error) {
+      console.error(
+        `[ERROR] Error upserting team management history for user ${userId}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Ensure team-management history exists from the team's creation gameweek onward
+   * @param {String} userId - User ID
+   * @param {String} season - Season identifier
+   */
+  async ensureTeamManagementHistory(userId, season = appConfig.getCurrentSeasonString()) {
+    try {
+      const safeSeason = season.replace(/\//g, "-");
+      const [liveDoc, teamDoc] = await Promise.all([
+        this.db.collection("teamManagementStats").doc(userId).get(),
+        this.db.collection("userTeams").doc(userId).get(),
+      ]);
+
+      const liveData = liveDoc.exists ? liveDoc.data() : {};
+      const teamData = teamDoc.exists ? teamDoc.data() : {};
+      const creationGameweek =
+        liveData.creationGameweek ||
+        teamData.creationGameweek ||
+        1;
+
+      const weeklySnapshot = await this.db
+        .collection("userWeeklyPerformance")
+        .where("userId", "==", userId)
+        .get();
+
+      const weeklyDocs = [...weeklySnapshot.docs].sort(
+        (a, b) => Number(a.data().gameweek || 0) - Number(b.data().gameweek || 0),
+      );
+
+      for (const doc of weeklyDocs) {
+        const data = doc.data();
+        const docSeason = data.season || season;
+        if (docSeason !== season) continue;
+
+        const gameweek = Number(data.gameweek || 0);
+        if (gameweek < creationGameweek || gameweek <= 0) continue;
+
+        const historyDocId = `${userId}_${gameweek}_${safeSeason}`;
+        const historyRef = this.db.collection("teamManagementStatsHistory").doc(historyDocId);
+        const existing = await historyRef.get();
+        if (!existing.exists) {
+          await this.upsertTeamManagementHistorySnapshot(userId, data, season, {
+            source: "backfill",
+            finalised: true,
+          });
+        }
+      }
+
+      console.log(
+        `[SUCCESS] Ensured team management history for user ${userId} from GW${creationGameweek}`,
+      );
+    } catch (error) {
+      console.error(
+        `[ERROR] Error ensuring team management history for user ${userId}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Get available team-management history gameweeks
+   * @param {String} userId - User ID
+   * @param {String} season - Season identifier
+   * @returns {Promise<Array<number>>}
+   */
+  async getTeamManagementHistoryWeeks(userId, season = appConfig.getCurrentSeasonString()) {
+    try {
+      await this.ensureTeamManagementHistory(userId, season);
+
+      const snapshot = await this.db
+        .collection("teamManagementStatsHistory")
+        .where("userId", "==", userId)
+        .get();
+
+      const safeSeason = season.replace(/\//g, "-");
+      const gameweeks = new Set();
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        const docSeason = data.safeSeason || data.season || safeSeason;
+        if (docSeason !== safeSeason && docSeason !== season) {
+          return;
+        }
+
+        const gameweek = Number(data.gameweek || 0);
+        if (gameweek > 0) {
+          gameweeks.add(gameweek);
+        }
+      });
+
+      return Array.from(gameweeks).sort((a, b) => a - b);
+    } catch (error) {
+      console.error(
+        `[ERROR] Error getting team management history weeks for user ${userId}:`,
+        error,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Get historical team-management stats for a specific gameweek
+   * @param {String} userId - User ID
+   * @param {Number} gameweek - Gameweek number
+   * @param {String} season - Season identifier
+   * @returns {Promise<Object|null>}
+   */
+  async getTeamManagementHistorySnapshot(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
+    try {
+      const safeSeason = season.replace(/\//g, "-");
+      const historyDocId = `${userId}_${gameweek}_${safeSeason}`;
+      const historyRef = this.db.collection("teamManagementStatsHistory").doc(historyDocId);
+
+      let snapshot = await historyRef.get();
+      if (snapshot.exists) {
+        return snapshot.data();
+      }
+
+      await this.ensureTeamManagementHistory(userId, season);
+
+      snapshot = await historyRef.get();
+      if (snapshot.exists) {
+        return snapshot.data();
+      }
+
+      const weeklyPerformanceDoc = await this.db
+        .collection("userWeeklyPerformance")
+        .doc(`${userId}_${gameweek}_${safeSeason}`)
+        .get();
+
+      if (weeklyPerformanceDoc.exists) {
+        await this.upsertTeamManagementHistorySnapshot(
+          userId,
+          weeklyPerformanceDoc.data(),
+          season,
+          {
+            source: "on_demand_backfill",
+            finalised: true,
+          },
+        );
+
+        snapshot = await historyRef.get();
+        if (snapshot.exists) {
+          return snapshot.data();
+        }
+      }
+
+      const liveDoc = await this.db.collection("teamManagementStats").doc(userId).get();
+      if (!liveDoc.exists) {
+        return null;
+      }
+
+      const liveData = liveDoc.data();
+      const derivedWeeklyData = {
+        userId,
+        gameweek,
+        season,
+        totalPoints:
+          liveData.teamStatistics?.currentGameweekPoints ??
+          liveData.teamStatistics?.totalScore ??
+          liveData.teamStatistics?.totalFantasyPoints ??
+          0,
+        rank: liveData.teamStatistics?.currentGameweekRank ?? 0,
+        source: "fallback_live_snapshot",
+      };
+
+      await this.upsertTeamManagementHistorySnapshot(
+        userId,
+        derivedWeeklyData,
+        season,
+        {
+          source: "fallback_live_snapshot",
+          finalised: false,
+        },
+      );
+
+      snapshot = await historyRef.get();
+      return snapshot.exists ? snapshot.data() : null;
+    } catch (error) {
+      console.error(
+        `[ERROR] Error getting team management history snapshot for user ${userId}, GW${gameweek}:`,
+        error,
+      );
+      return null;
+    }
+  }
+
   async getPlayerDetailsBatch(playerIds) {
     if (!playerIds || playerIds.length === 0) return [];
 

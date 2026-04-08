@@ -1120,190 +1120,19 @@ class ApiService {
     if (gameweek != null) queryParams['gameweek'] = gameweek.toString();
 
     // Use the proper scoring endpoint that returns players with full statistics
-    try {
-      final data = await _get(
-        '$_scoringBaseUrl/players',
-        queryParams: queryParams,
+    final data = await _get(
+      '$_scoringBaseUrl/players',
+      queryParams: queryParams,
+    );
+
+    if (data['success'] == true && data['data'] != null) {
+      final players = List<Map<String, dynamic>>.from(
+        data['data']['players'] ?? data['data'],
       );
-      if (data['success'] == true && data['data'] != null) {
-        final players = List<Map<String, dynamic>>.from(
-          data['data']['players'] ?? data['data'],
-        );
-        return players;
-      }
-      throw Exception('Invalid response format from scoring endpoint');
-    } catch (e) {
-      print(
-        '[ERROR] ApiService: Failed to fetch players with points from scoring endpoint: $e',
-      );
-      // Fallback to mock endpoint if scoring endpoint fails
-      try {
-        print('[REFRESHING] ApiService: Falling back to mock endpoint...');
-        final mockData = await _get(
-          '$_mockBaseUrl/players',
-          queryParams: queryParams,
-          requiresAuth: false,
-        );
-        final players = List<Map<String, dynamic>>.from(mockData);
-
-        // Add fantasy and stats fields to each player for the Players List Screen
-        return players.map((player) {
-          // Generate mock stats based on player position
-          final stats = _generateMockStats(
-            player['position'] as String? ?? 'MID',
-          );
-          final fantasy = _generateMockFantasy(
-            player['points'] as int? ?? 0,
-            stats,
-          );
-
-          // Convert relative photo URL to full URL
-          final photoUrl = player['photoUrl'] as String? ?? '';
-          final fullPhotoUrl = photoUrl.startsWith('http')
-              ? photoUrl
-              : '${NetworkConfig.backendUrl}/static$photoUrl';
-
-          return {
-            ...player,
-            'photoUrl': fullPhotoUrl,
-            'stats': stats,
-            'fantasy': fantasy,
-          };
-        }).toList();
-      } catch (fallbackError) {
-        print(
-          '[ERROR] ApiService: Failed to fetch players with points from both endpoints: $fallbackError',
-        );
-        throw Exception('Failed to fetch players with points: $e');
-      }
+      return players;
     }
-  }
-
-  /// Generate mock stats for a player based on position
-  Map<String, dynamic> _generateMockStats(String position) {
-    final random = DateTime.now().millisecondsSinceEpoch % 100;
-
-    switch (position) {
-      case 'GK':
-        return {
-          'goals': 0,
-          'assists': 0,
-          'minutes': 90,
-          'shotsOnTarget': 0,
-          'keyPasses': 0,
-          'cleanSheet': random > 50,
-          'tackles': 0,
-          'blocks': 0,
-          'interceptions': 0,
-          'clearances': 0,
-          'saves': 3 + (random % 5),
-          'penaltySaves': random % 2,
-          'goalsAgainst': random % 3,
-          'yellowCards': 0,
-          'redCards': 0,
-        };
-      case 'DEF':
-        return {
-          'goals': random % 2,
-          'assists': random % 3,
-          'minutes': 90,
-          'shotsOnTarget': random % 2,
-          'keyPasses': random % 4,
-          'cleanSheet': random > 60,
-          'tackles': 2 + (random % 4),
-          'blocks': 1 + (random % 3),
-          'interceptions': 1 + (random % 3),
-          'clearances': 3 + (random % 5),
-          'saves': 0,
-          'penaltySaves': 0,
-          'goalsAgainst': random % 2,
-          'yellowCards': random % 2,
-          'redCards': 0,
-        };
-      case 'MID':
-        return {
-          'goals': random % 4,
-          'assists': random % 5,
-          'minutes': 90,
-          'shotsOnTarget': 1 + (random % 3),
-          'keyPasses': 2 + (random % 4),
-          'cleanSheet': random > 70,
-          'tackles': 1 + (random % 3),
-          'blocks': random % 2,
-          'interceptions': 1 + (random % 3),
-          'clearances': 1 + (random % 3),
-          'saves': 0,
-          'penaltySaves': 0,
-          'goalsAgainst': 0,
-          'yellowCards': random % 2,
-          'redCards': 0,
-        };
-      case 'FWD':
-        return {
-          'goals': 1 + (random % 4),
-          'assists': random % 4,
-          'minutes': 90,
-          'shotsOnTarget': 2 + (random % 4),
-          'keyPasses': 1 + (random % 3),
-          'cleanSheet': false,
-          'tackles': random % 2,
-          'blocks': 0,
-          'interceptions': random % 2,
-          'clearances': 0,
-          'saves': 0,
-          'penaltySaves': 0,
-          'goalsAgainst': 0,
-          'yellowCards': random % 2,
-          'redCards': 0,
-        };
-      default:
-        return {
-          'goals': 0,
-          'assists': 0,
-          'minutes': 90,
-          'shotsOnTarget': 0,
-          'keyPasses': 0,
-          'cleanSheet': false,
-          'tackles': 0,
-          'blocks': 0,
-          'interceptions': 0,
-          'clearances': 0,
-          'saves': 0,
-          'penaltySaves': 0,
-          'goalsAgainst': 0,
-          'yellowCards': 0,
-          'redCards': 0,
-        };
-    }
-  }
-
-  /// Generate mock fantasy points based on stats
-  Map<String, dynamic> _generateMockFantasy(
-    int basePoints,
-    Map<String, dynamic> stats,
-  ) {
-    final goals = stats['goals'] as int? ?? 0;
-    final assists = stats['assists'] as int? ?? 0;
-    final cleanSheet = stats['cleanSheet'] as bool? ?? false;
-    final saves = stats['saves'] as int? ?? 0;
-
-    // Calculate fantasy points based on stats
-    int pointsTotal = basePoints;
-    pointsTotal += goals * 4; // 4 points per goal
-    pointsTotal += assists * 3; // 3 points per assist
-    pointsTotal += cleanSheet ? 4 : 0; // 4 points for clean sheet
-    pointsTotal += saves * 1; // 1 point per save
-
-    return {
-      'pointsTotal': pointsTotal,
-      'breakdown': {
-        'base': basePoints,
-        'goals': goals * 4,
-        'assists': assists * 3,
-        'cleanSheet': cleanSheet ? 4 : 0,
-        'saves': saves * 1,
-      },
-    };
+    
+    throw Exception('Invalid response format from scoring endpoint');
   }
 
   /// Ingest scoring events
@@ -1701,6 +1530,17 @@ class ApiService {
       return List<int>.from(response['data']);
     }
     throw Exception('Failed to fetch gameweek history');
+  }
+
+  /// Get list of team-management gameweeks that have history for a user
+  Future<List<int>> getTeamManagementHistoryWeeks(String userId) async {
+    final response = await _get(
+      '$_weeklyBaseUrl/team-management-history-weeks/$userId',
+    );
+    if (response['success'] == true) {
+      return List<int>.from(response['data']);
+    }
+    throw Exception('Failed to fetch team-management history weeks');
   }
 
   /// Get historical team management stats for a specific gameweek

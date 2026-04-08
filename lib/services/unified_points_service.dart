@@ -29,7 +29,7 @@ class UnifiedPointsService extends GetxService {
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
   final RxInt currentGameweek = 1.obs;
-  final RxString currentSeason = '2025/26'.obs;
+  final RxString currentSeason = ''.obs;
 
   // Connection & Updates
   final RxBool isConnected = true.obs;
@@ -108,23 +108,28 @@ class UnifiedPointsService extends GetxService {
                 if (data != null) {
                   final newGameweek =
                       (data['currentGameweek'] as num?)?.toInt() ?? 1;
-                  final newSeason = data['season'] as String? ?? '2025/26';
+                  final newSeason = data['season'] as String?;
+                  if (newSeason != null && newSeason.isNotEmpty) {
+                    currentSeason.value = newSeason;
+                  }
 
                   debugPrint(
                     '[DEBUG] Gameweek Listener: Parsed GW: $newGameweek, Season: $newSeason',
                   );
 
-                  if (currentGameweek.value != newGameweek ||
-                      currentSeason.value != newSeason) {
-                    currentGameweek.value = newGameweek;
-                    currentSeason.value = newSeason;
-                    debugPrint(
-                      '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, Season: $newSeason',
-                    );
+                  if (newSeason != null && newSeason.isNotEmpty) {
+                    if (currentGameweek.value != newGameweek ||
+                        currentSeason.value != newSeason) {
+                      currentGameweek.value = newGameweek;
+                      currentSeason.value = newSeason;
+                      debugPrint(
+                        '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, Season: $newSeason',
+                      );
 
-                    // If we have a user and gameweek changed, we might want to reload gameweek rankings
-                    if (currentGameweek.value > 0) {
-                      loadGameweekRankings(currentGameweek.value);
+                      // If we have a user and gameweek changed, we might want to reload gameweek rankings
+                      if (currentGameweek.value > 0) {
+                        loadGameweekRankings(currentGameweek.value);
+                      }
                     }
                   }
                 }
@@ -162,19 +167,20 @@ class UnifiedPointsService extends GetxService {
       if (docCount.exists && docCount.data() != null) {
         final data = docCount.data()!;
         final newGameweek = (data['currentGameweek'] as num?)?.toInt() ?? 1;
-        final newSeason = data['season'] as String? ?? '2025/26';
+        final newSeason = data['season'] as String?;
+        if (newSeason != null && newSeason.isNotEmpty) {
+          if (currentGameweek.value != newGameweek ||
+              currentSeason.value != newSeason) {
+            currentGameweek.value = newGameweek;
+            currentSeason.value = newSeason;
+            debugPrint(
+              '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, Season: $newSeason',
+            );
 
-        if (currentGameweek.value != newGameweek ||
-            currentSeason.value != newSeason) {
-          currentGameweek.value = newGameweek;
-          currentSeason.value = newSeason;
-          debugPrint(
-            '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, Season: $newSeason',
-          );
-
-          // Force reload rankings if week changed
-          if (currentGameweek.value > 0) {
-            loadGameweekRankings(currentGameweek.value);
+            // Force reload rankings if week changed
+            if (currentGameweek.value > 0) {
+              loadGameweekRankings(currentGameweek.value);
+            }
           }
         }
       }

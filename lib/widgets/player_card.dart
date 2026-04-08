@@ -53,34 +53,49 @@ class PlayerCard extends StatelessWidget {
               Row(
                 children: [
                   // Player photo
-                  CircleAvatar(
-                    radius: Responsive.isMobile(context)
-                        ? 24.0
+                  Container(
+                    width: Responsive.isMobile(context)
+                        ? 48.0
                         : Responsive.isTablet(context)
-                        ? 28.0
-                        : 32.0,
-                    backgroundImage: _getFullPhotoUrl(photoUrl) != null
-                        ? NetworkImage(_getFullPhotoUrl(photoUrl)!)
-                        : null,
-                    onBackgroundImageError: (exception, stackTrace) {
-                      print(
-                        '[ERROR] PlayerCard: Image load error for $playerName: $exception',
-                      );
-                    },
-                    child: _getFullPhotoUrl(photoUrl) == null
-                        ? Text(
-                            playerName.substring(0, 1).toUpperCase(),
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 18,
-                                tablet: 20,
-                                desktop: 22,
-                              ),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+                        ? 56.0
+                        : 64.0,
+                    height: Responsive.isMobile(context)
+                        ? 48.0
+                        : Responsive.isTablet(context)
+                        ? 56.0
+                        : 64.0,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.grey.shade200,
+                    ),
+                    child: ClipOval(
+                      child: _getFullPhotoUrl(photoUrl) != null
+                          ? Image.network(
+                              _getFullPhotoUrl(photoUrl)!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return _buildInitials(context);
+                              },
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      value: loadingProgress.expectedTotalBytes !=
+                                              null
+                                          ? loadingProgress.cumulativeBytesLoaded /
+                                              loadingProgress.expectedTotalBytes!
+                                          : null,
+                                    ),
+                                  ),
+                                );
+                              },
+                            )
+                          : _buildInitials(context),
+                    ),
                   ),
                   SizedBox(
                     width: Responsive.isMobile(context)
@@ -435,6 +450,25 @@ class PlayerCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Build initials for player placeholder
+  Widget _buildInitials(BuildContext context) {
+    return Center(
+      child: Text(
+        playerName.isNotEmpty ? playerName.substring(0, 1).toUpperCase() : '?',
+        style: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 18,
+            tablet: 20,
+            desktop: 22,
+          ),
+          fontWeight: FontWeight.bold,
+          color: Colors.grey.shade800,
         ),
       ),
     );

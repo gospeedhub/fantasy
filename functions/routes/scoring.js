@@ -128,7 +128,7 @@ router.get("/players", async (req, res) => {
 
     const result = await scoringService.getAllPlayersWithPoints(
       filters,
-      season || "2024/25",
+      season || appConfig.getCurrentSeasonString(),
       gameweek,
     );
 

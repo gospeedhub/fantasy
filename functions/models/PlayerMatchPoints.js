@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class PlayerMatchPoints {
@@ -7,7 +8,7 @@ class PlayerMatchPoints {
     this.rulesetId = data.rulesetId || "";
     this.pointsTotal = data.pointsTotal || 0;
     this.breakdownJson = data.breakdownJson || {};
-    this.computedAt = data.computedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.computedAt = data.computedAt || FieldValue.serverTimestamp();
   }
 
   // Convert to Firestore document

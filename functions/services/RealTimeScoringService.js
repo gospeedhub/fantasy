@@ -911,8 +911,9 @@ class RealTimeScoringService {
   /**
    * Add team to all standings collections for all gameweeks from 1 to current (LEGACY - kept for backward compatibility)
    */
-  async addTeamToAllGameweekStandings(userId, teamData, currentGameweek, season) {
+  async addTeamToAllGameweekStandings(userId, teamData, currentGameweek, season, overridePoints = null) {
     try {
+      const safeSeason = season.replace(/\//g, "-");
       console.log(`[UPDATE] Adding team to all standings for gameweeks 1-${currentGameweek}: ${userId}`);
 
       const standingsCollections = [
@@ -951,7 +952,7 @@ class RealTimeScoringService {
 
           try {
             teamScore = await teamScoreService.getTeamScore(userId, gameweek, season);
-            totalPoints = teamScore && teamScore.totalScore ? teamScore.totalScore : 0; // Use totalScore field
+            totalPoints = overridePoints !== null ? overridePoints : (teamScore && teamScore.totalScore ? teamScore.totalScore : 0);
             console.log(`[DATA] Team score for ${userId} in gameweek ${gameweek}: ${totalPoints} points`);
           } catch (scoreError) {
             console.log(`[WARNING] Could not get team score for gameweek ${gameweek}: ${scoreError.message}`);
@@ -1002,6 +1003,26 @@ class RealTimeScoringService {
             standings.forEach((standing, index) => {
               standing.rank = index + 1;
             });
+
+            // Step 4: Persist in userWeeklyPerformance for ground-truth consistency
+            try {
+              const performanceDocId = `${userId}_${gameweek}_${safeSeason}`;
+              const performanceDocRef = this.db.collection("userWeeklyPerformance").doc(performanceDocId);
+              
+              const performanceData = {
+                ...teamEntry,
+                pointsBreakdown: {
+                  teamPerformance: teamEntry.totalPoints
+                },
+                totalPoints: teamEntry.totalPoints,
+                updatedAt: FieldValue.serverTimestamp()
+              };
+              
+              standingsBatch.set(performanceDocRef, performanceData, { merge: true });
+              console.log(`💾 Persisted performance ground-truth for ${userId} in GW${gameweek}`);
+            } catch (perfError) {
+              console.error(`[ERROR] Failed to persist performance ground-truth for ${userId}:`, perfError);
+            }
 
             // Update document with proper metadata
             standingsBatch.update(gameweekDocRef, {
@@ -1177,8 +1198,9 @@ class RealTimeScoringService {
   /**
    * Add team to all standings collections (single gameweek)
    */
-  async addTeamToStandings(userId, teamData, gameweek, season) {
+  async addTeamToStandings(userId, teamData, gameweek, season, overridePoints = null) {
     try {
+      const safeSeason = season.replace(/\//g, "-");
       console.log(`[UPDATE] Adding team to all standings: ${userId}`);
 
       const standingsCollections = [
@@ -1193,7 +1215,7 @@ class RealTimeScoringService {
       // Get team score for standings
       const teamScoreService = this.getTeamScoreService();
       const teamScore = await teamScoreService.getTeamScore(userId, gameweek, season);
-      const totalPoints = teamScore ? teamScore.totalPoints : 0;
+      const totalPoints = overridePoints !== null ? overridePoints : (teamScore ? teamScore.totalPoints : 0);
 
       // Create team entry for standings
       const teamEntry = {
@@ -1259,6 +1281,30 @@ class RealTimeScoringService {
 
               standingsBatch.update(docRef, updateData);
               standingsUpdated++;
+
+              // Step 4: Persist in userWeeklyPerformance for ground-truth consistency
+              // Only do this if it's a gameweek ranking collection
+              if (collectionName === "gameweekRankings") {
+                try {
+                  const safeSeason = season.replace(/\//g, "-");
+                  const performanceDocId = `${userId}_${gameweek}_${safeSeason}`;
+                  const performanceDocRef = this.db.collection("userWeeklyPerformance").doc(performanceDocId);
+                  
+                  const performanceData = {
+                    ...teamEntry,
+                    pointsBreakdown: {
+                      teamPerformance: teamEntry.totalPoints
+                    },
+                    totalPoints: teamEntry.totalPoints,
+                    updatedAt: FieldValue.serverTimestamp()
+                  };
+                  
+                  standingsBatch.set(performanceDocRef, performanceData, { merge: true });
+                  console.log(`💾 Persisted performance ground-truth for ${userId} in GW${gameweek}`);
+                } catch (perfError) {
+                  console.error(`[ERROR] Failed to persist performance ground-truth:`, perfError);
+                }
+              }
             } else {
               // Document doesn't exist, create it
               const newStandings = [teamEntry];

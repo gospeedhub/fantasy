@@ -45,7 +45,7 @@ class ExecutionBridgeService {
   async execute(jobId, options = {}) {
     const startTime = Date.now();
     const { isManual = false } = options;
-    
+
     logger.info(`[BRIDGE] Starting execution for job: ${jobId} (Manual: ${isManual})`);
 
     let success = false;
@@ -55,7 +55,7 @@ class ExecutionBridgeService {
       // 1. Get the executor for this specific jobId
       // We lazily require services here to avoid circular dependencies and heavy cold starts
       const executor = await this._getExecutor(jobId);
-      
+
       if (!executor) {
         throw new Error(`No executor found for job: ${jobId}`);
       }
@@ -68,17 +68,23 @@ class ExecutionBridgeService {
       });
 
       // 3. Execute the actual work
-      await executor();
+      const result = await executor();
 
-      success = true;
-      logger.info(`[BRIDGE] Job ${jobId} completed successfully.`);
+      // If the executor returns an object with success=false, mark bridge execution as failed
+      if (result && result.success === false) {
+        success = false;
+        errorMessage = result.error || "Internal service error";
+      } else {
+        success = true;
+        logger.info(`[BRIDGE] Job ${jobId} completed successfully.`);
+      }
     } catch (error) {
       success = false;
       errorMessage = error.message;
       logger.error(`[BRIDGE] Job ${jobId} failed: ${errorMessage}`, { stack: error.stack });
     } finally {
       const duration = Date.now() - startTime;
-      
+
       // 4. Log the result and update metadata
       await this._finalizeExecution(jobId, success, duration, errorMessage);
     }
@@ -117,10 +123,6 @@ class ExecutionBridgeService {
         const service = new (require("./InternalSchedulerService"))();
         return () => service.runDailyGameweekUpdate();
       }
-      case "daily-points-calculation": {
-        const service = new (require("./AutomationService"))();
-        return () => service.runDailyPointsCalculation();
-      }
       case "data-health-monitoring": {
         const service = new (require("./AutomationService"))();
         return () => service.runDataHealthMonitoring();
@@ -135,18 +137,11 @@ class ExecutionBridgeService {
       }
       case "gameweek-auto-processing": {
         const service = new (require("./AutomationService"))();
-        // automationService doesn't have a single "process" method, 
-        // usually it runs via start() or specific triggers.
-        // mapping to daily points as it is the most similar logic
-        return () => service.runDailyPointsCalculation();
+        return () => service.runGameweekAutoProcessing();
       }
       case "gameweek-finalization": {
         const service = new (require("./AutomationService"))();
         return () => service.runWeeklyGameweekFinalization();
-      }
-      case "data-cleanup": {
-        const service = new (require("./InactivityReminderService"))();
-        return () => service.cleanupInactivityData();
       }
       case "send-weekly-summary": {
         const WeeklyEmailDataService = require("./WeeklyEmailDataService");
@@ -178,10 +173,10 @@ class ExecutionBridgeService {
     try {
       const CronJobRegistrationService = require("./CronJobRegistrationService");
       const registrationService = new CronJobRegistrationService();
-      
+
       // Update isRunning to false and log to history
       await this._updateJobStatus(jobId, { isRunning: false });
-      
+
       // Use existing registration service for detailed logging
       await registrationService.logJobExecution(jobId, success, duration, errorMessage);
     } catch (err) {

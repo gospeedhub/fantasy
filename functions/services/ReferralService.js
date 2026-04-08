@@ -73,13 +73,14 @@ class ReferralService {
         batch.update(this.db.collection("users").doc(referrerId), updateData);
 
         // 2. Create points transaction record
-        const transactionId = this.db.collection("pointsTransactions").doc().id;
+        // Points transaction
+        const transactionId = `ref_bonus_${level}_${newUserId}`;
         batch.set(this.db.collection("pointsTransactions").doc(transactionId), {
             id: transactionId,
             userId: referrerId,
             type: `level${level}_bonus`,
             points: pointsToAward,
-            referralId: `ref_${newUserId}`, // Unique reference for this referral event
+            referralId: `ref_${newUserId}`,
             description: `Level ${level} referral bonus`,
             referredUserId: newUserId,
             createdAt: FieldValue.serverTimestamp(),

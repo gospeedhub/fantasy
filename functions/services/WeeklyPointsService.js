@@ -621,6 +621,22 @@ class WeeklyPointsService {
               console.error(`[ERROR] Failed to update UserPoints for user ${userTeam.userId}:`, userPointsError);
             }
 
+            try {
+              const TeamStatisticsService = require("./TeamStatisticsService");
+              const teamStatisticsService = new TeamStatisticsService();
+              await teamStatisticsService.upsertTeamManagementHistorySnapshot(
+                userTeam.userId,
+                userPerformance.data,
+                season,
+                {
+                  source: "weekly_points_calculation",
+                  finalised: false,
+                },
+              );
+            } catch (historyError) {
+              console.error(`[ERROR] Failed to update team management history for user ${userTeam.userId}:`, historyError);
+            }
+
             results.push({
               userId: userTeam.userId,
               success: true,
@@ -771,25 +787,25 @@ class WeeklyPointsService {
       const playerPointData = playerPoints.find((p) => p.playerId === playerId);
       if (!playerPointData) continue;
 
-      let playerPoints = playerPointData.pointsTotal || 0;
+      let points = playerPointData.pointsTotal || 0;
       let isCaptain = false;
       let isViceCaptain = false;
 
       // Apply captain multiplier
       if (userTeam.captain === playerId) {
-        playerPoints *= 2;
-        captainPoints = playerPoints;
+        points *= 2;
+        captainPoints = points;
         isCaptain = true;
       }
       // Apply vice-captain multiplier (if captain didn't play)
       else if (userTeam.viceCaptain === playerId && playerPointData.minutes === 0) {
-        playerPoints *= 2;
-        viceCaptainPoints = playerPoints;
+        points *= 2;
+        viceCaptainPoints = points;
         isViceCaptain = true;
       }
 
-      startingXIPoints += playerPoints;
-      totalPoints += playerPoints;
+      startingXIPoints += points;
+      totalPoints += points;
 
       // Update breakdown
       if (playerPointData.breakdownJson) {
@@ -804,7 +820,7 @@ class WeeklyPointsService {
 
       playerContributions.push({
         playerId,
-        points: playerPoints,
+        points: points,
         isCaptain,
         isViceCaptain,
         isStarter: true,
@@ -817,9 +833,9 @@ class WeeklyPointsService {
       const playerPointData = playerPoints.find((p) => p.playerId === playerId);
       if (!playerPointData) continue;
 
-      const playerPoints = playerPointData.pointsTotal || 0;
+      const points = playerPointData.pointsTotal || 0;
       // Apply 50% weight for substitute players
-      const weightedPoints = Math.floor(playerPoints * 0.5);
+      const weightedPoints = Math.floor(points * 0.5);
       benchPoints += weightedPoints;
       totalPoints += weightedPoints;
 
@@ -829,7 +845,7 @@ class WeeklyPointsService {
         isCaptain: false,
         isViceCaptain: false,
         isStarter: false,
-        basePoints: playerPoints,
+        basePoints: points,
       });
     }
 
@@ -1036,7 +1052,10 @@ class WeeklyPointsService {
    */
   async saveWeeklyPerformance(performanceData) {
     try {
-      const docId = `${performanceData.userId}_${performanceData.gameweek}_${performanceData.season}`;
+      const season = performanceData.season || appConfig.getCurrentSeasonString();
+      const safeSeason = season.replace(/\//g, "-");
+      const docId = `${performanceData.userId}_${performanceData.gameweek}_${safeSeason}`;
+
       await this.db
         .collection("userWeeklyPerformance")
         .doc(docId)
@@ -1923,9 +1942,10 @@ class WeeklyPointsService {
         updatedAt: FieldValue.serverTimestamp(),
       };
 
+      const safeSeason = season.replace(/\//g, "-");
       await this.db
         .collection("teamPerformanceHistory")
-        .doc(`${userId}_${season}`)
+        .doc(`${userId}_${safeSeason}`)
         .set(historyData);
 
       console.log(`[SUCCESS] Updated team performance history for user ${userId}`);
@@ -2057,5 +2077,4 @@ class WeeklyPointsService {
 }
 
 module.exports = WeeklyPointsService;
-
 

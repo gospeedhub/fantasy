@@ -127,7 +127,7 @@ class CronJobRegistrationService {
         {
           jobId: "gameweek-auto-processing",
           jobName: "Weekly Gameweek Scoring & Rankings",
-          description: "Processes completed gameweeks",
+          description: "Processes completed gameweeks and calculates points (Daily at 2 AM)",
           schedule: "0 2 * * *",
           scheduleDescription: "Daily at 2:00 AM",
           category: "scoring",
@@ -135,9 +135,19 @@ class CronJobRegistrationService {
           isActive: true,
         },
         {
+          jobId: "gameweek-finalization",
+          jobName: "Weekly Gameweek Finalization",
+          description: "Locks the previous gameweek and calculates final standings (Monday 6 AM)",
+          schedule: "0 0 6 * * 1",
+          scheduleDescription: "Mondays at 6:00 AM",
+          category: "scoring",
+          service: "AutomationService",
+          isActive: true,
+        },
+        {
           jobId: "send-weekly-summary",
           jobName: "Weekly Summary Emails",
-          description: "Sends weekly overview emails to all subscribers (every Monday at 9 AM International/UK)",
+          description: "Sends weekly overview emails to all subscribers (every Monday at 9 AM)",
           schedule: "0 9 * * 1",
           scheduleDescription: "Every Monday at 9:00 AM",
           category: "notifications",
@@ -165,7 +175,7 @@ class CronJobRegistrationService {
 
         const jobData = {
           ...job,
-          createdAt: existingJob.exists ? existingJob.data().createdAt : now,
+          createdAt: (existingJob.exists && existingJob.data().createdAt) ? existingJob.data().createdAt : now,
           updatedAt: now,
           lastExecutionTime: existingJob.exists ? existingJob.data().lastExecutionTime || null : null,
           nextExecutionTime: existingJob.exists ?

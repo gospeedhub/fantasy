@@ -19,7 +19,7 @@ const app = require("./express_app");
 const scheduler = require("./scheduler");
 
 // Global configuration
-setGlobalOptions({ 
+setGlobalOptions({
   maxInstances: 5,
   region: "us-central1"
 });
@@ -61,6 +61,7 @@ exports.dataHealthMonitoring = scheduler.dataHealthMonitoring;
 exports.realtimeScoringCheck = scheduler.realtimeScoringCheck;
 exports.fixtureCompletionCheck = scheduler.fixtureCompletionCheck;
 exports.gameweekAutoProcessing = scheduler.gameweekAutoProcessing;
+exports.gameweekFinalization = scheduler.gameweekFinalization;
 exports.sendWeeklySummary = scheduler.sendWeeklySummary;
 exports.aggregateApiUsage = scheduler.aggregateApiUsage;
 
@@ -1596,147 +1597,16 @@ exports.onManualCronTrigger = onDocumentUpdated({
     return;
   }
 
-  logger.info(`[MANUAL TRIGGER] Background execution started for job: ${jobId}`);
-  const startTime = Date.now();
-  let success = false;
-  let errorMessage = null;
+  logger.info(`[MANUAL TRIGGER] Delegating execution to bridge for job: ${jobId}`);
 
   try {
-    // Map jobId to execution logic (syncing with admin-cron-jobs.js fallback logic)
-    switch (jobId) {
-      case "daily-gameweek-update": {
-        const InternalSchedulerService = require("./services/InternalSchedulerService");
-        const scheduler = new InternalSchedulerService();
-        await scheduler.runDailyGameweekUpdate();
-        success = true;
-        break;
-      }
-      case "weekly-gameweek-finalization": {
-        const AutomationService = require("./services/AutomationService");
-        const automationService = new AutomationService();
-        await automationService.runWeeklyGameweekFinalization();
-        success = true;
-        break;
-      }
-      case "team-performance-updates": {
-        const AutomationService = require("./services/AutomationService");
-        const automationService = new AutomationService();
-        await automationService.runTeamPerformanceUpdates();
-        success = true;
-        break;
-      }
-      case "fixture-completion-check": {
-        const AutomationService = require("./services/AutomationService");
-        const automationService = new AutomationService();
-        await automationService.runFixtureCompletionCheck();
-        success = true;
-        break;
-      }
-      case "draft-reminders": {
-        const DraftReminderService = require("./services/DraftReminderService");
-        const draftReminderService = new DraftReminderService();
-        await draftReminderService.checkIncompleteDrafts();
-        success = true;
-        break;
-      }
-      case "draft-cleanup": {
-        const DraftReminderService = require("./services/DraftReminderService");
-        const draftReminderService = new DraftReminderService();
-        await draftReminderService.cleanupOldDrafts();
-        success = true;
-        break;
-      }
-      case "inactivity-reminders": {
-        const InactivityReminderService = require("./services/InactivityReminderService");
-        const inactivityReminderService = new InactivityReminderService();
-        await inactivityReminderService.checkInactiveUsers();
-        success = true;
-        break;
-      }
-      case "inactivity-cleanup": {
-        const InactivityReminderService = require("./services/InactivityReminderService");
-        const inactivityReminderService = new InactivityReminderService();
-        await inactivityReminderService.cleanupInactivityData();
-        success = true;
-        break;
-      }
-      case "prediction-open-notifications": {
-        const PredictionNotificationService = require("./services/PredictionNotificationService");
-        const predictionService = new PredictionNotificationService();
-        await predictionService.checkAndNotifyPredictionsOpen();
-        success = true;
-        break;
-      }
-      case "data-health-monitoring": {
-        const AutomationService = require("./services/AutomationService");
-        const automation = new AutomationService();
-        await automation.runDataHealthMonitoring();
-        success = true;
-        break;
-      }
-      case "realtime-scoring-check": {
-        const AutomationService = require("./services/AutomationService");
-        const automation = new AutomationService();
-        await automation.runRealtimeScoringCheck();
-        success = true;
-        break;
-      }
-      case "gameweek-auto-processing": {
-        const AutomationService = require("./services/AutomationService");
-        const automation = new AutomationService();
-        await automation.runDailyPointsCalculation();
-        success = true;
-        break;
-      }
-      case "send-weekly-summary": {
-        const WeeklyEmailDataService = require("./services/WeeklyEmailDataService");
-        const WeeklyEmailTemplateService = require("./services/WeeklyEmailTemplateService");
-        const emailDataService = new WeeklyEmailDataService();
-        const templateService = new WeeklyEmailTemplateService();
-        const currentGameweek = await emailDataService.getCurrentGameweek();
-        logger.info(`[MANUAL TRIGGER] Sending weekly summary emails for GW ${currentGameweek}`);
-        // Re-using the manual logic defined earlier in index.js for scheduledWeeklySummary (GW is implied)
-        // We'll just call the internal logic here
-        const usersSnapshot = await admin.firestore().collection("users").where("receiveWeeklySummary", "==", true).get();
-        let sCount = 0;
-        let eCount = 0;
-        for (const userDoc of usersSnapshot.docs) {
-          try {
-            const userData = userDoc.data();
-            const emailData = await emailDataService.getGameweekSummaryData(currentGameweek, userDoc.id);
-            const htmlContent = templateService.generateWeeklySummaryTemplate(emailData);
-            const textContent = `GoSpeed Hub Gameweek ${currentGameweek} Summary is here!`;
-            await EmailServiceManager.getInstance().sendWeeklySummary(
-              userData.email,
-              emailData.displayName,
-              htmlContent,
-              textContent,
-              `GoSpeed Hub - Gameweek ${currentGameweek} Summary`,
-            );
-            sCount++;
-          } catch (e) { eCount++; }
-        }
-        logger.info(`[MANUAL TRIGGER] Weekly summary completed. Success: ${sCount}, Errors: ${eCount}`);
-        success = true;
-        break;
-      }
-      case "aggregate-api-usage": {
-        const ApiUsageAggregationService = require("./services/ApiUsageAggregationService");
-        const aggregationService = new ApiUsageAggregationService();
-        await aggregationService.aggregateDailyUsage();
-        success = true;
-        break;
-      }
-      default:
-        logger.warn(`[MANUAL TRIGGER] Unknown jobId: ${jobId}`);
-        success = true; // Still marked as finished
-        break;
-    }
+    const ExecutionBridgeService = require("./services/ExecutionBridgeService");
+    const bridge = ExecutionBridgeService.getInstance();
+    await bridge.execute(jobId, { isManual: true });
   } catch (error) {
     logger.error(`[MANUAL TRIGGER ERROR] Job ${jobId} failed:`, error);
-    errorMessage = error.message;
-    success = false;
-  } finally {
+  }
+  finally {
     const duration = Date.now() - startTime;
     // Update Firestore with final status (isRunning = false)
     await admin.firestore().collection("cronJobs").doc(jobId).update({

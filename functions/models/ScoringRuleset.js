@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 class ScoringRuleset {
   constructor(data = {}) {
@@ -6,8 +7,8 @@ class ScoringRuleset {
     this.season = data.season || "";
     this.isActive = data.isActive || false;
     this.configJson = data.configJson || this.getDefaultConfig();
-    this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
-    this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.createdAt = data.createdAt || FieldValue.serverTimestamp();
+    this.updatedAt = data.updatedAt || FieldValue.serverTimestamp();
   }
 
   // Default scoring configuration

@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
 
 class PlayerMatchStats {
@@ -23,7 +24,7 @@ class PlayerMatchStats {
     this.yellowCards = data.yellowCards || 0;
     this.redCards = data.redCards || 0;
     this.sourceHash = data.sourceHash || this.generateSourceHash(data);
-    this.ingestedAt = data.ingestedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.ingestedAt = data.ingestedAt || FieldValue.serverTimestamp();
   }
 
   // Generate source hash for idempotency

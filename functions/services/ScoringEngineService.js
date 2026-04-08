@@ -5,7 +5,6 @@ const PlayerMatchStats = require("../models/PlayerMatchStats");
 const PlayerMatchPoints = require("../models/PlayerMatchPoints");
 const ScoringRuleset = require("../models/ScoringRuleset");
 const PremierLeagueService = require("./PremierLeagueService");
-const appConfig = require("../config/app_config");
 
 class ScoringEngineService {
   constructor() {
@@ -477,7 +476,7 @@ class ScoringEngineService {
     }
   }
 
-  async getAllPlayersWithPoints(filters = {}, season = "2024/25", gameweek = null) {
+  async getAllPlayersWithPoints(filters = {}, season = appConfig.getCurrentSeasonString(), gameweek = null) {
     try {
       // Use real data from PremierLeagueService (Firestore-first)
       const playersWithStats = await this.premierLeagueService.getAllPlayers(filters);

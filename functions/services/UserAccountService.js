@@ -119,7 +119,6 @@ class UserAccountService {
 
     // 4. Delete from all collections in parallel
     for (const config of USER_DATA_COLLECTIONS) {
-      // Skip nested array collections for speed - they regenerate
       if (config.isNestedArray) continue;
 
       allDeletionPromises.push(
@@ -137,6 +136,17 @@ class UserAccountService {
           }),
       );
     }
+
+    // 5. Explicitly cleanup nested ranking arrays (NEW)
+    allDeletionPromises.push(
+      this.removeUserFromNestedRankings(userId)
+        .then(() => {
+          deletedCollections.push("rankings_cleanup");
+        })
+        .catch((error) => {
+          errors.push({ collection: "rankings_cleanup", error: error.message });
+        }),
+    );
 
     // Wait for all deletions
     await Promise.allSettled(allDeletionPromises);
@@ -195,6 +205,53 @@ class UserAccountService {
       await this.storage.bucket().file(`profile_pictures/${fileName}`).delete();
     } catch (error) {
       // Ignore - profile picture might not exist or be external URL
+    }
+  }
+
+  /**
+   * Remove user from nested ranking arrays in gameweekRankings and seasonalRankings
+   * This prevents 'ghost' users from appearing in leaderboards after deletion
+   */
+  async removeUserFromNestedRankings(userId) {
+    try {
+      console.log(`[CLEANUP] UserAccountService: Removing user ${userId} from nested ranking arrays`);
+
+      // 1. Seasonal Rankings
+      const seasonalSnap = await this.db.collection("seasonalRankings").get();
+      for (const doc of seasonalSnap.docs) {
+        const data = doc.data();
+        const rankings = data.rankings || [];
+        const filtered = rankings.filter((r) => r.userId !== userId);
+
+        if (filtered.length !== rankings.length) {
+          await doc.ref.update({
+            rankings: filtered,
+            totalParticipants: filtered.length,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`[CLEANUP] UserAccountService: Removed user ${userId} from seasonal rankings doc: ${doc.id}`);
+        }
+      }
+
+      // 2. Gameweek Rankings
+      const gameweekSnap = await this.db.collection("gameweekRankings").get();
+      for (const doc of gameweekSnap.docs) {
+        const data = doc.data();
+        const rankings = data.rankings || [];
+        const filtered = rankings.filter((r) => r.userId !== userId);
+
+        if (filtered.length !== rankings.length) {
+          await doc.ref.update({
+            rankings: filtered,
+            totalParticipants: filtered.length,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`[CLEANUP] UserAccountService: Removed user ${userId} from gameweek rankings doc: ${doc.id}`);
+        }
+      }
+    } catch (error) {
+      console.error(`[WARNING] UserAccountService: Error during nested ranking cleanup for ${userId}:`, error);
+      // Don't throw - non-fatal for account deletion
     }
   }
 }
