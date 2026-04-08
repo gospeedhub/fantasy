@@ -131,6 +131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             /// ---------------- BOTTOM SECTION ----------------
             Padding(
               padding: EdgeInsets.symmetric(
+                horizontal: Responsive.isMobile(context) ? 20 : 0,
                 vertical: Responsive.isMobile(context) ? 20 : 24,
               ),
               child: Center(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -14,6 +15,7 @@ import 'network_service.dart';
 class PresenceService extends GetxService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseDatabase _database = FirebaseDatabase.instance;
 
   late final NetworkService _networkService;
 
@@ -21,9 +23,12 @@ class PresenceService extends GetxService {
 
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<bool>? _networkSubscription;
+  StreamSubscription<DatabaseEvent>? _connectedSubscription;
   AppLifecycleState _currentAppState = AppLifecycleState.resumed;
   AppLifecycleListener? _lifecycleListener;
   String? _currentUserId;
+  DatabaseReference? _presenceRef;
+  DatabaseReference? _connectedRef;
 
   @override
   void onClose() {
@@ -31,6 +36,7 @@ class PresenceService extends GetxService {
     _lifecycleListener?.dispose();
     _authSubscription?.cancel();
     _networkSubscription?.cancel();
+    _connectedSubscription?.cancel();
     super.onClose();
   }
 
@@ -45,10 +51,12 @@ class PresenceService extends GetxService {
         _currentAppState = state;
         if (_currentUserId != null) {
           if (state == AppLifecycleState.resumed) {
+            _setRtdbOnline();
             _markOnline();
           } else if (state == AppLifecycleState.paused ||
               state == AppLifecycleState.inactive ||
               state == AppLifecycleState.hidden) {
+            _setRtdbOffline();
             _markOfflineImmediate();
           }
         }
@@ -68,6 +76,7 @@ class PresenceService extends GetxService {
             print(
               '[PresenceService] Network stable & App resumed -> Marking Online',
             );
+            _setRtdbOnline();
             _markOnline();
           }
         } else {
@@ -75,6 +84,7 @@ class PresenceService extends GetxService {
             print(
               '[PresenceService] Network UNSTABLE/OFFLINE -> Marking Offline',
             );
+            _setRtdbOffline();
             _markOfflineImmediate();
           }
         }
@@ -116,11 +126,13 @@ class PresenceService extends GetxService {
       if (call.method == 'onBackground') {
         print('[PresenceService] Native BACKGROUND signal received');
         if (_currentUserId != null) {
+            _setRtdbOffline();
           _markOfflineImmediate();
         }
       } else if (call.method == 'onForeground') {
         print('[PresenceService] Native FOREGROUND signal received');
         if (_currentUserId != null) {
+            _setRtdbOnline();
           _markOnline();
         }
       }
@@ -160,6 +172,8 @@ class PresenceService extends GetxService {
 
     // Sync UID to native side for termination hook
     _syncUidToNative(user.uid);
+    await _initRtdbPresence(user.uid);
+    await _setRtdbOnline();
 
     // Mark online in Firestore
     await _markOnline();
@@ -200,6 +214,7 @@ class PresenceService extends GetxService {
     }
 
     _currentUserId = uid;
+    await _initRtdbPresence(uid);
 
     // CRITICAL: Sync UID to native for termination hook on app start
     await _syncUidToNative(uid);
@@ -217,8 +232,10 @@ class PresenceService extends GetxService {
     // 1. Mark offline immediately while we still have the context
     if (_currentUserId != null) {
       _markOfflineImmediate();
+      await _setRtdbOffline();
       _syncUidToNative(null);
     }
+    await _disposeRtdbPresence();
 
     _currentUserId = null;
 
@@ -231,8 +248,10 @@ class PresenceService extends GetxService {
     final uid = _currentUserId;
     if (uid != null) {
       _syncUidToNative(null);
+      await _setRtdbOffline();
       await _markOffline();
     }
+    await _disposeRtdbPresence();
   }
 
   Future<void> _markOnline() async {
@@ -317,6 +336,62 @@ class PresenceService extends GetxService {
             '[PresenceService] [ERROR] Firestore immediate offline error: $e ($uid)',
           );
         });
+  }
+
+  Future<void> _initRtdbPresence(String uid) async {
+    await _disposeRtdbPresence();
+    _presenceRef = _database.ref('presence/$uid');
+    _connectedRef = _database.ref('.info/connected');
+
+    _connectedSubscription = _connectedRef!.onValue.listen((event) async {
+      final connected = event.snapshot.value == true;
+      print('[PresenceService] RTDB connected: $connected');
+      if (!connected || _currentUserId == null) return;
+
+      final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+      await _presenceRef!.onDisconnect().set({
+        'isOnline': false,
+        'lastSeen': ServerValue.timestamp,
+        'platform': platform,
+        'presence_source': 'RTDB_onDisconnect',
+      });
+
+      await _presenceRef!.set({
+        'isOnline': true,
+        'lastSeen': ServerValue.timestamp,
+        'platform': platform,
+        'presence_source': 'RTDB',
+      });
+    });
+  }
+
+  Future<void> _setRtdbOnline() async {
+    if (_presenceRef == null) return;
+    final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+    await _presenceRef!.update({
+      'isOnline': true,
+      'lastSeen': ServerValue.timestamp,
+      'platform': platform,
+      'presence_source': 'RTDB',
+    });
+  }
+
+  Future<void> _setRtdbOffline() async {
+    if (_presenceRef == null) return;
+    final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+    await _presenceRef!.update({
+      'isOnline': false,
+      'lastSeen': ServerValue.timestamp,
+      'platform': platform,
+      'presence_source': 'RTDB_OFFLINE',
+    });
+  }
+
+  Future<void> _disposeRtdbPresence() async {
+    await _connectedSubscription?.cancel();
+    _connectedSubscription = null;
+    _connectedRef = null;
+    _presenceRef = null;
   }
 
   Future<void> _syncUidToNative(String? uid) async {
