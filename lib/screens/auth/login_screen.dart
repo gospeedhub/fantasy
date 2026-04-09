@@ -832,26 +832,15 @@ class _LoginScreenState extends State<LoginScreen> {
     print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
     final dialogStopwatch = Stopwatch()..start();
 
-    // Consume pending invite code from deep link
-    String? pendingCode;
-    try {
-      final deepLinkService = Get.find<DeepLinkService>();
-      pendingCode = deepLinkService.peekPendingInviteCode();
-      if (pendingCode != null && pendingCode.isNotEmpty) {
-        print('[INFO] [LoginScreen] Found pending invite code: $pendingCode');
-      }
-    } catch (e) {
-      print('[WARN] [LoginScreen] DeepLinkService not available: $e');
-    }
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => GoogleSignInDialog(
+        isSignUpFlow: false,
         initialIs18: is18,
         initialShowReferralField: showReferralField,
-        initialInviteCode: pendingCode ?? referralCodeController.text,
+        initialInviteCode: null,
         referralCodeController: referralCodeController,
         referralController: _referralController,
         accent: accent,
@@ -869,6 +858,10 @@ class _LoginScreenState extends State<LoginScreen> {
           print(
             '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
           );
+          // Close the modal before starting async auth flow so UI doesn't appear stuck.
+          if (Get.isBottomSheetOpen ?? false) {
+            Get.back();
+          }
           await _handleGoogleSignIn();
         },
       ),
@@ -927,7 +920,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // Navigation is handled automatically by AuthWrapper listening to user state changes
       // But only if we're on the /auth route
-      if (Get.currentRoute == '/auth') {
+      if (Get.currentRoute == AppRoutes.auth) {
         print(
           'LoginScreen: On /auth route, AuthWrapper should handle navigation',
         ); // Debug print
@@ -936,7 +929,7 @@ class _LoginScreenState extends State<LoginScreen> {
           'LoginScreen: NOT on /auth route, manual navigation needed',
         ); // Debug print
         if (result != null) {
-          Get.offAllNamed(AppRoutes.home);
+          Get.offAllNamed(AppRoutes.auth);
         }
       }
     } on FirebaseAuthException catch (e) {
@@ -1062,52 +1055,25 @@ class _LoginScreenState extends State<LoginScreen> {
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
-          // NEW USER: Store credentials and show tutorial before creating account
-          print('[INFO] [LoginScreen] New user detected, showing tutorial...');
-
-          // Mark registration as in-progress to prevent AuthWrapper redirection
-          _authService.setRegistrationInProgress(true);
-
-          await Get.toNamed(
-            AppRoutes.tutorialOnboarding,
-            arguments: {
-              'title': 'Watch Tutorial Video',
-              'description':
-                  'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-              'onVideoCompleted': () async {
-                print(
-                  '[INFO] [LoginScreen] Tutorial completed, completing registration...',
-                );
-
-                // Register the new user with their display name and referral code
-                try {
-                  final registrationResult = await _referralController
-                      .registerWithReferral(
-                        displayName: result.user?.displayName ?? 'New Manager',
-                        referralCode: referralCode.isNotEmpty
-                            ? referralCode
-                            : null,
-                      );
-
-                  if (registrationResult) {
-                    Get.find<DeepLinkService>().consumePendingInviteCode();
-                  }
-                } catch (e) {
-                  print('Referral registration error for new user: $e');
-                }
-
-                print(
-                  '[INFO] [LoginScreen] Google registration complete, navigating to home...',
-                );
-
-                // Reset registration progress flag before final navigation
-                _authService.setRegistrationInProgress(false);
-
-                // Manual navigation to home
-                Get.offAllNamed(AppRoutes.home);
-              },
-            },
+          print(
+            '[INFO] [LoginScreen] New Google user — server registration before tutorial',
           );
+          final registrationResult = await _referralController
+              .registerWithReferral(
+                displayName: result.user?.displayName ?? 'New Manager',
+                referralCode:
+                    referralCode.isNotEmpty ? referralCode : null,
+              );
+
+          if (!registrationResult) {
+            ToastService.showError(
+              'Could not finish account setup. Please try again.',
+            );
+            await _authService.signOut(navigate: false);
+            return;
+          }
+          Get.find<DeepLinkService>().consumePendingInviteCode();
+          Get.offAllNamed(AppRoutes.auth);
         } else {
           // EXISTING USER: Only fetch referral stats, don't register
           try {
@@ -1122,15 +1088,10 @@ class _LoginScreenState extends State<LoginScreen> {
           // Clear pending invite code upon successful Google login for existing user
           Get.find<DeepLinkService>().consumePendingInviteCode();
 
-          // Reset registration progress for existing user to allow AuthWrapper navigation
-          _authService.setRegistrationInProgress(false);
-
-          // Manual navigation to home
-          Get.offAllNamed(AppRoutes.home);
+          Get.offAllNamed(AppRoutes.auth);
         }
       } else {
         // Sign-in cancelled or failed
-        _authService.setRegistrationInProgress(false);
       }
     } catch (e) {
       print('Google Sign-in error: $e');
@@ -1281,7 +1242,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Navigation is handled automatically by AuthWrapper listening to user state changes
         // But only if we're on the /auth route
-        if (Get.currentRoute == '/auth') {
+        if (Get.currentRoute == AppRoutes.auth) {
           print(
             'LoginScreen: On /auth route, AuthWrapper should handle navigation',
           ); // Debug print
@@ -1291,7 +1252,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ); // Debug print
           // If we're not on /auth route, manually navigate to main (not /home)
           // to ensure bottom navigation bar is visible
-          Get.offAllNamed(AppRoutes.home);
+          Get.offAllNamed(AppRoutes.auth);
         }
       } else {
         print(
@@ -1336,6 +1297,8 @@ class _LoginScreenState extends State<LoginScreen> {
 // Google Sign-in Dialog Widget "used in registration sreen"
 
 class GoogleSignInDialog extends StatefulWidget {
+  /// When false (login), copy matches sign-in and referral UI is hidden.
+  final bool isSignUpFlow;
   final bool initialIs18;
   final bool initialShowReferralField;
   final String? initialInviteCode;
@@ -1346,6 +1309,7 @@ class GoogleSignInDialog extends StatefulWidget {
 
   const GoogleSignInDialog({
     super.key,
+    required this.isSignUpFlow,
     required this.initialIs18,
     required this.initialShowReferralField,
     this.initialInviteCode,
@@ -1456,7 +1420,9 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                 ),
                 SizedBox(height: Responsive.responsiveSpacing(context)),
                 Text(
-                  'To complete your Google sign-in, please provide the following information:',
+                  widget.isSignUpFlow
+                      ? 'To finish creating your account with Google, please provide the following information:'
+                      : 'To continue signing in with Google, please confirm the following:',
                   style: GoogleFonts.poppins(
                     fontSize: Responsive.responsiveFontSize(
                       context,
@@ -1535,96 +1501,97 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
 
                     const SizedBox(height: 20),
 
-                    // Referral code section
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
+                    if (widget.isSignUpFlow) ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.card_giftcard,
-                                color: widget.accent,
-                                size: 24,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Have a referral code?',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: Responsive.responsiveFontSize(
-                                      context,
-                                      mobile: 16,
-                                      tablet: 17,
-                                      desktop: 18,
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.card_giftcard,
+                                  color: widget.accent,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Have a referral code?',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 16,
+                                        tablet: 17,
+                                        desktop: 18,
+                                      ),
+                                      fontWeight: FontWeight.w600,
+                                      color: widget.accent,
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    showReferralField = !showReferralField;
+                                  });
+
+                                  if (showReferralField) {
+                                    try {
+                                      widget.referralController
+                                          .clearValidationResult();
+                                    } catch (e) {
+                                      print(
+                                        'Error clearing validation result: $e',
+                                      );
+                                    }
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: showReferralField
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceVariant
+                                      : widget.accent,
+                                  foregroundColor: showReferralField
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant
+                                      : Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                child: Text(
+                                  showReferralField
+                                      ? 'Hide Code'
+                                      : 'Enter Code',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: widget.accent,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                setState(() {
-                                  showReferralField = !showReferralField;
-                                });
-
-                                // Clear validation result when toggling referral field
-                                if (showReferralField) {
-                                  try {
-                                    widget.referralController
-                                        .clearValidationResult();
-                                  } catch (e) {
-                                    print(
-                                      'Error clearing validation result: $e',
-                                    );
-                                  }
-                                }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: showReferralField
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceVariant
-                                    : widget.accent,
-                                foregroundColor: showReferralField
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant
-                                    : Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: Text(
-                                showReferralField ? 'Hide Code' : 'Enter Code',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
 
-                    if (showReferralField) ...[
+                      if (showReferralField) ...[
                       const SizedBox(height: 16),
                       Container(
                         decoration: BoxDecoration(
@@ -1798,6 +1765,7 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                           }
                         }),
                       ],
+                    ],
                     ],
                   ],
                 ),

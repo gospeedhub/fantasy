@@ -268,6 +268,7 @@ exports.verifyEmailOtp = onCall(async (request) => {
       userData.createdAt = admin.firestore.FieldValue.serverTimestamp();
       userData.isAgeVerified = true;
       userData.signupMethod = "otp";
+      userData.onboardingCompleted = false;
     }
 
     try {

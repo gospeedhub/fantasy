@@ -342,9 +342,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
         child: Text(
           text,
           style: GoogleFonts.poppins(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : AppTheme.primaryColor,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: Responsive.responsiveFontSize(
               context,
@@ -447,7 +445,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                       color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.primaryColor.withOpacity(0.2),
+                        color: Theme.of(context).colorScheme.outline,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -463,7 +461,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                       children: [
                         Icon(
                           Icons.calendar_today,
-                          color: AppTheme.primaryColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                           size: Responsive.responsiveIconSize(context),
                         ),
                         SizedBox(
@@ -473,7 +471,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                           builder: (context) => Text(
                             'Select Week:',
                             style: GoogleFonts.poppins(
-                              color: AppTheme.primaryColor,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                               fontSize: Responsive.responsiveFontSize(
                                 context,
@@ -553,7 +551,7 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                         color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppTheme.primaryColor.withOpacity(0.1),
+                          color: Theme.of(context).colorScheme.outline,
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -583,8 +581,12 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                 color:
                                     Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? AppTheme.primaryColor.withOpacity(0.2)
-                                    : AppTheme.primaryColor.withOpacity(0.1),
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.primary.withOpacity(0.2)
+                                    : Theme.of(
+                                        context,
+                                      ).colorScheme.primary.withOpacity(0.1),
                                 borderRadius: BorderRadius.only(
                                   topLeft: Radius.circular(16),
                                   topRight: Radius.circular(16),
@@ -599,7 +601,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                     child: Text(
                                       'Week $_selectedWeek Rankings',
                                       style: GoogleFonts.poppins(
-                                        color: AppTheme.primaryColor,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                         fontWeight: FontWeight.w700,
                                         fontSize: Responsive.responsiveFontSize(
                                           context,
@@ -622,11 +626,9 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                         child: Text(
                                           "User Info",
                                           style: GoogleFonts.poppins(
-                                            color:
-                                                Theme.of(context).brightness ==
-                                                    Brightness.dark
-                                                ? Colors.white
-                                                : AppTheme.primaryColor,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
                                             fontWeight: FontWeight.w600,
                                             fontSize: 12,
                                           ),
@@ -812,14 +814,10 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                 ? Theme.of(
                                                     context,
                                                   ).colorScheme.surface
-                                                : Theme.of(
-                                                        context,
-                                                      ).brightness ==
-                                                      Brightness.dark
-                                                ? AppTheme.primaryColor
-                                                      .withOpacity(0.05)
-                                                : AppTheme.primaryColor
-                                                      .withOpacity(0.02),
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .outline
+                                                      .withOpacity(0.12),
                                           ),
                                           padding: EdgeInsets.symmetric(
                                             horizontal: 16,
@@ -853,13 +851,8 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
                                                               ? Colors
                                                                     .green[800]
                                                               : Theme.of(
-                                                                      context,
-                                                                    ).brightness ==
-                                                                    Brightness
-                                                                        .dark
-                                                              ? Colors.white
-                                                              : AppTheme
-                                                                    .primaryColor,
+                                                                  context,
+                                                                ).colorScheme.onSurface,
                                                           fontWeight:
                                                               FontWeight.w600,
                                                           fontSize: 14,

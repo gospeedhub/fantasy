@@ -65,11 +65,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
 
-    // If user is already logged in, redirect to home
+    // If user is already logged in, let AuthWrapper route (tutorial vs home).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // ONLY redirect if user is logged in AND we are not currently in a logout process
       if (_authService.user.value != null && !_authService.isLoggingOut.value) {
-        Get.offAllNamed(AppRoutes.home);
+        Get.offAllNamed(AppRoutes.auth);
       }
     });
 
@@ -946,35 +945,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               : () async {
                                   if (_isLoading) return;
 
-                                  // Validate all fields first
                                   if (!_validateFields()) {
                                     return;
                                   }
 
-                                  // Check if email already exists BEFORE navigating to tutorial
                                   setState(() {
                                     _isLoading = true;
                                   });
 
                                   try {
-                                    final emailExists = await _authService
-                                        .checkEmailExists(
-                                          emailController.text.trim(),
-                                        );
+                                    try {
+                                      final emailExists = await _authService
+                                          .checkEmailExists(
+                                            emailController.text.trim(),
+                                          );
 
-                                    if (emailExists) {
-                                      ToastService.showError(
-                                        'An account already exists for this email. Please sign in instead.',
+                                      if (emailExists) {
+                                        ToastService.showError(
+                                          'An account already exists for this email. Please sign in instead.',
+                                        );
+                                        return;
+                                      }
+                                    } catch (e) {
+                                      print(
+                                        'Error checking email existence: $e',
                                       );
-                                      return;
+                                      ToastService.showWarning(
+                                        'Could not verify email availability. Proceeding with registration...',
+                                      );
                                     }
-                                  } catch (e) {
-                                    print('Error checking email existence: $e');
-                                    // If check fails, we'll still try to sign up and let Firebase handle the error
-                                    // But show a warning
-                                    ToastService.showWarning(
-                                      'Could not verify email availability. Proceeding with registration...',
-                                    );
+
+                                    if (useOtp) {
+                                      await _handleOtpSignUp();
+                                    } else {
+                                      await _handleSignUp();
+                                    }
                                   } finally {
                                     if (mounted) {
                                       setState(() {
@@ -982,23 +987,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       });
                                     }
                                   }
-
-                                  // Navigate to tutorial gate screen only if email doesn't exist
-                                  Get.toNamed(
-                                    AppRoutes.tutorialOnboarding,
-                                    arguments: {
-                                      'title': 'Watch Tutorial Video',
-                                      'description':
-                                          'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-                                      'onVideoCompleted': () async {
-                                        if (useOtp) {
-                                          await _handleOtpSignUp();
-                                        } else {
-                                          await _handleSignUp();
-                                        }
-                                      },
-                                    },
-                                  );
                                 },
                         ),
                         if (showSignupReminder)
@@ -1069,8 +1057,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<bool> _handleSignUp() async {
-    // Validation is done before tutorial, so we can proceed directly
-
     // Validate referral code if provided
     final referralCode = referralCodeController.text.trim().toUpperCase();
     if (referralCode.isNotEmpty && referralCode.length == 8) {
@@ -1100,22 +1086,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (referralSuccess) {
-        // Clear pending invite code upon successful registration
         Get.find<DeepLinkService>().consumePendingInviteCode();
-
-        // Explicitly navigate to home
         print(
-          '[INFO] [RegisterScreen] Registration successful, navigating to home...',
+          '[INFO] [RegisterScreen] Registration successful, navigating to auth gate...',
         );
-        Get.offAllNamed(AppRoutes.home);
+        Get.offAllNamed(AppRoutes.auth);
+        return true;
       }
-      return true;
+      ToastService.showError(
+        'Account was created but setup could not finish. Please sign in and try again.',
+      );
+      await _authService.signOut(navigate: false);
+      return false;
     }
     return false;
   }
 
   Future<bool> _handleOtpSignUp() async {
-    // Validation is done before tutorial, so we can proceed directly
     print(
       'RegisterScreen: Starting OTP sign up for email: ${emailController.text.trim()}',
     ); // Debug print
@@ -1161,18 +1148,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'RegisterScreen: OTP sign up successful for: ${cred.user?.email}',
         ); // Debug print
 
-        // Register in referral system
+        var referralSuccess = false;
         try {
-          final referralSuccess = await _referralController
-              .registerWithReferral(
-                displayName: nameController.text.trim(),
-                referralCode: referralCode.isNotEmpty ? referralCode : null,
-              );
+          referralSuccess = await _referralController.registerWithReferral(
+            displayName: nameController.text.trim(),
+            referralCode: referralCode.isNotEmpty ? referralCode : null,
+          );
 
           if (referralSuccess) {
-            // Clear pending invite code upon successful registration
             Get.find<DeepLinkService>().consumePendingInviteCode();
-
             print(
               'RegisterScreen: Referral registration successful',
             ); // Debug print
@@ -1183,11 +1167,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ); // Debug print
         }
 
-        // Explicitly navigate to home
+        if (!referralSuccess) {
+          ToastService.showError(
+            'Account was created but setup could not finish. Please sign in and try again.',
+          );
+          await _authService.signOut(navigate: false);
+          return false;
+        }
+
         print(
-          '[INFO] [RegisterScreen] OTP registration successful, navigating to home...',
+          '[INFO] [RegisterScreen] OTP registration successful, navigating to auth gate...',
         );
-        Get.offAllNamed(AppRoutes.home);
+        Get.offAllNamed(AppRoutes.auth);
         return true;
       } else {
         print(
@@ -1217,6 +1208,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => GoogleSignInDialog(
+        isSignUpFlow: true,
         initialIs18: is18,
         initialShowReferralField: showReferralField,
         initialInviteCode: referralCodeController.text,
@@ -1275,9 +1267,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
       await _authService.signOut(navigate: false);
 
-      // This prevents AuthWrapper from redirecting to Home as soon as the user is authenticated.
-      _authService.setRegistrationInProgress(true);
-
       // Sign in with Google
       final result = await _authService.signInWithGoogle();
 
@@ -1285,36 +1274,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
-          // NEW USER: Show tutorial then register
+          final registrationResult = await _referralController
+              .registerWithReferral(
+                displayName: result.user?.displayName ?? 'New Manager',
+                referralCode:
+                    referralCode.isNotEmpty ? referralCode : null,
+              );
 
-          await Get.toNamed(
-            AppRoutes.tutorialOnboarding,
-            arguments: {
-              'title': 'Watch Tutorial Video',
-              'description':
-                  'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
-              'onVideoCompleted': () async {
-                try {
-                  final registrationResult = await _referralController
-                      .registerWithReferral(
-                        displayName: result.user?.displayName ?? 'New Manager',
-                        referralCode: referralCode.isNotEmpty
-                            ? referralCode
-                            : null,
-                      );
-
-                  if (registrationResult) {
-                    Get.find<DeepLinkService>().consumePendingInviteCode();
-                  }
-                } catch (e) {
-                  print('Referral registration error: $e');
-                }
-
-                _authService.setRegistrationInProgress(false);
-                Get.offAllNamed(AppRoutes.home);
-              },
-            },
-          );
+          if (!registrationResult) {
+            ToastService.showError(
+              'Could not finish account setup. Please try again.',
+            );
+            await _authService.signOut(navigate: false);
+            return;
+          }
+          Get.find<DeepLinkService>().consumePendingInviteCode();
+          Get.offAllNamed(AppRoutes.auth);
         } else {
           // EXISTING USER: Clear the temporary session but STAY on this screen
           // We set navigate: false to prevent AuthService from redirection to Login/Landing
@@ -1323,13 +1298,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ToastService.showError(
             'The account with this email address already exists, please sign in instead',
           );
-
-          _authService.setRegistrationInProgress(false);
           // Do NOT call widget.onSwitchToLogin?.call() as per user request to stay on register
         }
       } else {
         // Sign-in cancelled or failed
-        _authService.setRegistrationInProgress(false);
       }
     } catch (e) {
       print('Google Sign-in error: $e');

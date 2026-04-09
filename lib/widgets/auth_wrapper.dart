@@ -24,30 +24,17 @@ class AuthWrapper extends StatelessWidget {
     return Obx(() {
       final user = authService.user.value;
       final isLoggingOut = authService.isLoggingOut.value;
-      final isRegistrationInProgress =
-          authService.isRegistrationInProgress.value;
+      final gate = authService.firestoreUserGate.value;
 
       print(
-        'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut, isRegistrationInProgress: $isRegistrationInProgress',
+        'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut',
       );
 
       if (isLoggingOut) {
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
       }
 
-      // Only navigate to home if user exists AND is not logging out AND registration is not in progress
-      if (user != null && !isLoggingOut && !isRegistrationInProgress) {
-        if (user.uid.isEmpty) {
-          return kIsWeb ? const LandingPageScreen() : const LoginScreen();
-        }
-
-        print('AuthWrapper: User signed in, navigating to home');
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!authService.isLoggingOut.value) {
-            Get.offAllNamed(AppRoutes.home);
-          }
-        });
-
+      Widget loadingScaffold(String message) {
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
           body: Center(
@@ -59,7 +46,7 @@ class AuthWrapper extends StatelessWidget {
                 return Transform.translate(offset: offset * 50, child: child);
               },
               child: Text(
-                'Setting up your experience...',
+                message,
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
@@ -69,6 +56,50 @@ class AuthWrapper extends StatelessWidget {
             ),
           ),
         );
+      }
+
+      // Authenticated: route using Firestore profile + onboardingCompleted
+      if (user != null && !isLoggingOut) {
+        if (user.uid.isEmpty) {
+          return kIsWeb ? const LandingPageScreen() : const LoginScreen();
+        }
+
+        if (gate.isLoading) {
+          return loadingScaffold('Loading your profile...');
+        }
+
+        if (!gate.hasReferralProfile) {
+          return loadingScaffold('Completing account setup...');
+        }
+
+        if (gate.shouldShowOnboarding) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (authService.isLoggingOut.value) return;
+            if (Get.currentRoute == AppRoutes.tutorialOnboarding) return;
+            Get.offAllNamed(
+              AppRoutes.tutorialOnboarding,
+              arguments: {
+                'preventBack': true,
+                'title': 'Watch Tutorial Video',
+                'description':
+                    'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
+                'onVideoCompleted': () async {
+                  await authService.completeOnboardingAndGoHome();
+                },
+              },
+            );
+          });
+          return loadingScaffold('Preparing tutorial...');
+        }
+
+        print('AuthWrapper: User signed in, navigating to home');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!authService.isLoggingOut.value &&
+              Get.currentRoute != AppRoutes.home) {
+            Get.offAllNamed(AppRoutes.home);
+          }
+        });
+        return loadingScaffold('Setting up your experience...');
       } else {
         // Unauthenticated state - Decide which screen to show
         

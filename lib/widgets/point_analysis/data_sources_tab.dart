@@ -54,7 +54,7 @@ class DataSourcesTab extends StatelessWidget {
               Text(
                 'Information about data providers and their current status',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 24),
@@ -83,9 +83,9 @@ class DataSourcesTab extends StatelessWidget {
       ),
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +98,7 @@ class DataSourcesTab extends StatelessWidget {
                 child: Text(
                   source.name,
                   style: GoogleFonts.poppins(
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
                     fontWeight: FontWeight.w600,
                   ),
@@ -212,7 +212,7 @@ class DataSourcesTab extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: Colors.grey[600],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
             fontWeight: FontWeight.w500,
           ),
@@ -221,7 +221,7 @@ class DataSourcesTab extends StatelessWidget {
         Text(
           value,
           style: GoogleFonts.poppins(
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
             fontWeight: FontWeight.w600,
           ),
@@ -249,7 +249,7 @@ class DataSourcesTab extends StatelessWidget {
             Text(
               'Reliability Score',
               style: GoogleFonts.poppins(
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
               ),
             ),
@@ -267,7 +267,7 @@ class DataSourcesTab extends StatelessWidget {
         Container(
           height: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0,
           decoration: BoxDecoration(
-            color: Colors.grey[300],
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.35),
             borderRadius: BorderRadius.circular(3),
           ),
           child: FractionallySizedBox(
@@ -357,9 +357,9 @@ class DataSourcesTab extends StatelessWidget {
     return Container(
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,7 +376,7 @@ class DataSourcesTab extends StatelessWidget {
                 child: Text(
                   title,
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: Responsive.responsiveFontSize(context, mobile: 13, tablet: 14, desktop: 15),
                     fontWeight: FontWeight.w500,
                   ),
@@ -388,7 +388,7 @@ class DataSourcesTab extends StatelessWidget {
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: Responsive.responsiveFontSize(context, mobile: 20, tablet: 22, desktop: 24),
               fontWeight: FontWeight.bold,
             ),

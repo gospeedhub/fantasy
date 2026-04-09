@@ -496,6 +496,8 @@ app.post('/api/auth/register', registrationLimiter, authenticateUser, async (req
       draftingPoints: userExists ? (userDoc.data().draftingPoints || 0) : 0,
       usedDraftingPoints: userExists ? (userDoc.data().usedDraftingPoints || 0) : 0,
       hasReceivedTeamDraftingPoints: userExists ? (userDoc.data().hasReceivedTeamDraftingPoints || false) : false,
+      // Keep onboarding completion for existing users; new users must watch tutorial.
+      onboardingCompleted: userExists ? (userDoc.data().onboardingCompleted === true) : false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 

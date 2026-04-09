@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import '../../services/admin/users_admin_service.dart';
 import '../../services/admin/date_range_filter_service.dart';
@@ -8,6 +10,7 @@ import '../../services/toast_service.dart';
 /// Manages loading and displaying comprehensive user information
 class UserDetailController extends GetxController {
   late final UsersAdminService _service;
+  StreamSubscription<bool>? _onlineStatusSubscription;
   
   final String userId;
   final bool isAdminUser;
@@ -57,6 +60,7 @@ class UserDetailController extends GetxController {
   
   // Action states
   final RxBool isPerformingAction = false.obs;
+  final RxBool liveIsOnline = false.obs;
 
   UserDetailController({
     required this.userId,
@@ -70,7 +74,20 @@ class UserDetailController extends GetxController {
       Get.put(UsersAdminService(), permanent: true);
     }
     _service = Get.find<UsersAdminService>();
+    _listenToLiveOnlineStatus();
     loadAllUserData();
+  }
+
+  void _listenToLiveOnlineStatus() {
+    _onlineStatusSubscription?.cancel();
+    _onlineStatusSubscription = _service.userOnlineStatusStream(userId).listen(
+      (isOnline) {
+        liveIsOnline.value = isOnline;
+      },
+      onError: (error) {
+        print('Error listening to user online status: $error');
+      },
+    );
   }
 
   /// Load all user data in parallel
@@ -460,7 +477,11 @@ class UserDetailController extends GetxController {
   }
 
   /// Check if user is online
-  bool get isOnline => userData.value?['isOnline'] == true;
+  bool get isOnline {
+    if (liveIsOnline.value) return true;
+    final fallbackFirestoreOnline = userData.value?['isOnline'] == true;
+    return fallbackFirestoreOnline;
+  }
 
   /// Check if user is active
   bool get isActive => userData.value?['isActive'] != false;
@@ -556,6 +577,12 @@ class UserDetailController extends GetxController {
   void clearCustomRange() {
     customStartGameweek.value = null;
     customEndGameweek.value = null;
+  }
+
+  @override
+  void onClose() {
+    _onlineStatusSubscription?.cancel();
+    super.onClose();
   }
 }
 

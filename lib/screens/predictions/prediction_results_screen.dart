@@ -127,9 +127,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
             color: Theme.of(context).colorScheme.surface,
             boxShadow: [
               BoxShadow(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.black.withOpacity(0.3)
-                    : Colors.grey.withOpacity(0.1),
+                color: Theme.of(context).colorScheme.shadow.withOpacity(0.15),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
@@ -263,14 +261,17 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget _buildFilterChip(String value, String label) {
     return Obx(() {
       final isSelected = _controller.filter.statusFilter == value;
+      final colorScheme = Theme.of(context).colorScheme;
       return FilterChip(
         label: Text(label),
         selected: isSelected,
         onSelected: (selected) {
           _controller.updateStatusFilter(value);
         },
-        selectedColor: AppTheme.primaryColor.withOpacity(0.2),
-        checkmarkColor: AppTheme.primaryColor,
+        backgroundColor: colorScheme.surface,
+        side: BorderSide(color: colorScheme.outline),
+        selectedColor: colorScheme.primary.withOpacity(0.2),
+        checkmarkColor: colorScheme.onSurface,
         labelStyle: GoogleFonts.poppins(
           fontSize: Responsive.responsiveFontSize(
             context,
@@ -279,8 +280,8 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
             desktop: 14,
           ),
           color: isSelected
-              ? AppTheme.primaryColor
-              : Theme.of(context).colorScheme.onSurfaceVariant,
+              ? colorScheme.onSurface
+              : colorScheme.onSurfaceVariant,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
         ),
       );
@@ -339,9 +340,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.grey.withOpacity(0.1),
+            color: Theme.of(context).colorScheme.shadow.withOpacity(0.18),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -519,9 +518,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
             : 20.0,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey.withOpacity(0.1)
-            : Colors.grey.shade50,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(

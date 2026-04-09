@@ -462,7 +462,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   desktop: 24,
                 ),
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             SizedBox(
@@ -617,7 +617,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   desktop: 24,
                 ),
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             SizedBox(
@@ -809,11 +809,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey[600]!
-              : Colors.grey[200]!,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -821,7 +817,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
         children: [
           Icon(
             icon,
-            color: color ?? AppTheme.primaryColor,
+            color: color ?? Theme.of(context).colorScheme.onSurface,
             size: Responsive.isMobile(context)
                 ? 24.0
                 : Responsive.isTablet(context)
@@ -845,7 +841,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                 desktop: 24,
               ),
               fontWeight: FontWeight.bold,
-              color: color ?? AppTheme.primaryColor,
+              color: color ?? Theme.of(context).colorScheme.onSurface,
             ),
             textAlign: TextAlign.center,
           ),
@@ -866,9 +862,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   tablet: 13,
                   desktop: 14,
                 ),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey[400]
-                    : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
               maxLines: 2,
@@ -926,7 +920,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   desktop: 24,
                 ),
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             SizedBox(
@@ -968,11 +962,7 @@ class _PlayerListItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey[600]!
-              : Colors.grey[200]!,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -981,7 +971,9 @@ class _PlayerListItem extends StatelessWidget {
             width: 42, // Reduced from 45 to 42
             height: 42, // Reduced from 45 to 42
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: Theme.of(context).colorScheme.primary.withOpacity(
+                Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.12,
+              ),
               borderRadius: BorderRadius.circular(21), // Adjusted for new size
             ),
             child: ClipRRect(
@@ -1047,7 +1039,12 @@ class _PlayerListItem extends StatelessWidget {
                             : 4.0,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        color: Theme.of(context).colorScheme.primary
+                            .withOpacity(
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? 0.22
+                                  : 0.12,
+                            ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1060,7 +1057,7 @@ class _PlayerListItem extends StatelessWidget {
                             desktop: 12,
                           ),
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -1081,9 +1078,7 @@ class _PlayerListItem extends StatelessWidget {
                             tablet: 11,
                             desktop: 12,
                           ),
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.grey[400]
-                              : Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1119,9 +1114,7 @@ class _PlayerListItem extends StatelessWidget {
                     tablet: 11,
                     desktop: 12,
                   ),
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -1158,9 +1151,7 @@ class _PlayerListItem extends StatelessWidget {
                     tablet: 11,
                     desktop: 12,
                   ),
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

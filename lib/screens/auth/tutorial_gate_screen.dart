@@ -20,6 +20,7 @@ import '../../services/toast_service.dart';
 
 class TutorialGateScreen extends StatefulWidget {
   final Future<void> Function()? onVideoCompleted;
+  final bool preventBackNavigation;
   final String title;
   final String description;
   final bool showSkipAction;
@@ -31,6 +32,7 @@ class TutorialGateScreen extends StatefulWidget {
   const TutorialGateScreen({
     super.key,
     this.onVideoCompleted,
+    this.preventBackNavigation = false,
     this.title = 'Tutorial Video',
     this.description =
         'This video shows how to use GoSpeed Hub. We require it so every manager starts on the same page.',
@@ -45,7 +47,8 @@ class TutorialGateScreen extends StatefulWidget {
   State<TutorialGateScreen> createState() => _TutorialGateScreenState();
 }
 
-class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBindingObserver {
+class _TutorialGateScreenState extends State<TutorialGateScreen>
+    with WidgetsBindingObserver {
   VideoPlayerController? _videoController;
   YoutubePlayerController? _youtubeController;
   final ScrollController _scrollController = ScrollController();
@@ -73,7 +76,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
       _connectivityService = Get.put(ConnectivityService());
     }
     _checkConnectivityAndInitialize();
-    
+
     // Add lifecycle observer for mobile backgrounding
     WidgetsBinding.instance.addObserver(this);
   }
@@ -509,7 +512,9 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
           ),
         ],
       );
-    } else if (!_isUsingUploadedVideo && _youtubeController != null && !kIsWeb) {
+    } else if (!_isUsingUploadedVideo &&
+        _youtubeController != null &&
+        !kIsWeb) {
       return YoutubePlayerBuilder(
         onEnterFullScreen: () {
           // Optional: Log analytics or lock orientation manually if the plugin fails to
@@ -530,7 +535,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
       // YouTube iframe for Web
       final videoId = _uploadedVideo!.youtubeVideoId ?? '';
       final viewType = 'tutorial-$videoId';
-      
+
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -565,7 +570,10 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
               left: 12,
               child: PointerInterceptor(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withOpacity(0.6),
                     borderRadius: BorderRadius.circular(4),
@@ -610,202 +618,208 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
         ? widget.completedStatusText
         : widget.pendingStatusText;
 
-    return Scaffold(
-      appBar: MainAppBar(
-        title: widget.title,
-        showSearch: false,
-        showStats: false,
-        showProfile: false,
-        actions: [
-          // Skip button - always visible
-          if (widget.showSkipAction && !_videoWatched)
-            TextButton(
-              onPressed: _handleSkip,
-              child: Text(
-                'Skip',
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black87,
+    return PopScope(
+      canPop: !widget.preventBackNavigation,
+      child: Scaffold(
+        appBar: MainAppBar(
+          title: widget.title,
+          showSearch: false,
+          showStats: false,
+          showProfile: false,
+          showLeading: !widget.preventBackNavigation,
+          actions: [
+            // Skip button - always visible
+            if (widget.showSkipAction && !_videoWatched)
+              TextButton(
+                onPressed: _handleSkip,
+                child: Text(
+                  'Skip',
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: Responsive.responsivePadding(context),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: Responsive.isMobile(context)
-                    ? double.infinity
-                    : Responsive.isTablet(context)
-                    ? 800
-                    : 700,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: AspectRatio(
-                      aspectRatio: Responsive.isMobile(context) ? 1.5 : 16 / 9,
-                      child: Obx(() {
-                        final isConnected =
-                            _connectivityService.isConnected.value;
-                        final shouldShowOverlay =
-                            (_showPoorNetworkMessage || !isConnected) &&
-                            !_videoPlayerReady;
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: Responsive.responsivePadding(context),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: Responsive.isMobile(context)
+                      ? double.infinity
+                      : Responsive.isTablet(context)
+                      ? 800
+                      : 700,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: Responsive.isMobile(context)
+                            ? 1.5
+                            : 16 / 9,
+                        child: Obx(() {
+                          final isConnected =
+                              _connectivityService.isConnected.value;
+                          final shouldShowOverlay =
+                              (_showPoorNetworkMessage || !isConnected) &&
+                              !_videoPlayerReady;
 
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (!shouldShowOverlay) _buildVideoPlayer(),
-                            if (shouldShowOverlay)
-                              Container(
-                                color: Colors.black.withOpacity(0.7),
-                                child: Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.signal_wifi_off,
-                                        color: Colors.white70,
-                                        size: 48,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        'Poor network connection',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (!shouldShowOverlay) _buildVideoPlayer(),
+                              if (shouldShowOverlay)
+                                Container(
+                                  color: Colors.black.withOpacity(0.7),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.signal_wifi_off,
+                                          color: Colors.white70,
+                                          size: 48,
                                         ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      ElevatedButton(
-                                        onPressed: _refreshVideo,
-                                        child: const Text('Retry'),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          'Poor network connection',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        ElevatedButton(
+                                          onPressed: _refreshVideo,
+                                          child: const Text('Retry'),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        );
-                      }),
+                            ],
+                          );
+                        }),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  AnimatedOpacity(
-                    opacity: _videoPlayerReady ? 1 : 0.7,
-                    duration: const Duration(milliseconds: 300),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          _videoWatched
-                              ? Icons.check_circle
-                              : Icons.info_outline,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            statusText,
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 14,
-                                tablet: 15,
-                                desktop: 16,
-                              ),
-                              fontWeight: FontWeight.w500,
-                              color: statusColor,
-                            ),
+                    const SizedBox(height: 12),
+                    AnimatedOpacity(
+                      opacity: _videoPlayerReady ? 1 : 0.7,
+                      duration: const Duration(milliseconds: 300),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            _videoWatched
+                                ? Icons.check_circle
+                                : Icons.info_outline,
+                            color: statusColor,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.description,
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 13,
-                        tablet: 14,
-                        desktop: 15,
-                      ),
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () async {
-                              if (widget.onVideoCompleted != null) {
-                                if (mounted) {
-                                  setState(() {
-                                    _isLoading = true;
-                                  });
-                                }
-
-                                await widget.onVideoCompleted!();
-
-                                // If still mounted, it means navigation didn't happen (failure)
-                                // So we go back to register screen
-                                if (mounted) {
-                                  setState(() {
-                                    _isLoading = false;
-                                  });
-                                  Get.back();
-                                }
-                              } else {
-                                Get.back(result: true);
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Text(
-                              _videoWatched
-                                  ? widget.primaryButtonTextWatched
-                                  : widget.primaryButtonText,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              statusText,
                               style: GoogleFonts.poppins(
                                 fontSize: Responsive.responsiveFontSize(
                                   context,
-                                  mobile: 16,
-                                  tablet: 17,
-                                  desktop: 18,
+                                  mobile: 14,
+                                  tablet: 15,
+                                  desktop: 16,
                                 ),
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
+                                color: statusColor,
                               ),
                             ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.description,
+                      style: GoogleFonts.poppins(
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 13,
+                          tablet: 14,
+                          desktop: 15,
+                        ),
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                                if (widget.onVideoCompleted != null) {
+                                  if (mounted) {
+                                    setState(() {
+                                      _isLoading = true;
+                                    });
+                                  }
+
+                                  await widget.onVideoCompleted!();
+
+                                  // If still mounted, it means navigation didn't happen (failure)
+                                  // So we go back to register screen
+                                  if (mounted) {
+                                    setState(() {
+                                      _isLoading = false;
+                                    });
+                                    Get.back();
+                                  }
+                                } else {
+                                  Get.back(result: true);
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                _videoWatched
+                                    ? widget.primaryButtonTextWatched
+                                    : widget.primaryButtonText,
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 16,
+                                    tablet: 17,
+                                    desktop: 18,
+                                  ),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -831,7 +845,8 @@ class _TutorialGateScreenState extends State<TutorialGateScreen> with WidgetsBin
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Pause video when app goes to background/inactive
-    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
       _videoController?.pause();
       _youtubeController?.pause();
     }

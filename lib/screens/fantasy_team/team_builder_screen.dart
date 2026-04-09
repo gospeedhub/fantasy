@@ -1385,7 +1385,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     context,
                                   ).colorScheme.surface,
                                   style: TextStyle(
-                                    color: AppTheme.primaryColor,
+                                    color: Theme.of(context).colorScheme.onSurface,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1406,7 +1406,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                                             Brightness.dark
                                                         ? Colors.grey[400]
                                                         : Colors.grey[600])
-                                                  : AppTheme.primaryColor,
+                                                  : Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface,
                                               fontWeight: value == 'All Teams'
                                                   ? FontWeight.w500
                                                   : FontWeight.w600,
@@ -1471,7 +1473,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     context,
                                   ).colorScheme.surface,
                                   style: TextStyle(
-                                    color: AppTheme.primaryColor,
+                                    color: Theme.of(context).colorScheme.onSurface,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1958,7 +1960,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
           '$count/$max',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: isFull ? Colors.green : Colors.black87,
+            color: isFull
+                ? Colors.green
+                : Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],

@@ -365,9 +365,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     tablet: 15,
                     desktop: 16,
                   ),
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(
@@ -625,9 +623,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       print('PlayerDetailsScreen: _buildPlayerInfo called');
       return Card(
         elevation: 4,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withOpacity(0.3)
-            : null,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: Responsive.responsivePadding(context),
@@ -644,7 +640,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     desktop: 24,
                   ),
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               SizedBox(
@@ -681,9 +677,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
       return Card(
         elevation: 4,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withOpacity(0.3)
-            : null,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: const Padding(
           padding: EdgeInsets.all(20),
@@ -748,9 +742,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   Widget _buildPlayerStats() {
     if (_isLoading) {
       return Card(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withOpacity(0.3)
-            : null,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
@@ -762,9 +754,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
     return Card(
       elevation: 4,
-      color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withOpacity(0.3)
-          : null,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: Responsive.responsivePadding(context),
@@ -781,7 +771,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   desktop: 24,
                 ),
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             SizedBox(
@@ -889,9 +879,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   Widget _buildDetailedStats() {
     if (_isLoading) {
       return Card(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.grey[800]?.withOpacity(0.3)
-            : null,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: const Padding(
           padding: EdgeInsets.all(20),
           // child: Center(child: CircularProgressIndicator()),
@@ -903,9 +891,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
 
     return Card(
       elevation: 4,
-      color: Theme.of(context).brightness == Brightness.dark
-          ? Colors.grey[800]?.withOpacity(0.3)
-          : null,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: Responsive.responsivePadding(context),
@@ -922,7 +908,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   desktop: 24,
                 ),
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             SizedBox(
@@ -1028,11 +1014,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey[600]!
-              : Colors.grey[200]!,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1040,7 +1022,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
         children: [
           Icon(
             icon,
-            color: color ?? AppTheme.primaryColor,
+            color: color ?? Theme.of(context).colorScheme.onSurface,
             size: Responsive.isMobile(context)
                 ? 24.0
                 : Responsive.isTablet(context)
@@ -1064,7 +1046,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                 desktop: 24,
               ),
               fontWeight: FontWeight.bold,
-              color: color ?? AppTheme.primaryColor,
+              color: color ?? Theme.of(context).colorScheme.onSurface,
             ),
             textAlign: TextAlign.center,
           ),
@@ -1085,9 +1067,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   tablet: 13,
                   desktop: 14,
                 ),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.grey[400]
-                    : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
               maxLines: 2,

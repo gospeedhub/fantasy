@@ -256,11 +256,11 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 child: TabBar(
                   controller: _tabController,
                   isScrollable: true,
-                  labelColor: AppTheme.primaryColor,
+                  labelColor: Theme.of(context).colorScheme.onSurface,
                   unselectedLabelColor: Theme.of(
                     context,
                   ).colorScheme.onSurfaceVariant,
-                  indicatorColor: AppTheme.primaryColor,
+                  indicatorColor: Theme.of(context).colorScheme.primary,
                   indicatorWeight: 3,
                   labelStyle: GoogleFonts.poppins(
                     fontSize: Responsive.responsiveFontSize(
@@ -355,7 +355,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                   'Total Points',
                   '${analysisData.totalPoints}',
                   Icons.stars,
-                  AppTheme.primaryColor,
+                  Theme.of(context).colorScheme.onSurface,
                 ),
               ),
 

@@ -8,19 +8,14 @@ import 'package:google_fonts/google_fonts.dart';
 class DistributionTab extends StatelessWidget {
   final List<PointSource> pointSources;
 
-  const DistributionTab({
-    super.key,
-    required this.pointSources,
-  });
+  const DistributionTab({super.key, required this.pointSources});
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: Card(
         elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: Responsive.responsivePadding(context),
           child: Column(
@@ -30,7 +25,11 @@ class DistributionTab extends StatelessWidget {
                 children: [
                   Container(
                     padding: EdgeInsets.all(
-                      Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 10.0 : 12.0,
+                      Responsive.isMobile(context)
+                          ? 8.0
+                          : Responsive.isTablet(context)
+                          ? 10.0
+                          : 12.0,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.blue.withOpacity(0.1),
@@ -39,15 +38,30 @@ class DistributionTab extends StatelessWidget {
                     child: Icon(
                       Icons.bar_chart,
                       color: Colors.blue,
-                      size: Responsive.isMobile(context) ? 20.0 : Responsive.isTablet(context) ? 24.0 : 28.0,
+                      size: Responsive.isMobile(context)
+                          ? 20.0
+                          : Responsive.isTablet(context)
+                          ? 24.0
+                          : 28.0,
                     ),
                   ),
-                  SizedBox(width: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
+                  SizedBox(
+                    width: Responsive.isMobile(context)
+                        ? 8.0
+                        : Responsive.isTablet(context)
+                        ? 12.0
+                        : 16.0,
+                  ),
                   Expanded(
                     child: Text(
                       'Points Distribution Analysis',
                       style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
+                        fontSize: Responsive.responsiveFontSize(
+                          context,
+                          mobile: 18,
+                          tablet: 20,
+                          desktop: 22,
+                        ),
                         color: AppTheme.primaryColor,
                         fontWeight: FontWeight.bold,
                       ),
@@ -55,20 +69,47 @@ class DistributionTab extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 8.0
+                    : Responsive.isTablet(context)
+                    ? 12.0
+                    : 16.0,
+              ),
               Text(
                 'Statistical analysis of point accumulation patterns',
                 style: GoogleFonts.poppins(
-                  fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
-                  color: Colors.grey[600],
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
               SizedBox(
-                height: Responsive.isMobile(context) ? 400.0 : Responsive.isTablet(context) ? 450.0 : 500.0,
-                child: _buildDistributionChart(),
+                height: Responsive.isMobile(context)
+                    ? 24.0
+                    : Responsive.isTablet(context)
+                    ? 32.0
+                    : 40.0,
               ),
-              SizedBox(height: Responsive.isMobile(context) ? 24.0 : Responsive.isTablet(context) ? 32.0 : 40.0),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 400.0
+                    : Responsive.isTablet(context)
+                    ? 450.0
+                    : 500.0,
+                child: _buildDistributionChart(context),
+              ),
+              SizedBox(
+                height: Responsive.isMobile(context)
+                    ? 24.0
+                    : Responsive.isTablet(context)
+                    ? 32.0
+                    : 40.0,
+              ),
               _buildDistributionStats(context),
             ],
           ),
@@ -77,7 +118,7 @@ class DistributionTab extends StatelessWidget {
     );
   }
 
-  Widget _buildDistributionChart() {
+  Widget _buildDistributionChart(BuildContext context) {
     final positiveSources = pointSources
         .where((source) => source.points > 0)
         .toList();
@@ -90,7 +131,7 @@ class DistributionTab extends StatelessWidget {
           drawVerticalLine: false,
           drawHorizontalLine: true,
           getDrawingHorizontalLine: (value) => FlLine(
-            color: Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
             strokeWidth: 1,
             dashArray: [3, 3],
           ),
@@ -102,7 +143,10 @@ class DistributionTab extends StatelessWidget {
               reservedSize: 50,
               getTitlesWidget: (value, meta) => Text(
                 value.toInt().toString(),
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -111,7 +155,8 @@ class DistributionTab extends StatelessWidget {
               showTitles: true,
               reservedSize: 80,
               getTitlesWidget: (value, meta) {
-                if (value.toInt() >= 0 && value.toInt() < positiveSources.length) {
+                if (value.toInt() >= 0 &&
+                    value.toInt() < positiveSources.length) {
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Transform.rotate(
@@ -119,7 +164,7 @@ class DistributionTab extends StatelessWidget {
                       child: Text(
                         positiveSources[value.toInt()].category,
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
                       ),
@@ -130,14 +175,18 @@ class DistributionTab extends StatelessWidget {
               },
             ),
           ),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
         ),
         borderData: FlBorderData(show: false),
         barGroups: positiveSources.asMap().entries.map((entry) {
           final index = entry.key;
           final source = entry.value;
-          
+
           return BarChartGroupData(
             x: index,
             barRods: [
@@ -152,16 +201,17 @@ class DistributionTab extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
-                  colors: [
-                    source.color.withOpacity(0.8),
-                    source.color,
-                  ],
+                  colors: [source.color.withOpacity(0.8), source.color],
                 ),
               ),
             ],
           );
         }).toList(),
-        maxY: positiveSources.map((s) => s.points).reduce((a, b) => a > b ? a : b) * 1.1,
+        maxY:
+            positiveSources
+                .map((s) => s.points)
+                .reduce((a, b) => a > b ? a : b) *
+            1.1,
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (group) => Colors.black87,
@@ -182,11 +232,18 @@ class DistributionTab extends StatelessWidget {
     final positiveSources = pointSources
         .where((source) => source.points > 0)
         .toList();
-    
-    final totalPoints = positiveSources.fold(0.0, (sum, source) => sum + source.points);
+
+    final totalPoints = positiveSources.fold(
+      0.0,
+      (sum, source) => sum + source.points,
+    );
     final avgPoints = totalPoints / positiveSources.length;
-    final maxSource = positiveSources.reduce((a, b) => a.points > b.points ? a : b);
-    final minSource = positiveSources.reduce((a, b) => a.points < b.points ? a : b);
+    final maxSource = positiveSources.reduce(
+      (a, b) => a.points > b.points ? a : b,
+    );
+    final minSource = positiveSources.reduce(
+      (a, b) => a.points < b.points ? a : b,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +255,13 @@ class DistributionTab extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0),
+        SizedBox(
+          height: Responsive.isMobile(context)
+              ? 16.0
+              : Responsive.isTablet(context)
+              ? 20.0
+              : 24.0,
+        ),
         Row(
           children: [
             Expanded(
@@ -210,7 +273,13 @@ class DistributionTab extends StatelessWidget {
                 Colors.blue[400]!,
               ),
             ),
-            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             Expanded(
               child: _buildStatCard(
                 context,
@@ -220,7 +289,13 @@ class DistributionTab extends StatelessWidget {
                 Colors.green[400]!,
               ),
             ),
-            SizedBox(width: Responsive.isMobile(context) ? 12.0 : Responsive.isTablet(context) ? 16.0 : 20.0),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 12.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 20.0,
+            ),
             Expanded(
               child: _buildStatCard(
                 context,
@@ -236,13 +311,19 @@ class DistributionTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(BuildContext context, String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    BuildContext context,
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,27 +333,53 @@ class DistributionTab extends StatelessWidget {
               Icon(
                 icon,
                 color: color,
-                size: Responsive.isMobile(context) ? 16.0 : Responsive.isTablet(context) ? 20.0 : 24.0,
+                size: Responsive.isMobile(context)
+                    ? 16.0
+                    : Responsive.isTablet(context)
+                    ? 20.0
+                    : 24.0,
               ),
-              SizedBox(width: Responsive.isMobile(context) ? 6.0 : Responsive.isTablet(context) ? 8.0 : 10.0),
+              SizedBox(
+                width: Responsive.isMobile(context)
+                    ? 6.0
+                    : Responsive.isTablet(context)
+                    ? 8.0
+                    : 10.0,
+              ),
               Expanded(
                 child: Text(
                   title,
                   style: GoogleFonts.poppins(
-                    color: Colors.grey[600],
-                    fontSize: Responsive.responsiveFontSize(context, mobile: 12, tablet: 13, desktop: 14),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: Responsive.responsiveFontSize(
+                      context,
+                      mobile: 12,
+                      tablet: 13,
+                      desktop: 14,
+                    ),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: Responsive.isMobile(context) ? 8.0 : Responsive.isTablet(context) ? 12.0 : 16.0),
+          SizedBox(
+            height: Responsive.isMobile(context)
+                ? 8.0
+                : Responsive.isTablet(context)
+                ? 12.0
+                : 16.0,
+          ),
           Text(
             value,
             style: GoogleFonts.poppins(
-              color: Colors.black87,
-              fontSize: Responsive.responsiveFontSize(context, mobile: 14, tablet: 15, desktop: 16),
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 14,
+                tablet: 15,
+                desktop: 16,
+              ),
               fontWeight: FontWeight.bold,
             ),
           ),

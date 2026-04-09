@@ -87,8 +87,8 @@ class SettingsScreen extends StatelessWidget {
                               : 40.0,
                         ),
 
-                        // About Section
-                        _buildSectionTitle(context, 'About'),
+                        // Legal & privacy section
+                        _buildSectionTitle(context, 'Legal & Privacy'),
                         SizedBox(
                           height: Responsive.isMobile(context)
                               ? 12.0
