@@ -43,12 +43,12 @@ class VideoModel {
   String? get youtubeVideoId {
     if (!isYouTubeVideo) return null;
     
-    // Handle various YouTube URL formats
+    // Handle the same YouTube URL formats accepted by the admin panel.
     final regExp = RegExp(
-      r'(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})',
+      r'^(?:https?:\/\/)?(?:www\.|m\.|gaming\.)?(?:youtube(?:-nocookie)?\.com\/(?:.*[?&]v=|(?:v|e(?:mbed)?|shorts|live)\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
+      caseSensitive: false,
     );
-    final match = regExp.firstMatch(videoUrl);
-    return match?.group(1);
+    return regExp.firstMatch(videoUrl.trim())?.group(1);
   }
 
   factory VideoModel.fromMap(Map<String, dynamic> map, String id) {
@@ -151,4 +151,3 @@ enum VideoSourceType {
   uploaded, // Video file uploaded to Firebase Storage
   youtube,  // YouTube video link
 }
-

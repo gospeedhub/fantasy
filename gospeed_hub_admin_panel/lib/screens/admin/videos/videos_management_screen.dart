@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -323,10 +322,13 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
   bool _isValidYouTubeUrl(String url) {
     if (url.trim().isEmpty) return false;
     final regExp = RegExp(
-      r'(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})',
+      r'^(?:https?:\/\/)?(?:www\.|m\.|gaming\.)?(?:youtube(?:-nocookie)?\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts|live)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
+      caseSensitive: false,
     );
-    return regExp.hasMatch(url);
+
+    return regExp.hasMatch(url.trim());
   }
+
 
   void _showUploadDialog(BuildContext context) {
     final isAdVideo = _tabController.index == 1;
@@ -335,8 +337,8 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     final skipDelayController = TextEditingController(text: '10');
     final priorityController = TextEditingController(text: '0');
     final youtubeUrlController = TextEditingController();
-    File? selectedVideoFile;
-    File? selectedThumbnailFile;
+    XFile? selectedVideoFile;
+    XFile? selectedThumbnailFile;
     double uploadProgress = 0.0;
     bool isUploading = false;
     bool isYouTubeVideo = false;
@@ -563,7 +565,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                             );
                             if (picked != null) {
                               setDialogState(() {
-                                selectedVideoFile = File(picked.path);
+                                selectedVideoFile = picked;
                               });
                             }
                           },
@@ -582,7 +584,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                             );
                             if (picked != null) {
                               setDialogState(() {
-                                selectedThumbnailFile = File(picked.path);
+                                selectedThumbnailFile = picked;
                               });
                             }
                           },
@@ -654,9 +656,13 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                           // Upload video file
                           sourceType = VideoSourceType.uploaded;
                           final videoFileName =
-                              '${DateTime.now().millisecondsSinceEpoch}_${selectedVideoFile!.path.split('/').last}';
+                              '${DateTime.now().millisecondsSinceEpoch}_${selectedVideoFile!.name}';
+                          
+                          // Read bytes for web-compatible upload
+                          final videoBytes = await selectedVideoFile!.readAsBytes();
+                          
                           final uploadedUrl = await _videoService.uploadVideoFile(
-                            selectedVideoFile!,
+                            videoBytes,
                             videoFileName,
                             onProgress: (progress) {
                               setDialogState(() {
@@ -676,9 +682,13 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                               uploadProgress = 0.9; // 90% after video, uploading thumbnail
                             });
                             final thumbnailFileName =
-                                '${DateTime.now().millisecondsSinceEpoch}_thumb_${selectedThumbnailFile!.path.split('/').last}';
+                                '${DateTime.now().millisecondsSinceEpoch}_thumb_${selectedThumbnailFile!.name}';
+                            
+                            // Read thumbnail bytes
+                            final thumbnailBytes = await selectedThumbnailFile!.readAsBytes();
+                            
                             thumbnailUrl = await _videoService.uploadThumbnail(
-                              selectedThumbnailFile!,
+                              thumbnailBytes,
                               thumbnailFileName,
                             );
                           }

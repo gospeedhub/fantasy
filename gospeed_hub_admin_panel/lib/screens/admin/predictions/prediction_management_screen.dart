@@ -17,7 +17,7 @@ class PredictionManagementScreen extends StatelessWidget {
     return Container(
       color: Colors.grey[50],
       child: DefaultTabController(
-        length: 2,
+        length: 4,
         child: Obx(() {
           if (controller.isLoading.value) {
             return const Center(child: CircularProgressIndicator());
@@ -36,10 +36,9 @@ class PredictionManagementScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildGlobalControls(context, controller),
-                              const SizedBox(height: 32),
+                              const SizedBox(height: 16),
                               Text(
-                                'Upcoming Matches',
+                                'Match Management',
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
@@ -66,11 +65,19 @@ class PredictionManagementScreen extends StatelessWidget {
                               unselectedLabelColor: Colors.grey[600],
                               indicatorColor: AppTheme.accentColor,
                               indicatorWeight: 3,
-                              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 16),
+                              labelStyle: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                              unselectedLabelStyle: const TextStyle(
+                                fontWeight: FontWeight.normal,
+                                fontSize: 15,
+                              ),
                               tabs: const [
-                                Tab(text: 'Visible matches'),
-                                Tab(text: 'Hidden matches'),
+                                Tab(text: 'Upcoming Matches'),
+                                Tab(text: 'Open Matches'),
+                                Tab(text: 'Scheduled Matches'),
+                                Tab(text: 'Hidden Matches'),
                               ],
                             ),
                           ),
@@ -80,8 +87,26 @@ class PredictionManagementScreen extends StatelessWidget {
                   },
                   body: TabBarView(
                     children: [
-                      _buildMatchList(context, controller, showHidden: false),
-                      _buildMatchList(context, controller, showHidden: true),
+                      _buildGroupedMatchList(
+                        context,
+                        controller,
+                        filter: 'upcoming',
+                      ),
+                      _buildGroupedMatchList(
+                        context,
+                        controller,
+                        filter: 'open',
+                      ),
+                      _buildGroupedMatchList(
+                        context,
+                        controller,
+                        filter: 'scheduled',
+                      ),
+                      _buildGroupedMatchList(
+                        context,
+                        controller,
+                        filter: 'hidden',
+                      ),
                     ],
                   ),
                 ),
@@ -93,7 +118,10 @@ class PredictionManagementScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, AdminPredictionController controller) {
+  Widget _buildHeader(
+    BuildContext context,
+    AdminPredictionController controller,
+  ) {
     return Container(
       padding: Responsive.responsivePadding(context),
       decoration: BoxDecoration(
@@ -132,600 +160,960 @@ class PredictionManagementScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGlobalControls(
-    BuildContext context,
-    AdminPredictionController controller,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Global Prediction Status',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Manually open or close all predictions for all users.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                    ),
-                  ],
-                ),
-              ),
-              Obx(() => SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                    value: 'auto_24h',
-                    label: Text('open 24 Hours before kickoff'),
-                    icon: Icon(Icons.auto_mode),
-                    tooltip: '24h window before kickoff',
-                  ),
-                  ButtonSegment(
-                    value: 'scheduled',
-                    label: Text('Schedule'),
-                    icon: Icon(Icons.calendar_today),
-                    tooltip: 'Explicit opening/closing times',
-                  ),
-                  ButtonSegment(
-                    value: 'forced_open',
-                    label: Text('Open now'),
-                    icon: Icon(Icons.lock_open),
-                  ),
-                  ButtonSegment(
-                    value: 'forced_closed',
-                    label: Text('Close now'),
-                    icon: Icon(Icons.lock),
-                  ),
-                ],
-                selected: {controller.predictionStatus.value},
-                onSelectionChanged: (Set<String> newSelection) {
-                  final String selectedStatus = newSelection.first;
-                  if (selectedStatus == 'forced_open' || selectedStatus == 'forced_closed') {
-                    _showReasonDialog(context, controller, selectedStatus);
-                  } else if (selectedStatus == 'scheduled') {
-                    _showScheduleDialog(context, controller);
-                  } else {
-                    controller.updatePredictionStatus(selectedStatus);
-                  }
-                },
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: _getStatusColor(controller.predictionStatus.value),
-                  selectedForegroundColor: Colors.white,
-                ),
-              )),
-            ],
-          ),
-          Obx(() {
-            if (controller.predictionStatus.value == 'scheduled') {
-              final dateFormat = DateFormat('EEE, MMM d, HH:mm');
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Divider(height: 32),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Active Schedule',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            '${controller.openingTime.value != null ? dateFormat.format(controller.openingTime.value!) : 'Not set'} - ${controller.closingTime.value != null ? dateFormat.format(controller.closingTime.value!) : 'Not set'}',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                          ),
-                        ],
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _showScheduleDialog(context, controller),
-                        icon: const Icon(Icons.edit_calendar),
-                        label: const Text('Edit Schedule'),
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            }
-            if (controller.predictionStatus.value == 'forced_open') {
-              return Column(
-                children: [
-                  const Divider(height: 32),
-                  _buildNotificationSection(context, controller),
-                ],
-              );
-            }
-            return const SizedBox.shrink();
-          }),
-        ],
-      ),
-    );
-  }
-
-
-  Widget _buildTimePickerField(
-    BuildContext context, {
-    required String label,
-    required DateTime? value,
-    VoidCallback? onTap,
-    required DateFormat format,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey[300]!),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.calendar_today, size: 16, color: AppTheme.accentColor),
-                const SizedBox(width: 8),
-                Text(
-                  value != null ? format.format(value) : 'Not set',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationSection(
-    BuildContext context,
-    AdminPredictionController controller,
-  ) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'User Notifications',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Notify all users that predictions are now open.',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
-            ],
-          ),
-        ),
-        ElevatedButton.icon(
-          onPressed: controller.isSendingNotification.value
-              ? null
-              : controller.sendNotifications,
-          icon: controller.isSendingNotification.value
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
-              : const Icon(Icons.notifications_active_outlined),
-          label: Text(controller.isSendingNotification.value
-              ? 'Sending...'
-              : 'Notify Users'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accentColor,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<DateTime?> _pickDateTime(BuildContext context, DateTime? initialDate) async {
-    final DateTime now = DateTime.now();
-    final DateTime initial = initialDate ?? now;
-    
-    final DateTime? date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now.add(const Duration(days: 365)),
-    );
-    
-    if (date == null) return null;
-    
-    if (!context.mounted) return null;
-    
-    final TimeOfDay? time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    
-    if (time == null) return null;
-    
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
-  }
-
-  Widget _buildMatchList(
+  Widget _buildGroupedMatchList(
     BuildContext context,
     AdminPredictionController controller, {
-    required bool showHidden,
+    required String filter,
   }) {
-    final matches = controller.upcomingMatches
-        .where((m) => (m['isHidden'] ?? false) == showHidden)
-        .toList();
+    List<dynamic> matches;
+
+    switch (filter) {
+      case 'open':
+        matches = controller.upcomingMatches
+            .where((m) => !(m['isHidden'] ?? false) && _isMatchWindowOpen(m))
+            .toList();
+        break;
+      case 'scheduled':
+        // Show scheduled matches that are NOT currently open (as they move to 'Open' tab when live)
+        matches = controller.upcomingMatches
+            .where(
+              (m) =>
+                  !(m['isHidden'] ?? false) &&
+                  m['predictionStatus'] == 'scheduled' &&
+                  !_isMatchWindowOpen(m),
+            )
+            .toList();
+        break;
+      case 'hidden':
+        matches = controller.upcomingMatches
+            .where((m) => (m['isHidden'] ?? false))
+            .toList();
+        break;
+      case 'upcoming':
+      default:
+        // Show standard matches that are NOT currently open and NOT scheduled
+        matches = controller.upcomingMatches
+            .where(
+              (m) =>
+                  !(m['isHidden'] ?? false) &&
+                  !_isMatchWindowOpen(m) &&
+                  m['predictionStatus'] != 'scheduled',
+            )
+            .toList();
+    }
 
     if (matches.isEmpty) {
+      String message;
+      IconData icon;
+      switch (filter) {
+        case 'open':
+          message = 'No matches currently open';
+          icon = Icons.lock_open;
+          break;
+        case 'scheduled':
+          message = 'No pending schedules';
+          icon = Icons.calendar_today;
+          break;
+        case 'hidden':
+          message = 'No hidden matches';
+          icon = Icons.visibility_off;
+          break;
+        default:
+          message = 'No upcoming matches';
+          icon = Icons.sports_soccer;
+      }
+
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(48.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                showHidden ? Icons.visibility_off : Icons.visibility,
-                size: 48,
-                color: Colors.grey[300],
-              ),
+              Icon(icon, size: 48, color: Colors.grey[300]),
               const SizedBox(height: 16),
               Text(
-                showHidden ? 'No hidden matches' : 'No visible matches',
+                message,
                 style: TextStyle(color: Colors.grey[600], fontSize: 16),
               ),
-              if (!showHidden && controller.upcomingMatches.isEmpty) ...[
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: controller.loadData,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 100),
-      itemCount: matches.length,
-      separatorBuilder: (context, index) => Divider(height: 1, color: Colors.grey[200]),
-      itemBuilder: (context, index) {
-        final match = matches[index];
-        return _buildMatchTile(context, controller, match);
-      },
+    // Group matches by Gameweek
+    final Map<String, List<dynamic>> groupedMatches = {};
+    for (var match in matches) {
+      final gw =
+          match['week']?.toString() ??
+          match['gameweek']?.toString() ??
+          'Unknown';
+      if (!groupedMatches.containsKey(gw)) {
+        groupedMatches[gw] = [];
+      }
+      groupedMatches[gw]!.add(match);
+    }
+
+    // Sort Gameweeks numerically
+    final sortedGWs = groupedMatches.keys.toList()
+      ..sort((a, b) {
+        final aNum = int.tryParse(a) ?? 0;
+        final bNum = int.tryParse(b) ?? 0;
+        return aNum.compareTo(bNum);
+      });
+
+    return CustomScrollView(
+      slivers: [
+        for (var gw in sortedGWs) ...[
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+              color: Colors.grey[50],
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Gameweek $gw',
+                      style: TextStyle(
+                        color: AppTheme.accentColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Divider(color: Colors.grey[300])),
+                ],
+              ),
+            ),
+          ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final match = groupedMatches[gw]![index];
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: _buildMatchCard(context, controller, match),
+              );
+            }, childCount: groupedMatches[gw]!.length),
+          ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: 100)),
+      ],
     );
   }
 
-  Widget _buildMatchTile(
+  Widget _buildMatchCard(
+    BuildContext context,
+    AdminPredictionController controller,
+    dynamic match,
+  ) {
+    final String homeTeam = match['homeTeamName'] ?? 'Home';
+    final String awayTeam = match['awayTeamName'] ?? 'Away';
+    final String dateStr = match['kickoff'] ?? match['matchDate'] ?? '';
+    final String status = match['predictionStatus'] ?? 'auto_24h';
+    final bool isHidden = match['isHidden'] ?? false;
+
+    DateTime? kickoff;
+    if (dateStr.isNotEmpty) {
+      try {
+        kickoff = DateTime.parse(dateStr).toLocal();
+      } catch (_) {}
+    }
+
+    // Determine current "Open" state
+    final bool isCurrentlyOpen = _isMatchWindowOpen(match);
+
+    // Check if scheduled window has passed
+    bool isScheduledPassed = false;
+    if (status == 'scheduled') {
+      try {
+        final endVal = match['predictionClosingTime'];
+        if (endVal != null) {
+          DateTime? end;
+          if (endVal is String) {
+            end = DateTime.tryParse(endVal);
+          } else if (endVal is Map) {
+            final seconds = endVal['_seconds'] ?? endVal['seconds'];
+            final nanoseconds = endVal['_nanoseconds'] ?? endVal['nanoseconds'] ?? 0;
+            if (seconds != null) {
+              end = DateTime.fromMillisecondsSinceEpoch(seconds * 1000 + (nanoseconds / 1000000).toInt());
+            }
+          }
+          if (end != null && DateTime.now().isAfter(end.toLocal())) {
+            isScheduledPassed = true;
+          }
+        }
+      } catch (_) {}
+    }
+
+    final bool showAsClosed = status == 'forced_closed' || isScheduledPassed;
+
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey[200]!),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Team Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.sports_soccer,
+                            size: 16,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '$homeTeam vs $awayTeam',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.access_time,
+                            size: 14,
+                            color: Colors.grey[500],
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            kickoff != null
+                                ? DateFormat(
+                                    'EEE, MMM d • HH:mm',
+                                  ).format(kickoff)
+                                : 'TBD',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // Prediction Mode Badge (Shows HIDDEN if matches is hidden, else shows mode)
+                      isHidden
+                          ? _buildStatusBadge('hidden')
+                          : _buildStatusBadge(status),
+                    ],
+                  ),
+                ),
+
+                // OPEN / CLOSED Indicator (Shows HIDDEN if match is hidden)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isHidden
+                        ? Colors.grey.withOpacity(0.1)
+                        : (isCurrentlyOpen
+                            ? Colors.green.withOpacity(0.1)
+                            : (showAsClosed
+                                ? Colors.red.withOpacity(0.1)
+                                : Colors.orange.withOpacity(0.1))),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: isHidden
+                          ? Colors.grey.withOpacity(0.3)
+                          : (isCurrentlyOpen
+                              ? Colors.green.withOpacity(0.3)
+                              : (showAsClosed
+                                  ? Colors.red.withOpacity(0.3)
+                                  : Colors.orange.withOpacity(0.3))),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isHidden
+                              ? Colors.grey
+                              : (isCurrentlyOpen
+                                  ? Colors.green
+                                  : (showAsClosed ? Colors.red : Colors.orange)),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        isHidden
+                            ? 'HIDDEN'
+                            : (showAsClosed
+                                ? 'CLOSED'
+                                : (isCurrentlyOpen ? 'OPEN' : 'NOT OPEN')),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: isHidden
+                              ? Colors.grey[700]
+                              : (isCurrentlyOpen
+                                  ? Colors.green[700]
+                                  : (showAsClosed
+                                      ? Colors.red[700]
+                                      : Colors.orange[700])),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+                _buildMatchActionMenu(context, controller, match),
+              ],
+            ),
+          ),
+
+          // Status Strip (Only show for scheduled matches)
+          if (status == 'scheduled')
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                border: Border(top: BorderSide(color: Colors.grey[100]!)),
+              ),
+              child: Row(
+                children: [Expanded(child: _buildScheduleInfo(match))],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    Color color;
+    String text;
+    IconData icon;
+
+    switch (status) {
+      case 'forced_open':
+        color = Colors.green;
+        text = 'OPENED';
+        icon = Icons.lock_open;
+        break;
+      case 'forced_closed':
+        color = Colors.red;
+        text = 'CLOSED';
+        icon = Icons.lock;
+        break;
+      case 'scheduled':
+        color = Colors.orange;
+        text = 'SCHEDULED';
+        icon = Icons.calendar_today;
+        break;
+      case 'hidden':
+        color = Colors.grey;
+        text = 'HIDDEN';
+        icon = Icons.visibility_off;
+        break;
+      case 'auto_24h':
+      default:
+        color = Colors.blue;
+        text = 'AUTO (OPENS 24 HOURS TO MATCH KICKOFF)';
+        icon = Icons.auto_mode;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScheduleInfo(dynamic match) {
+    final startVal = match['predictionOpeningTime'];
+    final endVal = match['predictionClosingTime'];
+
+    if (startVal == null || endVal == null) return const SizedBox();
+
+    DateTime? parseVal(dynamic val) {
+      if (val == null) return null;
+      if (val is String) return DateTime.tryParse(val);
+      if (val is Map && val.containsKey('_seconds')) {
+        return DateTime.fromMillisecondsSinceEpoch(val['_seconds'] * 1000);
+      }
+      return null;
+    }
+
+    try {
+      final start = parseVal(startVal);
+      final end = parseVal(endVal);
+
+      if (start == null || end == null) return const SizedBox();
+
+      final format = DateFormat('MMM d, HH:mm');
+
+      return Row(
+        children: [
+          Icon(Icons.history_toggle_off, size: 12, color: Colors.grey[600]),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              '${format.format(start.toLocal())} → ${format.format(end.toLocal())}',
+              style: TextStyle(fontSize: 11, color: Colors.grey[700]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      );
+    } catch (_) {
+      return const SizedBox();
+    }
+  }
+
+  bool _isMatchWindowOpen(dynamic match) {
+    final String status = match['predictionStatus'] ?? 'auto_24h';
+    final now = DateTime.now();
+
+    if (status == 'forced_open') return true;
+    if (status == 'forced_closed') return false;
+
+    if (status == 'scheduled') {
+      try {
+        DateTime? parseVal(dynamic val) {
+          if (val == null) return null;
+          if (val is String) return DateTime.tryParse(val);
+          if (val is Map && val.containsKey('_seconds')) {
+            return DateTime.fromMillisecondsSinceEpoch(val['_seconds'] * 1000);
+          }
+          return null;
+        }
+
+        final start = parseVal(match['predictionOpeningTime']);
+        final end = parseVal(match['predictionClosingTime']);
+
+        if (start == null || end == null) return false;
+
+        return now.isAfter(start.toLocal()) && now.isBefore(end.toLocal());
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Default auto_24h logic (Sync with backend)
+    try {
+      final kickoffStr = match['kickoff'] ?? match['matchDate'] ?? '';
+      if (kickoffStr.isEmpty) return false;
+      final kickoff = DateTime.parse(kickoffStr).toLocal();
+      final hoursUntil = kickoff.difference(now).inHours;
+      return hoursUntil <= 24 && hoursUntil > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Widget _buildMatchActionMenu(
     BuildContext context,
     AdminPredictionController controller,
     dynamic match,
   ) {
     final fixtureId = match['fixtureId']?.toString() ?? '';
     final isHidden = match['isHidden'] ?? false;
-    
-    final homeTeam = match['homeTeamName'] ?? 
-                    (match['homeTeam'] is Map ? match['homeTeam']['name'] : match['homeTeam']?.toString()) ?? 
-                    'Home';
-    final awayTeam = match['awayTeamName'] ?? 
-                    (match['awayTeam'] is Map ? match['awayTeam']['name'] : match['awayTeam']?.toString()) ?? 
-                    'Away';
-                    
-    final dateStr = match['kickoff'] ?? match['matchDate'] ?? '';
-    final gameweek = match['week']?.toString() ?? match['gameweek']?.toString() ?? '?';
+    final String currentStatus = match['predictionStatus'] ?? 'auto_24h';
 
-    DateTime? matchDate;
-    if (dateStr.isNotEmpty) {
-      try {
-        matchDate = DateTime.parse(dateStr).toLocal();
-      } catch (_) {}
-    }
+    final bool isActuallyOpen = _isMatchWindowOpen(match);
+    final bool canHide = !isActuallyOpen && currentStatus != 'scheduled';
+    final bool canChangeStatus = !isHidden;
 
-    final dateDisplay = matchDate != null
-        ? DateFormat('EEE, MMM d • HH:mm').format(matchDate)
-        : dateStr;
-
-    return Container(
-      color: Colors.white,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        leading: Container(
-          width: 50,
-          height: 100, // Minimal height as requested
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.blue.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('GW', style: TextStyle(fontSize: 10, color: Colors.blue, fontWeight: FontWeight.bold)),
-              Text(gameweek, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.blue)),
-            ],
-          ),
-        ),
-        title: Text(
-          '$homeTeam vs $awayTeam',
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Row(
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) {
+        if (value == 'toggle_visibility') {
+          if (!canHide && !isHidden) {
+            ToastService.showError(
+              'Cannot hide a match while it is OPEN or SCHEDULED.',
+            );
+            return;
+          }
+          controller.updateMatchSettings(
+            matchId: fixtureId,
+            isHidden: !isHidden,
+          );
+        } else if (value == 'auto_24h') {
+          if (!canChangeStatus) {
+            ToastService.showError(
+              'Show the match first to change its status.',
+            );
+            return;
+          }
+          controller.updateMatchSettings(
+            matchId: fixtureId,
+            status: 'auto_24h',
+          );
+        } else if (value == 'forced_open') {
+          if (!canChangeStatus) {
+            ToastService.showError(
+              'Show the match first to change its status.',
+            );
+            return;
+          }
+          controller.updateMatchSettings(
+            matchId: fixtureId,
+            status: 'forced_open',
+          );
+        } else if (value == 'forced_closed') {
+          if (!canChangeStatus) {
+            ToastService.showError(
+              'Show the match first to change its status.',
+            );
+            return;
+          }
+          controller.updateMatchSettings(
+            matchId: fixtureId,
+            status: 'forced_closed',
+          );
+        } else if (value == 'scheduled') {
+          if (!canChangeStatus) {
+            ToastService.showError(
+              'Show the match first to change its status.',
+            );
+            return;
+          }
+          _showMatchScheduleDialog(context, controller, match);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: 'toggle_visibility',
+          enabled: isHidden || canHide,
+          child: Opacity(
+            opacity: (!isHidden && !canHide) ? 0.5 : 1.0,
+            child: Row(
               children: [
-                Icon(Icons.access_time, size: 14, color: Colors.grey[500]),
-                const SizedBox(width: 4),
-                Text(
-                  dateDisplay,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                Icon(
+                  isHidden ? Icons.visibility : Icons.visibility_off,
+                  size: 20,
+                  color: isHidden ? Colors.green : Colors.red,
                 ),
+                const SizedBox(width: 12),
+                Text(isHidden ? 'Show Match' : 'Hide Match'),
               ],
             ),
-          ],
+          ),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        const PopupMenuDivider(),
+        _buildPopupMenuItem(
+          value: 'auto_24h',
+          icon: Icons.auto_mode,
+          text: 'Auto (24h Window)',
+          isSelected: currentStatus == 'auto_24h',
+          isEnabled: canChangeStatus,
+        ),
+        _buildPopupMenuItem(
+          value: 'forced_open',
+          icon: Icons.lock_open,
+          text: 'Open Now',
+          isSelected: currentStatus == 'forced_open',
+          isEnabled: canChangeStatus,
+        ),
+        _buildPopupMenuItem(
+          value: 'forced_closed',
+          icon: Icons.lock,
+          text: 'Close Now',
+          isSelected: currentStatus == 'forced_closed',
+          isEnabled: canChangeStatus,
+        ),
+        _buildPopupMenuItem(
+          value: 'scheduled',
+          icon: Icons.calendar_today,
+          text: 'Schedule Window',
+          isSelected: currentStatus == 'scheduled',
+          isEnabled: canChangeStatus,
+        ),
+      ],
+    );
+  }
+
+  PopupMenuItem<String> _buildPopupMenuItem({
+    required String value,
+    required IconData icon,
+    required String text,
+    required bool isSelected,
+    bool isEnabled = true,
+  }) {
+    return PopupMenuItem(
+      value: value,
+      enabled: isEnabled,
+      child: Opacity(
+        opacity: isEnabled ? 1.0 : 0.5,
+        child: Row(
           children: [
-            Text(
-              isHidden ? 'unhide' : 'hide',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: isHidden ? Colors.red : Colors.green,
+            Icon(
+              icon,
+              size: 20,
+              color: isSelected ? AppTheme.accentColor : Colors.grey[600],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: isEnabled
+                      ? (isSelected ? AppTheme.accentColor : Colors.black87)
+                      : Colors.grey,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            Switch.adaptive(
-              value: isHidden,
-              onChanged: (value) => controller.toggleMatchVisibility(fixtureId, value),
-              activeColor: AppTheme.accentColor,
-            ),
+            if (isSelected)
+              Icon(Icons.check, size: 16, color: AppTheme.accentColor),
           ],
         ),
       ),
     );
   }
 
-
-
-  void _showReasonDialog(
+  void _showMatchScheduleDialog(
     BuildContext context,
     AdminPredictionController controller,
-    String status,
+    dynamic match,
   ) {
-    final TextEditingController reasonController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) {
-        String? errorText;
-
-        return StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: Text('Override Reason (${status.replaceAll('forced_', '').toUpperCase()})'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Please provide a reason for this manual override:'),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: reasonController,
-                  onChanged: (_) {
-                    if (errorText != null) {
-                      setState(() => errorText = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'e.g., Early opening for special event',
-                    errorText: errorText,
-                    border: const OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  if (reasonController.text.trim().isEmpty) {
-                    setState(() => errorText = 'Please provide a reason');
-                    return;
-                  }
-                  Navigator.pop(context);
-                  controller.updatePredictionStatus(
-                    status,
-                    reason: reasonController.text.trim(),
-                  );
-                },
-                child: const Text('Confirm'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'forced_open':
-        return Colors.green;
-      case 'forced_closed':
-        return Colors.red;
-      case 'scheduled':
-      default:
-        return AppTheme.accentColor;
-    }
-  }
-
-  void _showScheduleDialog(
-    BuildContext context,
-    AdminPredictionController controller,
-  ) {
+    final fixtureId = match['fixtureId']?.toString() ?? '';
     final now = DateTime.now();
-    DateTime? tempOpen = controller.openingTime.value ?? now.add(const Duration(hours: 1));
-    DateTime? tempClose = controller.closingTime.value ?? now.add(const Duration(days: 1));
-    final dateFormat = DateFormat('EEE, MMM d, yyyy HH:mm');
 
-    // Check if we are editing an ALREADY ACTIVE schedule
-    final bool isAlreadyStarted = controller.predictionStatus.value == 'scheduled' &&
-        controller.openingTime.value != null &&
-        controller.openingTime.value!.isBefore(now.add(const Duration(minutes: 1))) &&
-        (controller.closingTime.value == null || controller.closingTime.value!.isAfter(now));
+    // Initial State
+    DateTime openDate = match['predictionOpeningTime'] != null
+        ? DateTime.parse(match['predictionOpeningTime'].toString()).toLocal()
+        : now.add(const Duration(hours: 1));
+
+    DateTime closeDate = match['predictionClosingTime'] != null
+        ? DateTime.parse(match['predictionClosingTime'].toString()).toLocal()
+        : now.add(const Duration(days: 1));
+
+    final dateFormat = DateFormat('yyyy-MM-dd');
+    final timeFormat = DateFormat('HH:mm');
+
+    // Controllers for typing
+    final openDateController = TextEditingController(
+      text: dateFormat.format(openDate),
+    );
+    final openTimeController = TextEditingController(
+      text: timeFormat.format(openDate),
+    );
+    final closeDateController = TextEditingController(
+      text: dateFormat.format(closeDate),
+    );
+    final closeTimeController = TextEditingController(
+      text: timeFormat.format(closeDate),
+    );
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text(isAlreadyStarted ? 'Edit Active Schedule' : 'Schedule Prediction Window'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(isAlreadyStarted 
-                ? 'The prediction window is currently active. You can adjust the closing time.'
-                : 'Set the times when predictions will be open for users.'),
-              const SizedBox(height: 24),
-              _buildTimePickerField(
-                context,
-                label: 'Opening Time',
-                value: tempOpen,
-                onTap: isAlreadyStarted ? null : () {
-                  _pickDateTime(context, tempOpen).then((picked) {
-                    if (picked != null) {
-                      setState(() => tempOpen = picked);
-                    }
-                  });
-                },
-                format: dateFormat,
-              ),
-              if (isAlreadyStarted)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, left: 4),
-                  child: Text('Start time cannot be edited while active', 
-                    style: TextStyle(fontSize: 11, color: Colors.grey[600], fontStyle: FontStyle.italic)),
+          title: Text(
+            match['predictionStatus'] == 'scheduled'
+                ? 'Edit Schedule'
+                : 'Schedule Prediction Window',
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'You can type directly into the fields or click the icons to pick.',
                 ),
-              const SizedBox(height: 16),
-              _buildTimePickerField(
-                context,
-                label: 'Closing Time',
-                value: tempClose,
-                onTap: () {
-                  _pickDateTime(context, tempClose).then((picked) {
+                const SizedBox(height: 24),
+
+                // Opening Section
+                _buildHybridField(
+                  context,
+                  label: 'Opening Window',
+                  dateController: openDateController,
+                  timeController: openTimeController,
+                  onPickDate: () async {
+                    final picked = await _pickDateOnly(context, openDate);
                     if (picked != null) {
-                      setState(() => tempClose = picked);
+                      setState(() {
+                        openDate = DateTime(
+                          picked.year,
+                          picked.month,
+                          picked.day,
+                          openDate.hour,
+                          openDate.minute,
+                        );
+                        openDateController.text = dateFormat.format(openDate);
+                      });
                     }
-                  });
-                },
-                format: dateFormat,
-              ),
-            ],
+                  },
+                  onPickTime: () async {
+                    final picked = await _pickTimeOnly(context, openDate);
+                    if (picked != null) {
+                      setState(() {
+                        openDate = DateTime(
+                          openDate.year,
+                          openDate.month,
+                          openDate.day,
+                          picked.hour,
+                          picked.minute,
+                        );
+                        openTimeController.text = timeFormat.format(openDate);
+                      });
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 24),
+
+                // Closing Section
+                _buildHybridField(
+                  context,
+                  label: 'Closing Window',
+                  dateController: closeDateController,
+                  timeController: closeTimeController,
+                  onPickDate: () async {
+                    final picked = await _pickDateOnly(context, closeDate);
+                    if (picked != null) {
+                      setState(() {
+                        closeDate = DateTime(
+                          picked.year,
+                          picked.month,
+                          picked.day,
+                          closeDate.hour,
+                          closeDate.minute,
+                        );
+                        closeDateController.text = dateFormat.format(closeDate);
+                      });
+                    }
+                  },
+                  onPickTime: () async {
+                    final picked = await _pickTimeOnly(context, closeDate);
+                    if (picked != null) {
+                      setState(() {
+                        closeDate = DateTime(
+                          closeDate.year,
+                          closeDate.month,
+                          closeDate.day,
+                          picked.hour,
+                          picked.minute,
+                        );
+                        closeTimeController.text = timeFormat.format(closeDate);
+                      });
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel'),
             ),
-            Obx(() => ElevatedButton(
-              onPressed: controller.isUpdatingStatus.value
-                  ? null
-                  : () {
-                      final validationNow = DateTime.now();
-                      if (tempOpen == null || tempClose == null) {
-                        ToastService.showError('Please set both opening and closing times');
-                        return;
-                      }
-                      
-                      // 1. Opening time validation (Only if NOT already started)
-                      if (!isAlreadyStarted && tempOpen!.isBefore(validationNow.subtract(const Duration(minutes: 1)))) {
-                        ToastService.showError('Opening time cannot be in the past');
-                        return;
-                      }
-                      
-                      // 2. Closing time MUST be in the future
-                      if (tempClose!.isBefore(validationNow)) {
-                        ToastService.showError('Closing time must be in the future');
-                        return;
-                      }
+            ElevatedButton(
+              onPressed: () {
+                try {
+                  // Parse typed values
+                  final finalOpen = _parseHybrid(
+                    openDateController.text,
+                    openTimeController.text,
+                  );
+                  final finalClose = _parseHybrid(
+                    closeDateController.text,
+                    closeTimeController.text,
+                  );
 
-                      // 3. Closing time MUST be after opening time
-                      if (tempClose!.isBefore(tempOpen!)) {
-                        ToastService.showError('Closing time must be after opening time');
-                        return;
-                      }
+                  if (finalClose.isBefore(finalOpen)) {
+                    ToastService.showError(
+                      'Closing time must be after opening time',
+                    );
+                    return;
+                  }
 
-                      Navigator.pop(context);
-                      controller.updatePredictionStatus(
-                        'scheduled',
-                        openTime: tempOpen,
-                        closeTime: tempClose,
-                      );
-                    },
-              child: controller.isUpdatingStatus.value
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save Schedule'),
-            )),
+                  if (finalClose.isBefore(DateTime.now())) {
+                    ToastService.showError(
+                      'Closing time cannot be in the past',
+                    );
+                    return;
+                  }
+
+                  Navigator.pop(context);
+                  controller.updateMatchSettings(
+                    matchId: fixtureId,
+                    status: 'scheduled',
+                    openingTime: finalOpen,
+                    closingTime: finalClose,
+                  );
+                } catch (e) {
+                  ToastService.showError(
+                    'Invalid date or time format. Please use YYYY-MM-DD and HH:MM',
+                  );
+                }
+              },
+              child: const Text('Save Schedule'),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHybridField(
+    BuildContext context, {
+    required String label,
+    required TextEditingController dateController,
+    required TextEditingController timeController,
+    required VoidCallback onPickDate,
+    required VoidCallback onPickTime,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+            color: Colors.blueGrey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            // Date Field
+            Expanded(
+              flex: 3,
+              child: TextFormField(
+                controller: dateController,
+                decoration: InputDecoration(
+                  hintText: 'YYYY-MM-DD',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    onPressed: onPickDate,
+                  ),
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Time Field
+            Expanded(
+              flex: 2,
+              child: TextFormField(
+                controller: timeController,
+                decoration: InputDecoration(
+                  hintText: 'HH:mm',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.access_time, size: 18),
+                    onPressed: onPickTime,
+                  ),
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  DateTime _parseHybrid(String dateStr, String timeStr) {
+    // Simple parsing logic
+    final dateParts = dateStr.split('-');
+    if (dateParts.length != 3) throw Exception('Invalid date');
+
+    final year = int.parse(dateParts[0]);
+    final month = int.parse(dateParts[1]);
+    final day = int.parse(dateParts[2]);
+
+    final timeParts = timeStr.split(':');
+    if (timeParts.length != 2) throw Exception('Invalid time');
+
+    final hour = int.parse(timeParts[0]);
+    final minute = int.parse(timeParts[1]);
+
+    return DateTime(year, month, day, hour, minute);
+  }
+
+  Future<DateTime?> _pickDateOnly(
+    BuildContext context,
+    DateTime initial,
+  ) async {
+    final now = DateTime.now();
+    return await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: now.subtract(
+        const Duration(days: 365),
+      ), // Allow viewing past matches but not scheduling past window
+      lastDate: now.add(const Duration(days: 365)),
+      initialEntryMode:
+          DatePickerEntryMode.calendarOnly, // In visual mode, keep it simple
+    );
+  }
+
+  Future<TimeOfDay?> _pickTimeOnly(
+    BuildContext context,
+    DateTime initial,
+  ) async {
+    return await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+      initialEntryMode:
+          TimePickerEntryMode.dialOnly, // In visual mode, keep it simple
     );
   }
 }
@@ -746,7 +1134,11 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => math.max(maxHeight, minHeight);
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return SizedBox.expand(child: child);
   }
 

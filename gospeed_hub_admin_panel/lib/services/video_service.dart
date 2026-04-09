@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import '../models/video_model.dart';
@@ -151,14 +151,14 @@ class VideoService {
 
   /// Upload video file to Firebase Storage
   Future<String?> uploadVideoFile(
-    File videoFile,
+    Uint8List videoBytes,
     String fileName, {
     Function(double)? onProgress,
   }) async {
     try {
       final ref = _storage.ref().child('videos/$fileName');
-      final uploadTask = ref.putFile(
-        videoFile,
+      final uploadTask = ref.putData(
+        videoBytes,
         SettableMetadata(
           contentType: 'video/mp4',
           cacheControl: 'public, max-age=31536000',
@@ -182,11 +182,11 @@ class VideoService {
   }
 
   /// Upload thumbnail image to Firebase Storage
-  Future<String?> uploadThumbnail(File imageFile, String fileName) async {
+  Future<String?> uploadThumbnail(Uint8List imageBytes, String fileName) async {
     try {
       final ref = _storage.ref().child('video_thumbnails/$fileName');
-      final uploadTask = ref.putFile(
-        imageFile,
+      final uploadTask = ref.putData(
+        imageBytes,
         SettableMetadata(
           contentType: 'image/jpeg',
           cacheControl: 'public, max-age=31536000',

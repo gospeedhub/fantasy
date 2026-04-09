@@ -27,15 +27,23 @@ class AdminPredictionService extends GetxService {
     );
   }
 
-  /// Toggle match visibility for predictions
-  Future<Map<String, dynamic>> toggleMatchVisibility(
-    String matchId,
-    bool isHidden,
-  ) async {
-    return _apiService.post('/api/admin/predictions/matches/toggle', {
-      'matchId': matchId,
-      'isHidden': isHidden,
-    });
+  /// Update match prediction settings (visibility, status, scheduling)
+  Future<Map<String, dynamic>> updateMatchPredictionSettings({
+    required String matchId,
+    bool? isEnabled,
+    bool? isHidden,
+    String? status,
+    DateTime? openingTime,
+    DateTime? closingTime,
+  }) async {
+    final Map<String, dynamic> body = {'matchId': matchId};
+    if (isEnabled != null) body['enabled'] = isEnabled;
+    if (isHidden != null) body['isHidden'] = isHidden;
+    if (status != null) body['status'] = status;
+    if (openingTime != null) body['openingTime'] = openingTime.toUtc().toIso8601String();
+    if (closingTime != null) body['closingTime'] = closingTime.toUtc().toIso8601String();
+
+    return _apiService.post('/api/admin/predictions/matches/toggle', body);
   }
 
 
