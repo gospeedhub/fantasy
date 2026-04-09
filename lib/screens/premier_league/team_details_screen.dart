@@ -1039,11 +1039,12 @@ class _PlayerListItem extends StatelessWidget {
                             : 4.0,
                       ),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(
-                          Theme.of(context).brightness == Brightness.dark
-                              ? 0.22
-                              : 0.12,
-                        ),
+                        color: Theme.of(context).colorScheme.primary
+                            .withOpacity(
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? 0.22
+                                  : 0.12,
+                            ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(

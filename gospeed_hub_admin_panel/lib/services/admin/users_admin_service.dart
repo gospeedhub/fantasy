@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart'
+    show FirebaseDatabase, DatabaseEvent;
 import 'package:get/get.dart';
 import '../../constants/firestore_collections.dart';
 import '../../models/admin/usage_log_model.dart';
@@ -10,12 +12,15 @@ import 'admin_auth_service.dart';
 /// Handles fetching users, online status, and activity tracking
 class UsersAdminService extends GetxController {
   final FirebaseFirestore _firestore;
+  final FirebaseDatabase _database;
   final AdminApiService _apiService;
 
   UsersAdminService({
     FirebaseFirestore? firestore,
+    FirebaseDatabase? database,
     AdminApiService? apiService,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _database = database ?? FirebaseDatabase.instance,
         _apiService = apiService ?? AdminApiService();
 
   AdminAuthService get _authService => Get.find<AdminAuthService>();
@@ -325,13 +330,15 @@ class UsersAdminService extends GetxController {
     final controller = StreamController<List<Map<String, dynamic>>>();
     List<Map<String, dynamic>> regularUsers = [];
     List<Map<String, dynamic>> adminUsers = [];
+    Map<String, dynamic> presenceByUid = {};
     bool regularReady = false;
     bool adminReady = false;
+    bool presenceReady = false;
     bool hasEmittedInitial = false;
 
     void emitIfReady() {
       // Emit immediately on first ready state, then on subsequent updates
-      if (!hasEmittedInitial && (regularReady || adminReady)) {
+      if (!hasEmittedInitial && (regularReady || adminReady || presenceReady)) {
         // First emission - emit even if only one collection is ready
         hasEmittedInitial = true;
       }
@@ -362,9 +369,25 @@ class UsersAdminService extends GetxController {
         }
 
         final allOnlineUsers = distinctOnline.values.toList();
+        final filteredOnlineUsers = allOnlineUsers.where((user) {
+          final uid = user['id']?.toString();
+          if (uid == null || uid.isEmpty) return false;
+
+          final presence = presenceByUid[uid] as Map<String, dynamic>?;
+          if (presence != null) {
+            return _isPresenceOnline(presence);
+          }
+
+          // Fallback for users not yet migrated to RTDB presence.
+          final firestoreIsOnline = user['isOnline'] == true;
+          if (!firestoreIsOnline) return false;
+          final lastSeen = _parseTimestamp(user['lastSeen']);
+          if (lastSeen == null) return firestoreIsOnline;
+          return DateTime.now().difference(lastSeen).inSeconds <= 90;
+        }).toList();
 
         // Sort by lastSeen descending
-        allOnlineUsers.sort((a, b) {
+        filteredOnlineUsers.sort((a, b) {
           final aSeen =
               _parseTimestamp(a['lastSeen']) ??
               _parseTimestamp(a['lastLoginAt']);
@@ -377,7 +400,7 @@ class UsersAdminService extends GetxController {
           return bSeen.compareTo(aSeen);
         });
 
-        controller.add(allOnlineUsers);
+        controller.add(filteredOnlineUsers);
       }
     }
 
@@ -420,6 +443,7 @@ class UsersAdminService extends GetxController {
     }
 
     StreamSubscription<QuerySnapshot>? adminSubscription;
+    StreamSubscription<DatabaseEvent>? presenceSubscription;
 
     try {
       adminSubscription = _firestore
@@ -471,12 +495,78 @@ class UsersAdminService extends GetxController {
       emitIfReady();
     }
 
+    try {
+      presenceSubscription = _database.ref('presence').onValue.listen(
+        (event) {
+          final value = event.snapshot.value;
+          if (value is Map) {
+            presenceByUid = Map<String, dynamic>.from(value);
+          } else {
+            presenceByUid = {};
+          }
+          presenceReady = true;
+          emitIfReady();
+        },
+        onError: (error) {
+          print('Error listening to RTDB presence: $error');
+          presenceReady = true;
+          presenceByUid = {};
+          emitIfReady();
+        },
+      );
+    } catch (e) {
+      print('Error setting up RTDB presence stream: $e');
+      presenceReady = true;
+      presenceByUid = {};
+      emitIfReady();
+    }
+
     controller.onCancel = () {
       regularSubscription?.cancel();
       adminSubscription?.cancel();
+      presenceSubscription?.cancel();
     };
 
     return controller.stream;
+  }
+
+  Stream<bool> userOnlineStatusStream(
+    String userId, {
+    bool fallbackFirestore = true,
+  }) {
+    final rtdbRef = _database.ref('presence/$userId');
+    return rtdbRef.onValue.asyncMap((event) async {
+      final value = event.snapshot.value;
+      if (value is Map) {
+        final presence = Map<String, dynamic>.from(value);
+        return _isPresenceOnline(presence);
+      }
+
+      if (!fallbackFirestore) return false;
+      final userDoc = await _firestore.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        final data = userDoc.data() ?? {};
+        final isOnline = data['isOnline'] == true;
+        final lastSeen = _parseTimestamp(data['lastSeen']);
+        if (!isOnline) return false;
+        return lastSeen == null
+            ? true
+            : DateTime.now().difference(lastSeen).inSeconds <= 90;
+      }
+
+      final adminDoc = await _firestore
+          .collection('adminUsers')
+          .doc(userId)
+          .get();
+      if (!adminDoc.exists) return false;
+      final data = adminDoc.data() ?? {};
+      final isOnline = data['isOnline'] == true;
+      final lastSeen = _parseTimestamp(data['lastSeen']);
+      if (!isOnline) return false;
+      return lastSeen == null
+          ? true
+          : DateTime.now().difference(lastSeen).inSeconds <= 90;
+    });
   }
 
   DateTime? _parseTimestamp(dynamic value) {
@@ -489,6 +579,17 @@ class UsersAdminService extends GetxController {
       } catch (_) {}
     }
     return null;
+  }
+
+  bool _isPresenceOnline(Map<String, dynamic> presence) {
+    final isOnline = presence['isOnline'] == true;
+    if (!isOnline) return false;
+    final lastSeenRaw = presence['lastSeen'];
+    if (lastSeenRaw is int) {
+      final lastSeen = DateTime.fromMillisecondsSinceEpoch(lastSeenRaw);
+      return DateTime.now().difference(lastSeen).inSeconds <= 90;
+    }
+    return true;
   }
 
   Future<void> deleteUser({
