@@ -1131,7 +1131,7 @@ class ApiService {
       );
       return players;
     }
-    
+
     throw Exception('Invalid response format from scoring endpoint');
   }
 
@@ -1280,6 +1280,20 @@ class ApiService {
       return data['data'];
     }
     throw Exception('Failed to create weekly match prediction');
+  }
+
+  /// Create bulk weekly match predictions
+  Future<Map<String, dynamic>> createBulkWeeklyPredictions({
+    required List<Map<String, dynamic>> predictions,
+  }) async {
+    final data = await _post(
+      '$_predictionBaseUrl/bulk-weekly',
+      body: {'predictions': predictions},
+    );
+    if (data['success'] == true && data['data'] != null) {
+      return Map<String, dynamic>.from(data['data']);
+    }
+    throw Exception(data['error'] ?? 'Failed to create bulk predictions');
   }
 
   /// Get weekly match prediction

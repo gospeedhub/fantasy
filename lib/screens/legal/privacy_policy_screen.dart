@@ -43,7 +43,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         LegalDocumentSection(
           title: '7. How Long Do We Keep Your Information?',
           content:
-              'We keep your personal information only for as long as you have an active account with us. If you delete your account, we will delete or anonymize your personal information from our active databases, unless a longer retention period is required by law (e.g., for tax or legal compliance).',
+              'We keep your personal information only for as long as you have an active account with us. If you delete your account, we will delete or anonymize your personal information from our active databases, except for your display name which is retained within the referral system for reports and visualization for users you have referred or who referred you. This data retention is necessary to maintain the integrity of referral networks.',
         ),
         LegalDocumentSection(
           title: '8. How Do We Keep Your Information Safe?',

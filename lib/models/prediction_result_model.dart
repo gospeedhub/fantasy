@@ -16,8 +16,10 @@ class PredictionResult {
   final String status; // 'correct', 'incorrect', 'pending'
   final String iconName;
   final String colorName;
-  final Map<String, dynamic>? moreOptions; // New field for additional prediction options
-  final Map<String, dynamic>? actualMoreOptions; // New field for actual additional results
+  final Map<String, dynamic>?
+  moreOptions; // New field for additional prediction options
+  final Map<String, dynamic>?
+  actualMoreOptions; // New field for actual additional results
 
   const PredictionResult({
     required this.id,
@@ -41,7 +43,10 @@ class PredictionResult {
     this.actualMoreOptions,
   });
 
-  factory PredictionResult.fromFirestore(Map<String, dynamic> data, String docId) {
+  factory PredictionResult.fromFirestore(
+    Map<String, dynamic> data,
+    String docId,
+  ) {
     return PredictionResult(
       id: docId,
       type: data['type'] ?? '',
@@ -56,7 +61,9 @@ class PredictionResult {
       isCorrect: data['isCorrect'] ?? false,
       pointsAwarded: data['pointsAwarded'] ?? 0,
       createdAt: _parseDateTime(data['createdAt']),
-      updatedAt: data['updatedAt'] != null ? _parseDateTime(data['updatedAt']) : null,
+      updatedAt: data['updatedAt'] != null
+          ? _parseDateTime(data['updatedAt'])
+          : null,
       status: data['status'] ?? 'pending',
       iconName: data['iconName'] ?? '',
       colorName: data['colorName'] ?? '',
@@ -69,8 +76,8 @@ class PredictionResult {
     if (timestamp == null) return DateTime.now();
     if (timestamp is Map<String, dynamic>) {
       return DateTime.fromMillisecondsSinceEpoch(
-        (timestamp['_seconds'] as int) * 1000 + 
-        ((timestamp['_nanoseconds'] as int) / 1000000).round()
+        (timestamp['_seconds'] as int) * 1000 +
+            ((timestamp['_nanoseconds'] as int) / 1000000).round(),
       );
     }
     return DateTime.now();
@@ -206,7 +213,7 @@ class PredictionResultState {
 
   List<PredictionResult> getFilteredPredictions(int tabIndex) {
     List<PredictionResult> predictions = [];
-    
+
     switch (tabIndex) {
       case 0:
         predictions = allPredictions;
@@ -222,8 +229,12 @@ class PredictionResultState {
     // Apply search filter
     if (filter.searchQuery.isNotEmpty) {
       predictions = predictions.where((prediction) {
-        return prediction.subtitle.toLowerCase().contains(filter.searchQuery.toLowerCase()) ||
-               prediction.prediction.toLowerCase().contains(filter.searchQuery.toLowerCase());
+        return prediction.subtitle.toLowerCase().contains(
+              filter.searchQuery.toLowerCase(),
+            ) ||
+            prediction.prediction.toLowerCase().contains(
+              filter.searchQuery.toLowerCase(),
+            );
       }).toList();
     }
 
@@ -237,4 +248,3 @@ class PredictionResultState {
     return predictions;
   }
 }
-

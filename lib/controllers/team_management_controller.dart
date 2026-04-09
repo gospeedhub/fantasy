@@ -729,8 +729,7 @@ class TeamManagementController extends GetxController {
       // Final fallback if all retries fail
       if (currentGameweek.value == 0) currentGameweek.value = 1;
       if (availableGameweeks.isEmpty) {
-        availableGameweeks.assignAll([1]);
-        print('[WARNING] Using fallback gameweek info (Week 1 only)');
+        print('[WARNING] No team-management history weeks available yet');
       }
     }
   }

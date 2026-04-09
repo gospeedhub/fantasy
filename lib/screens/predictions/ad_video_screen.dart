@@ -36,6 +36,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
   bool _isYouTubeVideo = false;
   bool _isMuted = false;
   bool _videoIsPlaying = false; // Track if video is actually playing
+  bool _isClosing = false; // Guard to prevent double-pops from listeners
   String? _youtubeVideoId; // Store YouTube video ID for web iframe
   final String _youtubeIframeViewType = 'youtube-iframe-view'; // Unique view type for iframe
 
@@ -55,7 +56,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
         // No ad video available, allow user to continue
         if (mounted) {
           await _restoreSystemUI();
-          Get.back(result: true);
+          _safePop(result: true);
         }
         return;
       }
@@ -73,7 +74,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       ToastService.showError('Failed to load ad video');
       if (mounted) {
         await _restoreSystemUI();
-        Get.back(result: true);
+        _safePop(result: true);
       }
     }
   }
@@ -133,10 +134,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
           print('[AdVideoScreen] Video started playing (detected via periodic check)');
           timer.cancel();
           if (!_videoIsPlaying) {
-            setState(() {
-              _videoIsPlaying = true;
-            });
-            _startSkipTimer();
+            _syncVideoPlaybackStarted();
           }
         } else if (controller.value.isInitialized && !controller.value.isPlaying) {
           // Try to play again if initialized but not playing
@@ -172,10 +170,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
         if (controller.value.isPlaying) {
           print('[AdVideoScreen] Video is actually playing');
           if (!_videoIsPlaying) {
-            setState(() {
-              _videoIsPlaying = true;
-            });
-            _startSkipTimer();
+            _syncVideoPlaybackStarted();
           }
         } else {
           print('[AdVideoScreen] play() resolved but video not playing - state: ${controller.value.isInitialized}, error: ${controller.value.errorDescription}');
@@ -247,7 +242,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
         ToastService.showError('Failed to load video');
         _restoreSystemUI().then((_) {
           if (mounted) {
-            Get.back(result: true);
+            _safePop(result: true);
           }
         });
       }
@@ -263,7 +258,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
         ToastService.showError('Invalid YouTube video link');
         _restoreSystemUI().then((_) {
           if (mounted) {
-            Get.back(result: true);
+            _safePop(result: true);
           }
         });
       }
@@ -292,12 +287,11 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
           });
           
           // Start skip timer after a short delay (iframe will autoplay)
-          Future.delayed(const Duration(milliseconds: 1000), () {
-            if (mounted) {
-              setState(() {
-                _videoIsPlaying = true;
-              });
-              _startSkipTimer();
+          // Skip timer for YouTube web is now handled strictly via a generic safety delay 
+          // or ideally through iframe message (but for now we wait for iframe to at least mount)
+          Future.delayed(const Duration(milliseconds: 1500), () {
+            if (mounted && !_videoIsPlaying) {
+              _syncVideoPlaybackStarted();
               
               // Set up periodic check to prevent pause for YouTube iframe on web
               Timer.periodic(const Duration(milliseconds: 500), (timer) {
@@ -334,36 +328,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
         _isLoading = false;
       });
 
-      // Wait for YouTube video to start playing before starting skip timer
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted && _youtubeController != null) {
-          final state = _youtubeController!.value.playerState;
-          if (state == PlayerState.playing || state == PlayerState.buffering) {
-            setState(() {
-              _videoIsPlaying = true;
-            });
-            _startSkipTimer();
-          } else {
-            // Check again after a short delay
-            Timer.periodic(const Duration(milliseconds: 200), (timer) {
-              if (!mounted || _youtubeController == null) {
-                timer.cancel();
-                return;
-              }
-              final state = _youtubeController!.value.playerState;
-              if (state == PlayerState.playing || state == PlayerState.buffering) {
-                if (mounted) {
-                  setState(() {
-                    _videoIsPlaying = true;
-                  });
-                  _startSkipTimer();
-                }
-                timer.cancel();
-              }
-            });
-          }
-        }
-      });
+      // Timer for mobile YouTube is now handled strictly via _handleYouTubeState listener
     }
   }
   
@@ -386,7 +351,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
     if (mounted) {
       _restoreSystemUI().then((_) {
         if (mounted) {
-          Get.back(result: true);
+          _safePop(result: true);
         }
       });
     }
@@ -418,15 +383,13 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       return;
     }
 
-    // Start skip timer when video actually starts playing
+    // Start skip timer when video actually starts playing AND position has moved
     if (controller.value.isInitialized && 
         controller.value.isPlaying && 
+        controller.value.position > Duration.zero &&
         !_videoIsPlaying) {
-      print('[AdVideoScreen] Video started playing - starting skip timer');
-      setState(() {
-        _videoIsPlaying = true;
-      });
-      _startSkipTimer();
+      print('[AdVideoScreen] Video started playing (pos > 0) - starting skip timer');
+      _syncVideoPlaybackStarted();
     }
 
     // Log playback state for debugging
@@ -444,7 +407,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       if (mounted) {
         _restoreSystemUI().then((_) {
           if (mounted) {
-            Get.back(result: true);
+            _safePop(result: true);
           }
         });
       }
@@ -466,15 +429,10 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       return;
     }
 
-    // Start skip timer when video actually starts playing
-    if ((value.playerState == PlayerState.playing || 
-         value.playerState == PlayerState.buffering) && 
-        !_videoIsPlaying) {
+    // Start skip timer when video actually starts playing (exclude buffering)
+    if (value.playerState == PlayerState.playing && !_videoIsPlaying) {
       print('[AdVideoScreen] YouTube video started playing - starting skip timer');
-      setState(() {
-        _videoIsPlaying = true;
-      });
-      _startSkipTimer();
+      _syncVideoPlaybackStarted();
     }
 
     // Check if video ended
@@ -484,7 +442,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       if (mounted) {
         _restoreSystemUI().then((_) {
           if (mounted) {
-            Get.back(result: true);
+            _safePop(result: true);
           }
         });
       }
@@ -510,19 +468,37 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
       }
     }
     
-    // Handle mute/unmute for YouTube iframe on web
-    if (kIsWeb && _isYouTubeVideo && _youtubeVideoId != null) {
-      // Send the command to mute/unmute based on the new state
-      // Add a small delay to ensure iframe is ready
-      Future.delayed(const Duration(milliseconds: 100), () {
-        iframe.toggleYouTubeMute(_youtubeIframeViewType, newMutedState);
-      });
+  }
+  
+  /// Synchronize internal state when video playback actually begins
+  void _syncVideoPlaybackStarted() {
+    if (!mounted || _videoIsPlaying || _isClosing) return;
+    
+    print('[AdVideoScreen] Syncing playback start state');
+    setState(() {
+      _videoIsPlaying = true;
+    });
+    _startSkipTimer();
+  }
+  
+  void _safePop({bool result = false}) {
+    if (_isClosing) return;
+    
+    _isClosing = true;
+    _skipTimer?.cancel();
+    
+    // Stop all controllers
+    _videoController?.pause();
+    _youtubeController?.pause();
+    
+    if (mounted) {
+      Get.back(result: result);
     }
   }
   
   void _startSkipTimer() {
-    // Only start timer if video is actually playing
-    if (!_videoIsPlaying) {
+    // Safety check: ensure timer only starts once
+    if (!_videoIsPlaying || _isClosing || (_skipTimer != null && _skipTimer!.isActive)) {
       return;
     }
 
@@ -567,7 +543,7 @@ class _AdVideoScreenState extends State<AdVideoScreen> {
     if (mounted) {
       _restoreSystemUI().then((_) {
         if (mounted) {
-          Get.back(result: true);
+          _safePop(result: true);
         }
       });
     }
