@@ -193,7 +193,7 @@ class FirebaseStandingsController extends GetxController {
   final RxBool _isInitialized = false.obs;
   final RxString _lastUpdateTime = ''.obs;
   final RxInt _totalUpdates = 0.obs;
-  final RxString _currentSeason = '2024/25'.obs;
+  final RxString _currentSeason = ''.obs; // Start empty to force dynamic fetch
 
   // Stream subscription
   StreamSubscription<QuerySnapshot>? _standingsSubscription;
@@ -260,6 +260,25 @@ class FirebaseStandingsController extends GetxController {
       debugPrint(
         '[INFO] FirebaseStandingsController: Setting up real-time listener...',
       );
+
+      // 1. Fetch Current Season from System Config first
+      final configDoc = await _firestore
+          .collection('systemConfig')
+          .doc('gameweekConfig')
+          .get();
+
+      if (configDoc.exists && configDoc.data() != null) {
+        final data = configDoc.data()!;
+        final rawSeason = data['season'] as String?;
+        if (rawSeason != null && rawSeason.isNotEmpty) {
+           _currentSeason.value = rawSeason;
+           debugPrint('[INFO] FirebaseStandingsController: System season resolved: $rawSeason');
+        }
+      }
+
+      if (_currentSeason.value.isEmpty) {
+        throw Exception('Current season not configured in Firestore');
+      }
 
       final seasonId = _currentSeason.value.replaceAll('/', '_');
       debugPrint(

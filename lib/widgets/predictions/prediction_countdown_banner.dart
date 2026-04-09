@@ -176,38 +176,29 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
       if (shouldShow) {
         String timeStr;
         if (isWindowOpen) {
-          // If scheduled, show time until closingTime. Otherwise, show time until kickoff.
-          if (controller.predictionStatus.value == 'scheduled' && 
-              controller.predictionClosingTime.value != null) {
-            final diff = controller.predictionClosingTime.value!.difference(now);
-            timeStr = controller.formatCountdown(diff.isNegative ? Duration.zero : diff);
+          // If the specific match is open, show time until kickoff
+          if (!timeUntilKickoff.isNegative) {
+            timeStr = controller.formatCountdown(timeUntilKickoff);
           } else {
-            // Default: time until kickoff (24h or forced_open)
-            if (!timeUntilKickoff.isNegative) {
-              timeStr = controller.formatCountdown(timeUntilKickoff);
-            } else {
-              timeStr = '0s';
-            }
+            timeStr = '0s';
           }
         } else {
-          // Window is not open (either explicitly closed or waiting for auto-timer)
-          final status = controller.predictionStatus.value;
-          if (status == 'forced_closed') {
+          // Window is not open for the first match
+          // Determine the reason/timer based on the match's specific status
+          final matchStatus = firstMatch['predictionStatus'] ?? 'auto_24h';
+          
+          if (matchStatus == 'forced_closed') {
             timeStr = 'Locked';
-          } else if (status == 'scheduled') {
-            // Handle Scheduled mode exclusively
-            if (controller.predictionOpeningTime.value != null && 
-                controller.predictionOpeningTime.value!.isAfter(now)) {
-              final diff = controller.predictionOpeningTime.value!.difference(now);
+          } else if (matchStatus == 'scheduled') {
+            final openTime = controller.parseAdminDateTime(firstMatch['predictionOpeningTime']);
+            if (openTime != null && openTime.isAfter(now)) {
+              final diff = openTime.difference(now);
               timeStr = controller.formatCountdown(diff);
             } else {
-              // If the opening time has passed but isWindowOpen is false, 
-              // it means the closing time has also passed.
               timeStr = 'Closed';
             }
-          } else if (status == 'auto_24h' && timeUntilWindowOpens != null &&
+          } else if (matchStatus == 'auto_24h' && timeUntilWindowOpens != null &&
               !timeUntilWindowOpens.isNegative) {
-            // Only handle 24h timer if mode is explicitly auto_24h
             timeStr = controller.formatCountdown(timeUntilWindowOpens);
           } else {
             timeStr = 'Opening soon';
@@ -283,6 +274,9 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
       if (!_showBanner || _timeRemaining == null) {
         return const SizedBox.shrink();
       }
+
+      final firstMatch = controller.getFirstUpcomingMatch();
+      if (firstMatch == null) return const SizedBox.shrink();
 
       // Use same margin as the card below when on predictions screen
       final margin = widget.showOnPredictionsScreen
@@ -378,11 +372,9 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                   Text(
                     _isWindowOpen
                         ? 'Predictions Open!'
-                        : (controller.predictionStatus.value == 'forced_closed'
+                        : (firstMatch['predictionStatus'] == 'forced_closed'
                             ? 'Predictions Locked for This Round'
-                            : (controller.predictionStatus.value == 'scheduled' 
-                               ? (_timeRemaining == 'Closed' ? 'Prediction window is currently closed' : 'Prediction Window is currently closed') 
-                               : 'Prediction Window is currently closed')),
+                            : 'Prediction Window is currently closed'),
                     style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: Responsive.responsiveFontSize(
@@ -403,12 +395,10 @@ class _PredictionCountdownBannerState extends State<PredictionCountdownBanner> {
                   ),
                   Text(
                     _isWindowOpen
-                        ? (controller.predictionStatus.value == 'scheduled' 
-                           ? 'Predictions close in $_timeRemaining' 
-                           : 'First match starts in $_timeRemaining')
-                        : (controller.predictionStatus.value == 'forced_closed'
+                        ? 'First match starts in $_timeRemaining'
+                        : (firstMatch['predictionStatus'] == 'forced_closed'
                             ? 'Check back soon for updates'
-                            : (controller.predictionStatus.value == 'scheduled'
+                            : (firstMatch['predictionStatus'] == 'scheduled'
                                ? (_timeRemaining == 'Closed' ? 'Check back soon for the next round' : 'Opens in $_timeRemaining')
                                : 'Prediction window opens in $_timeRemaining')),
                     style: GoogleFonts.poppins(

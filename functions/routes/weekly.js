@@ -141,33 +141,19 @@ router.get("/team-management/:userId/:gameweek", authenticateUser, async (req, r
     const TeamStatisticsService = require("../services/TeamStatisticsService");
     const teamStatsService = new TeamStatisticsService();
 
-    // First try to get from history
-    const snapshotId = `${userId}_${gameweek}_${season.toString().replace("/", "_")}`;
-    const snapshot = await teamStatsService.db.collection("teamManagementStatsHistory").doc(snapshotId).get();
+    const snapshot = await teamStatsService.getTeamManagementHistorySnapshot(
+      userId,
+      parseInt(gameweek),
+      season,
+    );
 
-    if (snapshot.exists) {
+    if (snapshot) {
       console.log(`[SNAPSHOT-HIT] Served historical stats for ${userId} GW${gameweek}`);
       return res.json({
         success: true,
-        data: snapshot.data(),
+        data: snapshot,
         message: `Historical stats for Gameweek ${gameweek} retrieved successfully`,
       });
-    }
-
-    // Fallback: If it's the current gameweek, try to get from current stats
-    const gameweekService = new GameweekService();
-    const currentGW = await gameweekService.getCurrentGameweek();
-
-    if (parseInt(gameweek) === currentGW) {
-      const liveStats = await teamStatsService.db.collection("teamManagementStats").doc(userId).get();
-      if (liveStats.exists) {
-        console.log(`[LIVE-FALLBACK] Served live stats for ${userId} GW${gameweek}`);
-        return res.json({
-          success: true,
-          data: liveStats.data(),
-          message: `Current stats for Gameweek ${gameweek} retrieved successfully`,
-        });
-      }
     }
 
     res.status(404).json({
@@ -179,6 +165,37 @@ router.get("/team-management/:userId/:gameweek", authenticateUser, async (req, r
     res.status(500).json({
       success: false,
       error: "Failed to get historical team management stats",
+    });
+  }
+});
+
+// GET /api/weekly/team-management-history-weeks/:userId - Get user's available team-management history weeks
+router.get("/team-management-history-weeks/:userId", authenticateUser, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { season = appConfig.getCurrentSeasonString() } = req.query;
+
+    if (req.user.uid !== userId && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        error: "Access denied",
+      });
+    }
+
+    const TeamStatisticsService = require("../services/TeamStatisticsService");
+    const teamStatsService = new TeamStatisticsService();
+    const gameweeks = await teamStatsService.getTeamManagementHistoryWeeks(userId, season);
+
+    res.json({
+      success: true,
+      data: gameweeks,
+      message: `${gameweeks.length} team-management history weeks found`,
+    });
+  } catch (error) {
+    console.error("Error getting team-management history weeks:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to get team-management history weeks",
     });
   }
 });

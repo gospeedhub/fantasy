@@ -1459,7 +1459,7 @@ class TeamController extends GetxController {
       id: '4-4-2',
       name: '4-4-2',
       positions: {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2},
-      description: 'Classic balanced formation (default)',
+      description: 'Classic balanced formation',
     );
   }
 

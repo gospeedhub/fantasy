@@ -57,35 +57,47 @@ class NetworkScreen extends GetView<ReferralController> {
                       network.level1.length,
                       Colors.green,
                     ),
-                    ...network.level1.map(
+                    ...network.level1.take(controller.limitLevel1.value).map(
                       (uid) => _buildUserNode(context, uid, 1),
                     ),
+                    if (network.level1.length > 5 || controller.limitLevel1.value > 5)
+                      _buildPaginationButtons(context, 1, network.level1.length),
 
-                    const SizedBox(height: 24),
+
 
                     // Secondary Referrals
-                    _buildLevelHeader(
-                      context,
-                      2,
-                      network.level2.length,
-                      Colors.orange,
-                    ),
-                    ...network.level2.map(
-                      (uid) => _buildUserNode(context, uid, 2),
-                    ),
+                    if (network.level2.isNotEmpty) ...[
+                      _buildLevelHeader(
+                        context,
+                        2,
+                        network.level2.length,
+                        Colors.orange,
+                      ),
+                      _buildNetworkTable(context, network.level2, 2),
+                      if (network.level2.length > 5 || controller.limitLevel2.value > 5)
+                        _buildPaginationButtons(context, 2, network.level2.length),
 
-                    const SizedBox(height: 24),
+
+                      const SizedBox(height: 24),
+                    ],
 
                     // Tertiary Referrals
-                    _buildLevelHeader(
-                      context,
-                      3,
-                      network.level3.length,
-                      Colors.blue,
-                    ),
-                    ...network.level3.map(
-                      (uid) => _buildUserNode(context, uid, 3),
-                    ),
+                    if (network.level3.isNotEmpty) ...[
+                      _buildLevelHeader(
+                        context,
+                        3,
+                        network.level3.length,
+                        Colors.blue,
+                      ),
+                      _buildNetworkTable(context, network.level3, 3),
+                      if (network.level3.length > 5 || controller.limitLevel3.value > 5)
+                        _buildPaginationButtons(context, 3, network.level3.length),
+
+
+                      const SizedBox(height: 24),
+                    ],
+
+
 
                     // Deleted Accounts Section
                     if (controller.deletedUsers.isNotEmpty) ...[
@@ -244,6 +256,186 @@ class NetworkScreen extends GetView<ReferralController> {
       ),
     );
   }
+
+  Widget _buildNetworkTable(BuildContext context, List<String> uids, int level) {
+    final limit = level == 2 ? controller.limitLevel2.value : controller.limitLevel3.value;
+    final limitedUids = uids.take(limit).toList();
+
+    return Column(
+      children: [
+        // Table Header
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: Text(
+                  'User Referred',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  'Invited by',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Table Rows
+        ...limitedUids.asMap().entries.map((entry) {
+          final uid = entry.value;
+          final index = entry.key;
+          final isLast = index == limitedUids.length - 1;
+
+          final user = controller.networkUsers[uid];
+          final isDeleted = controller.deletedUsers.containsKey(uid);
+          final stats = controller.stats.value;
+          final cachedName = stats?.network.userNames[uid];
+          
+          final displayName = isDeleted
+              ? (controller.deletedUsers[uid] ?? 'Deleted Account')
+              : (user?.displayName ?? cachedName ?? 'Loading...');
+
+          final inviterName = controller.getInviterName(uid) ?? 'Unknown';
+
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+                ),
+                left: BorderSide(
+                  color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+                ),
+                right: BorderSide(
+                  color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+                ),
+              ),
+              borderRadius: isLast 
+                  ? const BorderRadius.vertical(bottom: Radius.circular(12))
+                  : BorderRadius.zero,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: isDeleted
+                            ? Colors.grey.withOpacity(0.1)
+                            : AppTheme.accentColor.withOpacity(0.1),
+                        backgroundImage: user?.photoURL != null
+                            ? NetworkImage(user!.photoURL!)
+                            : null,
+                        child: user?.photoURL == null
+                            ? Icon(
+                                isDeleted ? Icons.person_off : Icons.person,
+                                color: isDeleted ? Colors.grey : AppTheme.accentColor,
+                                size: 14,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          displayName,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: isDeleted ? AppTheme.textSecondary : null,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    inviterName,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.accentColor,
+                    ),
+                    textAlign: TextAlign.right,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildPaginationButtons(BuildContext context, int level, int totalCount) {
+    final currentLimit = level == 1
+        ? controller.limitLevel1.value
+        : (level == 2 ? controller.limitLevel2.value : controller.limitLevel3.value);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (totalCount > currentLimit)
+            TextButton.icon(
+              onPressed: () => controller.loadMore(level),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(
+                'See More',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.accentColor,
+              ),
+            ),
+          if (currentLimit > 5) ...[
+            if (totalCount > currentLimit) const SizedBox(width: 16),
+            TextButton.icon(
+              onPressed: () => controller.showLess(level),
+              icon: const Icon(Icons.remove, size: 18),
+              label: Text(
+                'See Less',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.grey,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+
 
   Widget _buildDeletedSection(BuildContext context) {
     return Column(

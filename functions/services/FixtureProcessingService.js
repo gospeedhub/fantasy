@@ -12,29 +12,30 @@ class FixtureProcessingService {
     try {
       console.log("[FIXTURE] Processing fixtures with team details...");
 
-      // Fetch global prediction settings from Firestore
-      const admin = require("firebase-admin");
-      const db = admin.firestore();
-      const settingsDoc = await db.collection("systemConfig").doc("predictions").get();
-      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "scheduled" };
+      const PredictionService = require("./PredictionService");
+      const predictionService = new PredictionService();
 
       const fixtures = await this.unifiedDataService.getFixtures();
       const teams = await this.unifiedDataService.getTeams();
 
-      const processedFixtures = fixtures.map((fixture) => {
+      const processedFixtures = await Promise.all(fixtures.map(async (fixture) => {
         const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
         const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
 
         // Use stadium information from fixture data (from updated fixtures.json)
         const venue = fixture.stadium ? fixture.stadium.name : "TBD";
 
-        // Calculate canPredict using both time-based logic and admin overrides
-        let canPredict = this.canMakePrediction(fixture);
+        // Evaluate prediction status per match using the new strict logic
+        const predictionStatusEval = await predictionService.evaluatePredictionStatus(fixture);
+        let canPredict = predictionStatusEval.isOpen;
 
-        // Apply admin overrides
-        if (settings.status === "forced_closed") {
+        // Apply additional safety checks (like kickoff time)
+        if (canPredict && !this.canMakePrediction(fixture)) {
           canPredict = false;
-        } else if (fixture.predictionEnabled === false) {
+        }
+
+        // Apply hide override
+        if (fixture.predictionEnabled === false) {
           canPredict = false;
         }
 
@@ -44,6 +45,13 @@ class FixtureProcessingService {
           awayTeam: awayTeam || null,
           status: this.getFixtureStatus(fixture),
           canPredict: canPredict,
+          predictionStatus: predictionStatusEval.status,
+          predictionMessage: predictionStatusEval.message,
+          predictionSettings: {
+            status: fixture.predictionStatus || "auto_24h",
+            openingTime: fixture.predictionOpeningTime,
+            closingTime: fixture.predictionClosingTime,
+          },
           lockTime: this.getLockTime(fixture.kickoff),
           matchId: `match_${fixture.id}`,
           homeTeamName: homeTeam?.name || "Unknown Team",
@@ -52,7 +60,7 @@ class FixtureProcessingService {
           predictionEnabled: fixture.predictionEnabled !== false,
           isHidden: fixture.isHidden === true,
         };
-      });
+      }));
 
       // Apply filters
       let filteredFixtures = processedFixtures;
@@ -246,26 +254,13 @@ class FixtureProcessingService {
       // 1. Filter out hidden matches UNLESS an admin is viewing them (for management)
       let filteredFixtures = isAdmin ? fixtures : fixtures.filter(f => f.isHidden !== true);
 
-      // 2. Filter to matches within 24 hours if requested (for predictions screen)
+      // 2. Filter logic:
+      // - If filterWithin24Hours is true, only return matches that are currently OPEN for prediction
+      // - If filterWithin24Hours is false, return all matches (e.g. for the home screen banner)
       if (filterWithin24Hours) {
-        console.log(`[FIXTURE] Filtering ${filteredFixtures.length} fixtures to those within 24 hours...`);
-        filteredFixtures = filteredFixtures.filter((fixture) => {
-          const kickoff = new Date(fixture.kickoff);
-          const timeUntilKickoff = kickoff.getTime() - now.getTime();
-          const hoursUntilKickoff = timeUntilKickoff / (1000 * 60 * 60);
-
-          // Match must be in the future (>= 0) and within 24 hours (<= 24)
-          // Using >= 0 to include matches that are starting now or very soon
-          // Using <= 24 to include matches up to exactly 24 hours away
-          const isWithinWindow = hoursUntilKickoff >= 0 && hoursUntilKickoff <= 24;
-
-          if (isWithinWindow) {
-            console.log(`[FIXTURE] Match ${fixture.homeTeamName} vs ${fixture.awayTeamName} is within 24 hours (${hoursUntilKickoff.toFixed(2)}h until kickoff)`);
-          }
-
-          return isWithinWindow;
-        });
-        console.log(`[FIXTURE] After filtering: ${filteredFixtures.length} matches within 24 hours`);
+        console.log(`[FIXTURE] Filtering ${filteredFixtures.length} fixtures to those currently open for prediction...`);
+        filteredFixtures = filteredFixtures.filter((fixture) => fixture.canPredict === true);
+        console.log(`[FIXTURE] After filtering: ${filteredFixtures.length} matches open`);
       }
 
       // Sort by kickoff time (earliest first) BEFORE applying limit
@@ -274,22 +269,46 @@ class FixtureProcessingService {
       // Apply limit after sorting
       const limitedFixtures = filteredFixtures.slice(0, limit);
 
-      const upcomingMatches = limitedFixtures.map((fixture) => ({
-        matchId: fixture.matchId,
-        fixtureId: fixture.id.toString(),
-        homeTeamId: fixture.homeTeamId.toString(),
-        homeTeamName: fixture.homeTeamName,
-        awayTeamId: fixture.awayTeamId.toString(),
-        awayTeamName: fixture.awayTeamName,
-        kickoff: fixture.kickoff,
-        week: fixture.week,
-        status: "scheduled",
-        canPredict: fixture.canPredict,
-        lockTime: fixture.lockTime,
-        homeTeam: fixture.homeTeam,
-        awayTeam: fixture.awayTeam,
-        isHidden: fixture.isHidden === true,
-      }));
+      const statusMap = {
+        "auto": "auto_24h",
+        "auto_24h": "auto_24h",
+        "open": "forced_open",
+        "closed": "forced_closed",
+        "scheduled": "scheduled",
+        "forced_open": "forced_open",
+        "forced_closed": "forced_closed"
+      };
+
+      const upcomingMatches = limitedFixtures.map((fixture) => {
+        // Ensure times are ISO strings for the frontend pickers/parsers
+        const formatTime = (time) => {
+          if (!time) return null;
+          if (typeof time === "string") return time;
+          if (time.toDate) return time.toDate().toISOString();
+          if (time instanceof Date) return time.toISOString();
+          return time; // Fallback
+        };
+
+        return {
+          matchId: fixture.matchId,
+          fixtureId: fixture.id.toString(),
+          homeTeamId: fixture.homeTeamId.toString(),
+          homeTeamName: fixture.homeTeamName,
+          awayTeamId: fixture.awayTeamId.toString(),
+          awayTeamName: fixture.awayTeamName,
+          kickoff: fixture.kickoff,
+          week: fixture.week,
+          status: fixture.status,
+          canPredict: fixture.canPredict,
+          predictionStatus: statusMap[fixture.predictionStatus] || "auto_24h",
+          predictionOpeningTime: formatTime(fixture.predictionOpeningTime),
+          predictionClosingTime: formatTime(fixture.predictionClosingTime),
+          lockTime: fixture.lockTime,
+          homeTeam: fixture.homeTeam,
+          awayTeam: fixture.awayTeam,
+          isHidden: fixture.isHidden === true,
+        };
+      });
 
       const successMessage = filterWithin24Hours ?
         `Retrieved ${upcomingMatches.length} upcoming matches within 24 hours (sorted by kickoff time)` :

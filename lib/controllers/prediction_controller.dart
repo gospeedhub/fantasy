@@ -80,6 +80,7 @@ class PredictionController extends GetxController {
   StreamSubscription? _statusSubscription;
   DateTime? _lastFixturesUpdate;
   bool _lastWindowState = false;
+  Timer? _pulseTimer;
 
   // Prediction Stats
   final Rx<PredictionStats?> predictionStats = Rx<PredictionStats?>(null);
@@ -140,8 +141,9 @@ class PredictionController extends GetxController {
 
     // Recompute whenever upcomingMatches changes (fetch completes, etc.)
     _upcomingWatcher = ever<List<Map<String, dynamic>>>(upcomingMatches, (_) {
+      // Requirement: Update filters FIRST so countdowns see the most current match states
+      updateFilteredMatches();
       _recomputeCountdowns();
-      _updateFilteredMatches();
     });
 
     // Initialize real-time status sync
@@ -154,6 +156,7 @@ class PredictionController extends GetxController {
     _ticker?.cancel();
     _upcomingWatcher?.dispose();
     _statusSubscription?.cancel();
+    _pulseTimer?.cancel();
     super.onClose();
   }
 
@@ -184,63 +187,41 @@ class PredictionController extends GetxController {
                     } else if (newUpdate.isAfter(_lastFixturesUpdate!)) {
                       // Pulse received: Admin status update
                       _lastFixturesUpdate = newUpdate;
+                      
+                      // Debounce: Cancel previous timer if it exists
+                      _pulseTimer?.cancel();
+                      
                       debugPrint(
-                        '[REALTIME] Fixture pulse received: Refreshing match list in 1.5s...',
+                        '[REALTIME] Fixture pulse received: Scheduling refresh in 2s...',
                       );
 
-                      // Delay for document propagation
-                      Future.delayed(const Duration(milliseconds: 1500), () {
-                        loadAllPredictionData(forceRefresh: true, silent: true);
+                      // Delay for document propagation and debouncing
+                      _pulseTimer = Timer(const Duration(seconds: 2), () {
+                        if (!isLoading.value) {
+                          loadAllPredictionData(forceRefresh: true, silent: true);
+                        }
                       });
                     }
                   }
 
-                  // 2. Normalize status string values
+                  // 2. Global status no longer dictates total system availability
+                  // We still sync these for optional UI display, but they don't block the screen
                   String rawStatus = data['status'] ?? 'auto_24h';
                   if (rawStatus == 'auto') rawStatus = 'auto_24h';
                   if (rawStatus == 'open') rawStatus = 'forced_open';
                   if (rawStatus == 'closed') rawStatus = 'forced_closed';
-
-                  // Detect status value changes
-                  final bool statusChanged =
-                      predictionStatus.value != rawStatus;
                   predictionStatus.value = rawStatus;
-                  administrativeReason.value = (data['reason'] ?? '')
-                      .toString();
+                  administrativeReason.value = (data['reason'] ?? '').toString();
 
-                  // Handle scheduled window timestamps
-                  predictionOpeningTime.value = _parseAdminDateTime(
-                    data['predictionOpeningTime'],
-                  );
-                  predictionClosingTime.value = _parseAdminDateTime(
-                    data['predictionClosingTime'],
-                  );
-
-                  // 2.1 BROADCAST REFRESH: Trigger match fetch upon status modification
-                  if (statusChanged) {
-                    print(
-                      '[REALTIME] PredictionController: Status change detected ($rawStatus). Refreshing match list...',
-                    );
-                    loadAllPredictionData(forceRefresh: true, silent: true);
-                  }
-
-                  // 3. Update local authoritative window state
-                  if (rawStatus == 'forced_open') {
-                    isAuthWindowOpen.value = true;
-                  } else if (rawStatus == 'forced_closed') {
-                    isAuthWindowOpen.value = false;
-                  } else if (rawStatus == 'scheduled') {
-                    isAuthWindowOpen.value = isWithinScheduledWindow();
-                  } else {
-                    // Update Window state via robust timestamp comparison for 'auto_24h' Mode
-                    isAuthWindowOpen.value = isWithinAutoPredictionWindow();
-                  }
+                  // 3. Update Window state MUST always be derived from available matches
+                  // this ensures that if even ONE match is open, the prediction screen is accessible
+                  isAuthWindowOpen.value = filteredMatchesForPrediction.isNotEmpty;
 
                   // 4. Update UI components
                   _recomputeCountdowns();
-                  _updateFilteredMatches();
+                  updateFilteredMatches();
                   debugPrint(
-                    '[REALTIME] PredictionController: Listener processed snapshot (Status: $rawStatus)',
+                    '[REALTIME] PredictionController: Listener synced state pulse (Status: $rawStatus)',
                   );
                 }
               }
@@ -330,7 +311,18 @@ class PredictionController extends GetxController {
 
     try {
       final now = DateTime.now();
-      // Prediction window opens 24 hours before kickoff
+      final Map<String, dynamic>? firstMatch = getFirstUpcomingMatch();
+      final String status = firstMatch?['predictionStatus'] ?? 'auto_24h';
+
+      if (status == 'scheduled') {
+        final openTime = parseAdminDateTime(firstMatch?['predictionOpeningTime']);
+        if (openTime == null || openTime.isBefore(now)) return Duration.zero;
+        return openTime.difference(now);
+      } else if (status == 'forced_open' || status == 'forced_closed') {
+        return Duration.zero;
+      }
+
+      // Default: auto_24h (24 hours before kickoff)
       final predictionOpenTime = kickoff.subtract(const Duration(hours: 24));
       final duration = predictionOpenTime.difference(now);
       return duration.isNegative ? Duration.zero : duration;
@@ -365,19 +357,9 @@ class PredictionController extends GetxController {
     }
   }
 
-  /// Check if prediction window is open (Authoritative Server Logic)
+  /// Check if there are matches currently open for prediction
   bool isPredictionWindowOpen() {
-    // 1. Direct forced overrides always take priority
-    if (predictionStatus.value == 'forced_open') return true;
-    if (predictionStatus.value == 'forced_closed') return false;
-
-    // 2. If scheduled, evaluate the window dynamically against the current time
-    if (predictionStatus.value == 'scheduled') {
-      return isWithinScheduledWindow();
-    }
-
-    // 3. Otherwise, fall back to the dynamic auto 24h window check
-    return isWithinAutoPredictionWindow();
+    return filteredMatchesForPrediction.isNotEmpty;
   }
 
   bool isWithinAutoPredictionWindow() {
@@ -401,31 +383,46 @@ class PredictionController extends GetxController {
         now.isBefore(predictionClosingTime.value!);
   }
 
+  bool _isTickerRefreshing = false;
+
   // Recompute countdowns for all upcoming matches
   void _recomputeCountdowns() {
-    // 1. Detect state transition (Closed -> Open) to trigger automatic re-fetch
+    // 1. Guard against "Flapping" while a fetch is already in progress
+    // Requirement: Do not trigger if already refreshing OR during initial bootstrap
+    if (_isTickerRefreshing || isLoading.value || isInitialPredictionsLoad.value) return;
+
     final bool currentWindowState = isPredictionWindowOpen();
+
+    // 2. Detect state transition (Closed -> Open) to trigger automatic re-fetch
     if (currentWindowState && !_lastWindowState) {
       print(
         '[TICKER] Prediction window just opened! Triggering automatic match refresh...',
       );
-      // Update state BEFORE calling refresh to prevent re-triggering via recursive calls
-      _lastWindowState = currentWindowState;
       
-      // Use full refresh as used in Scenario 2 (Navigation) but silenty as it's real-time
-      loadAllPredictionData(forceRefresh: true, silent: true);
+      // Update state immediately to prevent re-triggering
+      _lastWindowState = true;
+      _isTickerRefreshing = true;
+      
+      // Use silent refresh and clear flag when done
+      loadAllPredictionData(forceRefresh: true, silent: true).then((_) {
+        _isTickerRefreshing = false;
+      }).catchError((_) {
+        _isTickerRefreshing = false;
+      });
       return; 
     }
+    
+    // Always update the anchor state when NOT loading to ensure transition detection
     _lastWindowState = currentWindowState;
 
-    // 2. Update countdown maps for all matches
+    // 3. Update countdown maps for all matches
     final list = upcomingMatches; // RxList<Map<String,dynamic>>
     for (final m in list) {
       countdowns[m['matchId'].toString()] = timeUntilLock(m);
     }
 
     // 3. Ensure UI filters are updated relative to current time
-    _updateFilteredMatches();
+    updateFilteredMatches();
   }
 
   // Additional Methods
@@ -654,7 +651,6 @@ class PredictionController extends GetxController {
 
   // Weekly Match Prediction Methods
 
-  /// Create a weekly match prediction
   Future<bool> createWeeklyMatchPrediction({
     required String matchId,
     required String homeTeamId,
@@ -726,6 +722,58 @@ class PredictionController extends GetxController {
         await getPredictionSettings(silent: true);
       }
       return false;
+    } finally {
+      isCreatingPrediction.value = false;
+    }
+  }
+
+  /// Create bulk weekly match predictions
+  Future<Map<String, dynamic>?> createBulkPredictions(
+    List<Map<String, dynamic>> predictions,
+  ) async {
+    try {
+      isCreatingPrediction.value = true;
+      clearError();
+
+      print(
+        '🔮 PredictionController: Creating ${predictions.length} bulk predictions',
+      );
+
+      final result = await _predictionService.createBulkWeeklyPredictions(
+        predictions: predictions,
+      );
+
+      // Refresh user predictions list after bulk submission
+      await getWeeklyMatchPredictionsByLeague(silent: true);
+
+      // Log to usage logs
+      try {
+        final usageLogging = Get.find<UsageLoggingService>();
+        await usageLogging.logAction(
+          'batch_weekly_prediction_create',
+          screen: 'weekly_match_prediction',
+          metadata: {
+            'count': predictions.length,
+            'successCount': result['successCount'],
+            'failedCount': result['failedCount'],
+          },
+        );
+      } catch (e) {
+        print('[WARNING] Failed to log bulk prediction to usage logs: $e');
+      }
+
+      return result;
+    } catch (e) {
+      final error = e.toString();
+      print('[ERROR] PredictionController: Error creating bulk predictions: $error');
+      errorMessage.value = _standardizeErrorMessage(e);
+
+      if (error.contains('closed') ||
+          error.contains('window') ||
+          error.contains('kickoff')) {
+        await getPredictionSettings(silent: true);
+      }
+      return null;
     } finally {
       isCreatingPrediction.value = false;
     }
@@ -827,7 +875,7 @@ class PredictionController extends GetxController {
       upcomingMatches.assignAll(matches);
 
       // Update the filtered list for the predictions screen (within 24h)
-      _updateFilteredMatches();
+      updateFilteredMatches();
 
       _recomputeCountdowns();
     } catch (e) {
@@ -841,33 +889,23 @@ class PredictionController extends GetxController {
     }
   }
 
-  void _updateFilteredMatches() {
+  void updateFilteredMatches() {
     final now = DateTime.now();
     final windowEnd = now.add(const Duration(hours: 24));
 
     final filtered = upcomingMatches.where((match) {
       try {
-        final kickoff = DateTime.parse(match['kickoff'].toString()).toLocal();
+        final now = DateTime.now();
+        final kickoffString = match['kickoff']?.toString();
+        if (kickoffString == null) return false;
+        final kickoff = DateTime.parse(kickoffString).toLocal();
 
-        // Requirement #1: Filter out HIDDEN matches
+        // 1. Filter out HIDDEN matches
         if (match['isHidden'] == true) return false;
-
-        // Requirement #2: Handle status-based filtering
-        if (predictionStatus.value == 'forced_open') {
-          return kickoff.isAfter(now);
-        }
-
-        if (predictionStatus.value == 'scheduled') {
-          // In scheduled mode, if we are in the window, show all future matches (usually for that GW)
-          return isWithinScheduledWindow() && kickoff.isAfter(now);
-        }
-
-        if (predictionStatus.value == 'forced_closed') {
-          return false;
-        }
-
-        // Default: auto_24h (24h window before kickoff)
-        return kickoff.isAfter(now) && kickoff.isBefore(windowEnd);
+        
+        // 2. Strict Per-Match Authority: Trust the backend's canPredict flag
+        // if the match is in the future and open, it stays in the list
+        return match['canPredict'] == true && kickoff.isAfter(now);
       } catch (_) {
         return false;
       }
@@ -887,12 +925,8 @@ class PredictionController extends GetxController {
 
     filteredMatchesForPrediction.assignAll(filtered);
 
-    // Update authoritative window state based on current mode
-    if (predictionStatus.value == 'scheduled') {
-      isAuthWindowOpen.value = isWithinScheduledWindow();
-    } else if (predictionStatus.value == 'auto_24h') {
-      isAuthWindowOpen.value = isWithinAutoPredictionWindow();
-    }
+    // Update authoritative window state based strictly on match availability
+    isAuthWindowOpen.value = filteredMatchesForPrediction.isNotEmpty;
   }
 
   // Prediction Stats Methods
@@ -935,30 +969,22 @@ class PredictionController extends GetxController {
       administrativeReason.value = (settings['reason'] ?? '').toString();
 
       // Extract timestamps
-      predictionOpeningTime.value = _parseAdminDateTime(
+      predictionOpeningTime.value = parseAdminDateTime(
         settings['predictionOpeningTime'],
       );
-      predictionClosingTime.value = _parseAdminDateTime(
+      predictionClosingTime.value = parseAdminDateTime(
         settings['predictionClosingTime'],
       );
 
-      // Update authoritative window state
-      if (rawStatus == 'forced_open') {
-        isAuthWindowOpen.value = true;
-      } else if (rawStatus == 'forced_closed') {
-        isAuthWindowOpen.value = false;
-      } else if (rawStatus == 'scheduled') {
-        isAuthWindowOpen.value = isWithinScheduledWindow();
-      } else {
-        isAuthWindowOpen.value = isWithinAutoPredictionWindow();
-      }
+      // Update authoritative window state based on match availability
+      isAuthWindowOpen.value = filteredMatchesForPrediction.isNotEmpty;
 
       print(
         '[SUCCESS] PredictionController: Initial Status=$rawStatus, AuthOpen=${isAuthWindowOpen.value}',
       );
 
       // Refresh matches to apply new filters
-      _updateFilteredMatches();
+      updateFilteredMatches();
     } catch (e) {
       print('[ERROR] PredictionController: Error getting settings/status: $e');
     }
@@ -1291,7 +1317,7 @@ class PredictionController extends GetxController {
     }
   }
 
-  DateTime? _parseAdminDateTime(dynamic value) {
+  DateTime? parseAdminDateTime(dynamic value) {
     if (value == null) return null;
     if (value is String) return DateTime.tryParse(value)?.toLocal();
     if (value is Map<String, dynamic>) {

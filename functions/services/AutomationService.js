@@ -1,4 +1,6 @@
+const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
+const appConfig = require("../config/app_config");
 const WeeklyPointsService = require("./WeeklyPointsService");
 const GameweekService = require("./GameweekService");
 const DataChangeListenerService = require("./DataChangeListenerService");
@@ -27,6 +29,7 @@ class AutomationService {
     this.processingQueue = new Map(); // Enhanced queue with retry tracking
     this.batchSize = 100; // Increased batch size for better performance
     this.parallelLimit = 15; // Max concurrent operations
+    this.mockDataHashes = new Map(); // Track mock data file hashes
 
     // Enhanced retry configuration
     this.retryConfig = {
@@ -477,9 +480,9 @@ class AutomationService {
   }
 
   /**
-   * Run daily points calculation (Optimized with parallel processing)
+   * Run daily gameweek scoring and points calculation
    */
-  async runDailyPointsCalculation() {
+  async runGameweekAutoProcessing() {
     try {
       console.log("[REFRESHING] AutomationService: Starting daily points calculation for newly completed gameweek...");
 
@@ -552,7 +555,26 @@ class AutomationService {
           console.log("[SUCCESS] Nightly deleted team cleanup completed");
         } catch (cleanupError) {
           console.error("[ERROR] Nightly deleted team cleanup failed:", cleanupError);
-          // Don't fail the whole job
+        }
+
+        // NEW: Global Ranking Sanitation (Delete ghost users)
+        console.log("[CLEANUP] Starting global ranking sanitation...");
+        try {
+          await this.runGlobalRankingSanitation();
+        } catch (sanitationError) {
+          console.error("[ERROR] Global ranking sanitation failed:", sanitationError);
+        }
+        // triger rannks recalculations
+        console.log(`[RANKING] Starting comprehensive ranking generation for Gameweek ${currentGameweek}...`);
+        try {
+          const rankingResult = await this.processGameweekRankings(currentGameweek, appConfig.getCurrentSeasonString());
+          if (rankingResult.success) {
+            console.log(`[SUCCESS] Comprehensive rankings generated for Gameweek ${currentGameweek}`);
+          } else {
+            console.error(`[ERROR] Comprehensive ranking generation failed: ${rankingResult.error}`);
+          }
+        } catch (rankingError) {
+          console.error(`[ERROR] Unexpected error during automated ranking generation:`, rankingError);
         }
 
         return {
@@ -620,8 +642,18 @@ class AutomationService {
           errorCount: result.errorCount,
           totalUsers: result.totalUsers,
         });
+
+        return {
+          success: true,
+          gameweek: previousGameweek,
+          processed: result.successCount,
+        };
       } else {
         console.error(`[ERROR] Gameweek ${previousGameweek} finalization failed`);
+        return {
+          success: false,
+          error: result.error || "Finalization failed",
+        };
       }
     } catch (error) {
       console.error("[ERROR] AutomationService: Error in weekly gameweek finalization:", error);
@@ -631,6 +663,11 @@ class AutomationService {
         error: error.message,
         timestamp: new Date(),
       });
+
+      return {
+        success: false,
+        error: error.message,
+      };
     }
   }
 
@@ -650,6 +687,7 @@ class AutomationService {
         timestamp: new Date(),
         status: "completed",
       });
+      return { success: true };
     } catch (error) {
       console.error("[ERROR] AutomationService: Error in team performance updates:", error);
 
@@ -658,6 +696,7 @@ class AutomationService {
         error: error.message,
         timestamp: new Date(),
       });
+      return { success: false, error: error.message };
     }
   }
 
@@ -708,7 +747,7 @@ class AutomationService {
       };
     } catch (error) {
       console.error("[ERROR] AutomationService: Error updating team performance histories:", error);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
@@ -740,7 +779,7 @@ class AutomationService {
    */
   async triggerDailyCalculation() {
     console.log("[REFRESHING] AutomationService: Manually triggering daily calculation...");
-    await this.runDailyPointsCalculation();
+    return await this.runDailyPointsCalculation();
   }
 
   /**
@@ -748,7 +787,7 @@ class AutomationService {
    */
   async triggerWeeklyFinalization() {
     console.log("[REFRESHING] AutomationService: Manually triggering weekly finalization...");
-    await this.runWeeklyGameweekFinalization();
+    return await this.runWeeklyGameweekFinalization();
   }
 
   /**
@@ -756,7 +795,7 @@ class AutomationService {
    */
   async triggerTeamPerformanceUpdates() {
     console.log("[REFRESHING] AutomationService: Manually triggering team performance updates...");
-    await this.runTeamPerformanceUpdates();
+    return await this.runTeamPerformanceUpdates();
   }
 
   /**
@@ -781,7 +820,7 @@ class AutomationService {
       return result;
     } catch (error) {
       console.error("[ERROR] AutomationService: Error in player points assignment:", error);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
@@ -2381,6 +2420,73 @@ class AutomationService {
     } catch (error) {
       console.error("[ERROR] Season status update failed:", error);
       throw error;
+    }
+  }
+
+  /**
+   * Run global ranking sanitation
+   * Purges 'ghost' users from ranking arrays who are no longer in the system
+   */
+  async runGlobalRankingSanitation() {
+    try {
+      console.log("[CLEANUP] AutomationService: Starting global ranking sanitation...");
+
+      const collections = ["gameweekRankings", "seasonalRankings"];
+      let totalPurged = 0;
+
+      for (const colName of collections) {
+        const snap = await this.db.collection(colName).get();
+        console.log(`[CLEANUP] Sanitizing ${snap.size} documents in ${colName}...`);
+
+        for (const doc of snap.docs) {
+          const data = doc.data();
+          // Both collections use 'rankings' or 'standings' field for the array
+          const rankingsKey = data.rankings ? "rankings" : (data.standings ? "standings" : null);
+
+          if (!rankingsKey || !Array.isArray(data[rankingsKey]) || data[rankingsKey].length === 0) {
+            continue;
+          }
+
+          const originalRankings = data[rankingsKey];
+          const originalSize = originalRankings.length;
+
+          // Build a clean list by verifying each user exists in userPoints
+          // We use parallel processing to speed this up
+          const verificationPromises = originalRankings.map(async (entry) => {
+            if (!entry.userId) return null;
+            const userPointsDoc = await this.db.collection("userPoints").doc(entry.userId).get();
+            return userPointsDoc.exists ? entry : null;
+          });
+
+          const results = await Promise.all(verificationPromises);
+          const cleanRankings = results.filter((r) => r !== null);
+
+          if (cleanRankings.length !== originalSize) {
+            const purgedCount = originalSize - cleanRankings.length;
+            totalPurged += purgedCount;
+
+            // Re-rank the remaining users
+            cleanRankings.forEach((r, idx) => {
+              r.rank = idx + 1;
+            });
+
+            await doc.ref.update({
+              [rankingsKey]: cleanRankings,
+              totalParticipants: cleanRankings.length,
+              averagePoints: cleanRankings.length > 0 ? cleanRankings.reduce((sum, r) => sum + (r.points || r.totalPoints || r.gameweekPoints || 0), 0) / cleanRankings.length : 0,
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+
+            console.log(`[CLEANUP] Purged ${purgedCount} ghost users from ${colName}/${doc.id}`);
+          }
+        }
+      }
+
+      console.log(`[SUCCESS] Global ranking sanitation completed. Total ghosts purged: ${totalPurged}`);
+      return { success: true, purged: totalPurged };
+    } catch (error) {
+      console.error("[ERROR] AutomationService: Error in global ranking sanitation:", error);
+      return { success: false, error: error.message };
     }
   }
 }

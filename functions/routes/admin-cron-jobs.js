@@ -79,6 +79,39 @@ router.get("/", async (req, res) => {
         // Ensure isRunning is included (may be undefined if not set)
         isRunning: jobData.isRunning === true,
       });
+
+      // SELF-HEALING: Check for "Zombie" jobs (Running for > 15 mins)
+      // Since Cloud Functions max out at 9 mins, anything longer than 15 mins is definitely hung or crashed.
+      if (jobData.isRunning === true && jobData.lastExecutionTime) {
+        const lastExec = toDate(jobData.lastExecutionTime);
+        if (lastExec && (nowDate.getTime() - lastExec.getTime() > 15 * 60 * 1000)) {
+          console.log(`[CLEANUP] Detected stale/zombie job: ${doc.id}. Auto-terminating...`);
+          const jobRef = db.collection("cronJobs").doc(doc.id);
+          batch.update(jobRef, {
+            isRunning: false,
+            lastStatus: "timed-out",
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          
+          // Also log a failure entry to history so it's not silent
+          const logRef = db.collection("cronJobLogs").doc();
+          batch.set(logRef, {
+            jobId: doc.id,
+            executionTime: admin.firestore.FieldValue.serverTimestamp(),
+            success: false,
+            duration: nowDate.getTime() - lastExec.getTime(),
+            error: "Job auto-terminated: Maximum execution window exceeded (Process likely timed out or crashed).",
+            isManual: jobData.isManual || false,
+            triggerSource: "system-auto-cleanup"
+          });
+          
+          needsUpdate = true;
+          // Update the local object so the UI shows it correctly immediately
+          const currentJob = jobs[jobs.length - 1];
+          currentJob.isRunning = false;
+          currentJob.lastStatus = "timed-out";
+        }
+      }
     }
 
     // Commit batch update if needed (fire and forget)

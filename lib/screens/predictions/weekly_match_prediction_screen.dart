@@ -48,6 +48,9 @@ class _WeeklyMatchPredictionScreenState
   final Map<String, Map<String, dynamic>> _predictionOptions = {};
   final Map<String, Map<String, int>> _predictionConfidence = {};
   final Map<String, bool> _showMoreOptions = {};
+  
+  // Bulk submission state
+  final Set<String> _dirtyMatchIds = {};
 
   // Track if data has been loaded to prevent reloads on tab switches
 
@@ -250,6 +253,9 @@ class _WeeklyMatchPredictionScreenState
                               _buildMatchesList()
                             else
                               _buildWindowClosedMessage(),
+                            // Add padding at the bottom for the sticky bar
+                            if (_dirtyMatchIds.isNotEmpty)
+                              const SizedBox(height: 100),
                           ],
                         ),
                       ),
@@ -265,6 +271,7 @@ class _WeeklyMatchPredictionScreenState
                   child: LinearProgressIndicator(minHeight: 2),
                 ),
               ),
+            if (_dirtyMatchIds.isNotEmpty) _buildStickyBottomBar(),
           ],
         );
       }),
@@ -476,7 +483,7 @@ class _WeeklyMatchPredictionScreenState
                   : 24.0,
             ),
             Text(
-              'No upcoming matches',
+              'No more matches to predict',
               style: GoogleFonts.poppins(
                 fontSize: Responsive.responsiveFontSize(
                   context,
@@ -805,7 +812,8 @@ class _WeeklyMatchPredictionScreenState
           ),
 
           // Submit Button
-          _buildSubmitButton(match),
+          // Individual Submit Button removed for Bulk Submission flow
+          // _buildSubmitButton(match),
         ],
       ),
     );
@@ -845,11 +853,13 @@ class _WeeklyMatchPredictionScreenState
               child: _buildPredictionButton(
                 'Home',
                 selectedResult == 'HOME_WIN',
-                () => setState(
-                  () => _selectedResults[matchId] = selectedResult == 'HOME_WIN'
-                      ? ''
-                      : 'HOME_WIN',
-                ),
+                () {
+                  setState(
+                    () => _selectedResults[matchId] =
+                        selectedResult == 'HOME_WIN' ? '' : 'HOME_WIN',
+                  );
+                  _onPredictionChanged(matchId);
+                },
                 Colors.green,
               ),
             ),
@@ -864,11 +874,13 @@ class _WeeklyMatchPredictionScreenState
               child: _buildPredictionButton(
                 'Draw',
                 selectedResult == 'DRAW',
-                () => setState(
-                  () => _selectedResults[matchId] = selectedResult == 'DRAW'
-                      ? ''
-                      : 'DRAW',
-                ),
+                () {
+                  setState(
+                    () => _selectedResults[matchId] =
+                        selectedResult == 'DRAW' ? '' : 'DRAW',
+                  );
+                  _onPredictionChanged(matchId);
+                },
                 Colors.green,
               ),
             ),
@@ -883,11 +895,13 @@ class _WeeklyMatchPredictionScreenState
               child: _buildPredictionButton(
                 'Away',
                 selectedResult == 'AWAY_WIN',
-                () => setState(
-                  () => _selectedResults[matchId] = selectedResult == 'AWAY_WIN'
-                      ? ''
-                      : 'AWAY_WIN',
-                ),
+                () {
+                  setState(
+                    () => _selectedResults[matchId] =
+                        selectedResult == 'AWAY_WIN' ? '' : 'AWAY_WIN',
+                  );
+                  _onPredictionChanged(matchId);
+                },
                 Colors.green,
               ),
             ),
@@ -912,6 +926,7 @@ class _WeeklyMatchPredictionScreenState
                 _awayScoreControllers[matchId] ??= TextEditingController();
               }
             });
+            _onPredictionChanged(matchId);
           },
           child: Container(
             width: double.infinity,
@@ -1032,6 +1047,7 @@ class _WeeklyMatchPredictionScreenState
                               : 12.0,
                         ),
                       ),
+                      onChanged: (value) => _onPredictionChanged(matchId),
                     ),
                   ],
                 ),
@@ -1121,6 +1137,7 @@ class _WeeklyMatchPredictionScreenState
                               : 12.0,
                         ),
                       ),
+                      onChanged: (value) => _onPredictionChanged(matchId),
                     ),
                   ],
                 ),
@@ -1308,6 +1325,7 @@ class _WeeklyMatchPredictionScreenState
                   _predictionConfidence[matchId]![type] =
                       5; // Default confidence
                 }
+                _onPredictionChanged(matchId);
               }),
             );
           }).toList(),
@@ -1358,6 +1376,14 @@ class _WeeklyMatchPredictionScreenState
         ),
       ),
     );
+  }
+
+  // Update dirty matches tracking
+  void _onPredictionChanged(String matchId) {
+    if (!mounted) return;
+    setState(() {
+      _dirtyMatchIds.add(matchId);
+    });
   }
 
   Widget _buildPredictionOptionButton(
@@ -1411,186 +1437,181 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-  Widget _buildSubmitButton(Map<String, dynamic> match) {
-    final matchId = (match['matchId'] ?? '').toString();
-    final hasBasicPrediction = _selectedResults[matchId]?.isNotEmpty == true;
-    final hasScorePrediction = _predictScoreFlags[matchId] == true;
-    final hasAdditionalOptions =
-        _predictionOptions[matchId]?.isNotEmpty == true;
-    final canSubmit =
-        hasBasicPrediction || hasScorePrediction || hasAdditionalOptions;
 
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: canSubmit ? () => _submitPrediction(match) : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: canSubmit
-              ? Colors.green
-              : Theme.of(context).colorScheme.onSurfaceVariant,
-          foregroundColor: Colors.white,
-          padding: EdgeInsets.symmetric(
-            vertical: Responsive.isMobile(context)
-                ? 16.0
-                : Responsive.isTablet(context)
-                ? 18.0
-                : 20.0,
-          ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          elevation: 0,
-        ),
-        child: Obx(() {
-          if (_predictionController.isCreatingPrediction.value) {
-            return SizedBox(
-              height: Responsive.isMobile(context)
-                  ? 20.0
-                  : Responsive.isTablet(context)
-                  ? 22.0
-                  : 24.0,
-              width: Responsive.isMobile(context)
-                  ? 20.0
-                  : Responsive.isTablet(context)
-                  ? 22.0
-                  : 24.0,
-              child: const CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            );
-          }
-          return Text(
-            'Submit Prediction',
-            style: GoogleFonts.poppins(
-              fontSize: Responsive.responsiveFontSize(
-                context,
-                mobile: 14,
-                tablet: 15,
-                desktop: 16,
-              ),
-              fontWeight: FontWeight.w600,
+  Widget _buildStickyBottomBar() {
+    return Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
             ),
-          );
-        }),
+          ],
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _predictionController.isCreatingPrediction.value
+                          ? null
+                          : _submitBulkPredictions,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 4,
+                      ),
+                      child: Obx(() {
+                        if (_predictionController.isCreatingPrediction.value) {
+                          return const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          );
+                        }
+                        return Text(
+                          'Submit ${_dirtyMatchIds.length} ${_dirtyMatchIds.length == 1 ? 'Prediction' : 'Predictions'}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Future<void> _submitPrediction(Map<String, dynamic> match) async {
-    final matchId = (match['matchId'] ?? '').toString();
-    final selectedResult = _selectedResults[matchId];
-    final predictScore = _predictScoreFlags[matchId] ?? false;
-    final homeScoreText = _homeScoreControllers[matchId]?.text ?? '';
-    final awayScoreText = _awayScoreControllers[matchId]?.text ?? '';
-    final predictionOptions = _predictionOptions[matchId] ?? {};
-    final confidence = _predictionConfidence[matchId] ?? {};
+  Future<void> _submitBulkPredictions() async {
+    if (_predictionController.isCreatingPrediction.value) return;
 
-    // Validate predictions
-    if (selectedResult == null && !predictScore && predictionOptions.isEmpty) {
-      ToastService.showError('Please make at least one prediction.');
-      return;
-    }
+    final List<Map<String, dynamic>> batch = [];
 
-    // If only additional prediction options are selected, require a match result
-    if (selectedResult == null &&
-        !predictScore &&
-        predictionOptions.isNotEmpty) {
-      ToastService.showError(
-        'Please select a match result (Home Win, Draw, or Away Win) when making additional predictions.',
+    // Filter matches that are actually dirty and still valid
+    final List<String> matchIdsToSubmit = _dirtyMatchIds.toList();
+
+    for (final matchId in matchIdsToSubmit) {
+      // Find the match data from filteredMatchesForPrediction
+      final match = _predictionController.filteredMatchesForPrediction.firstWhere(
+        (m) => (m['matchId'] ?? '').toString() == matchId,
+        orElse: () => {},
       );
+
+      if (match.isEmpty) continue;
+
+      final selectedResult = _selectedResults[matchId];
+      final predictScore = _predictScoreFlags[matchId] ?? false;
+      final homeScoreText = _homeScoreControllers[matchId]?.text ?? '';
+      final awayScoreText = _awayScoreControllers[matchId]?.text ?? '';
+      final predictionOptions = _predictionOptions[matchId] ?? {};
+
+      // Basic validation: user must have selected at least a result
+      if (selectedResult == null || selectedResult.isEmpty) {
+        continue;
+      }
+
+      int? predictedHomeScore;
+      int? predictedAwayScore;
+
+      if (predictScore) {
+        if (homeScoreText.isEmpty || awayScoreText.isEmpty) {
+          ToastService.showError('Please enter valid scores for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          return;
+        }
+
+        predictedHomeScore = int.tryParse(homeScoreText);
+        predictedAwayScore = int.tryParse(awayScoreText);
+        
+        if (predictedHomeScore == null || predictedAwayScore == null) {
+          ToastService.showError('Scores must be valid numbers for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          return;
+        }
+      }
+
+      batch.add({
+        'matchId': matchId,
+        'homeTeamId': match['homeTeamId']?.toString() ?? '',
+        'homeTeamName': match['homeTeamName']?.toString() ?? '',
+        'awayTeamId': match['awayTeamId']?.toString() ?? '',
+        'awayTeamName': match['awayTeamName']?.toString() ?? '',
+        'matchKickoff': _parseKickoff(match['kickoff']).toIso8601String(),
+        'predictedResult': selectedResult,
+        'predictedHomeScore': predictedHomeScore,
+        'predictedAwayScore': predictedAwayScore,
+        'moreOptions': predictionOptions,
+      });
+    }
+
+    if (batch.isEmpty) {
+      ToastService.showError('Please select a result for at least one match.');
       return;
     }
 
-    // Validate score prediction
-    if (predictScore && (homeScoreText.isEmpty || awayScoreText.isEmpty)) {
-      ToastService.showError('Please enter both home and away scores.');
-      return;
-    }
-
-    // Show ad video before submission
+    // Show ad video before submission (Only once per batch!)
     final adVideoWatched = await Get.to<bool>(() => const AdVideoScreen());
 
-    // User cancelled or closed the ad video - don't submit prediction
     if (adVideoWatched != true) {
       return;
     }
 
     try {
-      // Create unified prediction with all options
-      if (selectedResult != null ||
-          predictScore ||
-          predictionOptions.isNotEmpty) {
-        int? predictedHomeScore;
-        int? predictedAwayScore;
+      final result = await _predictionController.createBulkPredictions(batch);
 
-        if (predictScore) {
-          predictedHomeScore = int.tryParse(homeScoreText);
-          predictedAwayScore = int.tryParse(awayScoreText);
+      if (result != null) {
+        final successCount = result['successCount'] ?? 0;
+        final failedCount = result['failedCount'] ?? 0;
 
-          if (predictedHomeScore == null || predictedAwayScore == null) {
-            ToastService.showError('Please enter valid scores.');
-            return;
-          }
-        }
-
-        bool success;
-        if (predictionOptions.isNotEmpty) {
-          success = await _predictionController.createAdvancedPrediction(
-            matchId: matchId,
-            homeTeamId: match['homeTeamId']?.toString() ?? '',
-            homeTeamName: match['homeTeamName']?.toString() ?? '',
-            awayTeamId: match['awayTeamId']?.toString() ?? '',
-            awayTeamName: match['awayTeamName']?.toString() ?? '',
-            matchKickoff: _parseKickoff(match['kickoff']),
-            predictedResult: selectedResult ?? 'DRAW',
-            predictedHomeScore: predictedHomeScore,
-            predictedAwayScore: predictedAwayScore,
-            advancedPredictions: predictionOptions,
-            confidence: confidence,
-          );
-        } else {
-          // Use basic prediction endpoint for match result only
-          success = await _predictionController.createWeeklyMatchPrediction(
-            matchId: matchId,
-            homeTeamId: match['homeTeamId']?.toString() ?? '',
-            homeTeamName: match['homeTeamName']?.toString() ?? '',
-            awayTeamId: match['awayTeamId']?.toString() ?? '',
-            awayTeamName: match['awayTeamName']?.toString() ?? '',
-            predictedResult: selectedResult ?? 'DRAW',
-            predictedHomeScore: predictedHomeScore,
-            predictedAwayScore: predictedAwayScore,
-            matchKickoff: _parseKickoff(match['kickoff']),
-          );
-        }
-
-        if (success) {
-          // Clear form
+        if (successCount > 0) {
+          ToastService.showSuccess('Successfully submitted $successCount predictions!');
+          
           setState(() {
-            _selectedResults.remove(matchId);
-            _predictScoreFlags.remove(matchId);
-            _predictionOptions.remove(matchId);
-            _predictionConfidence.remove(matchId);
-            _showMoreOptions.remove(matchId);
-            _homeScoreControllers[matchId]?.clear();
-            _awayScoreControllers[matchId]?.clear();
+            // Clear dirty flags for matches that were in the batch
+            for (final p in batch) {
+              final mid = p['matchId'].toString();
+              _dirtyMatchIds.remove(mid);
+              _selectedResults.remove(mid);
+              _predictScoreFlags.remove(mid);
+              _predictionOptions.remove(mid);
+              _predictionConfidence.remove(mid);
+              _showMoreOptions.remove(mid);
+              _homeScoreControllers[mid]?.clear();
+              _awayScoreControllers[mid]?.clear();
+            }
           });
+        }
 
-          // Show success message
-          ToastService.showSuccess('Prediction submitted successfully!');
-
-          // Refresh predictions to ensure the UI updates and hides the match
-          _predictionController.getWeeklyMatchPredictionsByLeague(silent: true);
-        } else {
-          // Show error message from controller
-          final error = _predictionController.errorMessage.value;
-          ToastService.showError(
-            error.isNotEmpty 
-              ? error 
-              : 'Failed to submit prediction. Please try again.',
-          );
+        if (failedCount > 0) {
+          final failedResults = result['results']?['failed'] as List?;
+          final firstError = failedResults?.isNotEmpty == true ? failedResults![0]['error'] : 'Some predictions failed.';
+          ToastService.showError('Notice: $failedCount predictions could not be saved. $firstError');
         }
       }
     } catch (e) {
-      ToastService.showError('An unexpected error occurred. Please try again.');
+      print('[ERROR] Error submitting bulk predictions: $e');
+      ToastService.showError('Failed to submit predictions. Please try again.');
     }
   }
 }

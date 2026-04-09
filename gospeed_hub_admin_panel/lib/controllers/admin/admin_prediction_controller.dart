@@ -110,9 +110,21 @@ class AdminPredictionController extends GetxController {
     }
   }
 
-  Future<void> toggleMatchVisibility(String matchId, bool isHidden) async {
+  Future<void> updateMatchSettings({
+    required String matchId,
+    bool? isHidden,
+    String? status,
+    DateTime? openingTime,
+    DateTime? closingTime,
+  }) async {
     try {
-      final response = await _service.toggleMatchVisibility(matchId, isHidden);
+      final response = await _service.updateMatchPredictionSettings(
+        matchId: matchId,
+        isHidden: isHidden,
+        status: status,
+        openingTime: openingTime,
+        closingTime: closingTime,
+      );
       if (response['success'] == true) {
         final index = upcomingMatches.indexWhere(
           (m) => m['fixtureId'].toString() == matchId,
@@ -121,15 +133,17 @@ class AdminPredictionController extends GetxController {
           final updatedMatch = Map<String, dynamic>.from(
             upcomingMatches[index],
           );
-          updatedMatch['isHidden'] = isHidden;
+          if (isHidden != null) updatedMatch['isHidden'] = isHidden;
+          if (status != null) updatedMatch['predictionStatus'] = status;
+          if (openingTime != null) updatedMatch['predictionOpeningTime'] = openingTime.toIso8601String();
+          if (closingTime != null) updatedMatch['predictionClosingTime'] = closingTime.toIso8601String();
+          
           upcomingMatches[index] = updatedMatch;
         }
-        ToastService.showSuccess(
-          'Match ${isHidden ? 'hidden' : 'shown'} successfully',
-        );
+        ToastService.showSuccess('Match settings updated successfully');
       }
     } catch (e) {
-      ToastService.showError('Failed to toggle visibility: $e');
+      ToastService.showError('Failed to update match settings: $e');
     }
   }
 

@@ -453,6 +453,83 @@ class WeeklyEmailDataService {
   }
 
   /**
+   * Send weekly summaries to all users with valid email
+   * @returns {Promise<Object>} Summary of execution
+   */
+  async sendWeeklySummaries() {
+    try {
+      console.log("[EMAIL] WeeklyEmailDataService: Starting weekly summary distribution...");
+      const gameweek = await this.getCurrentGameweek();
+      const season = await this.getCurrentSeason();
+
+      // Get all users who have an email
+      const usersSnapshot = await this.db.collection('users')
+        .where('email', '!=', null)
+        .where('receiveWeeklySummary', '==', true)
+        .get();
+
+      if (usersSnapshot.empty) {
+        console.log("[INFO] No users found with valid email addresses");
+        return { success: true, count: 0 };
+      }
+
+      console.log(`[STATUS] Found ${usersSnapshot.size} users to notify`);
+
+      const EmailService = require("../email-service");
+      const WeeklyEmailTemplateService = require("./WeeklyEmailTemplateService");
+      
+      const emailService = new EmailService();
+      const templateService = new WeeklyEmailTemplateService();
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const userDoc of usersSnapshot.docs) {
+        const userId = userDoc.id;
+        const userData = userDoc.data();
+        
+        try {
+          const emailData = await this.generateEmailDataForUser(userId, gameweek);
+          if (!emailData) continue;
+
+          if (emailService.isConfigured()) {
+            const htmlContent = templateService.generateHTMLTemplate(emailData, userData.displayName);
+            const textContent = templateService.generateTextVersion(emailData, userData.displayName);
+            const subject = `GoSpeed Hub: Gameweek ${gameweek} Summary`;
+
+            await emailService.sendWeeklySummary(
+              userData.email,
+              userData.displayName,
+              htmlContent,
+              textContent,
+              subject
+            );
+            successCount++;
+          } else {
+            console.log(`[DRY-RUN] Would send weekly summary to ${userData.email}`);
+            successCount++;
+          }
+        } catch (error) {
+          console.error(`[ERROR] Failed to send summary to ${userData.email}:`, error);
+          errorCount++;
+        }
+      }
+
+      console.log(`[SUCCESS] Weekly summary distribution completed: ${successCount} sent, ${errorCount} failed`);
+      return {
+        success: true,
+        sentCount: successCount,
+        failedCount: errorCount,
+        gameweek,
+        season
+      };
+    } catch (error) {
+      console.error("[ERROR] WeeklyEmailDataService: Error sending weekly summaries:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Generate unsubscribe token
    * @param {string} userId - User ID
    * @returns {string} Unsubscribe token

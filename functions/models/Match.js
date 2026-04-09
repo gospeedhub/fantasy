@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class Match {
@@ -11,8 +12,8 @@ class Match {
     this.season = data.season || "";
     this.homeScore = data.homeScore || 0;
     this.awayScore = data.awayScore || 0;
-    this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
-    this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.createdAt = data.createdAt || FieldValue.serverTimestamp();
+    this.updatedAt = data.updatedAt || FieldValue.serverTimestamp();
   }
 
   // Convert to Firestore document

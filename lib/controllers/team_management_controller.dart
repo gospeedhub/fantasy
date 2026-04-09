@@ -696,22 +696,17 @@ class TeamManagementController extends GetxController {
 
       currentGameweek.value = latestGw;
 
-      // Get available history weeks from API (specific weeks with standings)
+      // Get available history weeks from API (specific weeks with team-management snapshots)
       List<int> history = [];
       try {
-        history = await apiService.getGameweeksWithHistory();
+        history = await apiService.getTeamManagementHistoryWeeks(
+          _currentUserId!,
+        );
       } catch (e) {
-        print('[WARNING] Failed to fetch history weeks from API: $e');
+        print('[WARNING] Failed to fetch team-management history weeks from API: $e');
       }
 
-      // NEW: Ensure ALL weeks from 1 to currentGameweek are available
-      // This fixes the issue where only "Total" and the current week were shown
-      for (int i = 1; i <= currentGameweek.value; i++) {
-        if (!history.contains(i)) {
-          history.add(i);
-        }
-      }
-
+      history = history.toSet().toList();
       history.sort((a, b) => b.compareTo(a)); // Sort descending
       availableGameweeks.assignAll(history);
 
@@ -734,8 +729,7 @@ class TeamManagementController extends GetxController {
       // Final fallback if all retries fail
       if (currentGameweek.value == 0) currentGameweek.value = 1;
       if (availableGameweeks.isEmpty) {
-        availableGameweeks.assignAll([1]);
-        print('[WARNING] Using fallback gameweek info (Week 1 only)');
+        print('[WARNING] No team-management history weeks available yet');
       }
     }
   }

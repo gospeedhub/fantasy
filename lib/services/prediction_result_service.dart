@@ -97,8 +97,8 @@ class PredictionResultService {
           id: doc.id,
           type: 'season',
           title: 'Season Winner Prediction',
-          subtitle: data['predictedTeamName'] ?? 'Unknown Team',
-          prediction: data['predictedTeamName'] ?? 'Unknown Team',
+          subtitle: data['predictedTeamName'] ?? 'Pending',
+          prediction: data['predictedTeamName'] ?? 'Pending',
           actualResult: data['actualTeamName'], // Add actual result
           isCorrect: data['isCorrect'] ?? false,
           pointsAwarded: data['pointsAwarded'] ?? 0,
@@ -280,8 +280,8 @@ class PredictionResultService {
     }
 
     // Otherwise, show just the result
-    final result = data['predictedResult'] ?? 'UNKNOWN';
-    return result.replaceAll('_', ' ');
+    final result = data['predictedResult'] ?? 'Pending';
+    return result == 'Pending' ? result : result.replaceAll('_', ' ');
   }
 
   /// Format actual match result
@@ -295,8 +295,10 @@ class PredictionResultService {
     }
 
     // Otherwise, show just the actual result
-    final actualResult = data['actualResult'] ?? 'UNKNOWN';
-    return actualResult.replaceAll('_', ' ');
+    final actualResult = data['actualResult'] ?? 'Pending';
+    return actualResult == 'Pending'
+        ? actualResult
+        : actualResult.replaceAll('_', ' ');
   }
 
   /// Format actual more options results

@@ -10,7 +10,7 @@ class GameweekFirestoreService extends GetxService {
 
   // Reactive variables (proxied from UnifiedPointsService)
   final RxInt _currentGameweek = 1.obs;
-  final RxString _currentSeason = '2025/26'.obs;
+  final RxString _currentSeason = ''.obs;
   final RxString _lastUpdated = ''.obs;
   final RxString _source = 'Unified'.obs;
   final RxBool _isInitialized = false.obs;

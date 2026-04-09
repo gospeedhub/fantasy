@@ -102,6 +102,7 @@ exports.gameweekAutoProcessing = onSchedule({
   schedule: "0 2 * * *",
   timeZone: "UTC",
   memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("gameweek-auto-processing");
@@ -125,4 +126,15 @@ exports.aggregateApiUsage = onSchedule({
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("aggregate-api-usage");
+});
+
+// 13. Weekly Gameweek Finalization - Every Monday at 6 AM
+exports.gameweekFinalization = onSchedule({
+  schedule: "0 6 * * 1",
+  timeZone: "UTC",
+  memory: "512MiB",
+  timeoutSeconds: 540,
+}, async (event) => {
+  const bridge = ExecutionBridgeService.getInstance();
+  await bridge.execute("gameweek-finalization");
 });

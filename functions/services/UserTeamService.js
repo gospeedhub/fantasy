@@ -196,8 +196,6 @@ class UserTeamService {
         console.log(`[INFO] User ${userId} has already received draft bonus, skipping notification`);
       }
 
-      // TRIGGER AUTOMATIC PROCESSING (CRITICAL FIX)
-      // Since DataChangeListenerService is disabled in Cloud Functions, we trigger processing directly here.
       try {
         console.log(`[TRIGGER] Computing team statistics for user: ${userId}`);
         const TeamStatisticsService = require("./TeamStatisticsService");
@@ -206,7 +204,19 @@ class UserTeamService {
         console.log(`[SUCCESS] Team statistics computed for user: ${userId}`);
       } catch (statsError) {
         console.error(`[ERROR] Failed to compute team statistics for user ${userId}:`, statsError);
-        // Don't throw - we want the save to be successful even if stats fail
+      }
+
+      // Sync leaderboard metadata
+      try {
+        console.log(`[SYNC] Syncing leaderboard metadata for user: ${userId}`);
+        const UserPointsService = require("./UserPointsService");
+        const userPointsService = new UserPointsService();
+        await userPointsService.updateUserPoints(userId, "teamPerformance", 0, { 
+          gameweek: currentGameweek, 
+          season 
+        });
+      } catch (syncError) {
+        console.error(`[ERROR] Failed to sync leaderboard metadata for user ${userId}:`, syncError);
       }
 
       // Return the saved team data
@@ -677,8 +687,8 @@ class UserTeamService {
     try {
       console.log("[CHECK] Checking if user is eligible for draft bonus points:", userId);
 
-      // Check if user has already received draft bonus
-      const userDoc = await this.db.collection("users").doc(userId).get();
+      // Check eligibility
+      const userDoc = await transaction.get(this.db.collection("users").doc(userId));
       if (!userDoc.exists) {
         console.log("[ERROR] User not found:", userId);
         return;
@@ -695,9 +705,9 @@ class UserTeamService {
 
       // Update user document
       transaction.update(this.db.collection("users").doc(userId), {
-        draftBonus: (userData.draftBonus || 0) + 20,
+        draftBonus: FieldValue.increment(20),
         hasReceivedDraftBonus: true,
-        totalPoints: (userData.totalPoints || 0) + 20,
+        totalPoints: FieldValue.increment(20),
         updatedAt: FieldValue.serverTimestamp(),
       });
 

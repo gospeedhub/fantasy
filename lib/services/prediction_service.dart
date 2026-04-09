@@ -80,6 +80,15 @@ class PredictionService {
     return WeeklyMatchPrediction.fromJson(data);
   }
 
+  /// Create bulk weekly match predictions
+  Future<Map<String, dynamic>> createBulkWeeklyPredictions({
+    required List<Map<String, dynamic>> predictions,
+  }) async {
+    return await _apiService.createBulkWeeklyPredictions(
+      predictions: predictions,
+    );
+  }
+
   /// Get weekly match prediction
   Future<WeeklyMatchPrediction?> getWeeklyMatchPrediction(
     String matchId,

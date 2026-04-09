@@ -410,17 +410,37 @@ app.put("/api/auth/update-display-name", authenticateUser, async (req, res) => {
     const { displayName } = value;
     const userId = req.user.uid;
 
-    // Update user document in Firestore
-    await db.collection("users").doc(userId).update({
+    // 1. Update user document in Firestore
+    const userRef = db.collection("users").doc(userId);
+    const userDoc = await userRef.get();
+    
+    if (!userDoc.exists) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const userData = userDoc.data();
+    await userRef.update({
       displayName: displayName,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    console.log(`[SUCCESS] Updated display name for user ${userId}: ${displayName}`);
+    // 2. Synchronize across referral hierarchy (ancestors)
+    const referralPath = userData.referralPath || [];
+    if (referralPath.length > 0) {
+      try {
+        const referralService = getReferralService();
+        await referralService.updateDisplayNameInHierarchy(userId, displayName, referralPath);
+      } catch (syncError) {
+        console.error(`[WARNING] Failed to sync display name for user ${userId}:`, syncError);
+        // Non-fatal for the main update
+      }
+    }
+
+    console.log(`[SUCCESS] Updated and synced display name for user ${userId}: ${displayName}`);
 
     res.json({
       success: true,
-      message: "Display name updated successfully",
+      message: "Display name updated and synchronized successfully",
       displayName: displayName,
     });
   } catch (error) {
@@ -428,6 +448,7 @@ app.put("/api/auth/update-display-name", authenticateUser, async (req, res) => {
     res.status(500).json({ error: "Failed to update display name" });
   }
 });
+
 
 // Delete user account and all associated data
 app.delete("/api/auth/delete-account", authenticateUser, async (req, res) => {

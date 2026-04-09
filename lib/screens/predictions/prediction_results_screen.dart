@@ -498,28 +498,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                       ],
                     ),
                   ),
-                  SizedBox(
-                    width: Responsive.isMobile(context)
-                        ? 12.0
-                        : Responsive.isTablet(context)
-                        ? 14.0
-                        : 16.0,
-                  ),
                 ],
-                Expanded(
-                  child: Text(
-                    _controller.formatDate(prediction.createdAt),
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 12,
-                        tablet: 13,
-                        desktop: 14,
-                      ),
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
               ],
             ),
           ],
@@ -579,36 +558,56 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildMatchResultPrediction(PredictionResult prediction) {
     final predictedResult = _parseMatchResult(prediction.prediction);
-    final actualResult = prediction.actualResult != null
+    final isPending =
+        prediction.actualResult == null ||
+        prediction.actualResult!.toUpperCase() == 'UNKNOWN' ||
+        prediction.actualResult!.toUpperCase() == 'PENDING' ||
+        prediction.status == 'pending';
+
+    final actualResult = !isPending
         ? _parseMatchResult(prediction.actualResult!)
         : null;
-    final isCorrect = actualResult != null && predictedResult == actualResult;
+
+    String status = 'pending';
+    if (!isPending) {
+      status = (predictedResult == actualResult) ? 'correct' : 'incorrect';
+    }
 
     return _buildPredictionCategory(
       title: 'Match Result',
       predictedValue: predictedResult,
       actualValue: actualResult,
-      isCorrect: isCorrect,
+      status: status,
     );
   }
 
   Widget _buildCorrectScorePrediction(PredictionResult prediction) {
     final predictedScore =
         '${prediction.predictedHomeScore} - ${prediction.predictedAwayScore}';
-    final actualScore =
-        prediction.actualHomeScore != null && prediction.actualAwayScore != null
+
+    final isPending =
+        prediction.actualHomeScore == null ||
+        prediction.actualAwayScore == null ||
+        prediction.status == 'pending';
+
+    final actualScore = !isPending
         ? '${prediction.actualHomeScore} - ${prediction.actualAwayScore}'
         : null;
-    final isCorrect =
-        actualScore != null &&
-        prediction.predictedHomeScore == prediction.actualHomeScore &&
-        prediction.predictedAwayScore == prediction.actualAwayScore;
+
+    String status = 'pending';
+    if (!isPending) {
+      status =
+          (prediction.predictedHomeScore == prediction.actualHomeScore &&
+              prediction.predictedAwayScore == prediction.actualAwayScore)
+          ? 'correct'
+          : 'incorrect';
+    }
 
     return _buildPredictionCategory(
       title: 'Correct Score',
       predictedValue: predictedScore,
       actualValue: actualScore,
-      isCorrect: isCorrect,
+      status: status,
     );
   }
 
@@ -616,27 +615,39 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     required String title,
     required String predictedValue,
     required String? actualValue,
-    required bool isCorrect,
+    required String status,
   }) {
+    final isCorrect = status == 'correct';
+    final isPending = status == 'pending';
+
+    Color backgroundColor;
+    Color borderColor;
+    Color resultTextColor;
+    IconData statusIcon;
+
+    if (isCorrect) {
+      backgroundColor = Colors.green.withOpacity(0.1);
+      borderColor = Colors.green.withOpacity(0.3);
+      resultTextColor = Colors.green;
+      statusIcon = Icons.check_circle;
+    } else if (isPending) {
+      backgroundColor = Colors.orange.withOpacity(0.1);
+      borderColor = Colors.orange.withOpacity(0.3);
+      resultTextColor = Colors.orange.shade700;
+      statusIcon = Icons.schedule;
+    } else {
+      backgroundColor = Colors.red.withOpacity(0.1);
+      borderColor = Colors.red.withOpacity(0.3);
+      resultTextColor = Colors.red;
+      statusIcon = Icons.cancel;
+    }
+
     return Container(
-      padding: EdgeInsets.all(
-        Responsive.isMobile(context)
-            ? 8.0
-            : Responsive.isTablet(context)
-            ? 10.0
-            : 12.0,
-      ),
+      padding: EdgeInsets.all(Responsive.isMobile(context) ? 8.0 : 12.0),
       decoration: BoxDecoration(
-        color: isCorrect
-            ? Colors.green.withOpacity(0.1)
-            : Colors.red.withOpacity(0.1),
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isCorrect
-              ? Colors.green.withOpacity(0.3)
-              : Colors.red.withOpacity(0.3),
-          width: 1,
-        ),
+        border: Border.all(color: borderColor, width: 1),
       ),
       child: Row(
         children: [
@@ -647,104 +658,49 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                 Text(
                   title,
                   style: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 12,
-                      tablet: 13,
-                      desktop: 14,
-                    ),
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                SizedBox(
-                  height: Responsive.isMobile(context)
-                      ? 4.0
-                      : Responsive.isTablet(context)
-                      ? 6.0
-                      : 8.0,
-                ),
+                const SizedBox(height: 4),
                 Text(
                   predictedValue,
                   style: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 14,
-                      tablet: 15,
-                      desktop: 16,
-                    ),
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
             ),
           ),
-          if (actualValue != null) ...[
-            SizedBox(
-              width: Responsive.isMobile(context)
-                  ? 8.0
-                  : Responsive.isTablet(context)
-                  ? 10.0
-                  : 12.0,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Results:',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isPending ? 'Pending' : (actualValue ?? 'Pending'),
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: resultTextColor,
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Results:',
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 12,
-                        tablet: 13,
-                        desktop: 14,
-                      ),
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  SizedBox(
-                    height: Responsive.isMobile(context)
-                        ? 4.0
-                        : Responsive.isTablet(context)
-                        ? 6.0
-                        : 8.0,
-                  ),
-                  Text(
-                    actualValue,
-                    style: GoogleFonts.poppins(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 14,
-                        tablet: 15,
-                        desktop: 16,
-                      ),
-                      fontWeight: FontWeight.w500,
-                      color: isCorrect ? Colors.green : Colors.red,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          SizedBox(
-            width: Responsive.isMobile(context)
-                ? 8.0
-                : Responsive.isTablet(context)
-                ? 10.0
-                : 12.0,
           ),
-          Icon(
-            isCorrect ? Icons.check_circle : Icons.cancel,
-            size: Responsive.isMobile(context)
-                ? 20.0
-                : Responsive.isTablet(context)
-                ? 22.0
-                : 24.0,
-            color: isCorrect ? Colors.green : Colors.red,
-          ),
+          const SizedBox(width: 8),
+          Icon(statusIcon, color: resultTextColor, size: 20),
         ],
       ),
     );
@@ -776,6 +732,11 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
     if (result.toUpperCase().contains('HOME')) return 'Home Win';
     if (result.toUpperCase().contains('AWAY')) return 'Away Win';
     if (result.toUpperCase().contains('DRAW')) return 'Draw';
+
+    // Handle unknown or missing results
+    if (result.toUpperCase() == 'UNKNOWN' || result.isEmpty) {
+      return 'Pending';
+    }
 
     return result; // Return as-is if can't parse
   }
@@ -823,38 +784,51 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
           final key = entry.key;
           final predictedValue = entry.value.toString();
           final actualValue = prediction.actualMoreOptions?[key];
-          final isCorrect = _isMoreOptionCorrect(
-            key,
-            predictedValue,
-            actualValue,
-          );
+          final isPending =
+              actualValue == null || prediction.status == 'pending';
+
+          String status = 'pending';
+          if (!isPending) {
+            final isCorrect = _isMoreOptionCorrect(
+              key,
+              predictedValue,
+              actualValue!,
+            );
+            status = isCorrect ? 'correct' : 'incorrect';
+          }
+
+          final isCorrect = status == 'correct';
+          final isActualPending = status == 'pending';
+
+          Color backgroundColor;
+          Color borderColor;
+          Color resultTextColor;
+          IconData statusIcon;
+
+          if (isCorrect) {
+            backgroundColor = Colors.green.withOpacity(0.1);
+            borderColor = Colors.green.withOpacity(0.3);
+            resultTextColor = Colors.green;
+            statusIcon = Icons.check_circle;
+          } else if (isActualPending) {
+            backgroundColor = Colors.orange.withOpacity(0.1);
+            borderColor = Colors.orange.withOpacity(0.3);
+            resultTextColor = Colors.orange.shade700;
+            statusIcon = Icons.schedule;
+          } else {
+            backgroundColor = Colors.red.withOpacity(0.1);
+            borderColor = Colors.red.withOpacity(0.3);
+            resultTextColor = Colors.red;
+            statusIcon = Icons.cancel;
+          }
 
           return Container(
-            margin: EdgeInsets.only(
-              bottom: Responsive.isMobile(context)
-                  ? 6.0
-                  : Responsive.isTablet(context)
-                  ? 8.0
-                  : 10.0,
-            ),
-            padding: EdgeInsets.all(
-              Responsive.isMobile(context)
-                  ? 8.0
-                  : Responsive.isTablet(context)
-                  ? 10.0
-                  : 12.0,
-            ),
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isCorrect
-                  ? Colors.green.withOpacity(0.1)
-                  : Colors.red.withOpacity(0.1),
+              color: backgroundColor,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isCorrect
-                    ? Colors.green.withOpacity(0.3)
-                    : Colors.red.withOpacity(0.3),
-                width: 1,
-              ),
+              border: Border.all(color: borderColor, width: 1),
             ),
             child: Row(
               children: [
@@ -865,154 +839,51 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                       Text(
                         _formatMoreOptionLabel(key),
                         style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 12,
-                            tablet: 13,
-                            desktop: 14,
-                          ),
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      SizedBox(
-                        height: Responsive.isMobile(context)
-                            ? 4.0
-                            : Responsive.isTablet(context)
-                            ? 6.0
-                            : 8.0,
-                      ),
+                      const SizedBox(height: 4),
                       Text(
                         predictedValue,
                         style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 14,
-                            tablet: 15,
-                            desktop: 16,
-                          ),
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (actualValue != null) ...[
-                  SizedBox(
-                    width: Responsive.isMobile(context)
-                        ? 8.0
-                        : Responsive.isTablet(context)
-                        ? 10.0
-                        : 12.0,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Results:',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isActualPending
+                            ? 'Pending'
+                            : _formatActualValue(key, actualValue!),
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: resultTextColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Results:',
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 12,
-                              tablet: 13,
-                              desktop: 14,
-                            ),
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        SizedBox(
-                          height: Responsive.isMobile(context)
-                              ? 4.0
-                              : Responsive.isTablet(context)
-                              ? 6.0
-                              : 8.0,
-                        ),
-                        Text(
-                          _formatActualValue(key, actualValue),
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 14,
-                              tablet: 15,
-                              desktop: 16,
-                            ),
-                            fontWeight: FontWeight.w500,
-                            color: isCorrect ? Colors.green : Colors.red,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else ...[
-                  SizedBox(
-                    width: Responsive.isMobile(context)
-                        ? 8.0
-                        : Responsive.isTablet(context)
-                        ? 10.0
-                        : 12.0,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Results:',
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 12,
-                              tablet: 13,
-                              desktop: 14,
-                            ),
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        SizedBox(
-                          height: Responsive.isMobile(context)
-                              ? 4.0
-                              : Responsive.isTablet(context)
-                              ? 6.0
-                              : 8.0,
-                        ),
-                        Text(
-                          'Pending',
-                          style: GoogleFonts.poppins(
-                            fontSize: Responsive.responsiveFontSize(
-                              context,
-                              mobile: 14,
-                              tablet: 15,
-                              desktop: 16,
-                            ),
-                            fontWeight: FontWeight.w500,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 8.0
-                      : Responsive.isTablet(context)
-                      ? 10.0
-                      : 12.0,
                 ),
-                Icon(
-                  isCorrect ? Icons.check_circle : Icons.cancel,
-                  size: Responsive.isMobile(context)
-                      ? 20.0
-                      : Responsive.isTablet(context)
-                      ? 22.0
-                      : 24.0,
-                  color: isCorrect ? Colors.green : Colors.red,
-                ),
+                const SizedBox(width: 8),
+                Icon(statusIcon, color: resultTextColor, size: 20),
               ],
             ),
           );

@@ -132,25 +132,74 @@ router.post("/toggle", async (req, res) => {
 
 /**
  * @route POST /api/admin/predictions/matches/toggle
- * @desc Toggle prediction for specific matches
+ * @desc Toggle prediction for specific matches and set per-match status/scheduling
  */
 router.post("/matches/toggle", async (req, res) => {
   try {
-    const { matchId, enabled, isHidden } = req.body;
+    const { matchId, enabled, isHidden, status, openingTime, closingTime } = req.body;
     const db = admin.firestore();
     
     const updateData = {};
     if (enabled !== undefined) updateData.predictionEnabled = enabled;
     if (isHidden !== undefined) updateData.isHidden = isHidden;
     
+    // Per-match prediction status logic
+    if (status) {
+      const validStatuses = ["auto_24h", "scheduled", "forced_open", "forced_closed"];
+      if (validStatuses.includes(status)) {
+        updateData.predictionStatus = status;
+      }
+    }
+    
+    if (openingTime) {
+      updateData.predictionOpeningTime = Timestamp.fromDate(new Date(openingTime));
+    }
+    
+    if (closingTime) {
+      updateData.predictionClosingTime = Timestamp.fromDate(new Date(closingTime));
+    }
+
     const appConfig = require("../config/app_config");
     const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+    const matchRef = db.collection("fixtures").doc(seasonId).collection("matches").doc(matchId.toString());
+    const matchSnap = await matchRef.get();
     
-    await db.collection("fixtures")
-      .doc(seasonId)
-      .collection("matches")
-      .doc(matchId.toString())
-      .update(updateData);
+    if (!matchSnap.exists) {
+      return res.status(404).json({ success: false, error: "Match not found" });
+    }
+    
+    const currentData = matchSnap.data();
+    const currentStatus = currentData.predictionStatus || "auto_24h";
+    const currentIsHidden = currentData.isHidden === true;
+
+    // --- RULE ENFORCEMENT ---
+
+    // 1. If trying to HIDE a match (isHidden: true)
+    if (isHidden === true && !currentIsHidden) {
+      // Must not be Open or Scheduled
+      const predictionService = new PredictionService();
+      const statusEval = await predictionService.evaluatePredictionStatus(currentData);
+      
+      if (statusEval.isOpen || currentStatus === "scheduled") {
+        return res.status(400).json({ 
+          success: false, 
+          error: "You cannot hide a match that is currently OPEN or SCHEDULED for predictions." 
+        });
+      }
+    }
+
+    // 2. If trying to UPDATE STATUS (forced_open, scheduled, etc.)
+    if (status && status !== currentStatus) {
+      // Match must be visible (isHidden: false)
+      if (currentIsHidden && isHidden !== false) {
+        return res.status(400).json({ 
+          success: false, 
+          error: "This match is currently HIDDEN. You must SHOW the match before changing its prediction status." 
+        });
+      }
+    }
+
+    await matchRef.update(updateData);
     
     // Broadcast "pulse" to all users to refresh their fixture list
     await db.collection("systemConfig").doc("predictions").update({
@@ -159,7 +208,8 @@ router.post("/matches/toggle", async (req, res) => {
     
     res.json({
       success: true,
-      message: "Match prediction status updated successfully"
+      message: "Match prediction settings updated successfully",
+      data: updateData
     });
   } catch (error) {
     console.error("[ADMIN PREDICTIONS] Error toggling match prediction:", error);

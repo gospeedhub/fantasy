@@ -15,8 +15,13 @@ class ApiFootballService {
     this.quotaDocId = "daily_usage";
 
     // Cache for API status to prevent rate limiting
-    this._cachedStatus = null;
+    this._cachedStatus = null; 
     this._cachedStatusTime = 0;
+
+    // Cache for global quota stats (reduce Firestore reads)
+    this._cachedQuota = null;
+    this._lastQuotaFetch = 0;
+    this.QUOTA_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in ms
 
     // Get current season and league from central config
     const appConfig = require("../config/app_config");
@@ -63,7 +68,17 @@ class ApiFootballService {
 
     // 2. Global check from Firestore (authoritative)
     try {
-      const globalCount = await this._getGlobalRequestCount();
+      const now = Date.now();
+      let globalCount;
+
+      if (this._cachedQuota !== null && (now - this._lastQuotaFetch < this.QUOTA_CACHE_TTL)) {
+        globalCount = this._cachedQuota;
+      } else {
+        globalCount = await this._getGlobalRequestCount();
+        this._cachedQuota = globalCount;
+        this._lastQuotaFetch = now;
+      }
+
       // Sync local count with global count if global is higher
       if (globalCount > this.requestCount) {
         this.requestCount = globalCount;
@@ -116,6 +131,9 @@ class ApiFootballService {
       }, { merge: true });
 
       this.requestCount++;
+      // Invalidate quota cache to force fresh fetch on next check
+      this._cachedQuota = null;
+      this._lastQuotaFetch = 0;
     } catch (error) {
       console.error("[ERROR] Failed to increment global count:", error);
       this.requestCount++; // Still increment local

@@ -23,11 +23,34 @@ class DirectFirestoreService extends GetxService {
   // Cache expiration (15 minutes) - OPTIMIZATION: Increased from 5 to 15 mins to reduce reads
   static const Duration _cacheExpiration = Duration(minutes: 15);
   final Map<String, DateTime> _cacheTimestamps = {};
+  final RxString currentSeason = ''.obs; // Dynamic source of truth
 
   @override
   void onInit() {
     super.onInit();
     print('[INFO] DirectFirestoreService initialized');
+    _initializeSeason();
+  }
+
+  /// Initialize the current season from Firestore config
+  Future<void> _initializeSeason() async {
+    try {
+      final configDoc = await _firestore
+          .collection('systemConfig')
+          .doc('gameweekConfig')
+          .get();
+
+      if (configDoc.exists && configDoc.data() != null) {
+        final data = configDoc.data()!;
+        final newSeason = data['season'] as String?;
+        if (newSeason != null && newSeason.isNotEmpty) {
+          currentSeason.value = newSeason;
+          print('[INFO] DirectFirestoreService: Current season resolved: $newSeason');
+        }
+      }
+    } catch (e) {
+      print('[ERROR] DirectFirestoreService: Failed to initialize season - $e');
+    }
   }
 
   // ============================================================================
@@ -370,7 +393,7 @@ class DirectFirestoreService extends GetxService {
       // 2. Fetch all stats in parallel
       final statsResults = await getPlayersStatistics(
         playerIds,
-        season: '2025/26',
+        season: currentSeason.value,
       );
 
       // 3. Combine results
@@ -399,14 +422,19 @@ class DirectFirestoreService extends GetxService {
   /// Get multiple players' statistics in parallel (Optimization)
   Future<Map<String, Map<String, dynamic>?>> getPlayersStatistics(
     List<String> playerIds, {
-    String season = '2025/26',
+    String? season,
   }) async {
     try {
       final results = <String, Map<String, dynamic>?>{};
       final futures = <String, Future<Map<String, dynamic>?>>{};
 
+      final targetSeason = season ?? currentSeason.value;
+      if (targetSeason.isEmpty) {
+        throw Exception('Season not provided and currentSeason not yet initialized');
+      }
+
       for (final id in playerIds) {
-        futures[id] = getPlayerStatistics(id, season: season);
+        futures[id] = getPlayerStatistics(id, season: targetSeason);
       }
 
       final statsList = await Future.wait(futures.values);
@@ -431,10 +459,15 @@ class DirectFirestoreService extends GetxService {
   /// Firestore path: players/{playerId}/statistics/{seasonId}
   Future<Map<String, dynamic>?> getPlayerStatistics(
     String playerId, {
-    String season = '2024/25',
+    String? season,
   }) async {
     try {
-      final cacheKey = 'playerStats_${playerId}_$season';
+      final targetSeason = season ?? currentSeason.value;
+      if (targetSeason.isEmpty) {
+        throw Exception('Season not provided and currentSeason not yet initialized');
+      }
+
+      final cacheKey = 'playerStats_${playerId}_$targetSeason';
 
       // Check cache first
       if (_isCacheValid(cacheKey)) {
@@ -442,11 +475,11 @@ class DirectFirestoreService extends GetxService {
       }
 
       print(
-        '📈 DirectFirestoreService: Fetching statistics for player $playerId (season: $season)',
+        '📈 DirectFirestoreService: Fetching statistics for player $playerId (season: $targetSeason)',
       );
 
       // Sanitize season ID for Firestore document ID (2024/25 -> 2024_25)
-      final seasonId = season.replaceAll('/', '_');
+      final seasonId = targetSeason.replaceAll('/', '_');
 
       // Get player statistics from subcollection
       final statsDoc = await _firestore
@@ -716,15 +749,20 @@ class DirectFirestoreService extends GetxService {
   /// Get league standings
   /// Firestore path: standings/{seasonId}/teams/{teamId}
   Future<List<Map<String, dynamic>>> getLeagueStandings({
-    String season = '2024/25',
+    String? season,
   }) async {
     try {
+      final targetSeason = season ?? currentSeason.value;
+      if (targetSeason.isEmpty) {
+        throw Exception('Season not provided and currentSeason not yet initialized');
+      }
+      
       print(
-        '[INFO] DirectFirestoreService: Fetching league standings (season: $season)',
+        '[INFO] DirectFirestoreService: Fetching league standings (season: $targetSeason)',
       );
 
       // Sanitize season ID for Firestore document ID (2024/25 -> 2024_25)
-      final seasonId = season.replaceAll('/', '_');
+      final seasonId = targetSeason.replaceAll('/', '_');
 
       // Get standings from subcollection
       final snapshot = await _firestore
@@ -751,17 +789,22 @@ class DirectFirestoreService extends GetxService {
   /// Get fixtures
   /// Firestore path: fixtures/{seasonId}/matches/{fixtureId}
   Future<List<Map<String, dynamic>>> getFixtures({
-    String season = '2024/25',
+    String? season,
     int? gameweek,
     int? limit,
   }) async {
     try {
+      final targetSeason = season ?? currentSeason.value;
+      if (targetSeason.isEmpty) {
+        throw Exception('Season not provided and currentSeason not yet initialized');
+      }
+
       print(
-        '[INFO] DirectFirestoreService: Fetching fixtures (season: $season${gameweek != null ? ', gameweek: $gameweek' : ''})',
+        '[INFO] DirectFirestoreService: Fetching fixtures (season: $targetSeason${gameweek != null ? ', gameweek: $gameweek' : ''})',
       );
 
       // Sanitize season ID for Firestore document ID (2024/25 -> 2024_25)
-      final seasonId = season.replaceAll('/', '_');
+      final seasonId = targetSeason.replaceAll('/', '_');
 
       Query query = _firestore
           .collection('fixtures')

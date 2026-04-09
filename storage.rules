@@ -7,9 +7,17 @@ service firebase.storage {
       allow read, write, delete: if request.auth != null && request.auth.uid == userId;
     }
     
+    // Allow public read for teams and players assets
+    match /teams/{allPaths=**} {
+      allow read: if true;
+    }
+    match /players/{allPaths=**} {
+      allow read: if true;
+    }
+    
     // Default rule - deny all other access
     match /{allPaths=**} {
-      allow read, write: if false;
+      allow read, write: if request.auth != null;
     }
   }
 }

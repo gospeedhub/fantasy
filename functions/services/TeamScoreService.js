@@ -73,6 +73,32 @@ class TeamScoreService {
         // Don't fail the entire operation if UserPoints update fails
       }
 
+      try {
+        const TeamStatisticsService = require("./TeamStatisticsService");
+        const teamStatisticsService = new TeamStatisticsService();
+        await teamStatisticsService.upsertTeamManagementHistorySnapshot(
+          userId,
+          {
+            userId,
+            gameweek,
+            season,
+            totalPoints: teamScore.totalScore,
+            totalScore: teamScore.totalScore,
+            rank: teamScore.rank || 0,
+            captainPoints: teamScore.captainPoints,
+            benchPoints: teamScore.benchPoints,
+            source: "team_score_calculation",
+          },
+          season,
+          {
+            source: "team_score_calculation",
+            finalised: false,
+          },
+        );
+      } catch (historyError) {
+        console.error(`[ERROR] Failed to update team management history for user ${userId}:`, historyError);
+      }
+
       console.log(`[SUCCESS] Team score calculated: ${teamScore.totalScore} points`);
 
       return {
@@ -697,6 +723,32 @@ class TeamScoreService {
       } catch (userPointsError) {
         console.error(`[ERROR] Failed to update UserPoints for user ${userId}:`, userPointsError);
         // Don't fail the entire operation if UserPoints update fails
+      }
+
+      try {
+        const TeamStatisticsService = require("./TeamStatisticsService");
+        const teamStatisticsService = new TeamStatisticsService();
+        await teamStatisticsService.upsertTeamManagementHistorySnapshot(
+          userId,
+          {
+            userId,
+            gameweek,
+            season,
+            totalPoints: teamScore.totalScore,
+            totalScore: teamScore.totalScore,
+            rank: teamScore.rank || 0,
+            captainPoints: teamScore.captainPoints,
+            benchPoints: teamScore.benchPoints,
+            source: "team_score_realtime",
+          },
+          season,
+          {
+            source: "team_score_realtime",
+            finalised: false,
+          },
+        );
+      } catch (historyError) {
+        console.error(`[ERROR] Failed to update team management history for user ${userId}:`, historyError);
       }
 
       // Log the calculation

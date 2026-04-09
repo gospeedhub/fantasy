@@ -731,7 +731,7 @@ class _SeasonWinnerPredictionScreenState
                           items: validTeams.map((team) {
                             final id = team['id'].toString();
                             final name =
-                                team['name']?.toString() ?? 'Unknown Team';
+                                team['name']?.toString() ?? 'Pending';
                             final logo = team['logoUrl']?.toString();
 
                             return DropdownMenuItem<String>(
@@ -793,8 +793,8 @@ class _SeasonWinnerPredictionScreenState
                           // SELECTED DISPLAY: can be richer (field width is bounded)
                           selectedItemBuilder: (context) {
                             return validTeams.map((team) {
-                              final name =
-                                  team['name']?.toString() ?? 'Unknown Team';
+                            final name =
+                                team['name']?.toString() ?? 'Pending';
                               final logo = team['logoUrl']?.toString();
                               return Row(
                                 mainAxisSize: MainAxisSize.min,

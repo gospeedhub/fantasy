@@ -49,11 +49,14 @@ class CronSchedulerManager {
     const bridge = ExecutionBridgeService.getInstance();
     
     // We trigger it asynchronously to avoid blocking the Admin UI / Request
-    const result = await bridge.execute(jobId, { isManual: true });
+    // Note: bridge.execute handles its own logging and state cleanup
+    bridge.execute(jobId, { isManual: true }).catch(err => {
+      this.logger.error(`Background execution for ${jobId} failed: ${err.message}`);
+    });
     
     return {
-      success: result.success,
-      error: result.errorMessage,
+      success: true,
+      message: "Task started in background",
       queued: false
     };
   }

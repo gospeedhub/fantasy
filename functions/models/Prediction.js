@@ -1,3 +1,4 @@
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 
 class SeasonWinnerPrediction {
@@ -10,8 +11,8 @@ class SeasonWinnerPrediction {
     this.topScorer = data.topScorer || null;
     this.actualGoals = data.actualGoals || null;
     this.actualTopScorer = data.actualTopScorer || null;
-    this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
-    this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.createdAt = data.createdAt || FieldValue.serverTimestamp();
+    this.updatedAt = data.updatedAt || FieldValue.serverTimestamp();
     this.isCorrect = data.isCorrect !== undefined ? data.isCorrect : null;
     this.pointsAwarded = data.pointsAwarded || 0;
   }
@@ -118,8 +119,8 @@ class WeeklyMatchPrediction {
 
     // Metadata
     this.matchKickoff = data.matchKickoff || null;
-    this.createdAt = data.createdAt || admin.firestore.FieldValue.serverTimestamp();
-    this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.createdAt = data.createdAt || FieldValue.serverTimestamp();
+    this.updatedAt = data.updatedAt || FieldValue.serverTimestamp();
     this.processedAt = data.processedAt || null;
   }
 
@@ -221,11 +222,14 @@ class WeeklyMatchPrediction {
   }
 
   // Check if prediction can be made (before match starts)
-  canPredict() {
-    if (!this.matchKickoff) return false;
+  canPredict(authoritativeKickoff = null) {
+    const kickoffSource = authoritativeKickoff || this.matchKickoff;
+    if (!kickoffSource) return false;
 
     // Handle both Firestore timestamp and regular Date objects
-    const kickoffDate = this.matchKickoff.toDate ? this.matchKickoff.toDate() : new Date(this.matchKickoff);
+    const kickoffDate = kickoffSource.toDate ? kickoffSource.toDate() : new Date(kickoffSource);
+    
+    // Strict requirement: Predictions must be submitted BEFORE the match starts
     return new Date() < kickoffDate;
   }
 
@@ -463,7 +467,7 @@ class PredictionStats {
     // Ranking
     this.rank = data.rank || 0;
 
-    this.updatedAt = data.updatedAt || admin.firestore.FieldValue.serverTimestamp();
+    this.updatedAt = data.updatedAt || FieldValue.serverTimestamp();
   }
 
   // Convert to Firestore document
@@ -557,7 +561,7 @@ class PredictionStats {
         (highConfidenceCorrect / this.highConfidencePredictions) * 100 : 0;
     }
 
-    this.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+    this.updatedAt = FieldValue.serverTimestamp();
   }
 }
 

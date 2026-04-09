@@ -35,6 +35,12 @@ class ReferralController extends GetxController {
   final RxMap<String, String> deletedUsers =
       <String, String>{}.obs; // UID -> Name
   final RxBool isLoadingNetwork = false.obs;
+  
+  // Pagination limits for each level
+  final RxInt limitLevel1 = 5.obs;
+  final RxInt limitLevel2 = 5.obs;
+  final RxInt limitLevel3 = 5.obs;
+
 
   // Internal reactive state for Firestore streams
   final Rx<DocumentSnapshot<Map<String, dynamic>>?> _userDoc = Rx(null);
@@ -591,19 +597,26 @@ class ReferralController extends GetxController {
     return {};
   }
 
-  /// Fetch user details for all users in the referral network
+  /// Fetch detailed user data for the referral network with optional limits
   Future<void> fetchNetworkUsers() async {
     final currentStats = stats.value;
     if (currentStats == null) return;
 
     final network = currentStats.network;
+    
+    // Get only the UIDs within the current limits for each level
+    final level1Uids = network.level1.take(limitLevel1.value).toList();
+    final level2Uids = network.level2.take(limitLevel2.value).toList();
+    final level3Uids = network.level3.take(limitLevel3.value).toList();
+
     final allUids = <String>{
-      ...network.level1,
-      ...network.level2,
-      ...network.level3,
+      ...level1Uids,
+      ...level2Uids,
+      ...level3Uids,
     };
 
     if (allUids.isEmpty) return;
+
 
     // Filter out already fetched users or known deleted users
     final uidsToFetch = allUids
@@ -685,4 +698,38 @@ class ReferralController extends GetxController {
 
     return null;
   }
+
+  /// Load more users for a specific level
+  void loadMore(int level) {
+    switch (level) {
+      case 1:
+        limitLevel1.value += 10;
+        break;
+      case 2:
+        limitLevel2.value += 10;
+        break;
+      case 3:
+        limitLevel3.value += 10;
+        break;
+    }
+    fetchNetworkUsers();
+  }
+
+  /// Reset limit for a specific level back to the initial 5
+  void showLess(int level) {
+    switch (level) {
+      case 1:
+        limitLevel1.value = 5;
+        break;
+      case 2:
+        limitLevel2.value = 5;
+        break;
+      case 3:
+        limitLevel3.value = 5;
+        break;
+    }
+    // No need to re-fetch as the data is already in networkUsers map
+  }
 }
+
+

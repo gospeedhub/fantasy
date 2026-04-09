@@ -190,8 +190,24 @@ class UserPointsService {
       // Handle user bonuses from users collection
       if (userDocResult.status === "fulfilled" && userDocResult.value.exists) {
         const userData = userDocResult.value.data();
-        breakdown.signupBonus = userData.signupBonus || 0;
-        breakdown.draftBonus = userData.draftBonus || 0;
+        
+        // Handle numerical or legacy boolean values for signup bonus (30 pts)
+        if (userData.signupBonus === true || userData.hasReceivedSignupBonus === true) {
+          breakdown.signupBonus = 30;
+        } else {
+          breakdown.signupBonus = typeof userData.signupBonus === "number" ? userData.signupBonus : (userData.signupBonus ? 30 : 0);
+        }
+
+        // Handle numerical or legacy boolean values for draft bonus (20 pts)
+        if (userData.draftBonus === true || userData.hasReceivedDraftBonus === true) {
+          breakdown.draftBonus = 20;
+        } else {
+          breakdown.draftBonus = typeof userData.draftBonus === "number" ? userData.draftBonus : (userData.draftBonus ? 20 : 0);
+        }
+
+        // Handle legacy referralBonus in users document (Fallback if no transaction records)
+        const documentReferralBonus = typeof userData.referralBonus === "number" ? userData.referralBonus : 0;
+        breakdown.referralPoints = Math.max(breakdown.referralPoints, documentReferralBonus);
       }
 
       // Log any errors
@@ -223,19 +239,19 @@ class UserPointsService {
    */
   async getTeamPerformancePoints(userId, season = appConfig.getCurrentSeasonString()) {
     try {
-      // FIXED: Use userPoints.pointsBreakdown.teamPerformance directly
-      // This is the correct source because WeeklyPointsService updates it via updateUserPoints()
-      const userPointsDoc = await this.db.collection("userPoints").doc(userId).get();
+      // Calculate team performance points from weekly scores
+      const performanceSnapshot = await this.db.collection("userWeeklyPerformance")
+        .where("userId", "==", userId)
+        .where("season", "==", season)
+        .get();
 
-      if (!userPointsDoc.exists) {
-        console.log(`[INFO] UserPoints document not found for ${userId}, returning 0`);
-        return 0;
-      }
+      let teamPerformance = 0;
+      performanceSnapshot.forEach(doc => {
+        const data = doc.data();
+        teamPerformance += data.totalPoints || 0;
+      });
 
-      const userData = userPointsDoc.data();
-      const teamPerformance = userData.pointsBreakdown?.teamPerformance || 0;
-
-      console.log(`[SUCCESS] Got team performance points for ${userId}: ${teamPerformance} (from userPoints.pointsBreakdown.teamPerformance)`);
+      console.log(`[SUCCESS] Got team performance points for ${userId}: ${teamPerformance} (summed from userWeeklyPerformance)`);
       return teamPerformance;
     } catch (error) {
       console.error(`[ERROR] Error getting team performance points for ${userId}:`, error);
@@ -373,9 +389,7 @@ class UserPointsService {
         teamName = teamData.teamName || `Team ${userId.substring(0, 8)}`;
       }
 
-      // LOGIC FIX: Calculate delta to allow idempotent updates
-      // Instead of blindly incrementing, we check the previous value for this gameweek/source
-      // and only add the difference. This solves the "double counting" issue on re-runs.
+      // Calculate delta
 
       let delta = points; // Default to full points if no history exists
       let previousPoints = 0;
@@ -398,8 +412,8 @@ class UserPointsService {
 
       const gameweekFieldName = sourceFieldMap[source] || source;
 
-      const additiveSources = ["referralPoints", "predictionPoints"];
-      const isAdditive = additiveSources.includes(gameweekFieldName) || metadata.isAdditive;
+      const additiveSources = ["referral_bonus", "predictionPoints", "prediction_points", "referral_points"];
+      const isAdditive = additiveSources.includes(source) || additiveSources.includes(gameweekFieldName) || metadata.isAdditive;
 
       if (metadata.gameweek && userPointsDoc.exists) {
         const data = userPointsDoc.data();
@@ -411,8 +425,6 @@ class UserPointsService {
           data.gameweekBreakdown[gameweek][gameweekFieldName] !== undefined) {
           
           if (isAdditive) {
-            // For additive sources, delta is just the points to add
-            // We don't subtract previous points because each call is a new event
             delta = points;
             previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
             console.log(`[ADDITIVE] Adding ${points} points to existing ${previousPoints} for ${source} in GW${gameweek}`);
@@ -424,16 +436,17 @@ class UserPointsService {
         }
       }
 
-      //prevent double registration count
+      // Reset deltas
       let mainDelta = delta;
       if (justInitialized) {
         mainDelta = 0;
-        console.log(`[IDEMPOTENT] Document just initialized. Setting main totals delta to 0 to prevent double counting.`);
+        delta = 0;
+        console.log(`[IDEMPOTENT] Document just initialized. Setting all deltas to 0 to prevent double counting.`);
       }
 
       if (metadata.skipMainTotals) {
         mainDelta = 0;
-        console.log(`[IDEMPOTENT] skipMainTotals is true. Setting main totals delta to 0 to prevent double counting new signups.`);
+        console.log(`[IDEMPOTENT] skipMainTotals is true. Setting main totals delta to 0 to prevent double counting.`);
       }
 
       // If delta is 0, we still update the timestamp/metadata but don't change totals
@@ -616,13 +629,11 @@ class UserPointsService {
         _version: FieldValue.increment(1),
       });
 
-      // CRITICAL: Fix any inconsistent gameweek points totals
+      // Update gameweek points totals
       console.log(`[FIX] Recalculating gameweek points totals for user ${userId}...`);
       await this.recalculateAllGameweekPointsTotals(userId, season);
 
-      // CRITICAL: Recalculate gameweek ranks for all gameweeks after points change
-      // OPTIMIZATION: Disabled to prevent massive Firestore writes on every update
-      // console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId} after points change...`);
+      // Update gameweek ranks
       // await this.recalculateUserGameweekRanks(userId, season);
 
       // Invalidate cache
@@ -923,6 +934,7 @@ class UserPointsService {
             return {
               userId,
               displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
+              userDisplayName: userData.displayName || `User ${userId.substring(0, 8)}`,
               teamName: userData.teamName || "No Team",
               gameweekPoints: gameweekPoints.totalPoints,
               gameweekBreakdown: gameweekPoints.breakdown,
@@ -936,6 +948,7 @@ class UserPointsService {
             return {
               userId,
               displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
+              userDisplayName: userData.displayName || `User ${userId.substring(0, 8)}`,
               teamName: userData.teamName || "No Team",
               gameweekPoints: 0,
               gameweekBreakdown: {
@@ -1200,6 +1213,37 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Team performance points
    */
+  async getPlayerPointsForGameweek(playerId, gameweek, season = appConfig.getCurrentSeasonString()) {
+    try {
+      const safeSeason = season.replace(/\//g, "-");
+      const doc = await this.db.collection("weekly_player_points")
+        .doc(`${playerId}_${gameweek}_${safeSeason}`)
+        .get();
+
+      if (doc.exists) {
+        return doc.data().pointsTotal || 0;
+      }
+
+      // Fallback to player_match_points
+      const snapshot = await this.db.collection("player_match_points")
+        .where("playerId", "==", playerId)
+        .where("gameweek", "==", gameweek)
+        .where("season", "==", season)
+        .get();
+
+      let total = 0;
+      snapshot.forEach(d => {
+        total += d.data().pointsTotal || 0;
+      });
+      return total;
+    } catch (error) {
+      console.error(`[ERROR] Error getting points for player ${playerId}:`, error);
+      return 0;
+    }
+  }
+
+  /**
+   * Get team performance points for a specific gameweek
   async getTeamPerformancePointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
@@ -1218,12 +1262,18 @@ class UserPointsService {
 
       // Calculate points for selected players
       for (const player of selectedPlayers) {
-        const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
+        const playerId = typeof player === "string" ? player : (player.id || player.playerId);
+        if (!playerId) continue;
+
+        const playerPoints = await this.getPlayerPointsForGameweek(playerId, gameweek, season);
 
         // Apply captain/vice-captain multipliers
-        if (captain && captain.id === player.id) {
+        const captainId = typeof captain === "string" ? captain : captain?.id;
+        const viceCaptainId = typeof viceCaptain === "string" ? viceCaptain : viceCaptain?.id;
+
+        if (captainId === playerId) {
           totalPoints += playerPoints * 2; // Captain gets double points
-        } else if (viceCaptain && viceCaptain.id === player.id) {
+        } else if (viceCaptainId === playerId) {
           totalPoints += playerPoints * 1.5; // Vice-captain gets 1.5x points
         } else {
           totalPoints += playerPoints;
@@ -1232,7 +1282,10 @@ class UserPointsService {
 
       // Calculate points for substitutes (usually lower weight)
       for (const player of substitutes) {
-        const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
+        const playerId = typeof player === "string" ? player : (player.id || player.playerId);
+        if (!playerId) continue;
+        
+        const playerPoints = await this.getPlayerPointsForGameweek(playerId, gameweek, season);
         totalPoints += Math.floor(playerPoints * 0.5); // Substitutes get 50% points
       }
 
@@ -1323,6 +1376,7 @@ class UserPointsService {
         season: safeSeason,
         originalSeason: season,
         rankings,
+        standings: rankings, // Alias for backward compatibility with WeeklyPointsService callers
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ?
           rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0,

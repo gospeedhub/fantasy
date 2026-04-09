@@ -24,25 +24,30 @@ class PredictionNotificationService {
 
   /**
    * Get the first upcoming match from Firestore
-   * Tries multiple collection structures for compatibility
+   * Handles both Timestamp and String kickoff formats
    * @return {Promise<Object|null>} Match document data or null
    */
   async getFirstUpcomingMatch() {
-    // Try fixtures collection with sanitized season format
+    const now = new Date();
+    const nowISO = now.toISOString();
+
+    // Prioritize fixtures collection with safe season format (2025_26)
+    const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+    
     let matchesSnapshot = await this.db
       .collection("fixtures")
-      .doc("2025_26")
+      .doc(seasonId)
       .collection("matches")
-      .where("kickoff", ">", Timestamp.now())
+      .where("kickoff", ">", nowISO)
       .orderBy("kickoff", "asc")
       .limit(1)
       .get();
 
-    // Try alternative season format with dash (matches typical safe format)
+    // Fallback: Try with Timestamp if ISO string yielded nothing (handles mixed data)
     if (matchesSnapshot.empty) {
       matchesSnapshot = await this.db
         .collection("fixtures")
-        .doc("2025-26")
+        .doc(seasonId)
         .collection("matches")
         .where("kickoff", ">", Timestamp.now())
         .orderBy("kickoff", "asc")
@@ -50,11 +55,24 @@ class PredictionNotificationService {
         .get();
     }
 
-    // Try direct matches collection
+    // Secondary Fallback: Try alternative season formats
+    if (matchesSnapshot.empty) {
+      const altSeasonId = appConfig.getCurrentSeasonString().replace(/\//g, "-");
+      matchesSnapshot = await this.db
+        .collection("fixtures")
+        .doc(altSeasonId)
+        .collection("matches")
+        .where("kickoff", ">", nowISO)
+        .orderBy("kickoff", "asc")
+        .limit(1)
+        .get();
+    }
+
+    // Tertiary Fallback: Try direct matches collection
     if (matchesSnapshot.empty) {
       matchesSnapshot = await this.db
         .collection("matches")
-        .where("kickoff", ">", Timestamp.now())
+        .where("kickoff", ">", nowISO)
         .orderBy("kickoff", "asc")
         .limit(1)
         .get();
@@ -100,8 +118,9 @@ class PredictionNotificationService {
       if (!firstMatch) {
         console.log("[PREDICTION NOTIFICATION] No upcoming matches found");
         return {
-          success: false,
-          message: "No upcoming matches found",
+          success: true,
+          message: "No upcoming matches found - nothing to notify",
+          notified: false,
         };
       }
 
@@ -131,8 +150,9 @@ class PredictionNotificationService {
       if (!isWithin24Hours) {
         console.log(`[PREDICTION NOTIFICATION] Prediction window not open yet (${daysUntilKickoff.toFixed(2)} days remaining, need to be within 24 hours)`);
         return {
-          success: false,
-          message: "Not within 24 hours of first match kickoff",
+          success: true,
+          message: "Not within 24 hours of first match kickoff - no notification needed",
+          notified: false,
           hoursUntilKickoff: hoursUntilKickoff,
           daysUntilKickoff: daysUntilKickoff,
         };
@@ -157,8 +177,9 @@ class PredictionNotificationService {
 
         console.log(`[PREDICTION NOTIFICATION] Notification already sent for Gameweek ${gameweek} at ${sentAt.toISOString()} (${hoursSinceSent.toFixed(2)} hours ago)`);
         return {
-          success: false,
+          success: true,
           message: "Notification already sent for this gameweek",
+          notified: false,
           sentAt: sentAt.toISOString(),
           hoursSinceSent: hoursSinceSent,
         };

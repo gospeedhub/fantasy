@@ -344,6 +344,43 @@ router.post("/weekly-match", async (req, res) => {
   }
 });
 
+// Create bulk weekly match predictions
+router.post("/bulk-weekly", async (req, res) => {
+  try {
+    const { predictions } = req.body;
+    const userId = req.user?.uid || req.headers["user-id"];
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: "User ID is required",
+      });
+    }
+
+    if (!predictions || !Array.isArray(predictions) || predictions.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Predictions array is required and must not be empty",
+      });
+    }
+
+    const predictionService = new PredictionService();
+    const result = await predictionService.createBulkPredictions(predictions, userId);
+
+    res.json({
+      success: true,
+      data: result,
+      message: `Bulk predictions processed: ${result.successCount} succeeded, ${result.failedCount} failed`,
+    });
+  } catch (error) {
+    console.error("Error creating bulk weekly match predictions:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
 // Get user's prediction stats
 router.get("/stats/:userId", async (req, res) => {
   try {

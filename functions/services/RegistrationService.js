@@ -181,7 +181,8 @@ class RegistrationService {
           }
         });
 
-        const referralId = this.db.collection("referrals").doc().id;
+        // Referral record
+        const referralId = `ref_${userId}`;
         batch.set(this.db.collection("referrals").doc(referralId), {
           id: referralId,
           referrerId: referredBy,

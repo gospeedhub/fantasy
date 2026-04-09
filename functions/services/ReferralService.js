@@ -73,13 +73,14 @@ class ReferralService {
         batch.update(this.db.collection("users").doc(referrerId), updateData);
 
         // 2. Create points transaction record
-        const transactionId = this.db.collection("pointsTransactions").doc().id;
+        // Points transaction
+        const transactionId = `ref_bonus_${level}_${newUserId}`;
         batch.set(this.db.collection("pointsTransactions").doc(transactionId), {
             id: transactionId,
             userId: referrerId,
             type: `level${level}_bonus`,
             points: pointsToAward,
-            referralId: `ref_${newUserId}`, // Unique reference for this referral event
+            referralId: `ref_${newUserId}`,
             description: `Level ${level} referral bonus`,
             referredUserId: newUserId,
             createdAt: FieldValue.serverTimestamp(),
@@ -149,6 +150,36 @@ class ReferralService {
       throw error;
     }
   }
+
+  /**
+   * Synchronizes a user's display name across all ancestors' referral hierarchy documents.
+   * Ensures the name is retained even after account deletion.
+   *
+   * @param {string} userId - UID of the user whose name is changing.
+   * @param {string} newDisplayName - The new display name.
+   * @param {string[]} referralPath - Ancestor array of the user.
+   * @returns {Promise<void>}
+   */
+  async updateDisplayNameInHierarchy(userId, newDisplayName, referralPath) {
+    if (!referralPath || referralPath.length === 0) return;
+
+    const batch = this.db.batch();
+
+    // Update the name map for each ancestor in the hierarchy
+    for (const ancestorId of referralPath) {
+      if (!ancestorId) continue;
+
+      const hierarchyRef = this.db.collection("referralHierarchy").doc(ancestorId);
+      batch.set(hierarchyRef, {
+        [`userNames.${userId}`]: newDisplayName,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+
+    await batch.commit();
+    console.log(`[SYNC] Synchronized display name for user ${userId} across ${referralPath.length} ancestors`);
+  }
 }
+
 
 module.exports = ReferralService;
