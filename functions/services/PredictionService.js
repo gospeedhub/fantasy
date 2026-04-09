@@ -11,11 +11,14 @@ class PredictionService {
   }
 
   // Centralized logic for evaluating if predictions are allowed
-  async evaluatePredictionStatus(matchKickoff = null) {
+  // Now strictly per-match, no global fallback for status
+  async evaluatePredictionStatus(matchData = null) {
     try {
-      const settingsDoc = await this.db.collection("systemConfig").doc("predictions").get();
-      const settings = settingsDoc.exists ? settingsDoc.data() : { status: "auto_24h" };
-      
+      // If no match data provided, we can't determine status in the new per-match model
+      if (!matchData) {
+        return { isOpen: false, status: "error", message: "Match data is required for status evaluation." };
+      }
+
       const statusMap = {
         "auto": "auto_24h",
         "auto_24h": "auto_24h",
@@ -26,30 +29,31 @@ class PredictionService {
         "forced_closed": "forced_closed"
       };
       
-      const status = statusMap[settings.status] || "auto_24h";
+      // Get status from match data, defaulting to auto_24h if not set
+      const status = statusMap[matchData.predictionStatus] || "auto_24h";
       
       if (status === "forced_open") {
-        return { isOpen: true, status: "forced_open", message: "Predictions are forced open by admin" };
+        return { isOpen: true, status: "forced_open", message: "Predictions are forced open for this match" };
       }
       
       if (status === "forced_closed") {
         return { 
           isOpen: false, 
           status: "forced_closed", 
-          message: "Predictions are currently closed by administration.",
-          reason: settings.reason || "Administrative maintenance"
+          message: "Predictions are currently closed for this match.",
+          reason: matchData.predictionClosedReason || "Administrative maintenance"
         };
       }
 
       const now = new Date();
 
-      // Case: Scheduled Window (Explicit timestamps)
+      // Case: Scheduled Window (Explicit timestamps on match)
       if (status === "scheduled") {
-        const openingTime = settings.predictionOpeningTime ? settings.predictionOpeningTime.toDate() : null;
-        const closingTime = settings.predictionClosingTime ? settings.predictionClosingTime.toDate() : null;
+        const openingTime = matchData.predictionOpeningTime ? (matchData.predictionOpeningTime.toDate ? matchData.predictionOpeningTime.toDate() : new Date(matchData.predictionOpeningTime)) : null;
+        const closingTime = matchData.predictionClosingTime ? (matchData.predictionClosingTime.toDate ? matchData.predictionClosingTime.toDate() : new Date(matchData.predictionClosingTime)) : null;
 
         if (!openingTime || !closingTime) {
-          return { isOpen: false, status: "scheduled", message: "Scheduled window is not properly configured." };
+          return { isOpen: false, status: "scheduled", message: "Scheduled window is not properly configured for this match." };
         }
 
         if (now < openingTime) {
@@ -65,7 +69,7 @@ class PredictionService {
           return { 
             isOpen: false, 
             status: "scheduled", 
-            message: "Predictions for this period have closed.",
+            message: "Predictions for this match have closed.",
             closedAt: closingTime.toISOString()
           };
         }
@@ -73,25 +77,17 @@ class PredictionService {
         return { isOpen: true, status: "scheduled", message: "Predictions are currently open within the scheduled window." };
       }
       
-      // Case: Auto (24h Window logic)
-      if (!matchKickoff) {
-        // If no specific match provided, we check if ANY upcoming match is within 24h
-        const earliestMatch = await this.fixtureService.getUpcomingMatchesForPrediction(1, false, false);
-        if (!earliestMatch || earliestMatch.length === 0) {
-          return { isOpen: false, status: "auto_24h", message: "No upcoming matches found" };
-        }
-        matchKickoff = earliestMatch[0].kickoff;
-      }
-      
-      const kickoff = new Date(matchKickoff);
+      // Case: Auto (24h Window logic) - Default
+      const kickoff = new Date(matchData.kickoff);
       const hoursUntilKickoff = (kickoff.getTime() - now.getTime()) / (1000 * 60 * 60);
       
-      const isOpen = hoursUntilKickoff <= 24 && hoursUntilKickoff >= -2; // Open 24h before, close 2h after (or handled by canPredict)
+      //Predictions open 24h before and close AT kickoff
+      const isOpen = hoursUntilKickoff <= 24 && hoursUntilKickoff > 0; 
       
       return { 
         isOpen, 
         status: "auto_24h", 
-        message: isOpen ? "Prediction window is open" : "Prediction window not open yet (opens 24 hours before kickoff)",
+        message: isOpen ? "Prediction window is open" : "Prediction window is closed (Predictions only accepted up to kickoff)",
         hoursRemaining: hoursUntilKickoff > 0 ? hoursUntilKickoff : 0
       };
     } catch (error) {
@@ -216,13 +212,7 @@ class PredictionService {
 
       // Use Transaction to prevent race conditions
       await this.db.runTransaction(async (transaction) => {
-        // 1. Check Authority Status
-        const statusEval = await this.evaluatePredictionStatus(predictionData.matchKickoff);
-        if (!statusEval.isOpen) {
-          throw new Error(statusEval.message);
-        }
-
-        // 2. Check individual match lockout and hidden status
+        // 1. Fetch match document first to get granular authority
         const numericId = predictionData.matchId.replace("match_", "");
         const appConfig = require("../config/app_config");
         const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
@@ -234,11 +224,15 @@ class PredictionService {
         }
         
         const matchData = matchSnapshot.data();
-        if (matchData.isHidden === true) {
-          throw new Error("This match is currently unavailable for predictions.");
+
+        // 2. Evaluate status using granular match data (respects forced_open, scheduled, etc.)
+        const statusEval = await this.evaluatePredictionStatus(matchData);
+        if (!statusEval.isOpen) {
+          throw new Error(statusEval.message || "Match predictions are currently closed.");
         }
 
-        if (!prediction.canPredict()) {
+        // Authoritative Security: Trust the matchData kickoff from Firestore, NOT the user payload
+        if (!prediction.canPredict(matchData.kickoff)) {
           throw new Error("Cannot make prediction after match has started or within 5 minutes of kickoff");
         }
 
@@ -270,6 +264,126 @@ class PredictionService {
       return createdPrediction;
     } catch (error) {
       console.error("[ERROR] Error creating weekly match prediction:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create multiple weekly match predictions in a single transaction
+   * @param {Array} predictionsArray Array of prediction data objects
+   * @param {string} userId User ID
+   * @returns {Promise<Object>} Summary of processing
+   */
+  async createBulkPredictions(predictionsArray, userId) {
+    try {
+      console.log(`[PREDICTION] Creating bulk predictions (${predictionsArray.length} items) for user: ${userId}`);
+      
+      const results = {
+        success: [],
+        failed: []
+      };
+
+      if (!predictionsArray || predictionsArray.length === 0) {
+        return { successCount: 0, failedCount: 0, results };
+      }
+
+      const appConfig = require("../config/app_config");
+      const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
+
+      for (const predictionData of predictionsArray) {
+        try {
+          const transactionResult = await this.db.runTransaction(async (transaction) => {
+            // Determine if this is an advanced prediction based on moreOptions
+            const hasAdvancedOptions = predictionData.moreOptions && 
+                                      Object.keys(predictionData.moreOptions).length > 0;
+            
+            const prediction = new WeeklyMatchPrediction({
+              ...predictionData,
+              predictionType: hasAdvancedOptions ? "ADVANCED_PREDICTION" : "MATCH_RESULT",
+              userId,
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+
+            // 1. Internal Model Validation (Base fields)
+            const errors = prediction.validate();
+            if (errors.length > 0) {
+              throw new Error(`Validation: ${errors.join(", ")}`);
+            }
+
+            // 2. Advanced Validation (If applicable)
+            if (hasAdvancedOptions) {
+              const advancedErrors = this.validateAdvancedPredictions(prediction);
+              if (advancedErrors.length > 0) {
+                throw new Error(`Advanced Validation: ${advancedErrors.join(", ")}`);
+              }
+            }
+
+            // 2. Fetch Match Authority
+            const numericId = predictionData.matchId.replace("match_", "");
+            const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
+            const matchSnapshot = await transaction.get(matchRef);
+            
+            if (!matchSnapshot.exists) {
+              throw new Error("Match information not found");
+            }
+            
+            const matchData = matchSnapshot.data();
+
+            // 3. Security: Check if match is hidden
+            if (matchData.isHidden === true) {
+              throw new Error("Match is currently unavailable for predictions");
+            }
+
+            // 4. Status Authority
+            const statusEval = await this.evaluatePredictionStatus(matchData);
+            if (!statusEval.isOpen) {
+              throw new Error(statusEval.message || "Predictions are closed");
+            }
+
+            // 5. Kickoff Security
+            if (!prediction.canPredict(matchData.kickoff)) {
+              throw new Error("Match already started");
+            }
+
+            // 6. Duplicate Check
+            const existingQuery = this.db.collection("weeklyMatchPredictions")
+              .where("userId", "==", userId)
+              .where("matchId", "==", predictionData.matchId)
+              .limit(1);
+            
+            const existingSnapshot = await transaction.get(existingQuery);
+            if (!existingSnapshot.empty) {
+              throw new Error("Duplicate prediction");
+            }
+
+            // 7. Perform Write
+            const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
+            transaction.set(newDocRef, prediction.toFirestore());
+            
+            // Prepare the success result but don't push yet (in case of retries)
+            return { matchId: predictionData.matchId, id: newDocRef.id };
+          });
+
+          if (transactionResult) {
+            results.success.push(transactionResult);
+          }
+        } catch (itemError) {
+          console.error(`[BULK ITEM ERROR] matchId: ${predictionData.matchId}:`, itemError);
+          results.failed.push({ 
+            matchId: predictionData.matchId, 
+            error: itemError.message || "Failed to process item" 
+          });
+        }
+      }
+
+      return {
+        successCount: results.success.length,
+        failedCount: results.failed.length,
+        results
+      };
+    } catch (error) {
+      console.error("[ERROR] Bulk prediction transaction failed:", error);
       throw error;
     }
   }
@@ -1264,13 +1378,7 @@ class PredictionService {
 
       // Use Transaction to prevent race conditions
       await this.db.runTransaction(async (transaction) => {
-        // 1. Check Authority Status
-        const statusEval = await this.evaluatePredictionStatus(predictionData.matchKickoff);
-        if (!statusEval.isOpen) {
-          throw new Error(statusEval.message);
-        }
-
-        // 2. Check individual match lockout and hidden status
+        // 1. Fetch individual match document for authoritative status (granular control)
         const numericId = predictionData.matchId.replace("match_", "");
         const appConfig = require("../config/app_config");
         const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
@@ -1282,11 +1390,19 @@ class PredictionService {
         }
         
         const matchData = matchSnapshot.data();
+
+        // 2. Evaluate Authority Status using fetched match data
+        const statusEval = await this.evaluatePredictionStatus(matchData);
+        if (!statusEval.isOpen) {
+          throw new Error(statusEval.message || "Predictions for this match are currently closed.");
+        }
+
         if (matchData.isHidden === true) {
           throw new Error("This match is currently unavailable for predictions.");
         }
 
-        if (!prediction.canPredict()) {
+        
+        if (!prediction.canPredict(matchData.kickoff)) {
           throw new Error("Cannot make prediction after match has started or within 5 minutes of kickoff");
         }
 

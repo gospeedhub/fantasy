@@ -934,6 +934,7 @@ class UserPointsService {
             return {
               userId,
               displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
+              userDisplayName: userData.displayName || `User ${userId.substring(0, 8)}`,
               teamName: userData.teamName || "No Team",
               gameweekPoints: gameweekPoints.totalPoints,
               gameweekBreakdown: gameweekPoints.breakdown,
@@ -947,6 +948,7 @@ class UserPointsService {
             return {
               userId,
               displayName: userData.displayName || `User ${userId.substring(0, 8)}`,
+              userDisplayName: userData.displayName || `User ${userId.substring(0, 8)}`,
               teamName: userData.teamName || "No Team",
               gameweekPoints: 0,
               gameweekBreakdown: {
@@ -1211,6 +1213,37 @@ class UserPointsService {
    * @param {String} season - Season identifier
    * @return {Promise<Number>} Team performance points
    */
+  async getPlayerPointsForGameweek(playerId, gameweek, season = appConfig.getCurrentSeasonString()) {
+    try {
+      const safeSeason = season.replace(/\//g, "-");
+      const doc = await this.db.collection("weekly_player_points")
+        .doc(`${playerId}_${gameweek}_${safeSeason}`)
+        .get();
+
+      if (doc.exists) {
+        return doc.data().pointsTotal || 0;
+      }
+
+      // Fallback to player_match_points
+      const snapshot = await this.db.collection("player_match_points")
+        .where("playerId", "==", playerId)
+        .where("gameweek", "==", gameweek)
+        .where("season", "==", season)
+        .get();
+
+      let total = 0;
+      snapshot.forEach(d => {
+        total += d.data().pointsTotal || 0;
+      });
+      return total;
+    } catch (error) {
+      console.error(`[ERROR] Error getting points for player ${playerId}:`, error);
+      return 0;
+    }
+  }
+
+  /**
+   * Get team performance points for a specific gameweek
   async getTeamPerformancePointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
@@ -1229,12 +1262,18 @@ class UserPointsService {
 
       // Calculate points for selected players
       for (const player of selectedPlayers) {
-        const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
+        const playerId = typeof player === "string" ? player : (player.id || player.playerId);
+        if (!playerId) continue;
+
+        const playerPoints = await this.getPlayerPointsForGameweek(playerId, gameweek, season);
 
         // Apply captain/vice-captain multipliers
-        if (captain && captain.id === player.id) {
+        const captainId = typeof captain === "string" ? captain : captain?.id;
+        const viceCaptainId = typeof viceCaptain === "string" ? viceCaptain : viceCaptain?.id;
+
+        if (captainId === playerId) {
           totalPoints += playerPoints * 2; // Captain gets double points
-        } else if (viceCaptain && viceCaptain.id === player.id) {
+        } else if (viceCaptainId === playerId) {
           totalPoints += playerPoints * 1.5; // Vice-captain gets 1.5x points
         } else {
           totalPoints += playerPoints;
@@ -1243,7 +1282,10 @@ class UserPointsService {
 
       // Calculate points for substitutes (usually lower weight)
       for (const player of substitutes) {
-        const playerPoints = await this.getPlayerPointsForGameweek(player.id, gameweek, season);
+        const playerId = typeof player === "string" ? player : (player.id || player.playerId);
+        if (!playerId) continue;
+        
+        const playerPoints = await this.getPlayerPointsForGameweek(playerId, gameweek, season);
         totalPoints += Math.floor(playerPoints * 0.5); // Substitutes get 50% points
       }
 
@@ -1334,6 +1376,7 @@ class UserPointsService {
         season: safeSeason,
         originalSeason: season,
         rankings,
+        standings: rankings, // Alias for backward compatibility with WeeklyPointsService callers
         totalParticipants: rankings.length,
         averagePoints: rankings.length > 0 ?
           rankings.reduce((sum, r) => sum + r.gameweekPoints, 0) / rankings.length : 0,

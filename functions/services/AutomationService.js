@@ -564,6 +564,18 @@ class AutomationService {
         } catch (sanitationError) {
           console.error("[ERROR] Global ranking sanitation failed:", sanitationError);
         }
+        // triger rannks recalculations
+        console.log(`[RANKING] Starting comprehensive ranking generation for Gameweek ${currentGameweek}...`);
+        try {
+          const rankingResult = await this.processGameweekRankings(currentGameweek, appConfig.getCurrentSeasonString());
+          if (rankingResult.success) {
+            console.log(`[SUCCESS] Comprehensive rankings generated for Gameweek ${currentGameweek}`);
+          } else {
+            console.error(`[ERROR] Comprehensive ranking generation failed: ${rankingResult.error}`);
+          }
+        } catch (rankingError) {
+          console.error(`[ERROR] Unexpected error during automated ranking generation:`, rankingError);
+        }
 
         return {
           success: true,

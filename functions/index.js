@@ -27,12 +27,13 @@ setGlobalOptions({
 // 1. Export the Express API
 exports.api = onRequest({
   memory: "1GiB",
-  timeoutSeconds: 300,
+  timeoutSeconds: 540,
 }, app);
 
 // 2. Export standalone onManualCronTrigger for Admin Panel compatibility
 exports.onManualCronTrigger = onCall({
   memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (request) => {
   const { jobId } = request.data;
   if (!jobId) {

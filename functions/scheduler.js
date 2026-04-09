@@ -102,6 +102,7 @@ exports.gameweekAutoProcessing = onSchedule({
   schedule: "0 2 * * *",
   timeZone: "UTC",
   memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("gameweek-auto-processing");
@@ -132,6 +133,7 @@ exports.gameweekFinalization = onSchedule({
   schedule: "0 6 * * 1",
   timeZone: "UTC",
   memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("gameweek-finalization");

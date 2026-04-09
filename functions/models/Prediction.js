@@ -222,11 +222,14 @@ class WeeklyMatchPrediction {
   }
 
   // Check if prediction can be made (before match starts)
-  canPredict() {
-    if (!this.matchKickoff) return false;
+  canPredict(authoritativeKickoff = null) {
+    const kickoffSource = authoritativeKickoff || this.matchKickoff;
+    if (!kickoffSource) return false;
 
     // Handle both Firestore timestamp and regular Date objects
-    const kickoffDate = this.matchKickoff.toDate ? this.matchKickoff.toDate() : new Date(this.matchKickoff);
+    const kickoffDate = kickoffSource.toDate ? kickoffSource.toDate() : new Date(kickoffSource);
+    
+    // Strict requirement: Predictions must be submitted BEFORE the match starts
     return new Date() < kickoffDate;
   }
 

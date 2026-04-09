@@ -15,7 +15,8 @@ class WeeklyPointsService {
     this.userPointsService = new UserPointsService();
     this.gameweekService = new GameweekService();
 
-    this.parallelLimit = 15;
+    this.parallelLimit = 10;
+    this.rulesetCache = new Map();
 
     // Pause/Resume functionality
     this.isPaused = false;
@@ -1115,7 +1116,7 @@ class WeeklyPointsService {
         const data = doc.data();
         standings.push({
           userId: data.userId,
-          teamName: data.teamName || "My Team",
+          teamName: data.teamName || " ",
           points: data.totalPoints,
           rank: rank,
           captainPoints: data.captainPoints,
@@ -1764,7 +1765,12 @@ class WeeklyPointsService {
   async calculatePlayerPoints(playerId, stats, position, season = appConfig.getCurrentSeasonString()) {
     try {
       // Use the existing scoring engine to calculate points
-      const ruleset = await this.scoringEngine.getActiveRuleset(season);
+      let ruleset = this.rulesetCache.get(season);
+      if (!ruleset) {
+        ruleset = await this.scoringEngine.getActiveRuleset(season);
+        this.rulesetCache.set(season, ruleset);
+      }
+      
       const { pointsTotal, breakdown } = this.scoringEngine.scorePlayer(stats, position, ruleset);
 
       return {

@@ -614,7 +614,7 @@ class TeamStatisticsService {
         rank: weeklyRank,
         captainPoints: weeklyData.captainPoints ?? null,
         benchPoints: weeklyData.benchPoints ?? null,
-        updatedAt: FieldValue.serverTimestamp(),
+        updatedAt: Date.now(),
         source: options.source || weeklyData.source || "weekly_calculation",
       };
 
