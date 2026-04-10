@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -22,6 +23,13 @@ class AdminPresenceService extends GetxService {
   bool _isTracking = false;
   AdminAuthService? _adminAuthService;
   static const _channel = MethodChannel('com.ifemwireless.gospeedhub/presence');
+
+  String _platformLabel() {
+    if (kIsWeb) return 'web';
+    if (GetPlatform.isAndroid) return 'android';
+    if (GetPlatform.isIOS) return 'ios';
+    return 'unknown';
+  }
 
   @override
   void onInit() {
@@ -316,7 +324,7 @@ class AdminPresenceService extends GetxService {
         'isOnline': true,
         'lastSeen': FieldValue.serverTimestamp(),
         'lastLoginAt': FieldValue.serverTimestamp(),
-        'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+        'platform': _platformLabel(),
         'presence_source': 'AdminPresenceService',
       };
 
@@ -380,7 +388,7 @@ class AdminPresenceService extends GetxService {
                 'lastSeen': FieldValue.serverTimestamp(),
                 'lastLoginAt': FieldValue.serverTimestamp(),
                 'email': _currentAdmin?.email,
-                'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+                'platform': _platformLabel(),
                 'presence_source': 'AdminPresenceService_FALLBACK',
               });
           print('[AdminPresence] [INFO] Document created successfully');
@@ -461,7 +469,7 @@ class AdminPresenceService extends GetxService {
     final updateData = {
       'isOnline': false,
       'lastSeen': FieldValue.serverTimestamp(),
-      'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+      'platform': _platformLabel(),
       'presence_source': 'AdminPresenceService_IMMEDIATE_OFFLINE',
     };
 
