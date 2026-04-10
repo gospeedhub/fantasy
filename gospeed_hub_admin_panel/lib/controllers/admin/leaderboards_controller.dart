@@ -202,91 +202,34 @@ class LeaderboardsController extends GetxController {
     }
   }
 
-  /// Load seasonal rankings from seasonalRankings collection
-  /// Uses same logic as dashboard top users widget
+  /// Load seasonal rankings from userPoints collection (Infinitely Scalable)
   Future<void> _loadSeasonalRankings(String requestId) async {
     try {
-      // Get current season (default to 2025/26)
-      final season = '2025/26';
-      final safeSeason = season.replaceAll('/', '-');
-
-      // Get seasonal rankings document
-      final doc = await _firestore
-          .collection(FirestoreCollections.seasonalRankings)
-          .doc(safeSeason)
+      // Query userPoints collection ordered by total points
+      final snapshot = await _firestore
+          .collection(FirestoreCollections.userPoints)
+          .orderBy('totalPoints', descending: true)
+          .limit(displayLimit.value)
           .get();
-
-      if (!doc.exists) {
-        entries.value = [];
-        totalUsers.value = 0;
-        return;
-      }
-
-      final data = doc.data();
-      final rankingsList = (data?['rankings'] as List<dynamic>? ?? [])
-          .cast<Map<String, dynamic>>();
-
-      // Get all user IDs to fetch profiles in batch ONLY if they are not already in ranking data
-      final userIdsToFetch = <String>[];
-      for (final r in rankingsList.take(displayLimit.value)) {
-        final userId = r['userId'] as String? ?? '';
-        if (userId.isEmpty) continue;
-
-        // If display name or photo is missing, we fetch the profile
-        if (r['displayName'] == null || r['photoURL'] == null) {
-          userIdsToFetch.add(userId);
-        }
-      }
-
-      // Batch fetch missing user profiles
-      final userProfiles = <String, Map<String, dynamic>>{};
-      if (userIdsToFetch.isNotEmpty) {
-        final userDocs = await Future.wait(
-          userIdsToFetch.map(
-            (userId) => _firestore
-                .collection(FirestoreCollections.users)
-                .doc(userId)
-                .get(),
-          ),
-        );
-
-        for (final userDoc in userDocs) {
-          if (userDoc.exists) {
-            final userId = userDoc.id;
-            userProfiles[userId] = userDoc.data() ?? {};
-          }
-        }
-      }
 
       final List<LeaderboardEntry> rankings = [];
 
-      for (int i = 0; i < rankingsList.length && i < displayLimit.value; i++) {
-        final rankingData = rankingsList[i];
-        final userId = rankingData['userId'] as String? ?? '';
-        if (userId.isEmpty) continue;
-
-        final userProfile = userProfiles[userId] ?? {};
-        final currentRank = (rankingData['rank'] as num?)?.toInt() ?? (i + 1);
-
+      for (int i = 0; i < snapshot.docs.length; i++) {
+        final doc = snapshot.docs[i];
+        final data = doc.data();
+        
+        // Map userPoints document to LeaderboardEntry
         rankings.add(
           LeaderboardEntry.fromMap(
             {
-              'userId': userId,
-              'displayName':
-                  userProfile['displayName'] ??
-                  rankingData['displayName'] ??
-                  'Unknown User',
-              'teamName': userProfile['teamName'] ?? rankingData['teamName'],
-              'photoURL': userProfile['photoURL'] ?? rankingData['photoURL'],
-              'totalPoints':
-                  rankingData['totalSeasonPoints'] as int? ??
-                  rankingData['seasonPoints'] as int? ??
-                  rankingData['totalPoints'] as int? ??
-                  rankingData['points'] as int? ??
-                  0,
-              'pointsBreakdown': rankingData['pointsBreakdown'],
+              'userId': doc.id,
+              'displayName': data['displayName'] ?? 'Unknown User',
+              'teamName': data['teamName'],
+              'photoURL': data['photoURL'],
+              'totalPoints': data['totalPoints'] ?? 0,
+              'pointsBreakdown': data['pointsBreakdown'],
             },
-            currentRank,
+            i + 1,
             'seasonal',
           ),
         );
@@ -296,7 +239,8 @@ class LeaderboardsController extends GetxController {
       if (_currentRequestId == requestId &&
           selectedCategory.value == 'seasonal') {
         entries.value = rankings;
-        totalUsers.value = rankingsList.length;
+        // Total users approximation
+        totalUsers.value = rankings.length;
       }
     } catch (e) {
       throw Exception('Failed to load seasonal rankings: $e');
