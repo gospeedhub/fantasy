@@ -49,7 +49,7 @@ class _WeeklyMatchPredictionScreenState
   final Map<String, Map<String, dynamic>> _predictionOptions = {};
   final Map<String, Map<String, int>> _predictionConfidence = {};
   final Map<String, bool> _showMoreOptions = {};
-  
+
   // Bulk submission state
   final Set<String> _dirtyMatchIds = {};
 
@@ -77,7 +77,6 @@ class _WeeklyMatchPredictionScreenState
     }
     super.dispose();
   }
-
 
   void _startCountdownTimers() {
     _countdownTimer?.cancel();
@@ -171,9 +170,7 @@ class _WeeklyMatchPredictionScreenState
           '${NetworkConfig.mockImagesApiUrl}/$type/$filename',
         );
       }
-      return NetworkConfig.sanitizeUrl(
-        '${NetworkConfig.staticFilesUrl}/$s',
-      );
+      return NetworkConfig.sanitizeUrl('${NetworkConfig.staticFilesUrl}/$s');
     }
     if (s.startsWith('/static/')) {
       return NetworkConfig.sanitizeUrl('${NetworkConfig.imageBaseUrl}$s');
@@ -192,12 +189,12 @@ class _WeeklyMatchPredictionScreenState
     Map<String, dynamic> match, {
     required bool home,
   }) {
-    final name = (home
-            ? match['homeTeamName']
-            : match['awayTeamName'])
-        ?.toString() ??
+    final name =
+        (home ? match['homeTeamName'] : match['awayTeamName'])?.toString() ??
         (home ? 'Home' : 'Away');
-    final resolved = _resolveTeamBadgeUrl(_rawTeamLogoFromMatch(match, home: home));
+    final resolved = _resolveTeamBadgeUrl(
+      _rawTeamLogoFromMatch(match, home: home),
+    );
     final crest = _matchHeaderCrestSize(context);
 
     return Column(
@@ -231,9 +228,7 @@ class _WeeklyMatchPredictionScreenState
                   ),
           ),
         ),
-        SizedBox(
-          height: Responsive.isMobile(context) ? 6 : 8,
-        ),
+        SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
         Text(
           name,
           style: GoogleFonts.poppins(
@@ -292,9 +287,7 @@ class _WeeklyMatchPredictionScreenState
                   : 18.0,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            SizedBox(
-              width: Responsive.isMobile(context) ? 4.0 : 6.0,
-            ),
+            SizedBox(width: Responsive.isMobile(context) ? 4.0 : 6.0),
             Flexible(
               child: Text(
                 _formatKickoffTime(match['kickoff']),
@@ -419,55 +412,59 @@ class _WeeklyMatchPredictionScreenState
 
         // Check if prediction window is open (Controlled by status and backend automation)
         final isWindowOpen = _predictionController.isPredictionWindowOpen();
-        final isRefreshing = _predictionController.isPredictionBackgroundRefreshing;
+        final isRefreshing =
+            _predictionController.isPredictionBackgroundRefreshing;
 
         return Stack(
           children: [
             RefreshIndicator(
-              onRefresh: () =>
-                  _predictionController.loadAllPredictionData(forceRefresh: true),
+              onRefresh: () => _predictionController.loadAllPredictionData(
+                forceRefresh: true,
+              ),
               color: AppTheme.primaryColor,
               backgroundColor: Theme.of(context).colorScheme.surface,
-              child: isRefreshing 
-                ? const SizedBox.expand(
-                    child: SingleChildScrollView(
-                      physics: AlwaysScrollableScrollPhysics(),
-                      child: SizedBox(height: 500), // Ensures pull-to-refresh still works
-                    ),
-                  )
-                : SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: Responsive.maxContentWidth(context),
-                        ),
-                        child: Column(
-                          children: [
-                            // Prediction countdown banner (shows countdown or "window opens in X" message)
-                            const PredictionCountdownBanner(
-                              showOnPredictionsScreen: true,
-                            ),
-                            SizedBox(
-                              height: Responsive.isMobile(context)
-                                  ? 16.0
-                                  : Responsive.isTablet(context)
-                                  ? 20.0
-                                  : 24.0,
-                            ),
-                            // Only show matches when window is open
-                            if (isWindowOpen)
-                              _buildMatchesList()
-                            else
-                              _buildWindowClosedMessage(),
-                            // Add padding at the bottom for the sticky bar
-                            if (_dirtyMatchIds.isNotEmpty)
-                              const SizedBox(height: 100),
-                          ],
+              child: isRefreshing
+                  ? const SizedBox.expand(
+                      child: SingleChildScrollView(
+                        physics: AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: 500,
+                        ), // Ensures pull-to-refresh still works
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: Responsive.maxContentWidth(context),
+                          ),
+                          child: Column(
+                            children: [
+                              // Prediction countdown banner (shows countdown or "window opens in X" message)
+                              const PredictionCountdownBanner(
+                                showOnPredictionsScreen: true,
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 16.0
+                                    : Responsive.isTablet(context)
+                                    ? 20.0
+                                    : 24.0,
+                              ),
+                              // Only show matches when window is open
+                              if (isWindowOpen)
+                                _buildMatchesList()
+                              else
+                                _buildWindowClosedMessage(),
+                              // Add padding at the bottom for the sticky bar
+                              if (_dirtyMatchIds.isNotEmpty)
+                                const SizedBox(height: 100),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
             ),
             if (isRefreshing)
               const Positioned(
@@ -523,14 +520,17 @@ class _WeeklyMatchPredictionScreenState
 
   Widget _buildWindowClosedMessage() {
     final String status = _predictionController.predictionStatus.value;
-    
+
     // If status is forced_closed, it means admin manually locked it.
     final bool isForcedClosed = status == 'forced_closed';
 
     // Differentiate between future scheduled and passed scheduled
-    final bool isScheduledFuture = status == 'scheduled' && 
-        _predictionController.predictionOpeningTime.value != null && 
-        _predictionController.predictionOpeningTime.value!.isAfter(DateTime.now());
+    final bool isScheduledFuture =
+        status == 'scheduled' &&
+        _predictionController.predictionOpeningTime.value != null &&
+        _predictionController.predictionOpeningTime.value!.isAfter(
+          DateTime.now(),
+        );
 
     return Container(
       margin: Responsive.responsivePadding(context),
@@ -567,7 +567,9 @@ class _WeeklyMatchPredictionScreenState
                 : Responsive.isTablet(context)
                 ? 72.0
                 : 80.0,
-            color: isForcedClosed ? Colors.red.shade600 : Colors.orange.shade600,
+            color: isForcedClosed
+                ? Colors.red.shade600
+                : Colors.orange.shade600,
           ),
           SizedBox(
             height: Responsive.isMobile(context)
@@ -580,9 +582,11 @@ class _WeeklyMatchPredictionScreenState
           Text(
             isForcedClosed
                 ? 'Predictions currently closed'
-                : (status == 'scheduled' 
-                   ? (isScheduledFuture ? 'Prediction window not open yet' : 'Predictions closed for this round')
-                   : 'Prediction window not open yet'),
+                : (status == 'scheduled'
+                      ? (isScheduledFuture
+                            ? 'Prediction window not open yet'
+                            : 'Predictions closed for this round')
+                      : 'Prediction window not open yet'),
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: Responsive.responsiveFontSize(
@@ -607,11 +611,11 @@ class _WeeklyMatchPredictionScreenState
             child: Text(
               isForcedClosed
                   ? 'Predictions are locked for this round. New picks will open soon. Stay ready.'
-                  : (status == 'scheduled' 
-                      ? (isScheduledFuture 
-                         ? 'The prediction window will open soon. Check the banner for the opening time.'
-                         : 'Predictions for this round are now closed. Stay tuned for the next round.')
-                      : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.'),
+                  : (status == 'scheduled'
+                        ? (isScheduledFuture
+                              ? 'The prediction window will open soon. Check the banner for the opening time.'
+                              : 'Predictions for this round are now closed. Stay tuned for the next round.')
+                        : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.'),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: Responsive.responsiveFontSize(
@@ -1024,8 +1028,9 @@ class _WeeklyMatchPredictionScreenState
                 selectedResult == 'DRAW',
                 () {
                   setState(
-                    () => _selectedResults[matchId] =
-                        selectedResult == 'DRAW' ? '' : 'DRAW',
+                    () => _selectedResults[matchId] = selectedResult == 'DRAW'
+                        ? ''
+                        : 'DRAW',
                   );
                   _onPredictionChanged(matchId);
                 },
@@ -1585,7 +1590,6 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-
   Widget _buildStickyBottomBar() {
     return Positioned(
       bottom: 0,
@@ -1611,7 +1615,8 @@ class _WeeklyMatchPredictionScreenState
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _predictionController.isCreatingPrediction.value
+                      onPressed:
+                          _predictionController.isCreatingPrediction.value
                           ? null
                           : _submitBulkPredictions,
                       style: ElevatedButton.styleFrom(
@@ -1630,7 +1635,9 @@ class _WeeklyMatchPredictionScreenState
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           );
                         }
@@ -1663,10 +1670,11 @@ class _WeeklyMatchPredictionScreenState
 
     for (final matchId in matchIdsToSubmit) {
       // Find the match data from filteredMatchesForPrediction
-      final match = _predictionController.filteredMatchesForPrediction.firstWhere(
-        (m) => (m['matchId'] ?? '').toString() == matchId,
-        orElse: () => {},
-      );
+      final match = _predictionController.filteredMatchesForPrediction
+          .firstWhere(
+            (m) => (m['matchId'] ?? '').toString() == matchId,
+            orElse: () => {},
+          );
 
       if (match.isEmpty) continue;
 
@@ -1686,15 +1694,19 @@ class _WeeklyMatchPredictionScreenState
 
       if (predictScore) {
         if (homeScoreText.isEmpty || awayScoreText.isEmpty) {
-          ToastService.showError('Please enter valid scores for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          ToastService.showError(
+            'Please enter valid scores for ${match['homeTeamName']} vs ${match['awayTeamName']}',
+          );
           return;
         }
 
         predictedHomeScore = int.tryParse(homeScoreText);
         predictedAwayScore = int.tryParse(awayScoreText);
-        
+
         if (predictedHomeScore == null || predictedAwayScore == null) {
-          ToastService.showError('Scores must be valid numbers for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          ToastService.showError(
+            'Scores must be valid numbers for ${match['homeTeamName']} vs ${match['awayTeamName']}',
+          );
           return;
         }
       }
@@ -1733,8 +1745,10 @@ class _WeeklyMatchPredictionScreenState
         final failedCount = result['failedCount'] ?? 0;
 
         if (successCount > 0) {
-          ToastService.showSuccess('Successfully submitted $successCount predictions!');
-          
+          ToastService.showSuccess(
+            'Successfully submitted $successCount predictions!',
+          );
+
           setState(() {
             // Clear dirty flags for matches that were in the batch
             for (final p in batch) {
@@ -1753,8 +1767,12 @@ class _WeeklyMatchPredictionScreenState
 
         if (failedCount > 0) {
           final failedResults = result['results']?['failed'] as List?;
-          final firstError = failedResults?.isNotEmpty == true ? failedResults![0]['error'] : 'Some predictions failed.';
-          ToastService.showError('Notice: $failedCount predictions could not be saved. $firstError');
+          final firstError = failedResults?.isNotEmpty == true
+              ? failedResults![0]['error']
+              : 'Some predictions failed.';
+          ToastService.showError(
+            'Notice: $failedCount predictions could not be saved. $firstError',
+          );
         }
       }
     } catch (e) {
