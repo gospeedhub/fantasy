@@ -1036,20 +1036,13 @@ class _TopUsersWidgetWrapper extends StatelessWidget {
     return Obx(() {
       final category = controller.topUsersCategory.value;
 
-      // Access all three lists to ensure GetX tracks them all
-      // This ensures the widget rebuilds when any list is updated, even on initial load
-      final overall = controller.topUsersOverall;
+      // Access both lists to ensure GetX tracks them all
       final gameweek = controller.topUsersGameweek;
       final season = controller.topUsersSeason;
 
       // Select the appropriate list based on category
-      // Creating a new list from the RxList ensures we get the current values
       final users = <TopUser>[
-        ...(category == 'gameweek'
-            ? gameweek
-            : category == 'season'
-            ? season
-            : overall),
+        ...(category == 'gameweek' ? gameweek : season),
       ];
 
       return TopUsersWidget(

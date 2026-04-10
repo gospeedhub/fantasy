@@ -25,7 +25,7 @@ class AdminDashboardController extends GetxController {
   final RxBool isAnalyticsLoading = false.obs;
   final RxBool isTopUsersLoading = false.obs;
   final RxBool hasTopUsersLoaded = false.obs; // Track if data has been loaded at least once
-  final RxString topUsersCategory = 'overall'.obs;
+  final RxString topUsersCategory = 'season'.obs;
   StreamSubscription<List<Map<String, dynamic>>>? _onlineUsersSubscription;
   final RxInt totalUsers = 0.obs;
   final RxInt onlineUsers = 0.obs;
@@ -37,7 +37,6 @@ class AdminDashboardController extends GetxController {
 
   // Analytics data
   final RxList<UserActivityData> userActivityData = <UserActivityData>[].obs;
-  final RxList<TopUser> topUsersOverall = <TopUser>[].obs;
   final RxList<TopUser> topUsersGameweek = <TopUser>[].obs;
   final RxList<TopUser> topUsersSeason = <TopUser>[].obs;
   final Rx<GameweekInfo?> currentGameweek = Rx<GameweekInfo?>(null);
@@ -114,11 +113,9 @@ class AdminDashboardController extends GetxController {
         isTopUsersLoading.value = true;
       }
       
-      final overall = await _analyticsService.getTopUsers(category: 'overall', limit: 10);
       final gameweek = await _analyticsService.getTopUsers(category: 'gameweek', limit: 10);
       final season = await _analyticsService.getTopUsers(category: 'season', limit: 10);
       
-      topUsersOverall.value = overall;
       topUsersGameweek.value = gameweek;
       topUsersSeason.value = season;
       

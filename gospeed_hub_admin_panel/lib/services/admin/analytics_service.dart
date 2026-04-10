@@ -285,9 +285,8 @@ class AnalyticsService extends GetxController {
         case 'gameweek':
           return _getTopGameweekUsers(limit: limit);
         case 'season':
+        default: // Default to season as requested
           return _getTopSeasonUsers(limit: limit);
-        default:
-          return _getTopOverallUsers(limit: limit);
       }
     } catch (e) {
       print('Error fetching top users: $e');
@@ -295,47 +294,6 @@ class AnalyticsService extends GetxController {
     }
   }
 
-  Future<List<TopUser>> _getTopOverallUsers({required int limit}) async {
-    final snapshot = await _firestore
-        .collection('userPoints')
-        .orderBy('totalPoints', descending: true)
-        .limit(limit)
-        .get();
-
-    final List<String> userIds = snapshot.docs.map((doc) => doc.id).toList();
-    final userProfiles = await _getBatchUserProfiles(userIds);
-
-    final List<TopUser> topUsers = [];
-    int rank = 1;
-
-    for (var doc in snapshot.docs) {
-      final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
-      final userId = doc.id;
-      final userProfile = userProfiles[userId] ?? {};
-
-      final currentRank = rank;
-      final previousRank = data['previousRank'] as int? ?? currentRank;
-
-      topUsers.add(
-        TopUser(
-          userId: userId,
-          displayName: userProfile['displayName'] ?? 'Unknown',
-          email: userProfile['email'] ?? '',
-          photoURL: userProfile['photoURL'],
-          overallPoints: (data['totalPoints'] as num?)?.toInt() ?? 0,
-          gameweekPoints: (data['gameweekPoints'] as num?)?.toInt() ?? 0,
-          seasonPoints: (data['seasonPoints'] as num?)?.toInt() ?? 0,
-          rank: currentRank,
-          previousRank: previousRank,
-          trend: _calculateTrend(currentRank, previousRank),
-        ),
-      );
-
-      rank++;
-    }
-
-    return topUsers;
-  }
 
   Future<List<TopUser>> _getTopGameweekUsers({required int limit}) async {
     final context = await _getSeasonContext();
@@ -452,6 +410,7 @@ class AnalyticsService extends GetxController {
           displayName: displayName,
           email: userProfile['email'] ?? '',
           photoURL: userProfile['photoURL'],
+          teamName: userProfile['teamName'] ?? ranking['teamName'],
           overallPoints: 0,
           gameweekPoints: (ranking['gameweekPoints'] as num?)?.toInt() ?? 0,
           seasonPoints: 0,
@@ -466,57 +425,39 @@ class AnalyticsService extends GetxController {
   }
 
   Future<List<TopUser>> _getTopSeasonUsers({required int limit}) async {
-    final context = await _getSeasonContext();
-    final doc = await _firestore
-        .collection(FirestoreCollections.seasonalRankings)
-        .doc(context['safeSeason'] as String)
+    final snapshot = await _firestore
+        .collection('userPoints')
+        .orderBy('totalPoints', descending: true)
+        .limit(limit)
         .get();
 
-    if (!doc.exists) return [];
-    final rankings = (doc.data()?['rankings'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>();
-
     final List<TopUser> topUsers = [];
-    final List<String> userIds = rankings
-        .take(limit)
-        .map((r) => r['userId'] as String? ?? '')
-        .where((id) => id.isNotEmpty)
-        .toList();
+    int rank = 1;
 
-    final userProfiles = await _getBatchUserProfiles(userIds);
+    for (var doc in snapshot.docs) {
+      final data = doc.data();
+      final userId = doc.id;
 
-    for (final ranking in rankings.take(limit)) {
-      final userId = ranking['userId'] as String? ?? '';
-      if (userId.isEmpty) continue;
-
-      final userProfile = userProfiles[userId] ?? {};
-      final displayName =
-          userProfile['displayName'] ??
-          ranking['displayName'] as String? ??
-          'Unknown';
-
-      final currentRank =
-          (ranking['rank'] as num?)?.toInt() ?? topUsers.length + 1;
-      final previousRank =
-          (ranking['previousRank'] as num?)?.toInt() ?? currentRank;
+      final currentRank = (data['rank'] as num?)?.toInt() ?? rank;
+      final previousRank = (data['previousRank'] as num?)?.toInt() ?? currentRank;
 
       topUsers.add(
         TopUser(
           userId: userId,
-          displayName: displayName,
-          email: userProfile['email'] ?? '',
-          photoURL: userProfile['photoURL'],
-          overallPoints: 0,
-          gameweekPoints: 0,
-          seasonPoints:
-              (ranking['totalSeasonPoints'] as num?)?.toInt() ??
-              (ranking['seasonPoints'] as num?)?.toInt() ??
-              0,
+          displayName: data['displayName'] ?? 'Unknown',
+          email: data['email'] ?? '', 
+          photoURL: data['photoURL'],
+          teamName: data['teamName'],
+          overallPoints: (data['totalPoints'] as num?)?.toInt() ?? 0,
+          gameweekPoints: (data['gameweekPoints'] as num?)?.toInt() ?? 0,
+          seasonPoints: (data['totalPoints'] as num?)?.toInt() ?? 0,
           rank: currentRank,
           previousRank: previousRank,
           trend: _calculateTrend(currentRank, previousRank),
         ),
       );
+
+      rank++;
     }
 
     return topUsers;
