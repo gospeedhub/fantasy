@@ -781,6 +781,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   ? 20.0
                   : 24.0,
             ),
+            _buildStatsSectionLabel('Attack'),
             Row(
               children: [
                 Expanded(
@@ -790,13 +791,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     Icons.sports_soccer,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Goals',
@@ -805,13 +800,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     color: Colors.blue,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Assists',
@@ -829,6 +818,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                   ? 20.0
                   : 24.0,
             ),
+            _buildStatsSectionLabel('Performance'),
             Row(
               children: [
                 Expanded(
@@ -838,13 +828,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     Icons.timer,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Clean Sheets',
@@ -853,13 +837,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     color: Colors.orange,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Saves',
@@ -1004,38 +982,27 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
     IconData icon, {
     Color? color,
   }) {
-    return Container(
-      height: Responsive.isMobile(context)
-          ? 130.0
-          : Responsive.isTablet(context)
-          ? 150.0
-          : 170.0,
-      padding: Responsive.responsivePadding(context),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             icon,
             color: color ?? Theme.of(context).colorScheme.onSurface,
             size: Responsive.isMobile(context)
-                ? 24.0
+                ? 22.0
                 : Responsive.isTablet(context)
-                ? 28.0
-                : 32.0,
+                ? 26.0
+                : 30.0,
           ),
-          SizedBox(
-            height: Responsive.isMobile(context)
-                ? 8.0
-                : Responsive.isTablet(context)
-                ? 10.0
-                : 12.0,
-          ),
+          const SizedBox(height: 8),
           Text(
             value,
             style: GoogleFonts.poppins(
@@ -1050,32 +1017,63 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(
-            height: Responsive.isMobile(context)
-                ? 4.0
-                : Responsive.isTablet(context)
-                ? 6.0
-                : 8.0,
-          ),
-          Flexible(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: Responsive.responsiveFontSize(
-                  context,
-                  mobile: 12,
-                  tablet: 13,
-                  desktop: 14,
-                ),
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 12,
+                tablet: 13,
+                desktop: 14,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStatsSectionLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 12,
+            tablet: 13,
+            desktop: 14,
+          ),
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatColumnDivider() {
+    return Container(
+      width: 1,
+      height: Responsive.isMobile(context)
+          ? 84.0
+          : Responsive.isTablet(context)
+          ? 92.0
+          : 100.0,
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
+      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
     );
   }
 }

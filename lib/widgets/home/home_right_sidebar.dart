@@ -807,20 +807,33 @@ class HomeRightSidebar extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Action buttons - full width, vertical list
-          Column(
-            children: actions.map((action) {
-              return _buildQuickActionButton(
-                context,
-                icon: _getIconFromString(
-                  action['icon']?.toString() ?? 'sports_soccer',
-                ),
-                label: action['title']?.toString() ?? 'Action',
-                color: _getColorFromString(
-                  action['color']?.toString() ?? 'purple',
-                ),
-                onTap: () => Get.toNamed(action['route']?.toString() ?? '/'),
+          Builder(
+            builder: (context) {
+              final bool isLargeScreen = MediaQuery.of(context).size.width >= 768;
+              final double actionGap = isLargeScreen ? 12 : 0;
+              return Column(
+                children: actions.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final action = entry.value;
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == actions.length - 1 ? 0 : actionGap,
+                    ),
+                    child: _buildQuickActionButton(
+                      context,
+                      icon: _getIconFromString(
+                        action['icon']?.toString() ?? 'sports_soccer',
+                      ),
+                      label: action['title']?.toString() ?? 'Action',
+                      color: _getColorFromString(
+                        action['color']?.toString() ?? 'purple',
+                      ),
+                      onTap: () => Get.toNamed(action['route']?.toString() ?? '/'),
+                    ),
+                  );
+                }).toList(),
               );
-            }).toList(),
+            },
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/responsive.dart';
+import '../../utils/network_config.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../services/toast_service.dart';
 import '../../widgets/main_app_bar.dart';
@@ -48,7 +49,7 @@ class _WeeklyMatchPredictionScreenState
   final Map<String, Map<String, dynamic>> _predictionOptions = {};
   final Map<String, Map<String, int>> _predictionConfidence = {};
   final Map<String, bool> _showMoreOptions = {};
-  
+
   // Bulk submission state
   final Set<String> _dirtyMatchIds = {};
 
@@ -76,7 +77,6 @@ class _WeeklyMatchPredictionScreenState
     }
     super.dispose();
   }
-
 
   void _startCountdownTimers() {
     _countdownTimer?.cancel();
@@ -133,6 +133,206 @@ class _WeeklyMatchPredictionScreenState
     if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
     if (d.inMinutes > 0) return '${d.inMinutes}m';
     return '${d.inSeconds}s';
+  }
+
+  /// Raw logo path from flat match keys or nested `homeTeam` / `awayTeam` maps.
+  String? _rawTeamLogoFromMatch(
+    Map<String, dynamic> match, {
+    required bool home,
+  }) {
+    final flatKey = home ? 'homeTeamLogo' : 'awayTeamLogo';
+    final flat = match[flatKey]?.toString();
+    if (flat != null && flat.isNotEmpty) return flat;
+
+    final teamKey = home ? 'homeTeam' : 'awayTeam';
+    final dynamic team = match[teamKey];
+    if (team is Map) {
+      final m = Map<String, dynamic>.from(team);
+      for (final k in ['logoUrl', 'crestUrl', 'badge', 'logo']) {
+        final v = m[k]?.toString();
+        if (v != null && v.isNotEmpty) return v;
+      }
+    }
+    return null;
+  }
+
+  /// Resolve badge URL for network images (aligned with home fixture / team model rules).
+  String? _resolveTeamBadgeUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final s = raw.trim();
+    if (s.startsWith('http')) return NetworkConfig.sanitizeUrl(s);
+    if (s.startsWith('images/')) {
+      final parts = s.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1];
+        final filename = parts[2];
+        return NetworkConfig.sanitizeUrl(
+          '${NetworkConfig.mockImagesApiUrl}/$type/$filename',
+        );
+      }
+      return NetworkConfig.sanitizeUrl('${NetworkConfig.staticFilesUrl}/$s');
+    }
+    if (s.startsWith('/static/')) {
+      return NetworkConfig.sanitizeUrl('${NetworkConfig.imageBaseUrl}$s');
+    }
+    return NetworkConfig.sanitizeUrl('${NetworkConfig.backendUrl}$s');
+  }
+
+  double _matchHeaderCrestSize(BuildContext context) {
+    if (Responsive.isMobile(context)) return 48;
+    if (Responsive.isTablet(context)) return 54;
+    return 60;
+  }
+
+  Widget _buildMatchHeaderTeamSide(
+    BuildContext context,
+    Map<String, dynamic> match, {
+    required bool home,
+  }) {
+    final name =
+        (home ? match['homeTeamName'] : match['awayTeamName'])?.toString() ??
+        (home ? 'Home' : 'Away');
+    final resolved = _resolveTeamBadgeUrl(
+      _rawTeamLogoFromMatch(match, home: home),
+    );
+    final crest = _matchHeaderCrestSize(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: crest,
+          height: crest,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.grey[800]
+                : Colors.grey[200],
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: resolved != null
+                ? Image.network(
+                    resolved,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.sports_soccer,
+                      size: crest * 0.45,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : Icon(
+                    Icons.sports_soccer,
+                    size: crest * 0.45,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+          ),
+        ),
+        SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
+        Text(
+          name,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMatchHeaderCenter(
+    BuildContext context,
+    Map<String, dynamic> match, {
+    required bool isLocked,
+    required Duration countdown,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'VS',
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 16,
+              desktop: 18,
+            ),
+            fontWeight: FontWeight.w800,
+            color: Theme.of(context).colorScheme.onSurface,
+            letterSpacing: 0.5,
+          ),
+        ),
+        SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.access_time,
+              size: Responsive.isMobile(context)
+                  ? 14.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 18.0,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            SizedBox(width: Responsive.isMobile(context) ? 4.0 : 6.0),
+            Flexible(
+              child: Text(
+                _formatKickoffTime(match['kickoff']),
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        if (!isLocked) ...[
+          SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: Responsive.isMobile(context) ? 6.0 : 8.0,
+              vertical: Responsive.isMobile(context) ? 2.0 : 4.0,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              _formatCountdown(countdown),
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 10,
+                  tablet: 11,
+                  desktop: 12,
+                ),
+                fontWeight: FontWeight.w500,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   String _formatDateForGrouping(DateTime date) {
@@ -212,55 +412,59 @@ class _WeeklyMatchPredictionScreenState
 
         // Check if prediction window is open (Controlled by status and backend automation)
         final isWindowOpen = _predictionController.isPredictionWindowOpen();
-        final isRefreshing = _predictionController.isPredictionBackgroundRefreshing;
+        final isRefreshing =
+            _predictionController.isPredictionBackgroundRefreshing;
 
         return Stack(
           children: [
             RefreshIndicator(
-              onRefresh: () =>
-                  _predictionController.loadAllPredictionData(forceRefresh: true),
+              onRefresh: () => _predictionController.loadAllPredictionData(
+                forceRefresh: true,
+              ),
               color: AppTheme.primaryColor,
               backgroundColor: Theme.of(context).colorScheme.surface,
-              child: isRefreshing 
-                ? const SizedBox.expand(
-                    child: SingleChildScrollView(
-                      physics: AlwaysScrollableScrollPhysics(),
-                      child: SizedBox(height: 500), // Ensures pull-to-refresh still works
-                    ),
-                  )
-                : SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: Responsive.maxContentWidth(context),
-                        ),
-                        child: Column(
-                          children: [
-                            // Prediction countdown banner (shows countdown or "window opens in X" message)
-                            const PredictionCountdownBanner(
-                              showOnPredictionsScreen: true,
-                            ),
-                            SizedBox(
-                              height: Responsive.isMobile(context)
-                                  ? 16.0
-                                  : Responsive.isTablet(context)
-                                  ? 20.0
-                                  : 24.0,
-                            ),
-                            // Only show matches when window is open
-                            if (isWindowOpen)
-                              _buildMatchesList()
-                            else
-                              _buildWindowClosedMessage(),
-                            // Add padding at the bottom for the sticky bar
-                            if (_dirtyMatchIds.isNotEmpty)
-                              const SizedBox(height: 100),
-                          ],
+              child: isRefreshing
+                  ? const SizedBox.expand(
+                      child: SingleChildScrollView(
+                        physics: AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: 500,
+                        ), // Ensures pull-to-refresh still works
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: Responsive.maxContentWidth(context),
+                          ),
+                          child: Column(
+                            children: [
+                              // Prediction countdown banner (shows countdown or "window opens in X" message)
+                              const PredictionCountdownBanner(
+                                showOnPredictionsScreen: true,
+                              ),
+                              SizedBox(
+                                height: Responsive.isMobile(context)
+                                    ? 16.0
+                                    : Responsive.isTablet(context)
+                                    ? 20.0
+                                    : 24.0,
+                              ),
+                              // Only show matches when window is open
+                              if (isWindowOpen)
+                                _buildMatchesList()
+                              else
+                                _buildWindowClosedMessage(),
+                              // Add padding at the bottom for the sticky bar
+                              if (_dirtyMatchIds.isNotEmpty)
+                                const SizedBox(height: 100),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
             ),
             if (isRefreshing)
               const Positioned(
@@ -316,14 +520,17 @@ class _WeeklyMatchPredictionScreenState
 
   Widget _buildWindowClosedMessage() {
     final String status = _predictionController.predictionStatus.value;
-    
+
     // If status is forced_closed, it means admin manually locked it.
     final bool isForcedClosed = status == 'forced_closed';
 
     // Differentiate between future scheduled and passed scheduled
-    final bool isScheduledFuture = status == 'scheduled' && 
-        _predictionController.predictionOpeningTime.value != null && 
-        _predictionController.predictionOpeningTime.value!.isAfter(DateTime.now());
+    final bool isScheduledFuture =
+        status == 'scheduled' &&
+        _predictionController.predictionOpeningTime.value != null &&
+        _predictionController.predictionOpeningTime.value!.isAfter(
+          DateTime.now(),
+        );
 
     return Container(
       margin: Responsive.responsivePadding(context),
@@ -360,7 +567,9 @@ class _WeeklyMatchPredictionScreenState
                 : Responsive.isTablet(context)
                 ? 72.0
                 : 80.0,
-            color: isForcedClosed ? Colors.red.shade600 : Colors.orange.shade600,
+            color: isForcedClosed
+                ? Colors.red.shade600
+                : Colors.orange.shade600,
           ),
           SizedBox(
             height: Responsive.isMobile(context)
@@ -373,9 +582,11 @@ class _WeeklyMatchPredictionScreenState
           Text(
             isForcedClosed
                 ? 'Predictions currently closed'
-                : (status == 'scheduled' 
-                   ? (isScheduledFuture ? 'Prediction window not open yet' : 'Predictions closed for this round')
-                   : 'Prediction window not open yet'),
+                : (status == 'scheduled'
+                      ? (isScheduledFuture
+                            ? 'Prediction window not open yet'
+                            : 'Predictions closed for this round')
+                      : 'Prediction window not open yet'),
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: Responsive.responsiveFontSize(
@@ -400,11 +611,11 @@ class _WeeklyMatchPredictionScreenState
             child: Text(
               isForcedClosed
                   ? 'Predictions are locked for this round. New picks will open soon. Stay ready.'
-                  : (status == 'scheduled' 
-                      ? (isScheduledFuture 
-                         ? 'The prediction window will open soon. Check the banner for the opening time.'
-                         : 'Predictions for this round are now closed. Stay tuned for the next round.')
-                      : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.'),
+                  : (status == 'scheduled'
+                        ? (isScheduledFuture
+                              ? 'The prediction window will open soon. Check the banner for the opening time.'
+                              : 'Predictions for this round are now closed. Stay tuned for the next round.')
+                        : 'Predictions become available 24 hours before kickoff. Take a look at the banner above to see when it opens.'),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: Responsive.responsiveFontSize(
@@ -622,140 +833,81 @@ class _WeeklyMatchPredictionScreenState
                 topRight: Radius.circular(12),
               ),
             ),
-            child: Row(
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${match['homeTeamName']} vs ${match['awayTeamName']}',
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 16,
-                            tablet: 17,
-                            desktop: 18,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderTeamSide(
+                          context,
+                          match,
+                          home: true,
                         ),
                       ),
-                      SizedBox(
-                        height: Responsive.isMobile(context)
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderCenter(
+                          context,
+                          match,
+                          isLocked: isLocked,
+                          countdown: countdown,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderTeamSide(
+                          context,
+                          match,
+                          home: false,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isLocked)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                        vertical: Responsive.isMobile(context)
                             ? 4.0
                             : Responsive.isTablet(context)
                             ? 6.0
                             : 8.0,
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            size: Responsive.isMobile(context)
-                                ? 14.0
-                                : Responsive.isTablet(context)
-                                ? 16.0
-                                : 18.0,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                          SizedBox(
-                            width: Responsive.isMobile(context)
-                                ? 4.0
-                                : Responsive.isTablet(context)
-                                ? 6.0
-                                : 8.0,
-                          ),
-                          Text(
-                            _formatKickoffTime(match['kickoff']),
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 12,
-                                tablet: 13,
-                                desktop: 14,
-                              ),
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (!isLocked) ...[
-                            SizedBox(
-                              width: Responsive.isMobile(context)
-                                  ? 8.0
-                                  : Responsive.isTablet(context)
-                                  ? 10.0
-                                  : 12.0,
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Responsive.isMobile(context)
-                                    ? 6.0
-                                    : Responsive.isTablet(context)
-                                    ? 8.0
-                                    : 10.0,
-                                vertical: Responsive.isMobile(context)
-                                    ? 2.0
-                                    : Responsive.isTablet(context)
-                                    ? 4.0
-                                    : 6.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                _formatCountdown(countdown),
-                                style: GoogleFonts.poppins(
-                                  fontSize: Responsive.responsiveFontSize(
-                                    context,
-                                    mobile: 10,
-                                    tablet: 11,
-                                    desktop: 12,
-                                  ),
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.primaryColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(4),
                       ),
-                    ],
-                  ),
-                ),
-                if (isLocked)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Responsive.isMobile(context)
-                          ? 8.0
-                          : Responsive.isTablet(context)
-                          ? 10.0
-                          : 12.0,
-                      vertical: Responsive.isMobile(context)
-                          ? 4.0
-                          : Responsive.isTablet(context)
-                          ? 6.0
-                          : 8.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'LOCKED',
-                      style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 10,
-                          tablet: 11,
-                          desktop: 12,
+                      child: Text(
+                        'LOCKED',
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 10,
+                            tablet: 11,
+                            desktop: 12,
+                          ),
+                          fontWeight: FontWeight.w600,
+                          color: Colors.red,
                         ),
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
                       ),
                     ),
                   ),
@@ -876,8 +1028,9 @@ class _WeeklyMatchPredictionScreenState
                 selectedResult == 'DRAW',
                 () {
                   setState(
-                    () => _selectedResults[matchId] =
-                        selectedResult == 'DRAW' ? '' : 'DRAW',
+                    () => _selectedResults[matchId] = selectedResult == 'DRAW'
+                        ? ''
+                        : 'DRAW',
                   );
                   _onPredictionChanged(matchId);
                 },
@@ -1437,7 +1590,6 @@ class _WeeklyMatchPredictionScreenState
     );
   }
 
-
   Widget _buildStickyBottomBar() {
     return Positioned(
       bottom: 0,
@@ -1463,7 +1615,8 @@ class _WeeklyMatchPredictionScreenState
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _predictionController.isCreatingPrediction.value
+                      onPressed:
+                          _predictionController.isCreatingPrediction.value
                           ? null
                           : _submitBulkPredictions,
                       style: ElevatedButton.styleFrom(
@@ -1482,7 +1635,9 @@ class _WeeklyMatchPredictionScreenState
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           );
                         }
@@ -1515,10 +1670,11 @@ class _WeeklyMatchPredictionScreenState
 
     for (final matchId in matchIdsToSubmit) {
       // Find the match data from filteredMatchesForPrediction
-      final match = _predictionController.filteredMatchesForPrediction.firstWhere(
-        (m) => (m['matchId'] ?? '').toString() == matchId,
-        orElse: () => {},
-      );
+      final match = _predictionController.filteredMatchesForPrediction
+          .firstWhere(
+            (m) => (m['matchId'] ?? '').toString() == matchId,
+            orElse: () => {},
+          );
 
       if (match.isEmpty) continue;
 
@@ -1538,15 +1694,19 @@ class _WeeklyMatchPredictionScreenState
 
       if (predictScore) {
         if (homeScoreText.isEmpty || awayScoreText.isEmpty) {
-          ToastService.showError('Please enter valid scores for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          ToastService.showError(
+            'Please enter valid scores for ${match['homeTeamName']} vs ${match['awayTeamName']}',
+          );
           return;
         }
 
         predictedHomeScore = int.tryParse(homeScoreText);
         predictedAwayScore = int.tryParse(awayScoreText);
-        
+
         if (predictedHomeScore == null || predictedAwayScore == null) {
-          ToastService.showError('Scores must be valid numbers for ${match['homeTeamName']} vs ${match['awayTeamName']}');
+          ToastService.showError(
+            'Scores must be valid numbers for ${match['homeTeamName']} vs ${match['awayTeamName']}',
+          );
           return;
         }
       }
@@ -1585,8 +1745,10 @@ class _WeeklyMatchPredictionScreenState
         final failedCount = result['failedCount'] ?? 0;
 
         if (successCount > 0) {
-          ToastService.showSuccess('Successfully submitted $successCount predictions!');
-          
+          ToastService.showSuccess(
+            'Successfully submitted $successCount predictions!',
+          );
+
           setState(() {
             // Clear dirty flags for matches that were in the batch
             for (final p in batch) {
@@ -1605,8 +1767,12 @@ class _WeeklyMatchPredictionScreenState
 
         if (failedCount > 0) {
           final failedResults = result['results']?['failed'] as List?;
-          final firstError = failedResults?.isNotEmpty == true ? failedResults![0]['error'] : 'Some predictions failed.';
-          ToastService.showError('Notice: $failedCount predictions could not be saved. $firstError');
+          final firstError = failedResults?.isNotEmpty == true
+              ? failedResults![0]['error']
+              : 'Some predictions failed.';
+          ToastService.showError(
+            'Notice: $failedCount predictions could not be saved. $firstError',
+          );
         }
       }
     } catch (e) {

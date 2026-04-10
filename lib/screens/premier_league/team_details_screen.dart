@@ -582,7 +582,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
 
     // Ensure all required stats keys exist with default values
     final stats = {
-      'position': _teamStats!['position'] ?? _teamStats!['teamId'] ?? 0,
+      'position':
+          _teamStats!['position'] ?? _teamStats!['leaguePosition'] ?? 0,
       'points': _teamStats!['points'] ?? 0,
       'gamesPlayed': _teamStats!['gamesPlayed'] ?? _teamStats!['played'] ?? 0,
       'wins': _teamStats!['wins'] ?? _teamStats!['won'] ?? 0,
@@ -595,6 +596,33 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       'goalsPerGame': _teamStats!['goalsPerGame'] ?? 0.0,
       'goalsConcededPerGame': _teamStats!['goalsConcededPerGame'] ?? 0.0,
     };
+
+    final int gamesPlayed = (stats['gamesPlayed'] as num).toInt();
+    final int wins = (stats['wins'] as num).toInt();
+    final int draws = (stats['draws'] as num).toInt();
+    final int losses = (stats['losses'] as num).toInt();
+    final int goalsFor = (stats['goalsFor'] as num).toInt();
+    final int goalsAgainst = (stats['goalsAgainst'] as num).toInt();
+
+    final double computedWinRate = gamesPlayed > 0
+        ? (wins / gamesPlayed) * 100
+        : 0.0;
+    final double computedGoalsPerGame = gamesPlayed > 0
+        ? goalsFor / gamesPlayed
+        : 0.0;
+    final double computedConcededPerGame = gamesPlayed > 0
+        ? goalsAgainst / gamesPlayed
+        : 0.0;
+
+    final double winRate =
+        ((_teamStats?['winRate'] as num?)?.toDouble() ?? computedWinRate)
+            .clamp(0.0, 100.0);
+    final double goalsPerGame =
+        (_teamStats?['goalsPerGame'] as num?)?.toDouble() ??
+        computedGoalsPerGame;
+    final double goalsConcededPerGame =
+        (_teamStats?['goalsConcededPerGame'] as num?)?.toDouble() ??
+        computedConcededPerGame;
 
     return Card(
       elevation: 4,
@@ -627,6 +655,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   ? 20.0
                   : 24.0,
             ),
+            _buildStatsSectionLabel('Overview'),
             Row(
               children: [
                 Expanded(
@@ -634,15 +663,10 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     'Position',
                     '${stats['position']}',
                     Icons.emoji_events,
+                    valueSizeMultiplier: 1.2,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Points',
@@ -650,17 +674,11 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     Icons.star,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Games',
-                    '${stats['gamesPlayed']}',
+                    '$gamesPlayed',
                     Icons.sports_soccer,
                   ),
                 ),
@@ -673,48 +691,44 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   ? 20.0
                   : 24.0,
             ),
+            _buildStatsSectionLabel('Results'),
             Row(
               children: [
                 Expanded(
                   child: _buildStatCard(
                     'Wins',
-                    '${stats['wins']}',
+                    '$wins',
                     Icons.check_circle,
                     color: Colors.green,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Draws',
-                    '${stats['draws']}',
+                    '$draws',
                     Icons.remove_circle,
                     color: Colors.orange,
                   ),
                 ),
-                SizedBox(
-                  width: Responsive.isMobile(context)
-                      ? 12.0
-                      : Responsive.isTablet(context)
-                      ? 16.0
-                      : 20.0,
-                ),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Losses',
-                    '${stats['losses']}',
+                    '$losses',
                     Icons.cancel,
                     color: Colors.red,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            _buildResultsRatioBar(
+              wins: wins,
+              draws: draws,
+              losses: losses,
+              total: gamesPlayed,
+            ),
             SizedBox(
               height: Responsive.isMobile(context)
                   ? 16.0
@@ -722,26 +736,27 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                   ? 20.0
                   : 24.0,
             ),
+            _buildStatsSectionLabel('Goals'),
             Row(
               children: [
                 Expanded(
                   child: _buildStatCard(
                     'Goals For',
-                    '${stats['goalsFor']}',
+                    '$goalsFor',
                     Icons.sports_soccer,
                     color: Colors.blue,
                   ),
                 ),
-                const SizedBox(width: 12),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Goals Against',
-                    '${stats['goalsAgainst']}',
+                    '$goalsAgainst',
                     Icons.block,
                     color: Colors.red,
                   ),
                 ),
-                const SizedBox(width: 12),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Goal Diff',
@@ -757,30 +772,31 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
               ],
             ),
             const SizedBox(height: 16),
+            _buildStatsSectionLabel('Averages'),
             Row(
               children: [
                 Expanded(
                   child: _buildStatCard(
                     'Win Rate',
-                    '${stats['winRate']}%',
+                    '${winRate.toStringAsFixed(1)}%',
                     Icons.trending_up,
                     color: Colors.green,
                   ),
                 ),
-                const SizedBox(width: 12),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Goals/Game',
-                    '${stats['goalsPerGame']}',
+                    goalsPerGame.toStringAsFixed(1),
                     Icons.sports_soccer,
                     color: Colors.blue,
                   ),
                 ),
-                const SizedBox(width: 12),
+                _buildStatColumnDivider(),
                 Expanded(
                   child: _buildStatCard(
                     'Conceded/Game',
-                    '${stats['goalsConcededPerGame']}',
+                    goalsConcededPerGame.toStringAsFixed(1),
                     Icons.shield,
                     color: Colors.orange,
                   ),
@@ -798,78 +814,133 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
     String value,
     IconData icon, {
     Color? color,
+    double valueSizeMultiplier = 1.0,
   }) {
-    return Container(
-      height: Responsive.isMobile(context)
-          ? 130.0
-          : Responsive.isTablet(context)
-          ? 150.0
-          : 170.0,
-      padding: Responsive.responsivePadding(context),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             icon,
             color: color ?? Theme.of(context).colorScheme.onSurface,
             size: Responsive.isMobile(context)
-                ? 24.0
+                ? 22.0
                 : Responsive.isTablet(context)
-                ? 28.0
-                : 32.0,
+                ? 26.0
+                : 30.0,
           ),
-          SizedBox(
-            height: Responsive.isMobile(context)
-                ? 8.0
-                : Responsive.isTablet(context)
-                ? 10.0
-                : 12.0,
-          ),
+          const SizedBox(height: 8),
           Text(
             value,
             style: GoogleFonts.poppins(
-              fontSize: Responsive.responsiveFontSize(
-                context,
-                mobile: 20,
-                tablet: 22,
-                desktop: 24,
-              ),
+              fontSize:
+                  Responsive.responsiveFontSize(
+                    context,
+                    mobile: 20,
+                    tablet: 22,
+                    desktop: 24,
+                  ) *
+                  valueSizeMultiplier,
               fontWeight: FontWeight.bold,
               color: color ?? Theme.of(context).colorScheme.onSurface,
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(
-            height: Responsive.isMobile(context)
-                ? 4.0
-                : Responsive.isTablet(context)
-                ? 6.0
-                : 8.0,
-          ),
-          Flexible(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: Responsive.responsiveFontSize(
-                  context,
-                  mobile: 12,
-                  tablet: 13,
-                  desktop: 14,
-                ),
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: Responsive.responsiveFontSize(
+                context,
+                mobile: 12,
+                tablet: 13,
+                desktop: 14,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildStatColumnDivider() {
+    return Container(
+      width: 1,
+      height: Responsive.isMobile(context)
+          ? 84.0
+          : Responsive.isTablet(context)
+          ? 92.0
+          : 100.0,
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.isMobile(context)
+            ? 8.0
+            : Responsive.isTablet(context)
+            ? 10.0
+            : 12.0,
+      ),
+      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+    );
+  }
+
+  Widget _buildStatsSectionLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: Responsive.responsiveFontSize(
+            context,
+            mobile: 12,
+            tablet: 13,
+            desktop: 14,
+          ),
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResultsRatioBar({
+    required int wins,
+    required int draws,
+    required int losses,
+    required int total,
+  }) {
+    final Color neutral = Theme.of(context).colorScheme.outline.withOpacity(0.25);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: SizedBox(
+        height: 8,
+        child: Row(
+          children: [
+            Expanded(
+              flex: total > 0 ? wins : 1,
+              child: Container(color: total > 0 ? Colors.green : neutral),
+            ),
+            Expanded(
+              flex: total > 0 ? draws : 1,
+              child: Container(color: total > 0 ? Colors.orange : neutral),
+            ),
+            Expanded(
+              flex: total > 0 ? losses : 1,
+              child: Container(color: total > 0 ? Colors.red : neutral),
+            ),
+          ],
+        ),
       ),
     );
   }
