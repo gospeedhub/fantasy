@@ -131,6 +131,7 @@ class AuthService extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
+  String? _lastProcessedUid;
 
   /// Snapshot-driven gate for referral profile + mandatory app tutorial.
   final Rx<FirestoreUserGate> firestoreUserGate =
@@ -194,9 +195,15 @@ class AuthService extends GetxController {
       ); // Debug print
 
       if (user != null) {
+        if (user.uid == _lastProcessedUid) {
+          print('AuthService: User UID unchanged (${user.uid}), skipping re-initialization');
+          return;
+        }
+        _lastProcessedUid = user.uid;
         _bindUserDocumentListener(user.uid);
         _handleUserLogin(user);
       } else {
+        _lastProcessedUid = null;
         _userDocSub?.cancel();
         _userDocSub = null;
         firestoreUserGate.value = FirestoreUserGate.loggedOut();

@@ -202,9 +202,9 @@ router.post("/matches/toggle", async (req, res) => {
     await matchRef.update(updateData);
     
     // Broadcast "pulse" to all users to refresh their fixture list
-    await db.collection("systemConfig").doc("predictions").update({
+    await db.collection("systemConfig").doc("predictions").set({
       fixturesUpdatedAt: FieldValue.serverTimestamp()
-    });
+    }, { merge: true });
     
     res.json({
       success: true,
