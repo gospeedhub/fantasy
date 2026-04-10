@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../constants/firestore_collections.dart';
 import 'network_service.dart';
+import 'web_presence_hooks.dart';
 
 /// Tracks user presence in real-time using Firebase Realtime Database
 /// and mirrors the status into Firestore for querying from the admin panel.
@@ -29,6 +31,20 @@ class PresenceService extends GetxService {
   String? _currentUserId;
   DatabaseReference? _presenceRef;
   DatabaseReference? _connectedRef;
+  final WebPresenceHooks _webHooks = WebPresenceHooks();
+  StreamSubscription<void>? _webVisibilitySubscription;
+  StreamSubscription<void>? _webFocusSubscription;
+  StreamSubscription<void>? _webBlurSubscription;
+  Timer? _webPresenceDebounceTimer;
+  bool _isWebVisible = true;
+  bool _isWebFocused = true;
+
+  String _platformLabel() {
+    if (kIsWeb) return 'web';
+    if (GetPlatform.isAndroid) return 'android';
+    if (GetPlatform.isIOS) return 'ios';
+    return 'unknown';
+  }
 
   @override
   void onClose() {
@@ -37,6 +53,10 @@ class PresenceService extends GetxService {
     _authSubscription?.cancel();
     _networkSubscription?.cancel();
     _connectedSubscription?.cancel();
+    _webVisibilitySubscription?.cancel();
+    _webFocusSubscription?.cancel();
+    _webBlurSubscription?.cancel();
+    _webPresenceDebounceTimer?.cancel();
     super.onClose();
   }
 
@@ -62,6 +82,7 @@ class PresenceService extends GetxService {
         }
       },
     );
+    _initWebPresenceHooks();
 
     // Find NetworkService (should be initialized in main.dart)
     try {
@@ -137,6 +158,53 @@ class PresenceService extends GetxService {
         }
       }
     });
+  }
+
+  void _initWebPresenceHooks() {
+    if (!kIsWeb) return;
+    _isWebVisible = _webHooks.isVisible;
+    _isWebFocused = _webHooks.hasFocus;
+
+    _webVisibilitySubscription = _webHooks.onVisibilityChange.listen((_) {
+      _isWebVisible = _webHooks.isVisible;
+      _debouncedApplyWebPresenceState('visibility_change');
+    });
+
+    _webFocusSubscription = _webHooks.onFocus.listen((_) {
+      _isWebFocused = true;
+      _debouncedApplyWebPresenceState('focus');
+    });
+
+    _webBlurSubscription = _webHooks.onBlur.listen((_) {
+      _isWebFocused = false;
+      _debouncedApplyWebPresenceState('blur');
+    });
+  }
+
+  bool _isWebActive() => !kIsWeb || (_isWebVisible && _isWebFocused);
+
+  void _debouncedApplyWebPresenceState(String source) {
+    if (!kIsWeb) return;
+    _webPresenceDebounceTimer?.cancel();
+    _webPresenceDebounceTimer = Timer(const Duration(milliseconds: 350), () {
+      _applyWebPresenceState(source);
+    });
+  }
+
+  void _applyWebPresenceState(String source) {
+    if (!kIsWeb || _currentUserId == null) return;
+    final shouldBeOnline =
+        _isWebActive() && _currentAppState == AppLifecycleState.resumed;
+    print(
+      '[PresenceService] Web presence event: $source, visible=$_isWebVisible, focused=$_isWebFocused, shouldBeOnline=$shouldBeOnline',
+    );
+    if (shouldBeOnline) {
+      _setRtdbOnline();
+      _markOnline();
+    } else {
+      _setRtdbOffline();
+      _markOfflineImmediate();
+    }
   }
 
   Future<void> _handleAuthChange(User? user) async {
@@ -273,7 +341,7 @@ class PresenceService extends GetxService {
       await docRef.update({
         'isOnline': true,
         'lastSeen': FieldValue.serverTimestamp(),
-        'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+        'platform': _platformLabel(),
         'presence_source': 'PresenceService',
       });
 
@@ -348,7 +416,7 @@ class PresenceService extends GetxService {
       print('[PresenceService] RTDB connected: $connected');
       if (!connected || _currentUserId == null) return;
 
-      final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+      final platform = _platformLabel();
       await _presenceRef!.onDisconnect().set({
         'isOnline': false,
         'lastSeen': ServerValue.timestamp,
@@ -356,18 +424,27 @@ class PresenceService extends GetxService {
         'presence_source': 'RTDB_onDisconnect',
       });
 
-      await _presenceRef!.set({
-        'isOnline': true,
-        'lastSeen': ServerValue.timestamp,
-        'platform': platform,
-        'presence_source': 'RTDB',
-      });
+      if (_currentAppState == AppLifecycleState.resumed && _isWebActive()) {
+        await _presenceRef!.set({
+          'isOnline': true,
+          'lastSeen': ServerValue.timestamp,
+          'platform': platform,
+          'presence_source': 'RTDB',
+        });
+      } else {
+        await _presenceRef!.set({
+          'isOnline': false,
+          'lastSeen': ServerValue.timestamp,
+          'platform': platform,
+          'presence_source': 'RTDB_BG_STATE',
+        });
+      }
     });
   }
 
   Future<void> _setRtdbOnline() async {
     if (_presenceRef == null) return;
-    final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+    final platform = _platformLabel();
     await _presenceRef!.update({
       'isOnline': true,
       'lastSeen': ServerValue.timestamp,
@@ -378,7 +455,7 @@ class PresenceService extends GetxService {
 
   Future<void> _setRtdbOffline() async {
     if (_presenceRef == null) return;
-    final platform = GetPlatform.isAndroid ? 'android' : 'ios';
+    final platform = _platformLabel();
     await _presenceRef!.update({
       'isOnline': false,
       'lastSeen': ServerValue.timestamp,
@@ -389,6 +466,8 @@ class PresenceService extends GetxService {
 
   Future<void> _disposeRtdbPresence() async {
     await _connectedSubscription?.cancel();
+    _webPresenceDebounceTimer?.cancel();
+    _webPresenceDebounceTimer = null;
     _connectedSubscription = null;
     _connectedRef = null;
     _presenceRef = null;
