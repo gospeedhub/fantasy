@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/responsive.dart';
+import '../../utils/network_config.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../services/toast_service.dart';
 import '../../widgets/main_app_bar.dart';
@@ -133,6 +134,212 @@ class _WeeklyMatchPredictionScreenState
     if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
     if (d.inMinutes > 0) return '${d.inMinutes}m';
     return '${d.inSeconds}s';
+  }
+
+  /// Raw logo path from flat match keys or nested `homeTeam` / `awayTeam` maps.
+  String? _rawTeamLogoFromMatch(
+    Map<String, dynamic> match, {
+    required bool home,
+  }) {
+    final flatKey = home ? 'homeTeamLogo' : 'awayTeamLogo';
+    final flat = match[flatKey]?.toString();
+    if (flat != null && flat.isNotEmpty) return flat;
+
+    final teamKey = home ? 'homeTeam' : 'awayTeam';
+    final dynamic team = match[teamKey];
+    if (team is Map) {
+      final m = Map<String, dynamic>.from(team);
+      for (final k in ['logoUrl', 'crestUrl', 'badge', 'logo']) {
+        final v = m[k]?.toString();
+        if (v != null && v.isNotEmpty) return v;
+      }
+    }
+    return null;
+  }
+
+  /// Resolve badge URL for network images (aligned with home fixture / team model rules).
+  String? _resolveTeamBadgeUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final s = raw.trim();
+    if (s.startsWith('http')) return NetworkConfig.sanitizeUrl(s);
+    if (s.startsWith('images/')) {
+      final parts = s.split('/');
+      if (parts.length >= 3) {
+        final type = parts[1];
+        final filename = parts[2];
+        return NetworkConfig.sanitizeUrl(
+          '${NetworkConfig.mockImagesApiUrl}/$type/$filename',
+        );
+      }
+      return NetworkConfig.sanitizeUrl(
+        '${NetworkConfig.staticFilesUrl}/$s',
+      );
+    }
+    if (s.startsWith('/static/')) {
+      return NetworkConfig.sanitizeUrl('${NetworkConfig.imageBaseUrl}$s');
+    }
+    return NetworkConfig.sanitizeUrl('${NetworkConfig.backendUrl}$s');
+  }
+
+  double _matchHeaderCrestSize(BuildContext context) {
+    if (Responsive.isMobile(context)) return 48;
+    if (Responsive.isTablet(context)) return 54;
+    return 60;
+  }
+
+  Widget _buildMatchHeaderTeamSide(
+    BuildContext context,
+    Map<String, dynamic> match, {
+    required bool home,
+  }) {
+    final name = (home
+            ? match['homeTeamName']
+            : match['awayTeamName'])
+        ?.toString() ??
+        (home ? 'Home' : 'Away');
+    final resolved = _resolveTeamBadgeUrl(_rawTeamLogoFromMatch(match, home: home));
+    final crest = _matchHeaderCrestSize(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: crest,
+          height: crest,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.grey[800]
+                : Colors.grey[200],
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: resolved != null
+                ? Image.network(
+                    resolved,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.sports_soccer,
+                      size: crest * 0.45,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : Icon(
+                    Icons.sports_soccer,
+                    size: crest * 0.45,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+          ),
+        ),
+        SizedBox(
+          height: Responsive.isMobile(context) ? 6 : 8,
+        ),
+        Text(
+          name,
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 12,
+              tablet: 13,
+              desktop: 14,
+            ),
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMatchHeaderCenter(
+    BuildContext context,
+    Map<String, dynamic> match, {
+    required bool isLocked,
+    required Duration countdown,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'VS',
+          style: GoogleFonts.poppins(
+            fontSize: Responsive.responsiveFontSize(
+              context,
+              mobile: 14,
+              tablet: 16,
+              desktop: 18,
+            ),
+            fontWeight: FontWeight.w800,
+            color: Theme.of(context).colorScheme.onSurface,
+            letterSpacing: 0.5,
+          ),
+        ),
+        SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.access_time,
+              size: Responsive.isMobile(context)
+                  ? 14.0
+                  : Responsive.isTablet(context)
+                  ? 16.0
+                  : 18.0,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            SizedBox(
+              width: Responsive.isMobile(context) ? 4.0 : 6.0,
+            ),
+            Flexible(
+              child: Text(
+                _formatKickoffTime(match['kickoff']),
+                style: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 12,
+                    tablet: 13,
+                    desktop: 14,
+                  ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        if (!isLocked) ...[
+          SizedBox(height: Responsive.isMobile(context) ? 6 : 8),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: Responsive.isMobile(context) ? 6.0 : 8.0,
+              vertical: Responsive.isMobile(context) ? 2.0 : 4.0,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              _formatCountdown(countdown),
+              style: GoogleFonts.poppins(
+                fontSize: Responsive.responsiveFontSize(
+                  context,
+                  mobile: 10,
+                  tablet: 11,
+                  desktop: 12,
+                ),
+                fontWeight: FontWeight.w500,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   String _formatDateForGrouping(DateTime date) {
@@ -622,140 +829,81 @@ class _WeeklyMatchPredictionScreenState
                 topRight: Radius.circular(12),
               ),
             ),
-            child: Row(
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${match['homeTeamName']} vs ${match['awayTeamName']}',
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 16,
-                            tablet: 17,
-                            desktop: 18,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderTeamSide(
+                          context,
+                          match,
+                          home: true,
                         ),
                       ),
-                      SizedBox(
-                        height: Responsive.isMobile(context)
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderCenter(
+                          context,
+                          match,
+                          isLocked: isLocked,
+                          countdown: countdown,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMatchHeaderTeamSide(
+                          context,
+                          match,
+                          home: false,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isLocked)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Responsive.isMobile(context)
+                            ? 8.0
+                            : Responsive.isTablet(context)
+                            ? 10.0
+                            : 12.0,
+                        vertical: Responsive.isMobile(context)
                             ? 4.0
                             : Responsive.isTablet(context)
                             ? 6.0
                             : 8.0,
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            size: Responsive.isMobile(context)
-                                ? 14.0
-                                : Responsive.isTablet(context)
-                                ? 16.0
-                                : 18.0,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                          SizedBox(
-                            width: Responsive.isMobile(context)
-                                ? 4.0
-                                : Responsive.isTablet(context)
-                                ? 6.0
-                                : 8.0,
-                          ),
-                          Text(
-                            _formatKickoffTime(match['kickoff']),
-                            style: GoogleFonts.poppins(
-                              fontSize: Responsive.responsiveFontSize(
-                                context,
-                                mobile: 12,
-                                tablet: 13,
-                                desktop: 14,
-                              ),
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (!isLocked) ...[
-                            SizedBox(
-                              width: Responsive.isMobile(context)
-                                  ? 8.0
-                                  : Responsive.isTablet(context)
-                                  ? 10.0
-                                  : 12.0,
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: Responsive.isMobile(context)
-                                    ? 6.0
-                                    : Responsive.isTablet(context)
-                                    ? 8.0
-                                    : 10.0,
-                                vertical: Responsive.isMobile(context)
-                                    ? 2.0
-                                    : Responsive.isTablet(context)
-                                    ? 4.0
-                                    : 6.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                _formatCountdown(countdown),
-                                style: GoogleFonts.poppins(
-                                  fontSize: Responsive.responsiveFontSize(
-                                    context,
-                                    mobile: 10,
-                                    tablet: 11,
-                                    desktop: 12,
-                                  ),
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.primaryColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(4),
                       ),
-                    ],
-                  ),
-                ),
-                if (isLocked)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Responsive.isMobile(context)
-                          ? 8.0
-                          : Responsive.isTablet(context)
-                          ? 10.0
-                          : 12.0,
-                      vertical: Responsive.isMobile(context)
-                          ? 4.0
-                          : Responsive.isTablet(context)
-                          ? 6.0
-                          : 8.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'LOCKED',
-                      style: GoogleFonts.poppins(
-                        fontSize: Responsive.responsiveFontSize(
-                          context,
-                          mobile: 10,
-                          tablet: 11,
-                          desktop: 12,
+                      child: Text(
+                        'LOCKED',
+                        style: GoogleFonts.poppins(
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 10,
+                            tablet: 11,
+                            desktop: 12,
+                          ),
+                          fontWeight: FontWeight.w600,
+                          color: Colors.red,
                         ),
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
                       ),
                     ),
                   ),
