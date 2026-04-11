@@ -150,14 +150,6 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppTheme.accentColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppTheme.accentColor.withOpacity(0.3),
-                width: 1,
-              ),
-            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -180,14 +172,6 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Real-time scores & updates',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: isDark ? Colors.white54 : Colors.black54,
             ),
           ),
         ],
