@@ -376,27 +376,12 @@ router.get('/weekly-matches/:userId', async (req, res) => {
   }
 });
 
-// Update season winner prediction
+// Season winner picks are immutable after first submit (scoring uses service internals, not this route)
 router.put('/season-winner/:predictionId', async (req, res) => {
-  try {
-    const { predictionId } = req.params;
-    const updates = req.body;
-    
-    const predictionService = new PredictionService();
-    const prediction = await predictionService.updateSeasonWinnerPrediction(predictionId, updates);
-    
-    res.json({
-      success: true,
-      data: prediction,
-      message: 'Season winner prediction updated successfully'
-    });
-  } catch (error) {
-    console.error('Error updating season winner prediction:', error);
-    res.status(400).json({
-      success: false,
-      error: error.message
-    });
-  }
+  return res.status(403).json({
+    success: false,
+    error: 'Season winner predictions cannot be edited after submission.',
+  });
 });
 
 // Update weekly match prediction

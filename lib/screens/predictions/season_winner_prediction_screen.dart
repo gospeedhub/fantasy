@@ -225,59 +225,112 @@ class _SeasonWinnerPredictionScreenState
                                 ? 10.0
                                 : 12.0,
                           ),
-                          TextButton.icon(
-                            onPressed: _isEditing
-                                ? null
-                                : () {
-                                    _startEditing();
-                                  },
-                            icon: Icon(
-                              Icons.edit,
-                              size: Responsive.isMobile(context)
-                                  ? 16.0
-                                  : Responsive.isTablet(context)
-                                  ? 18.0
-                                  : 20.0,
-                            ),
-                            label: Text(
-                              _isEditing
-                                  ? 'Editing...'
-                                  : (prediction == null
-                                        ? 'Make Prediction'
-                                        : 'Edit Prediction'),
-                              style: GoogleFonts.poppins(
-                                fontSize: Responsive.responsiveFontSize(
-                                  context,
-                                  mobile: 12,
-                                  tablet: 13,
-                                  desktop: 14,
-                                ),
-                                color: Colors.white, // Explicitly white
+                          if (prediction == null)
+                            TextButton.icon(
+                              onPressed: _isEditing
+                                  ? null
+                                  : () {
+                                      _startEditing();
+                                    },
+                              icon: Icon(
+                                Icons.edit,
+                                size: Responsive.isMobile(context)
+                                    ? 16.0
+                                    : Responsive.isTablet(context)
+                                    ? 18.0
+                                    : 20.0,
                               ),
-                            ),
-                            style: TextButton.styleFrom(
-                              backgroundColor: _isEditing
-                                  ? Colors.black87
-                                  : Colors.blue,
-                              foregroundColor: Colors.white,
-                              disabledForegroundColor:
-                                  Colors.white, // Ensure white when disabled
-                              disabledBackgroundColor:
-                                  Colors.black87, // Keep the black color
+                              label: Text(
+                                _isEditing ? 'Editing...' : 'Make Prediction',
+                                style: GoogleFonts.poppins(
+                                  fontSize: Responsive.responsiveFontSize(
+                                    context,
+                                    mobile: 12,
+                                    tablet: 13,
+                                    desktop: 14,
+                                  ),
+                                  color: Colors.white,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor: _isEditing
+                                    ? Colors.black87
+                                    : Colors.blue,
+                                foregroundColor: Colors.white,
+                                disabledForegroundColor: Colors.white,
+                                disabledBackgroundColor: Colors.black87,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: Responsive.isMobile(context)
+                                      ? 8.0
+                                      : Responsive.isTablet(context)
+                                      ? 12.0
+                                      : 16.0,
+                                  vertical: Responsive.isMobile(context)
+                                      ? 4.0
+                                      : Responsive.isTablet(context)
+                                      ? 6.0
+                                      : 8.0,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: Responsive.isMobile(context)
-                                    ? 8.0
+                                    ? 10.0
                                     : Responsive.isTablet(context)
                                     ? 12.0
-                                    : 16.0,
+                                    : 14.0,
                                 vertical: Responsive.isMobile(context)
-                                    ? 4.0
-                                    : Responsive.isTablet(context)
                                     ? 6.0
-                                    : 8.0,
+                                    : Responsive.isTablet(context)
+                                    ? 8.0
+                                    : 10.0,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: Responsive.isMobile(context)
+                                        ? 16.0
+                                        : Responsive.isTablet(context)
+                                        ? 18.0
+                                        : 20.0,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  SizedBox(
+                                    width: Responsive.isMobile(context)
+                                        ? 6.0
+                                        : 8.0,
+                                  ),
+                                  Text(
+                                    'Locked',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: Responsive.responsiveFontSize(
+                                        context,
+                                        mobile: 12,
+                                        tablet: 13,
+                                        desktop: 14,
+                                      ),
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

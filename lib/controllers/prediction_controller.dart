@@ -1105,6 +1105,15 @@ class PredictionController extends GetxController {
       return 'You have already placed a prediction for this match.';
     }
 
+    if (errorString.contains('season winner prediction is locked') ||
+        errorString.contains('already submitted one')) {
+      return 'Your season winner pick is locked after your first submission.';
+    }
+
+    if (errorString.contains('cannot be edited after submission')) {
+      return 'Season winner predictions cannot be changed after you submit.';
+    }
+
     if (errorString.contains('no upcoming matches')) {
       return 'No upcoming matches are currently available for prediction.';
     }
