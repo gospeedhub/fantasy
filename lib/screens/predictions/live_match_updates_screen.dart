@@ -6,7 +6,6 @@ import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../theme/theme.dart';
-import 'package:shimmer/shimmer.dart';
 import '../../utils/network_config.dart';
 import '../../utils/responsive.dart';
 
@@ -125,11 +124,6 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     List<Map<String, dynamic>> liveMatches,
     bool isLoading,
   ) {
-    // Show shimmer while loading if no data yet
-    if (isLoading && liveMatches.isEmpty) {
-      return _buildLoadingShimmer();
-    }
-
     final groupedMatches = _groupMatchesByLeague(liveMatches);
     final leagueNames = groupedMatches.keys.toList();
 
@@ -159,7 +153,8 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                     final leagueKey = leagueNames[index];
                     final leagueData = groupedMatches[leagueKey]!;
                     final leagueName = leagueData['name'] as String;
-                    final matches = leagueData['matches'] as List<Map<String, dynamic>>;
+                    final matches =
+                        leagueData['matches'] as List<Map<String, dynamic>>;
                     final leagueLogo = leagueData['logo'] as String?;
                     return _buildLeagueSection(leagueName, matches, leagueLogo);
                   }
@@ -266,11 +261,7 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                   ),
                 )
               else
-                Icon(
-                  Icons.emoji_events,
-                  size: 20,
-                  color: AppTheme.accentColor,
-                ),
+                Icon(Icons.emoji_events, size: 20, color: AppTheme.accentColor),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -447,53 +438,6 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
       errorBuilder: (context, error, stackTrace) {
         return const Icon(Icons.sports_soccer, size: 14, color: Colors.grey);
       },
-    );
-  }
-
-  Widget _buildLoadingShimmer() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? Colors.white10 : Colors.black.withOpacity(0.05);
-    final highlightColor = isDark
-        ? Colors.white24
-        : Colors.black.withOpacity(0.1);
-
-    return Shimmer.fromColors(
-      baseColor: baseColor,
-      highlightColor: highlightColor,
-      child: Responsive.centeredContainer(
-        context: context,
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: 5,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Container(
-                height: 60,
-                margin: const EdgeInsets.only(bottom: 16),
-                color: Colors.white,
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: Column(
-                children: [
-                  Container(
-                    height: 40,
-                    width: double.infinity,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    height: 100,
-                    width: double.infinity,
-                    color: Colors.white,
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
     );
   }
 
