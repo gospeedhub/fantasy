@@ -39,6 +39,7 @@ class TopUser {
   final String displayName;
   final String email;
   final String? photoURL;
+  final String? teamName;
   final int overallPoints;
   final int gameweekPoints;
   final int seasonPoints;
@@ -51,6 +52,7 @@ class TopUser {
     required this.displayName,
     required this.email,
     this.photoURL,
+    this.teamName,
     required this.overallPoints,
     required this.gameweekPoints,
     required this.seasonPoints,
@@ -77,6 +79,7 @@ class TopUser {
       displayName: json['displayName'] as String? ?? 'Unknown',
       email: json['email'] as String? ?? '',
       photoURL: json['photoURL'] as String?,
+      teamName: json['teamName'] as String?,
       overallPoints: json['overallPoints'] as int? ?? 0,
       gameweekPoints: json['gameweekPoints'] as int? ?? 0,
       seasonPoints: json['seasonPoints'] as int? ?? 0,

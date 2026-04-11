@@ -153,6 +153,10 @@ class ExecutionBridgeService {
         const service = new ApiUsageAggregationService();
         return () => service.aggregateDailyUsage();
       }
+      case "live-fixture-sync": {
+        const service = new (require("./AutomationService"))();
+        return () => service.runLiveFixtureSync();
+      }
       default:
         return null;
     }

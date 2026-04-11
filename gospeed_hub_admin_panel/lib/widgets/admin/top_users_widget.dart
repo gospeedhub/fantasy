@@ -78,9 +78,8 @@ class TopUsersWidget extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildCategoryButton('Overall', 'overall'),
-          _buildCategoryButton('Gameweek', 'gameweek'),
           _buildCategoryButton('Season', 'season'),
+          _buildCategoryButton('Gameweek', 'gameweek'),
         ],
       ),
     );
@@ -156,7 +155,7 @@ class TopUsersWidget extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  user.email,
+                  user.teamName ?? 'No team',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey[600],
@@ -301,7 +300,7 @@ class _SkeletonLoaderState extends State<_SkeletonLoader>
                     ),
                     const SizedBox(height: 8),
                     _ShimmerBox(
-                      width: 150,
+                      width: 120,
                       height: 12,
                       borderRadius: 4,
                       animation: _controller,

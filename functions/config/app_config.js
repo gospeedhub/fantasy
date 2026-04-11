@@ -48,6 +48,11 @@ class AppConfig {
     this.currentSeasonYear = 2025;
     this.leagueId = 39; // Premier League
 
+    // API-Football Global Constants
+    this.apiRateLimitDelay = 2000; // 2 seconds between sequential requests
+    this.apiStatusCacheTtl = 5 * 60 * 1000; // 5 minutes cache for account status
+    this.apiDefaultDailyLimit = 100; // Safe fallback only
+
     this.validateConfiguration();
   }
 

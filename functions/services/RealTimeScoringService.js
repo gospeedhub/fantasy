@@ -403,7 +403,7 @@ class RealTimeScoringService {
    * Process match completion
    */
   async processMatchCompletion(matchData) {
-    const { matchId, gameweek } = matchData;
+    const { matchId, gameweek, season } = matchData;
     const processingKey = `match_${matchId}`;
 
     if (this.processingQueue.has(processingKey)) {
@@ -448,23 +448,26 @@ class RealTimeScoringService {
         const predictionService = new PredictionService();
 
         // Extract match result data for prediction processing
-        const matchDoc = await this.db.collection("matches").doc(matchId).get();
-        if (matchDoc.exists) {
-          const matchData = matchDoc.data();
+        const premierLeagueService = this.getPremierLeagueService();
+        const matchRef = await premierLeagueService.getMatchRef(matchId, season);
+        const matchDataSnap = await matchRef.get();
+        
+        if (matchDataSnap.exists) {
+          const matchDataFinal = matchDataSnap.data();
 
           // Process predictions with actual match results
           const predictionResult = await predictionService.processMatchResult(
             matchId,
-            matchData.actualResult || "UNKNOWN",
-            matchData.actualHomeScore || 0,
-            matchData.actualAwayScore || 0,
+            matchDataFinal.actualResult || "UNKNOWN",
+            matchDataFinal.homeScore || 0,
+            matchDataFinal.awayScore || 0,
             {
               gameweek: gameweek,
-              homeTeamId: matchData.homeTeamId,
-              awayTeamId: matchData.awayTeamId,
-              homeTeamName: matchData.homeTeamName,
-              awayTeamName: matchData.awayTeamName,
-              kickoff: matchData.kickoff,
+              homeTeamId: matchDataFinal.homeTeamId,
+              awayTeamId: matchDataFinal.awayTeamId,
+              homeTeamName: matchDataFinal.homeTeamName,
+              awayTeamName: matchDataFinal.awayTeamName,
+              kickoff: matchDataFinal.kickoff,
             },
           );
 
@@ -494,8 +497,11 @@ class RealTimeScoringService {
       // ==================== END PREDICTION PROCESSING ====================
 
       // Update match status to indicate processing is complete
-      await this.db.collection("matches").doc(matchId).update({
-        processingStatus: "completed",
+      const premierLeagueServiceFinal = this.getPremierLeagueService();
+      const matchDocRef = await premierLeagueServiceFinal.getMatchRef(matchId, season);
+      await matchDocRef.update({
+        finalizationStatus: "COMPLETED", 
+        processingStatus: "completed",   
         processedAt: FieldValue.serverTimestamp(),
       });
 

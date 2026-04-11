@@ -514,6 +514,8 @@ class FirestoreSyncService {
           date: dateValue,
           kickoff: dateValue, // Flutter expects 'kickoff' field
           status: fixture.status || "NS",
+          rawStatus: fixture.rawStatus || null,
+          elapsed: fixture.elapsed || null, // Capture match progress minutes
           venue: fixture.venue || "",
           referee: fixture.referee || "",
           season: season,
@@ -522,6 +524,8 @@ class FirestoreSyncService {
           gameweek: gameweekValue,
           week: gameweekValue, // Flutter compatibility: also store as 'week'
           leagueId: fixture.leagueId || 39,
+          leagueLogoUrl: fixture.leagueLogo || null,
+          finalizationStatus: fixture.finalizationStatus || "PENDING",
           updatedAt: FieldValue.serverTimestamp(),
           createdAt: FieldValue.serverTimestamp(),
         };

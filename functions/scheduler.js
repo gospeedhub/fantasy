@@ -138,3 +138,15 @@ exports.gameweekFinalization = onSchedule({
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("gameweek-finalization");
 });
+
+// 14. Live Fixture Heartbeat - Every 1 Minute
+// This job checks if any matches are live. API calls only happen during active match windows.
+exports.liveFixtureHeartbeat = onSchedule({
+  schedule: "* * * * *",
+  timeZone: "UTC",
+  memory: "256MiB",
+  timeoutSeconds: 55,
+}, async (event) => {
+  const bridge = ExecutionBridgeService.getInstance();
+  await bridge.execute("live-fixture-sync");
+});

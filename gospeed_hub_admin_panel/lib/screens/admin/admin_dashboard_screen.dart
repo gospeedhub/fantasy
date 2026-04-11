@@ -966,10 +966,17 @@ class _DashboardContent extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _buildStatCard(
-            title: 'API Quota',
-            value: '${controller.apiQuotaUsage.value.toStringAsFixed(1)}%',
-            icon: Icons.api,
+            title: controller.apiAccountStatus.value != null
+                ? '${controller.apiAccountStatus.value!.plan} Plan'
+                : 'API Quota',
+            value: controller.apiAccountStatus.value != null
+                ? '${controller.apiAccountStatus.value!.requestsUsed} / ${controller.apiAccountStatus.value!.dailyLimit}'
+                : '${controller.apiQuotaUsage.value.toStringAsFixed(1)}%',
+            icon: Icons.api_rounded,
             color: Colors.purple,
+            subtitle: controller.apiAccountStatus.value != null
+                ? 'Daily usage (Live)'
+                : 'Quota utilized',
           ),
         ],
       ),
@@ -981,6 +988,7 @@ class _DashboardContent extends StatelessWidget {
     required String value,
     required IconData icon,
     required Color color,
+    String? subtitle,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1014,8 +1022,21 @@ class _DashboardContent extends StatelessWidget {
                 ),
                 Text(
                   title,
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[800],
+                  ),
                 ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey[500],
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1036,20 +1057,13 @@ class _TopUsersWidgetWrapper extends StatelessWidget {
     return Obx(() {
       final category = controller.topUsersCategory.value;
 
-      // Access all three lists to ensure GetX tracks them all
-      // This ensures the widget rebuilds when any list is updated, even on initial load
-      final overall = controller.topUsersOverall;
+      // Access both lists to ensure GetX tracks them all
       final gameweek = controller.topUsersGameweek;
       final season = controller.topUsersSeason;
 
       // Select the appropriate list based on category
-      // Creating a new list from the RxList ensures we get the current values
       final users = <TopUser>[
-        ...(category == 'gameweek'
-            ? gameweek
-            : category == 'season'
-            ? season
-            : overall),
+        ...(category == 'gameweek' ? gameweek : season),
       ];
 
       return TopUsersWidget(

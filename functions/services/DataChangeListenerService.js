@@ -289,7 +289,7 @@ class DataChangeListenerService {
 
     let isInitialLoad = true;
 
-    const listener = this.db.collection("matches")
+    const listener = this.db.collectionGroup("matches")
       .where("status", "==", "FT")
       .onSnapshot((snapshot) => {
         // Skip processing on initial load to avoid processing existing data
@@ -300,9 +300,27 @@ class DataChangeListenerService {
         }
 
         snapshot.docChanges().forEach((change) => {
-          if (change.type === "added") {
+          // Detect transition to FT or new FT match
+          if (change.type === "added" || change.type === "modified") {
             const data = change.doc.data();
-            const processingKey = `match_completion_${data.matchId}`;
+            
+            // Only process if status is FT
+            if (data.status !== "FT") return;
+
+            // Extract season from path: fixtures/{seasonId}/matches/{matchId}
+            const pathSegments = change.doc.ref.path.split("/");
+            let season = data.season;
+            
+            if (pathSegments.length >= 2 && pathSegments[0] === "fixtures") {
+              season = pathSegments[1].replace(/_/g, "/"); // Convert back to display format
+            }
+
+            const matchData = { 
+              ...data, 
+              matchId: data.matchId || change.doc.id,
+              season: season
+            };
+            const processingKey = `match_completion_${matchData.matchId}`;
 
             if (this.processingQueue.has(processingKey)) {
               return;
@@ -313,7 +331,7 @@ class DataChangeListenerService {
               retryCount: 0,
             });
 
-            this.handleMatchCompletion(data)
+            this.handleMatchCompletion(matchData)
               .finally(() => {
                 this.processingQueue.delete(processingKey);
               });

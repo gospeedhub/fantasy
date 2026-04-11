@@ -16,23 +16,90 @@ router.post("/sync/statistics", async (req, res) => {
     const { season } = req.body;
     const premierLeagueService = new PremierLeagueService();
 
-    // We don't await this because it can take a long time (sequential loop with delays)
-    // We return a message that it has started in the background
+    // We don't await this because it can take a long time
     premierLeagueService.syncLeagueStatistics(season).catch((err) => {
       console.error("[ADMIN-SYNC] Background league sync failed:", err);
     });
 
     res.json({
       success: true,
-      message: "Full league statistics sync started in the background. This will take ~5 minutes due to rate limiting.",
-      details: "Check server logs for progress.",
+      message: "Full league statistics sync started in the background. This will take ~5-10 minutes.",
     });
   } catch (error) {
-    console.error("[ADMIN API FOOTBALL] Error starting manual sync:", error);
-    res.status(500).json({
-      success: false,
-      error: error.message || "Unable to start manual sync",
+    console.error("[ADMIN API FOOTBALL] Error starting statistics sync:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * @route POST /api/admin/api-football/sync/teams
+ * @desc Manually trigger teams and standings sync (admin)
+ */
+router.post("/sync/teams", async (req, res) => {
+  try {
+    const premierLeagueService = new PremierLeagueService();
+    
+    // This is relatively fast, so we can await it
+    await premierLeagueService.syncAllTeamsToFirestore();
+
+    res.json({
+      success: true,
+      message: "Teams and standings synced successfully.",
     });
+  } catch (error) {
+    console.error("[ADMIN API FOOTBALL] Error syncing teams:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * @route POST /api/admin/api-football/sync/fixtures
+ * @desc Manually trigger fixtures sync (admin)
+ */
+router.post("/sync/fixtures", async (req, res) => {
+  try {
+    const { season } = req.body;
+    const premierLeagueService = new PremierLeagueService();
+
+    // Await this as it's a manageable amount of data (380 matches)
+    await premierLeagueService.syncFixturesToFirestore(season);
+
+    res.json({
+      success: true,
+      message: "Fixtures and match results synced successfully.",
+    });
+  } catch (error) {
+    console.error("[ADMIN API FOOTBALL] Error syncing fixtures:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+/**
+ * @route POST /api/admin/api-football/sync/full
+ * @desc Coordinate a full system sync (Teams -> Fixtures -> Stats)
+ */
+router.post("/sync/full", async (req, res) => {
+  try {
+    const { season } = req.body;
+    const premierLeagueService = new PremierLeagueService();
+    
+    // 1. Sync Teams & Standings (Await this as it's the foundation and fast)
+    await premierLeagueService.syncAllTeamsToFirestore();
+    
+    // 2. Sync Fixtures (Await this so we know the schedule is in)
+    await premierLeagueService.syncFixturesToFirestore(season);
+    
+    // 3. Sync Player Stats (Trigger in background as it takes minutes)
+    premierLeagueService.syncLeagueStatistics(season).catch(err => {
+      console.error("[FULL-SYNC] Background stats sync failed:", err);
+    });
+
+    res.json({
+      success: true,
+      message: "Full System Sync initiated. Teams and Fixtures are updated. Player statistics are syncing in the background.",
+    });
+  } catch (error) {
+    console.error("[ADMIN API FOOTBALL] Full sync failed:", error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -256,6 +323,28 @@ router.get("/requests", async (req, res) => {
     res.status(500).json({
       success: false,
       error: error.message || "Unable to fetch request logs",
+    });
+  }
+});
+
+/**
+ * @route GET /api/admin/api-football/status
+ * @desc Get real-time API account status directly from the provider (authoritative)
+ */
+router.get("/status", async (req, res) => {
+  try {
+    const apiFootballService = new ApiFootballService();
+    const status = await apiFootballService.getApiUsageStats();
+
+    res.json({
+      success: true,
+      data: status,
+    });
+  } catch (error) {
+    console.error("[ADMIN API FOOTBALL] Error fetching real status:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message || "Unable to fetch real API status",
     });
   }
 });

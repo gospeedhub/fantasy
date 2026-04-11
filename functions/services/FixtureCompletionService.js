@@ -27,6 +27,16 @@ class FixtureCompletionService {
 
     this.GameweekService = require("./GameweekService");
     this.gameweekService = new this.GameweekService();
+
+    this.premierLeagueService = null;
+  }
+
+  getPremierLeagueService() {
+    if (!this.premierLeagueService) {
+      const PremierLeagueService = require("./PremierLeagueService");
+      this.premierLeagueService = new PremierLeagueService();
+    }
+    return this.premierLeagueService;
   }
 
   /**
@@ -73,18 +83,26 @@ class FixtureCompletionService {
       // or finished recently.
       const checkThreshold = new Date(now.getTime() - (10 * 60 * 1000));
 
-      // 2. Query Firestore for potentially active matches
-      // We want matches that are NOT Finished (FT, AET, PEN)
-      // and have a kickoff time in the past.
+      const sanitizedSeason = season.toString().replace(/\//g, "_");
+
+      // 2. Define gameweek range to check (Current GW +/- 1)
+      // This catches matches shifted across gameweeks or recently finished ones.
+      const gameweeksRange = [currentGameweek - 1, currentGameweek, currentGameweek + 1].filter((gw) => gw > 0);
+      console.log(`[INFO] Checking matches for Gameweeks: ${gameweeksRange.join(", ")}`);
+
+      // 3. Query Firestore for matches that need scoring
+      // We look for any match that is still PENDING finalization
       const matchesSnapshot = await this.db
+        .collection("fixtures")
+        .doc(sanitizedSeason)
         .collection("matches")
         .where("season", "==", season)
-        .where("gameweek", "==", currentGameweek)
-        .where("status", "in", ["NS", "1H", "HT", "2H", "ET", "P", "SUSP", "INT"]) // Active statuses
+        .where("gameweek", "in", gameweeksRange)
+        .where("finalizationStatus", "==", "PENDING")
         .get();
 
       if (matchesSnapshot.empty) {
-        console.log(`[INFO] No active matches found for Gameweek ${currentGameweek} to check.`);
+        console.log(`[INFO] No active matches found for Gameweeks [${gameweeksRange}] to check.`);
         return { success: true, checked: 0, completed: 0, errors: 0 };
       }
 
@@ -107,11 +125,11 @@ class FixtureCompletionService {
       // 3. Check each match against API
       for (const match of matchesToCheck) {
         try {
-          // Extract fixture ID from matchId (e.g., "match_123456" -> 123456)
-          const fixtureId = parseInt(match.matchId.replace("match_", ""));
+          // Use the document ID which is the real API fixture ID
+          const fixtureId = parseInt(match.id);
 
           if (isNaN(fixtureId)) {
-            console.warn(`[WARNING] Invalid fixture ID for match ${match.matchId}`);
+            console.warn(`[WARNING] Invalid fixture ID for match ${match.id}`);
             continue;
           }
 
@@ -154,7 +172,10 @@ class FixtureCompletionService {
             if (fixtureDetails.homeTeamScore > fixtureDetails.awayTeamScore) actualResult = "HOME";
             else if (fixtureDetails.awayTeamScore > fixtureDetails.homeTeamScore) actualResult = "AWAY";
 
-            await this.db.collection("matches").doc(match.id).update({
+            const premierLeagueService = this.getPremierLeagueService();
+            const matchRef = await premierLeagueService.getMatchRef(fixtureId, season);
+
+            await matchRef.update({
               status: fixtureDetails.status.short, // 'FT'
               homeScore: fixtureDetails.homeTeamScore,
               awayScore: fixtureDetails.awayTeamScore,
@@ -164,25 +185,38 @@ class FixtureCompletionService {
               autoCompleted: false, // It's real data now!
             });
 
-            console.log(`[COMPLETED] Updated match ${match.matchId} with final score: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
+            console.log(`[COMPLETED] Updated match ${match.id} with final score: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
             completedCount++;
 
-            // 4. Trigger downstream processing (Weekly points, etc.)
+            // 4. Trigger downstream processing (Weekly points & Predictions)
             try {
               const WeeklyPointsService = require("./WeeklyPointsService");
               const weeklyPointsService = new WeeklyPointsService();
 
-              console.log(`[TRIGGER] Triggering points calculation for ${playerStats.length} players in match ${fixtureId} (Gameweek ${currentGameweek})`);
+              const RealTimeScoringService = require("./RealTimeScoringService");
+              const realTimeScoring = new RealTimeScoringService();
 
-              // Extract player IDs from the stats we just fetched
+              const targetGameweek = match.gameweek || currentGameweek;
+              console.log(`[TRIGGER] Triggering points calculation and prediction scoring for match ${fixtureId} (Gameweek ${targetGameweek})`);
+
+              // 4a. Recalculate Player Performance Points
               const playerIds = playerStats.map((p) => p.playerId).filter((id) => id);
-
               if (playerIds.length > 0) {
-                await weeklyPointsService.calculatePointsForSpecificPlayers(playerIds, currentGameweek, season);
-                console.log(`[SUCCESS] Points recalculated for ${playerIds.length} players`);
-              } else {
-                console.warn("[WARNING] No valid player IDs found to trigger points calculation");
+                await weeklyPointsService.calculatePointsForSpecificPlayers(playerIds, targetGameweek, season);
+                console.log(`[SUCCESS] Player points recalculated for match ${fixtureId}`);
               }
+
+              // 4b. Trigger Prediction Scoring and Match Finalization
+              // Passing actual scores directly to ensure immediate consistency
+              await realTimeScoring.processMatchCompletion({
+                matchId: match.id,
+                gameweek: targetGameweek,
+                season: season,
+                actualResult: actualResult,
+                actualHomeScore: fixtureDetails.homeTeamScore,
+                actualAwayScore: fixtureDetails.awayTeamScore
+              });
+              console.log(`[SUCCESS] Prediction scoring triggered for match ${fixtureId} with score ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
             } catch (postProcessError) {
               console.error(`[ERROR] Post-processing failed for match ${fixtureId}:`, postProcessError);
             }
@@ -190,13 +224,13 @@ class FixtureCompletionService {
             // Match is still live or not started (but we filtered for started)
             // Optional: Update live score if it's '1H', '2H', etc.
             if (["1H", "HT", "2H", "ET", "P", "INT"].includes(fixtureDetails.status.short)) {
-              await this.db.collection("matches").doc(match.id).update({
+              await this.db.collection("fixtures").doc(sanitizedSeason).collection("matches").doc(match.id).update({
                 status: fixtureDetails.status.short,
                 homeScore: fixtureDetails.homeTeamScore,
                 awayScore: fixtureDetails.awayTeamScore,
                 updatedAt: FieldValue.serverTimestamp(),
               });
-              console.log(`[LIVE_UPDATE] Updated live score for ${match.matchId}: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
+              console.log(`[LIVE_UPDATE] Updated live score for ${match.id}: ${fixtureDetails.homeTeamScore}-${fixtureDetails.awayTeamScore}`);
             }
           }
         } catch (error) {

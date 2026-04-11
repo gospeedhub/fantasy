@@ -8,6 +8,7 @@ import '../../services/admin/server_metrics_service.dart';
 import '../../services/admin/analytics_service.dart';
 import '../../services/admin/firestore_admin_service.dart';
 import '../../models/admin/analytics_model.dart';
+import '../../models/admin/api_usage_model.dart';
 
 /// Main admin dashboard controller
 /// Manages dashboard state and aggregates data from various services
@@ -25,7 +26,7 @@ class AdminDashboardController extends GetxController {
   final RxBool isAnalyticsLoading = false.obs;
   final RxBool isTopUsersLoading = false.obs;
   final RxBool hasTopUsersLoaded = false.obs; // Track if data has been loaded at least once
-  final RxString topUsersCategory = 'overall'.obs;
+  final RxString topUsersCategory = 'season'.obs;
   StreamSubscription<List<Map<String, dynamic>>>? _onlineUsersSubscription;
   final RxInt totalUsers = 0.obs;
   final RxInt onlineUsers = 0.obs;
@@ -33,11 +34,11 @@ class AdminDashboardController extends GetxController {
   final RxInt activeCronJobs = 0.obs;
   final RxInt totalCronJobs = 0.obs;
   final RxDouble apiQuotaUsage = 0.0.obs;
+  final Rx<ApiAccountStatus?> apiAccountStatus = Rx<ApiAccountStatus?>(null);
   final RxBool serverHealthy = true.obs;
 
   // Analytics data
   final RxList<UserActivityData> userActivityData = <UserActivityData>[].obs;
-  final RxList<TopUser> topUsersOverall = <TopUser>[].obs;
   final RxList<TopUser> topUsersGameweek = <TopUser>[].obs;
   final RxList<TopUser> topUsersSeason = <TopUser>[].obs;
   final Rx<GameweekInfo?> currentGameweek = Rx<GameweekInfo?>(null);
@@ -114,11 +115,9 @@ class AdminDashboardController extends GetxController {
         isTopUsersLoading.value = true;
       }
       
-      final overall = await _analyticsService.getTopUsers(category: 'overall', limit: 10);
       final gameweek = await _analyticsService.getTopUsers(category: 'gameweek', limit: 10);
       final season = await _analyticsService.getTopUsers(category: 'season', limit: 10);
       
-      topUsersOverall.value = overall;
       topUsersGameweek.value = gameweek;
       topUsersSeason.value = season;
       
@@ -264,17 +263,26 @@ class AdminDashboardController extends GetxController {
   /// Load API statistics
   Future<void> _loadApiStats() async {
     try {
-      final stats = await _apiFootballService.getUsageStats();
+      // Parallel fetch for usage (Firestore) and authoritative status (Backend)
+      final results = await Future.wait([
+        _apiFootballService.getUsageStats(),
+        _apiFootballService.getAccountStatus(),
+      ]);
+
+      final stats = results[0] as ApiUsageStats;
+      final status = results[1] as ApiAccountStatus;
+
       apiQuotaUsage.value = stats.quotaUsagePercentage;
+      apiAccountStatus.value = status;
     } catch (e) {
       // Silently handle errors - these are non-critical stats
-      // Only log if it's not a network initialization error
-      if (!e.toString().contains('NotInitializedError') && 
+      if (!e.toString().contains('NotInitializedError') &&
           !e.toString().contains('Network error')) {
         print('Error loading API stats: $e');
       }
       // Set default value on error
       apiQuotaUsage.value = 0.0;
+      apiAccountStatus.value = null;
     }
   }
 

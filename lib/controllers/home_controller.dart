@@ -273,6 +273,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       print(
         '[INFO] HomeController: Waiting for authentication before reinitializing...',
       );
+      // Redundant listener removed - AuthService handles global reinitialization 
+      // via StateClearService for all registered controllers.
+      /*
       _authSubscription = authService.user.listen((user) {
         if (user != null) {
           print('[INFO] HomeController: User authenticated, reinitializing...');
@@ -282,6 +285,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
           clearAllCachedData();
         }
       });
+      */
 
       // Start refresh
       _startBackgroundRefresh();
@@ -831,13 +835,15 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       }
 
       _isReinitializing = true;
-      _lastUserId = currentUid;
       print(
         '[INFO] HomeController: Reinitializing for new user ($currentUid)...',
       );
 
       // Clear all cached data first
       clearAllCachedData();
+
+      // Store the new user ID AFTER clearing, so it's not wiped by clearAllCachedData()
+      _lastUserId = currentUid;
 
       // Restore default values with proper format
       cachedUserPoints.value = '--';

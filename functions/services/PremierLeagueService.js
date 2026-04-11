@@ -39,8 +39,68 @@ class PremierLeagueService {
    * Firestore document IDs cannot contain "/" - replace with "_"
    */
   _sanitizeSeasonId(season) {
-    if (!season) return "2025_26"; // Default fallback
+    if (!season) return this._getSeasonId();
     return season.toString().replace(/\//g, "_");
+  }
+
+  /**
+   * Internal helper to get current season string from config
+   */
+  _getSeasonId() {
+    return appConfig.getCurrentSeasonString().replace(/\//g, "_");
+  }
+
+  /**
+   * Get a Firestore document reference for a match
+   * Prioritizes nested fixtures but falls back to top-level if exists
+   * @param {string} matchId - Match ID
+   * @param {string} season - Optional season identifier
+   */
+  async getMatchRef(matchId, season = null) {
+    const numericId = matchId.toString().replace("match_", "");
+    const seasonId = this._sanitizeSeasonId(season || appConfig.getCurrentSeasonString());
+    
+    // 1. Primary path: fixtures/{season}/matches/{id}
+    const nestedRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
+    const nestedSnap = await nestedRef.get();
+    
+    if (nestedSnap.exists) {
+      return nestedRef;
+    }
+
+    // 2. Legacy fallback: matches/{id}
+    const legacyRef = this.db.collection("matches").doc(numericId);
+    const legacySnap = await legacyRef.get();
+    
+    if (legacySnap.exists) {
+      console.log(`[INFO] PremierLeagueService: Using legacy match path for ${matchId}`);
+      return legacyRef;
+    }
+
+    // 3. Last resort: search all seasons
+    return await this.findMatchAcrossSeasons(matchId);
+  }
+
+  /**
+   * Find a match document anywhere in the system using Collection Group
+   * @param {string} matchId - Match ID
+   */
+  async findMatchAcrossSeasons(matchId) {
+    const numericId = matchId.toString().replace("match_", "");
+    console.log(`[INFO] PremierLeagueService: Searching for match ${numericId} across all collections...`);
+    
+    const snapshot = await this.db.collectionGroup("matches")
+      .where("id", "==", parseInt(numericId))
+      .limit(1)
+      .get();
+
+    if (!snapshot.empty) {
+      return snapshot.docs[0].ref;
+    }
+
+    // Return the default nested reference even if it doesn't exist yet (for creation/updates)
+    const seasonId = this._getSeasonId();
+    return this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
   }
 
   /**
@@ -1175,50 +1235,6 @@ class PremierLeagueService {
 
       return player;
 
-      /* COMMENTED OUT - MOCK DATA IMPLEMENTATION
-      const playerStats = await this.mockDataService.getPlayerStatistics();
-      const numericId = parseInt(player.id);
-      const stats = playerStats[player.id] || playerStats[numericId] || playerStats[numericId.toString()];
-
-      if (stats) {
-        // Calculate additional statistics
-        const goalsPerGame = stats.appearances > 0 ? (stats.goals / stats.appearances).toFixed(2) : 0;
-        const assistsPerGame = stats.appearances > 0 ? (stats.assists / stats.appearances).toFixed(2) : 0;
-        const minutesPerGame = stats.appearances > 0 ? Math.round(stats.minutesPlayed / stats.appearances) : 0;
-        const shotsAccuracy = stats.shotsOnTarget > 0 ? ((stats.shotsOnTarget / (stats.shotsOnTarget + (stats.goals * 2))) * 100).toFixed(1) : 0;
-
-        return {
-          ...player,
-          stats: {
-            ...player.stats,
-            goals: stats.goals || 0,
-            assists: stats.assists || 0,
-            appearances: stats.appearances || 0,
-            minutesPlayed: stats.minutesPlayed || 0,
-            shotsOnTarget: stats.shotsOnTarget || 0,
-            keyPasses: stats.keyPasses || 0,
-            cleanSheets: stats.cleanSheets || 0,
-            tackles: stats.tackles || 0,
-            blocks: stats.blocks || 0,
-            interceptions: stats.interceptions || 0,
-            clearances: stats.clearances || 0,
-            saves: stats.saves || 0,
-            penaltySaves: stats.penaltySaves || 0,
-            goalsAgainst: stats.goalsAgainst || 0,
-            yellowCards: stats.yellowCards || 0,
-            redCards: stats.redCards || 0,
-          },
-          calculatedStats: {
-            goalsPerGame: parseFloat(goalsPerGame),
-            assistsPerGame: parseFloat(assistsPerGame),
-            minutesPerGame: minutesPerGame,
-            shotsAccuracy: parseFloat(shotsAccuracy),
-          }
-        };
-      }
-
-      return player;
-      */
     } catch (error) {
       console.error("[ERROR] Error enriching player with stats from Firestore:", error);
       return player;
@@ -1434,10 +1450,115 @@ class PremierLeagueService {
   }
 
   /**
+   * Sync all Premier League fixtures for a specific season to Firestore
+   */
+  async syncFixturesToFirestore(season = require("../config/app_config").getCurrentSeasonYear()) {
+    try {
+      console.log(`[SYNC] Triggering full sync for all Premier League fixtures (Season: ${season})...`);
+
+      // 1. Fetch fixtures from API
+      const apiFixtures = await this.apiFootballService.getPremierLeagueFixtures(season);
+
+      if (apiFixtures && apiFixtures.length > 0) {
+        // 2. Persist to Firestore
+        const FirestoreSyncService = require("./FirestoreSyncService");
+        const firestoreSyncService = new FirestoreSyncService();
+        await firestoreSyncService.upsertFixtures(apiFixtures, season);
+
+        console.log(`[SYNC] Successfully synced ${apiFixtures.length} fixtures to Firestore`);
+        return apiFixtures;
+      }
+      return [];
+    } catch (error) {
+      console.error("[SYNC] Failed to sync fixtures:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sync only live fixtures from API to Firestore
+   * Used for high-frequency updates during match windows
+   */
+  async syncLiveFixturesToFirestore() {
+    try {
+      console.log("[SYNC-LIVE] Syncing live fixtures to Firestore...");
+
+      // 1. Fetch live fixtures from API
+      const liveFixtures = await this.apiFootballService.getLiveFixtures();
+      const apiLiveIds = new Set((liveFixtures || []).map(f => f.id.toString()));
+
+      // 2. Orphan Detection: Find matches we think are live in our DB but aren't in the API response
+      const admin = require("firebase-admin");
+      const { FieldValue } = require("firebase-admin/firestore");
+      
+      const localLiveSnapshot = await admin.firestore().collectionGroup("matches")
+        .where("status", "==", "LIVE")
+        .get();
+      
+      const orphanedIds = localLiveSnapshot.docs
+        .map(doc => doc.id)
+        .filter(id => !apiLiveIds.has(id));
+
+      if (orphanedIds.length > 0) {
+        console.log(`[SYNC-LIVE] Detected ${orphanedIds.length} orphaned matches. Resolving...`);
+        for (const id of orphanedIds) {
+          try {
+            const details = await this.apiFootballService.getFixtureDetails(id);
+            if (details) {
+              // We simulate the API structure for the upsert service
+              // but we need to fetch the raw response if possible or just use a dedicated update
+              // To keep it simple and clean, let's fetch the actual raw fixture from the API
+              const rawResponse = await this.apiFootballService.apiClient.get("/fixtures", { params: { id } });
+              if (rawResponse.data && rawResponse.data.response && rawResponse.data.response.length > 0) {
+                // IMPORTANT: Extract/Flatten the raw response to match the existing liveFixtures structure
+                const processedOrphans = this.apiFootballService.extractLiveFixtures(rawResponse.data.response);
+                if (processedOrphans.length > 0) {
+                  const resolvedFixture = processedOrphans[0];
+                  liveFixtures.push(resolvedFixture);
+                  console.log(`[SYNC-LIVE] Resolved orphan match ${id} to status: ${resolvedFixture.status}`);
+                }
+              }
+            }
+          } catch (resolveError) {
+            console.warn(`[WARNING] Failed to resolve orphaned match ${id}:`, resolveError.message);
+          }
+        }
+      }
+
+      // 3. Always update the "Live Pulse" timestamp on any successful API check
+      // This protects API credits by enforcing a cooldown even if no matches are playing.
+      // We only skip this if the API call itself fails (handled in catch).
+      await admin.firestore().collection("systemConfig").doc("livePulse").set({
+        lastLiveAt: FieldValue.serverTimestamp(),
+        lastSyncStatus: "success",
+        liveMatchCount: liveFixtures?.length || 0
+      }, { merge: true });
+
+      if (!liveFixtures || liveFixtures.length === 0) {
+        console.log("[SYNC-LIVE] No live fixtures currently playing. Pulse updated to prevent polling storm.");
+        return [];
+      }
+
+      // 3. Save each live fixture to Firestore
+      const FirestoreSyncService = require("./FirestoreSyncService");
+      const firestoreSyncService = new FirestoreSyncService();
+
+      const currentSeason = require("../config/app_config").getCurrentSeasonString();
+      await firestoreSyncService.upsertFixtures(liveFixtures, currentSeason);
+
+      console.log(`[SYNC-LIVE] Successfully updated ${liveFixtures.length} live matches.`);
+      return liveFixtures;
+    } catch (error) {
+      console.error("[SYNC-LIVE] Error during live fixture sync:", error.message);
+      return [];
+    }
+  }
+
+  /**
    * Sync seasonal statistics for the entire league
    * Uses a rate-limited sequential loop to avoid bot detection and rate limits
    */
-  async syncLeagueStatistics(season = require("../config/app_config").getCurrentSeasonString()) {
+  async syncLeagueStatistics(season = require("../config/app_config").getCurrentSeasonYear()) {
     try {
       console.log(`[SYNC] Starting full league statistics sync for season ${season}...`);
 

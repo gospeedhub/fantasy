@@ -179,3 +179,40 @@ class ApiUsageStats {
     return (quotaUsed / quotaLimit) * 100;
   }
 }
+
+class ApiAccountStatus {
+  final int requestsUsed;
+  final int requestsRemaining;
+  final int dailyLimit;
+  final String lastResetDate;
+  final bool canMakeRequest;
+  final String plan;
+  final bool isRealData;
+
+  ApiAccountStatus({
+    required this.requestsUsed,
+    required this.requestsRemaining,
+    required this.dailyLimit,
+    required this.lastResetDate,
+    required this.canMakeRequest,
+    required this.plan,
+    required this.isRealData,
+  });
+
+  factory ApiAccountStatus.fromJson(Map<String, dynamic> json) {
+    return ApiAccountStatus(
+      requestsUsed: json['requestsUsed'] as int? ?? 0,
+      requestsRemaining: json['requestsRemaining'] as int? ?? 0,
+      dailyLimit: json['dailyLimit'] as int? ?? 100,
+      lastResetDate: json['lastResetDate'] as String? ?? '',
+      canMakeRequest: json['canMakeRequest'] as bool? ?? true,
+      plan: json['plan'] as String? ?? 'Unknown',
+      isRealData: json['isRealData'] as bool? ?? false,
+    );
+  }
+
+  double get usagePercentage {
+    if (dailyLimit == 0) return 0.0;
+    return (requestsUsed / dailyLimit) * 100;
+  }
+}

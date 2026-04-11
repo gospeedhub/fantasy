@@ -15,8 +15,8 @@ class ScoringRuleset {
   getDefaultConfig() {
     return {
       id: "v1.0",
-      enableSOT: true,
-      enableKP: true,
+      enableSOT: false, 
+      enableKP: false,  
       enableMinutes: true,
       points: {
         goal: { FWD: 4, MID: 5, DEF: 6, GK: 6 },
@@ -32,10 +32,10 @@ class ScoringRuleset {
         minutes: { under60: 1, overEqual60: 2 },
       },
       optional: {
-        tackle: 1,
-        block: 1,
-        interception: 1,
-        clearance: 1,
+        tackle: 0,      
+        block: 0,       
+        interception: 0, 
+        clearance: 0, 
       },
     };
   }
