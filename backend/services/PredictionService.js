@@ -26,10 +26,12 @@ class PredictionService {
         throw new Error(`Validation failed: ${errors.join(', ')}`);
       }
 
-      // Check if user already has a prediction for this league
-      const existingPrediction = await this.getSeasonWinnerPredictionByUser(userId, predictionData.leagueId);
+      // One submission per user (immutable after create); query by userId only (docs may omit leagueId)
+      const existingPrediction = await this.getSeasonWinnerPredictionByUser(userId);
       if (existingPrediction) {
-        throw new Error('User already has a season winner prediction for this league');
+        throw new Error(
+          'Your season winner prediction is locked. You have already submitted one for this season.',
+        );
       }
 
       // Create the prediction document
@@ -43,25 +45,6 @@ class PredictionService {
       return createdPrediction;
     } catch (error) {
       console.error('[ERROR] Error creating season winner prediction:', error);
-      throw error;
-    }
-  }
-
-  async getSeasonWinnerPredictionByUser(userId, leagueId) {
-    try {
-      const snapshot = await this.db
-        .collection('seasonWinnerPredictions')
-        .where('userId', '==', userId)
-        .where('leagueId', '==', leagueId)
-        .limit(1)
-        .get();
-
-      if (snapshot.empty) return null;
-
-      const doc = snapshot.docs[0];
-      return SeasonWinnerPrediction.fromFirestore(doc);
-    } catch (error) {
-      console.error('[ERROR] Error getting season winner prediction:', error);
       throw error;
     }
   }

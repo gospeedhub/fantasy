@@ -88,6 +88,11 @@ class HelpFAQScreen extends StatelessWidget {
                   ),
                   _buildFAQItem(
                     context,
+                    'Can I change my season winner pick after I submit?',
+                    'No. Your season winner prediction is locked as soon as you submit it for the first time. You cannot edit the team, goals, or top scorer pick afterward. Weekly match predictions still follow their own windows and rules shown on those screens.',
+                  ),
+                  _buildFAQItem(
+                    context,
                     'Where can I see points, rankings, or performance?',
                     'From Home and the main navigation, open leaderboards, points analysis, team performance, awards, or related stats screens to review scores and standings.',
                   ),
