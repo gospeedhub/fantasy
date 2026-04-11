@@ -18,6 +18,18 @@ class GameweekService {
       totalGameweeks: 38,
       gameweekDuration: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     };
+    this.premierLeagueService = null;
+  }
+
+  /**
+   * Internal helper to get PremierLeagueService
+   */
+  getPremierLeagueService() {
+    if (!this.premierLeagueService) {
+      const PremierLeagueService = require("./PremierLeagueService");
+      this.premierLeagueService = new PremierLeagueService();
+    }
+    return this.premierLeagueService;
   }
 
   /**
@@ -43,7 +55,7 @@ class GameweekService {
   }
 
   /**
-   * Discover available gameweeks from Firebase data
+   * Discover available gameweeks from Firebase data (based on user points)
    * @return {Promise<Array<number>>} Array of available gameweek numbers
    */
   async discoverAvailableGameweeks() {
@@ -166,10 +178,12 @@ class GameweekService {
         console.warn(`[WARNING] Season mismatch: requested ${season}, but system is configured for ${this.seasonConfig.season}`);
       }
 
+      const seasonId = this.getPremierLeagueService()._sanitizeSeasonId(season);
       const snapshot = await this.db
+        .collection("fixtures")
+        .doc(seasonId)
         .collection("matches")
         .where("gameweek", "==", gameweek)
-        .where("season", "==", season)
         .orderBy("kickoff", "asc")
         .get();
 
@@ -312,9 +326,11 @@ class GameweekService {
     try {
       console.log(`📅 Getting season schedule for ${season}`);
 
+      const seasonId = this.getPremierLeagueService()._sanitizeSeasonId(season);
       const snapshot = await this.db
+        .collection("fixtures")
+        .doc(seasonId)
         .collection("matches")
-        .where("season", "==", season)
         .orderBy("gameweek", "asc")
         .orderBy("kickoff", "asc")
         .get();
@@ -354,82 +370,23 @@ class GameweekService {
   }
 
   /**
-   * Create mock fixtures for testing
-   * @param {number} gameweek - Gameweek number
-   * @param {string} season - Season identifier
-   * @return {Promise<void>}
-   */
-  async createMockFixtures(gameweek, season = appConfig.getCurrentSeasonString()) {
-    try {
-      console.log(`[INFO] Creating mock fixtures for Gameweek ${gameweek}`);
-
-      const mockFixtures = [
-        {
-          matchId: `GW${gameweek}_M1`,
-          homeTeamId: "1",
-          awayTeamId: "2",
-          kickoff: new Date(`2025-08-${15 + (gameweek - 1) * 7}T15:00:00Z`),
-          status: "FT",
-          homeScore: Math.floor(Math.random() * 4),
-          awayScore: Math.floor(Math.random() * 4),
-          gameweek,
-          season,
-        },
-        {
-          matchId: `GW${gameweek}_M2`,
-          homeTeamId: "3",
-          awayTeamId: "4",
-          kickoff: new Date(`2025-08-${15 + (gameweek - 1) * 7}T17:30:00Z`),
-          status: "FT",
-          homeScore: Math.floor(Math.random() * 4),
-          awayScore: Math.floor(Math.random() * 4),
-          gameweek,
-          season,
-        },
-        {
-          matchId: `GW${gameweek}_M3`,
-          homeTeamId: "5",
-          awayTeamId: "6",
-          kickoff: new Date(`2025-08-${16 + (gameweek - 1) * 7}T14:00:00Z`),
-          status: "FT",
-          homeScore: Math.floor(Math.random() * 4),
-          awayScore: Math.floor(Math.random() * 4),
-          gameweek,
-          season,
-        },
-      ];
-
-      for (const fixture of mockFixtures) {
-        await this.db
-          .collection("matches")
-          .doc(fixture.matchId)
-          .set(fixture);
-      }
-
-      console.log(`[SUCCESS] Created ${mockFixtures.length} mock fixtures for Gameweek ${gameweek}`);
-    } catch (error) {
-      console.error("[ERROR] Error creating mock fixtures:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Get available gameweeks
+   * Get available gameweeks populated in Firestore
    * @param {string} season - Season identifier
    * @return {Promise<Array>} Array of available gameweeks
    */
   async getAvailableGameweeks(season = appConfig.getCurrentSeasonString()) {
     try {
-      // First try to get from Firestore
+      const seasonId = this.getPremierLeagueService()._sanitizeSeasonId(season);
       const snapshot = await this.db
+        .collection("fixtures")
+        .doc(seasonId)
         .collection("matches")
-        .where("season", "==", season)
         .get();
 
       const gameweeks = new Set();
       snapshot.forEach((doc) => {
         const data = doc.data();
-        gameweeks.add(data.gameweek);
+        gameweeks.add(data.gameweek || data.week);
       });
 
       // If we have data in Firestore, return it
@@ -448,12 +405,12 @@ class GameweekService {
   }
 
   /**
-   * Get gameweek status with detailed information
+   * Get detailed gameweek status
    * @param {number} gameweek - Gameweek number
    * @param {string} season - Season identifier
    * @return {Promise<Object>} Detailed gameweek status
    */
-  async getGameweekStatus(gameweek, season = appConfig.getCurrentSeasonString()) {
+  async getDetailedGameweekStatus(gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const fixtures = await this.getGameweekFixtures(gameweek, season);
       const isComplete = await this.isGameweekComplete(gameweek, season);
@@ -482,7 +439,7 @@ class GameweekService {
 
       return status;
     } catch (error) {
-      console.error("[ERROR] Error getting gameweek status:", error);
+      console.error("[ERROR] Error getting detailed gameweek status:", error);
       throw error;
     }
   }
@@ -495,7 +452,6 @@ class GameweekService {
     return {
       ...this.seasonConfig,
       currentDate: new Date(),
-      currentGameweek: this.getCurrentGameweek(),
     };
   }
 
@@ -506,98 +462,6 @@ class GameweekService {
   updateSeasonConfig(config) {
     this.seasonConfig = { ...this.seasonConfig, ...config };
     console.log("[SETTINGS] Season configuration updated:", this.seasonConfig);
-  }
-
-  /**
-   * Create realistic mock fixtures for the current season
-   * @param {number} gameweek - Gameweek number
-   * @param {string} season - Season identifier
-   * @return {Promise<void>}
-   */
-  async createRealisticMockFixtures(gameweek, season = appConfig.getCurrentSeasonString()) {
-    try {
-      console.log(`[INFO] Creating realistic mock fixtures for Gameweek ${gameweek} (Season: ${season})`);
-
-      // Validate gameweek
-      if (gameweek < 1 || gameweek > this.seasonConfig.totalGameweeks) {
-        throw new Error(`Invalid gameweek: ${gameweek}. Must be between 1 and ${this.seasonConfig.totalGameweeks}`);
-      }
-
-      const dateRange = this.getGameweekDateRange(gameweek);
-
-      // Premier League teams (simplified)
-      const teams = [
-        { id: "1", name: "Arsenal" },
-        { id: "2", name: "Aston Villa" },
-        { id: "3", name: "Bournemouth" },
-        { id: "4", name: "Brentford" },
-        { id: "5", name: "Brighton" },
-        { id: "6", name: "Chelsea" },
-        { id: "7", name: "Crystal Palace" },
-        { id: "8", name: "Everton" },
-        { id: "9", name: "Fulham" },
-        { id: "10", name: "Ipswich" },
-        { id: "11", name: "Leicester" },
-        { id: "12", name: "Liverpool" },
-        { id: "13", name: "Man City" },
-        { id: "14", name: "Man United" },
-        { id: "15", name: "Newcastle" },
-        { id: "16", name: "Nottingham Forest" },
-        { id: "17", name: "Southampton" },
-        { id: "18", name: "Tottenham" },
-        { id: "19", name: "West Ham" },
-        { id: "20", name: "Wolves" },
-      ];
-
-      // Create realistic fixture schedule
-      const mockFixtures = [];
-      const kickoffTimes = [
-        "12:30:00Z", "15:00:00Z", "17:30:00Z", "19:45:00Z",
-      ];
-
-      // Generate 10 matches per gameweek (typical Premier League gameweek)
-      for (let i = 0; i < 10; i++) {
-        const homeTeam = teams[i * 2];
-        const awayTeam = teams[i * 2 + 1];
-        const kickoffTime = kickoffTimes[i % kickoffTimes.length];
-
-        // Calculate kickoff date within the gameweek
-        const kickoffDate = new Date(dateRange.start.getTime() + (i * 24 * 60 * 60 * 1000));
-        kickoffDate.setUTCHours(parseInt(kickoffTime.split(":")[0]));
-        kickoffDate.setUTCMinutes(parseInt(kickoffTime.split(":")[1]));
-        kickoffDate.setUTCSeconds(parseInt(kickoffTime.split(":")[2]));
-
-        mockFixtures.push({
-          matchId: `GW${gameweek}_M${i + 1}`,
-          homeTeamId: homeTeam.id,
-          awayTeamId: awayTeam.id,
-          homeTeamName: homeTeam.name,
-          awayTeamName: awayTeam.name,
-          kickoff: kickoffDate,
-          status: "FT", // All mock fixtures are completed
-          homeScore: Math.floor(Math.random() * 4),
-          awayScore: Math.floor(Math.random() * 4),
-          gameweek,
-          season,
-          createdAt: FieldValue.serverTimestamp(),
-        });
-      }
-
-      // Store fixtures in Firebase
-      const batch = this.db.batch();
-      mockFixtures.forEach((fixture) => {
-        const docRef = this.db.collection("matches").doc(fixture.matchId);
-        batch.set(docRef, fixture);
-      });
-
-      await batch.commit();
-
-      console.log(`[SUCCESS] Created ${mockFixtures.length} realistic mock fixtures for Gameweek ${gameweek}`);
-      return mockFixtures;
-    } catch (error) {
-      console.error("[ERROR] Error creating realistic mock fixtures:", error);
-      throw error;
-    }
   }
 
   /**
@@ -619,16 +483,19 @@ class GameweekService {
       const currentDate = new Date();
       const { seasonStart, seasonEnd, totalGameweeks } = this.seasonConfig;
 
-      const totalDays = Math.floor((seasonEnd - seasonStart) / (24 * 60 * 60 * 1000));
-      const daysElapsed = Math.floor((currentDate - seasonStart) / (24 * 60 * 60 * 1000));
+      // Ensure we have valid dates
+      const start = seasonStart instanceof Date ? seasonStart : new Date(seasonStart);
+      const end = totalGameweeks ? new Date(start.getTime() + (totalGameweeks * 7 * 24 * 60 * 60 * 1000)) : new Date();
+
+      const totalDays = Math.floor((end - start) / (24 * 60 * 60 * 1000));
+      const daysElapsed = Math.floor((currentDate - start) / (24 * 60 * 60 * 1000));
       const progressPercentage = Math.min(100, Math.max(0, (daysElapsed / totalDays) * 100));
 
       return {
         season: this.seasonConfig.season,
         currentGameweek,
         totalGameweeks,
-        seasonStart: seasonStart.toISOString().split("T")[0],
-        seasonEnd: seasonEnd.toISOString().split("T")[0],
+        seasonStart: start.toISOString().split("T")[0],
         currentDate: currentDate.toISOString().split("T")[0],
         daysElapsed,
         totalDays,
@@ -643,4 +510,3 @@ class GameweekService {
 }
 
 module.exports = GameweekService;
-

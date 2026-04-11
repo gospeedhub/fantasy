@@ -28,18 +28,18 @@ class PredictionService {
         "forced_open": "forced_open",
         "forced_closed": "forced_closed"
       };
-      
+
       // Get status from match data, defaulting to auto_24h if not set
       const status = statusMap[matchData.predictionStatus] || "auto_24h";
-      
+
       if (status === "forced_open") {
         return { isOpen: true, status: "forced_open", message: "Predictions are forced open for this match" };
       }
-      
+
       if (status === "forced_closed") {
-        return { 
-          isOpen: false, 
-          status: "forced_closed", 
+        return {
+          isOpen: false,
+          status: "forced_closed",
           message: "Predictions are currently closed for this match.",
           reason: matchData.predictionClosedReason || "Administrative maintenance"
         };
@@ -57,18 +57,18 @@ class PredictionService {
         }
 
         if (now < openingTime) {
-          return { 
-            isOpen: false, 
-            status: "scheduled", 
+          return {
+            isOpen: false,
+            status: "scheduled",
             message: `Predictions will open at ${openingTime.toISOString()}`,
             opensAt: openingTime.toISOString()
           };
         }
 
         if (now > closingTime) {
-          return { 
-            isOpen: false, 
-            status: "scheduled", 
+          return {
+            isOpen: false,
+            status: "scheduled",
             message: "Predictions for this match have closed.",
             closedAt: closingTime.toISOString()
           };
@@ -76,17 +76,17 @@ class PredictionService {
 
         return { isOpen: true, status: "scheduled", message: "Predictions are currently open within the scheduled window." };
       }
-      
+
       // Case: Auto (24h Window logic) - Default
       const kickoff = new Date(matchData.kickoff);
       const hoursUntilKickoff = (kickoff.getTime() - now.getTime()) / (1000 * 60 * 60);
-      
+
       //Predictions open 24h before and close AT kickoff
-      const isOpen = hoursUntilKickoff <= 24 && hoursUntilKickoff > 0; 
-      
-      return { 
-        isOpen, 
-        status: "auto_24h", 
+      const isOpen = hoursUntilKickoff <= 24 && hoursUntilKickoff > 0;
+
+      return {
+        isOpen,
+        status: "auto_24h",
         message: isOpen ? "Prediction window is open" : "Prediction window is closed (Predictions only accepted up to kickoff)",
         hoursRemaining: hoursUntilKickoff > 0 ? hoursUntilKickoff : 0
       };
@@ -218,11 +218,11 @@ class PredictionService {
         const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
         const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
         const matchSnapshot = await transaction.get(matchRef);
-        
+
         if (!matchSnapshot.exists) {
           throw new Error("Match information not found.");
         }
-        
+
         const matchData = matchSnapshot.data();
 
         // 2. Evaluate status using granular match data (respects forced_open, scheduled, etc.)
@@ -241,7 +241,7 @@ class PredictionService {
           .where("userId", "==", userId)
           .where("matchId", "==", predictionData.matchId)
           .limit(1);
-        
+
         const existingSnapshot = await transaction.get(existingRef);
         if (!existingSnapshot.empty) {
           throw new Error("User already has a prediction for this match");
@@ -250,10 +250,10 @@ class PredictionService {
         // 4. Perform Write
         const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
         transaction.set(newDocRef, prediction.toFirestore());
-        
+
         // Prepare return value with resolved timestamps for the frontend
-        createdPrediction = { 
-          id: newDocRef.id, 
+        createdPrediction = {
+          id: newDocRef.id,
           ...prediction.toFirestore(),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
@@ -277,7 +277,7 @@ class PredictionService {
   async createBulkPredictions(predictionsArray, userId) {
     try {
       console.log(`[PREDICTION] Creating bulk predictions (${predictionsArray.length} items) for user: ${userId}`);
-      
+
       const results = {
         success: [],
         failed: []
@@ -294,9 +294,9 @@ class PredictionService {
         try {
           const transactionResult = await this.db.runTransaction(async (transaction) => {
             // Determine if this is an advanced prediction based on moreOptions
-            const hasAdvancedOptions = predictionData.moreOptions && 
-                                      Object.keys(predictionData.moreOptions).length > 0;
-            
+            const hasAdvancedOptions = predictionData.moreOptions &&
+              Object.keys(predictionData.moreOptions).length > 0;
+
             const prediction = new WeeklyMatchPrediction({
               ...predictionData,
               predictionType: hasAdvancedOptions ? "ADVANCED_PREDICTION" : "MATCH_RESULT",
@@ -323,11 +323,11 @@ class PredictionService {
             const numericId = predictionData.matchId.replace("match_", "");
             const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
             const matchSnapshot = await transaction.get(matchRef);
-            
+
             if (!matchSnapshot.exists) {
               throw new Error("Match information not found");
             }
-            
+
             const matchData = matchSnapshot.data();
 
             // 3. Security: Check if match is hidden
@@ -351,7 +351,7 @@ class PredictionService {
               .where("userId", "==", userId)
               .where("matchId", "==", predictionData.matchId)
               .limit(1);
-            
+
             const existingSnapshot = await transaction.get(existingQuery);
             if (!existingSnapshot.empty) {
               throw new Error("Duplicate prediction");
@@ -360,7 +360,7 @@ class PredictionService {
             // 7. Perform Write
             const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
             transaction.set(newDocRef, prediction.toFirestore());
-            
+
             // Prepare the success result but don't push yet (in case of retries)
             return { matchId: predictionData.matchId, id: newDocRef.id };
           });
@@ -370,9 +370,9 @@ class PredictionService {
           }
         } catch (itemError) {
           console.error(`[BULK ITEM ERROR] matchId: ${predictionData.matchId}:`, itemError);
-          results.failed.push({ 
-            matchId: predictionData.matchId, 
-            error: itemError.message || "Failed to process item" 
+          results.failed.push({
+            matchId: predictionData.matchId,
+            error: itemError.message || "Failed to process item"
           });
         }
       }
@@ -589,11 +589,11 @@ class PredictionService {
     try {
       const GameweekFirestoreService = require("./GameweekFirestoreService");
       const gameweekFirestoreService = new GameweekFirestoreService();
-      
+
       const maxCompleted = await gameweekFirestoreService.getHighestCompletedGameweek();
-      
+
       if (maxCompleted === 0) return [1];
-      
+
       // Return range from 1 to maxCompleted
       return Array.from({ length: maxCompleted }, (_, i) => i + 1);
     } catch (error) {
@@ -796,16 +796,47 @@ class PredictionService {
         .get();
       const matchDataWithStats = matchDoc.exists ? matchDoc.data() : {};
 
+      // Priority: use document data if scores exist, otherwise fallback to arguments
+      const homeScore = matchDataWithStats.homeScore !== undefined ? matchDataWithStats.homeScore : actualHomeScore;
+      const awayScore = matchDataWithStats.awayScore !== undefined ? matchDataWithStats.awayScore : actualAwayScore;
+      let finalResult = matchDataWithStats.actualResult || actualResult;
+
+      // Normalization: Deriving result from confirmed scores
+      if (homeScore > awayScore) finalResult = "HOME_WIN";
+      else if (awayScore > homeScore) finalResult = "AWAY_WIN";
+      else finalResult = "DRAW";
+
       // Get all predictions for this match
+      // Support both raw numeric IDs, "match_" prefixed IDs, and both String/Number types
+      const possibleIds = [matchId.toString()];
+      
+      // Add numeric version if applicable (Firestore is type-sensitive)
+      const matchNumericId = parseInt(matchId.toString().replace("match_", ""));
+      if (!isNaN(matchNumericId)) {
+        possibleIds.push(matchNumericId);
+      }
+
+      // Add prefixed version
+      if (!matchId.toString().startsWith("match_")) {
+        possibleIds.push(`match_${matchId}`);
+      } else {
+        const rawId = matchId.toString().replace("match_", "");
+        if (rawId && !possibleIds.includes(rawId)) {
+          possibleIds.push(rawId);
+        }
+      }
+
+      console.log(`[INFO] Querying predictions for matchId in: [${possibleIds.join(", ")}]`);
+
       const snapshot = await this.db
         .collection("weeklyMatchPredictions")
-        .where("matchId", "==", matchId)
+        .where("matchId", "in", possibleIds)
         .get();
 
       const predictions = snapshot.docs.map((doc) => WeeklyMatchPrediction.fromFirestore(doc));
 
       if (predictions.length === 0) {
-        console.log(`[INFO] No predictions found for match ${matchId}`);
+        console.log(`[INFO] No predictions found for match ${matchId} (Tried: ${possibleIds.join(", ")})`);
         return { processed: 0, totalPoints: 0, accuracy: 0 };
       }
 
@@ -816,9 +847,9 @@ class PredictionService {
       const updatePromises = predictions.map(async (prediction) => {
         try {
           const scoringResult = await this.calculateEnhancedPoints(prediction, {
-            actualResult,
-            actualHomeScore,
-            actualAwayScore,
+            actualResult: finalResult,
+            actualHomeScore: homeScore,
+            actualAwayScore: awayScore,
             matchStats: matchDataWithStats.matchStats || {},
             ...matchData,
           });
@@ -827,9 +858,9 @@ class PredictionService {
           await this.updateWeeklyMatchPrediction(prediction.id, {
             isCorrect: scoringResult.isCorrect,
             pointsAwarded: scoringResult.totalPoints,
-            actualResult,
-            actualHomeScore,
-            actualAwayScore,
+            actualResult: finalResult,
+            actualHomeScore: homeScore,
+            actualAwayScore: awayScore,
             matchStats: matchDataWithStats.matchStats || {}, // Store match stats for More Options
             scoringBreakdown: scoringResult.breakdown,
             calculationDetails: scoringResult.details,
@@ -1088,10 +1119,27 @@ class PredictionService {
     try {
       console.log(`[PROCESSING] Processing player statistics for player ${playerId} in match ${matchId}`);
 
+      // Support both raw numeric IDs, "match_" prefixed IDs, and both String/Number types
+      const possibleIds = [matchId.toString()];
+      const matchNumericId = parseInt(matchId.toString().replace("match_", ""));
+      if (!isNaN(matchNumericId)) {
+        possibleIds.push(matchNumericId);
+      }
+      if (!matchId.toString().startsWith("match_")) {
+        possibleIds.push(`match_${matchId}`);
+      } else {
+        const rawId = matchId.toString().replace("match_", "");
+        if (rawId && !possibleIds.includes(rawId)) {
+          possibleIds.push(rawId);
+        }
+      }
+
+      console.log(`[PROCESSING] Querying player predictions for matchId in: [${possibleIds.join(", ")}]`);
+
       // Get all player performance predictions for this player and match
       const snapshot = await this.db
         .collection("weeklyMatchPredictions")
-        .where("matchId", "==", matchId)
+        .where("matchId", "in", possibleIds)
         .where("playerId", "==", playerId)
         .where("predictionType", "==", "PLAYER_PERFORMANCE")
         .get();
@@ -1190,43 +1238,43 @@ class PredictionService {
 
     // Calculate points based on prediction type
     switch (playerPredictionType) {
-    case "GOAL_SCORER":
-      isCorrect = playerStats.goals > 0;
-      if (isCorrect) {
-        // Position-based scoring for goals
-        const goalPoints = this.getGoalScorerPoints(position);
-        points = goalPoints * playerStats.goals;
-        validationDetails.goalsScored = playerStats.goals;
-        validationDetails.pointsPerGoal = goalPoints;
-      }
-      break;
+      case "GOAL_SCORER":
+        isCorrect = playerStats.goals > 0;
+        if (isCorrect) {
+          // Position-based scoring for goals
+          const goalPoints = this.getGoalScorerPoints(position);
+          points = goalPoints * playerStats.goals;
+          validationDetails.goalsScored = playerStats.goals;
+          validationDetails.pointsPerGoal = goalPoints;
+        }
+        break;
 
-    case "ASSIST_PROVIDER":
-      isCorrect = playerStats.assists > 0;
-      if (isCorrect) {
-        points = 3 * playerStats.assists;
-        validationDetails.assistsProvided = playerStats.assists;
-      }
-      break;
+      case "ASSIST_PROVIDER":
+        isCorrect = playerStats.assists > 0;
+        if (isCorrect) {
+          points = 3 * playerStats.assists;
+          validationDetails.assistsProvided = playerStats.assists;
+        }
+        break;
 
-    case "CLEAN_SHEET":
-      isCorrect = playerStats.cleanSheet && playerStats.minutes >= 60;
-      if (isCorrect) {
-        points = this.getCleanSheetPoints(position);
-        validationDetails.minutesPlayed = playerStats.minutes;
-      }
-      break;
+      case "CLEAN_SHEET":
+        isCorrect = playerStats.cleanSheet && playerStats.minutes >= 60;
+        if (isCorrect) {
+          points = this.getCleanSheetPoints(position);
+          validationDetails.minutesPlayed = playerStats.minutes;
+        }
+        break;
 
-    case "FIRST_GOAL_SCORER":
-      isCorrect = playerStats.firstGoalScorer || false;
-      if (isCorrect) {
-        points = 8;
-        validationDetails.firstGoalScorer = true;
-      }
-      break;
+      case "FIRST_GOAL_SCORER":
+        isCorrect = playerStats.firstGoalScorer || false;
+        if (isCorrect) {
+          points = 8;
+          validationDetails.firstGoalScorer = true;
+        }
+        break;
 
-    default:
-      validationDetails.error = "Unknown prediction type";
+      default:
+        validationDetails.error = "Unknown prediction type";
     }
 
     return {
@@ -1384,11 +1432,11 @@ class PredictionService {
         const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
         const matchRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
         const matchSnapshot = await transaction.get(matchRef);
-        
+
         if (!matchSnapshot.exists) {
           throw new Error("Match information not found.");
         }
-        
+
         const matchData = matchSnapshot.data();
 
         // 2. Evaluate Authority Status using fetched match data
@@ -1401,7 +1449,7 @@ class PredictionService {
           throw new Error("This match is currently unavailable for predictions.");
         }
 
-        
+
         if (!prediction.canPredict(matchData.kickoff)) {
           throw new Error("Cannot make prediction after match has started or within 5 minutes of kickoff");
         }
@@ -1411,7 +1459,7 @@ class PredictionService {
           .where("userId", "==", userId)
           .where("matchId", "==", predictionData.matchId)
           .limit(1);
-        
+
         const existingSnapshot = await transaction.get(existingRef);
         if (!existingSnapshot.empty) {
           throw new Error("User already has a prediction for this match");
@@ -1420,10 +1468,10 @@ class PredictionService {
         // 4. Perform Write
         const newDocRef = this.db.collection("weeklyMatchPredictions").doc();
         transaction.set(newDocRef, prediction.toFirestore());
-        
+
         // Prepare return value with resolved timestamps for the frontend
-        createdPrediction = { 
-          id: newDocRef.id, 
+        createdPrediction = {
+          id: newDocRef.id,
           ...prediction.toFirestore(),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()

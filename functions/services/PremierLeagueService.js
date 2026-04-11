@@ -39,8 +39,68 @@ class PremierLeagueService {
    * Firestore document IDs cannot contain "/" - replace with "_"
    */
   _sanitizeSeasonId(season) {
-    if (!season) return "2025_26"; // Default fallback
+    if (!season) return this._getSeasonId();
     return season.toString().replace(/\//g, "_");
+  }
+
+  /**
+   * Internal helper to get current season string from config
+   */
+  _getSeasonId() {
+    return appConfig.getCurrentSeasonString().replace(/\//g, "_");
+  }
+
+  /**
+   * Get a Firestore document reference for a match
+   * Prioritizes nested fixtures but falls back to top-level if exists
+   * @param {string} matchId - Match ID
+   * @param {string} season - Optional season identifier
+   */
+  async getMatchRef(matchId, season = null) {
+    const numericId = matchId.toString().replace("match_", "");
+    const seasonId = this._sanitizeSeasonId(season || appConfig.getCurrentSeasonString());
+    
+    // 1. Primary path: fixtures/{season}/matches/{id}
+    const nestedRef = this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
+    const nestedSnap = await nestedRef.get();
+    
+    if (nestedSnap.exists) {
+      return nestedRef;
+    }
+
+    // 2. Legacy fallback: matches/{id}
+    const legacyRef = this.db.collection("matches").doc(numericId);
+    const legacySnap = await legacyRef.get();
+    
+    if (legacySnap.exists) {
+      console.log(`[INFO] PremierLeagueService: Using legacy match path for ${matchId}`);
+      return legacyRef;
+    }
+
+    // 3. Last resort: search all seasons
+    return await this.findMatchAcrossSeasons(matchId);
+  }
+
+  /**
+   * Find a match document anywhere in the system using Collection Group
+   * @param {string} matchId - Match ID
+   */
+  async findMatchAcrossSeasons(matchId) {
+    const numericId = matchId.toString().replace("match_", "");
+    console.log(`[INFO] PremierLeagueService: Searching for match ${numericId} across all collections...`);
+    
+    const snapshot = await this.db.collectionGroup("matches")
+      .where("id", "==", parseInt(numericId))
+      .limit(1)
+      .get();
+
+    if (!snapshot.empty) {
+      return snapshot.docs[0].ref;
+    }
+
+    // Return the default nested reference even if it doesn't exist yet (for creation/updates)
+    const seasonId = this._getSeasonId();
+    return this.db.collection("fixtures").doc(seasonId).collection("matches").doc(numericId);
   }
 
   /**
@@ -1434,10 +1494,36 @@ class PremierLeagueService {
   }
 
   /**
+   * Sync all Premier League fixtures for a specific season to Firestore
+   */
+  async syncFixturesToFirestore(season = require("../config/app_config").getCurrentSeasonYear()) {
+    try {
+      console.log(`[SYNC] Triggering full sync for all Premier League fixtures (Season: ${season})...`);
+
+      // 1. Fetch fixtures from API
+      const apiFixtures = await this.apiFootballService.getPremierLeagueFixtures(season);
+
+      if (apiFixtures && apiFixtures.length > 0) {
+        // 2. Persist to Firestore
+        const FirestoreSyncService = require("./FirestoreSyncService");
+        const firestoreSyncService = new FirestoreSyncService();
+        await firestoreSyncService.upsertFixtures(apiFixtures, season);
+
+        console.log(`[SYNC] Successfully synced ${apiFixtures.length} fixtures to Firestore`);
+        return apiFixtures;
+      }
+      return [];
+    } catch (error) {
+      console.error("[SYNC] Failed to sync fixtures:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Sync seasonal statistics for the entire league
    * Uses a rate-limited sequential loop to avoid bot detection and rate limits
    */
-  async syncLeagueStatistics(season = require("../config/app_config").getCurrentSeasonString()) {
+  async syncLeagueStatistics(season = require("../config/app_config").getCurrentSeasonYear()) {
     try {
       console.log(`[SYNC] Starting full league statistics sync for season ${season}...`);
 

@@ -413,7 +413,7 @@ app.put("/api/auth/update-display-name", authenticateUser, async (req, res) => {
     // 1. Update user document in Firestore
     const userRef = db.collection("users").doc(userId);
     const userDoc = await userRef.get();
-    
+
     if (!userDoc.exists) {
       return res.status(404).json({ error: "User not found" });
     }

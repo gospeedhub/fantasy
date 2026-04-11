@@ -5,18 +5,25 @@ const LocalCacheService = require("./LocalCacheService");
 
 class ApiFootballService {
   constructor() {
+    const appConfig = require("../config/app_config");
     this.apiKey = process.env.API_FOOTBALL_KEY || "your-api-key-here";
     this.baseUrl = "https://v3.football.api-sports.io";
     this.db = admin.firestore();
     this.requestCount = 0;
-    this.dailyLimit = 100; // Free plan limit
-    this.lastResetDate = new Date().toISOString().split("T")[0]; // Use ISO format for consistency
+    this.dailyLimit = appConfig.apiDefaultDailyLimit; // Default safe fallback
+    this.lastResetDate = new Date().toISOString().split("T")[0];
     this.quotaCollection = "api_quota";
     this.quotaDocId = "daily_usage";
+
+    // Rate Limiting Throttling (Sequential Pattern)
+    this._lastRequestPromise = Promise.resolve();
+    this.MIN_REQUEST_INTERVAL = appConfig.apiRateLimitDelay;
+    this.PLAN_NAME = "Unknown"; // Discovered dynamically
 
     // Cache for API status to prevent rate limiting
     this._cachedStatus = null; 
     this._cachedStatusTime = 0;
+    this._statusCacheTtl = appConfig.apiStatusCacheTtl;
 
     // Cache for global quota stats (reduce Firestore reads)
     this._cachedQuota = null;
@@ -24,7 +31,6 @@ class ApiFootballService {
     this.QUOTA_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in ms
 
     // Get current season and league from central config
-    const appConfig = require("../config/app_config");
     this.currentSeason = appConfig.getCurrentSeasonYear();
     this.leagueId = appConfig.getLeagueId();
 
@@ -183,7 +189,22 @@ class ApiFootballService {
       return cachedData;
     }
 
-    // Cache miss or expired - proceed with API call
+    // 1. Throttling: Ensure sequential processing with minimum interval
+    await this._lastRequestPromise;
+    this._lastRequestPromise = (async () => {
+      const waitTime = this.MIN_REQUEST_INTERVAL;
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
+    })();
+
+    // 2. Authoritative Quota Discovery: periodically refresh stats from provider
+    // This ensures we always have the correct plan-based limit
+    const now = Date.now();
+    if (!this._cachedStatus || (now - this._cachedStatusTime > this._statusCacheTtl)) {
+      console.log("[API-FOOTBALL] Refreshing authoritative plan and quota details...");
+      await this.getApiUsageStats().catch(err => console.error("Quota refresh failed", err));
+    }
+
+    // 3. Quota Check
     if (!(await this.canMakeRequest())) {
       throw new Error(`Daily API limit reached (${this.dailyLimit} requests). Current usage: ${this.requestCount}/${this.dailyLimit}`);
     }
@@ -395,6 +416,11 @@ class ApiFootballService {
    */
   async getPremierLeagueTeams(season = this.currentSeason) {
     try {
+      // Ensure season is an integer (e.g., "2024/25" -> 2024)
+      if (typeof season === "string" && season.includes("/")) {
+        season = parseInt(season.split("/")[0]);
+      }
+
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/teams", {
         league: this.leagueId, // Configured League ID
@@ -700,7 +726,7 @@ class ApiFootballService {
         awayTeamScore: fixture.goals.away,
         date: dateValue,
         kickoff: dateValue,
-        status: fixture.fixture.status.short, // 'FT', 'NS', '1H', etc.
+        status: fixture.fixture.status, // Object containing .short, .long, .elapsed
         venue: fixture.fixture.venue?.name || "",
         referee: fixture.fixture.referee || "",
         gameweek: gameweekValue,
@@ -720,6 +746,11 @@ class ApiFootballService {
    */
   async getPremierLeagueStandings(season = this.currentSeason) {
     try {
+      // Ensure season is an integer (e.g., "2024/25" -> 2024)
+      if (typeof season === "string" && season.includes("/")) {
+        season = parseInt(season.split("/")[0]);
+      }
+
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/standings", {
         league: this.leagueId, // Configured League ID
@@ -824,6 +855,11 @@ class ApiFootballService {
    */
   async getPremierLeagueFixtures(season = this.currentSeason) {
     try {
+      // Ensure season is an integer (e.g., "2024/25" -> 2024)
+      if (typeof season === "string" && season.includes("/")) {
+        season = parseInt(season.split("/")[0]);
+      }
+      
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/fixtures", {
         league: this.leagueId, // Configured League ID
