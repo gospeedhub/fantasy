@@ -199,3 +199,6 @@ emulator_data/
 empty/
 deeplinklogs.txt
 
+functions/debug_*
+functions/test_*
+functions/trigger_*

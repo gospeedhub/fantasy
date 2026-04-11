@@ -1032,6 +1032,7 @@ class PredictionController extends GetxController {
         getPredictionStats(silent: true),
         getPremierLeagueTeams(silent: silent), // Added teams loading for season winner screen
         getPredictionSettings(silent: true),
+        
       ]).timeout(
         const Duration(seconds: 30),
         onTimeout: () {

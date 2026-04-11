@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prediction_controller.dart';
@@ -18,6 +20,8 @@ class LiveMatchUpdatesScreen extends StatefulWidget {
 class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   final PredictionController _predictionController =
       Get.find<PredictionController>();
+  StreamSubscription? _pulseSubscription;
+  DateTime? _lastPulseTimestamp; // Track to avoid loops
 
   @override
   void initState() {
@@ -31,12 +35,41 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
       if (_predictionController.teams.isEmpty) {
         _predictionController.getPremierLeagueTeams();
       }
+      _initPulseListener();
     });
+  }
+
+  void _initPulseListener() {
+    // Listen to dedicated live pulsar to avoid global prediction hub reloads
+    _pulseSubscription = FirebaseFirestore.instance
+        .collection('systemConfig')
+        .doc('livePulse')
+        .snapshots()
+        .listen((snapshot) {
+          if (snapshot.exists) {
+            final data = snapshot.data();
+            if (data != null && data['lastLiveAt'] != null) {
+              final Timestamp timestamp = data['lastLiveAt'];
+              final DateTime dateTime = timestamp.toDate();
+
+              // Only trigger if the actual data-sync timestamp changed
+              if (_lastPulseTimestamp == null ||
+                  dateTime.isAfter(_lastPulseTimestamp!)) {
+                _lastPulseTimestamp = dateTime;
+                print(
+                  "[PULSE] Live data updated in Firestore. Refreshing UI...",
+                );
+                _predictionController.updateLiveMatches();
+              }
+            }
+          }
+        });
   }
 
   @override
   void dispose() {
     _predictionController.isLiveMode.value = false;
+    _pulseSubscription?.cancel();
     super.dispose();
   }
 
@@ -45,23 +78,27 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   String _formatKickoffTime(String? kickoffString) {
     if (kickoffString == null) return '--:--';
     try {
-      final kickoff = DateTime.parse(kickoffString);
+      final kickoff = DateTime.parse(kickoffString).toLocal();
       return '${kickoff.hour.toString().padLeft(2, '0')}:${kickoff.minute.toString().padLeft(2, '0')}';
     } catch (e) {
       return '--:--';
     }
   }
 
-  Map<String, List<Map<String, dynamic>>> _groupMatchesByLeague(
+  Map<String, Map<String, dynamic>> _groupMatchesByLeague(
     List<Map<String, dynamic>> matches,
   ) {
-    final groups = <String, List<Map<String, dynamic>>>{};
+    final groups = <String, Map<String, dynamic>>{};
     for (final match in matches) {
-      final league = match['leagueName'] as String? ?? 'Premier League';
-      if (!groups.containsKey(league)) {
-        groups[league] = [];
+      final leagueName = match['leagueName'] as String? ?? 'Premier League';
+      if (!groups.containsKey(leagueName)) {
+        groups[leagueName] = {
+          'name': leagueName,
+          'logo': match['leagueLogo'],
+          'matches': <Map<String, dynamic>>[],
+        };
       }
-      groups[league]!.add(match);
+      (groups[leagueName]!['matches'] as List<Map<String, dynamic>>).add(match);
     }
     return groups;
   }
@@ -74,114 +111,134 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
       backgroundColor: isDark
           ? const Color(0xFF0F111A)
           : const Color(0xFFF8F9FE),
-      appBar: const MainAppBar(title: 'Live Match Updates', showSearch: false),
+      appBar: const MainAppBar(title: 'Live Updates', showSearch: false),
       body: Obx(() {
         final liveMatches = _predictionController.liveMatches;
         final isLoading = _predictionController.isLoading.value;
 
-        // Show shimmer while loading if no data yet
-        if (isLoading && liveMatches.isEmpty) {
-          return _buildLoadingShimmer();
-        }
-
-        final groupedMatches = _groupMatchesByLeague(liveMatches);
-        final leagueNames = groupedMatches.keys.toList();
-
-        return RefreshIndicator(
-          onRefresh: () async {
-            await _predictionController.updateLiveMatches();
-          },
-          child: Responsive.centeredContainer(
-            context: context,
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: leagueNames.isEmpty ? 2 : leagueNames.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _buildTopHeader();
-                }
-
-                if (isLoading && liveMatches.isEmpty) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (!isLoading && leagueNames.isEmpty && index == 1) {
-                  return SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
-                    child: _buildEmptyState(),
-                  );
-                }
-
-                if (leagueNames.isNotEmpty) {
-                  final leagueName = leagueNames[index - 1];
-                  final matches = groupedMatches[leagueName]!;
-                  return _buildLeagueSection(leagueName, matches);
-                }
-
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        );
+        return _buildMainContent(liveMatches, isLoading);
       }),
     );
   }
 
-  Widget _buildTopHeader() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: Responsive.responsivePadding(
-        context,
-      ).copyWith(bottom: 24, top: 24),
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF161B2E) : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            offset: const Offset(0, 2),
-            blurRadius: 8,
-          ),
-        ],
+  Widget _buildMainContent(
+    List<Map<String, dynamic>> liveMatches,
+    bool isLoading,
+  ) {
+    // Show shimmer while loading if no data yet
+    if (isLoading && liveMatches.isEmpty) {
+      return _buildLoadingShimmer();
+    }
+
+    final groupedMatches = _groupMatchesByLeague(liveMatches);
+    final leagueNames = groupedMatches.keys.toList();
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        await _predictionController.updateLiveMatches();
+      },
+      child: Responsive.centeredContainer(
+        context: context,
+        child: Column(
+          children: [
+            _buildTopHeader(isLoading),
+            Expanded(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: leagueNames.isEmpty ? 1 : leagueNames.length,
+                itemBuilder: (context, index) {
+                  if (!isLoading && leagueNames.isEmpty) {
+                    return SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.6,
+                      child: _buildEmptyState(),
+                    );
+                  }
+
+                  if (leagueNames.isNotEmpty) {
+                    final leagueKey = leagueNames[index];
+                    final leagueData = groupedMatches[leagueKey]!;
+                    final leagueName = leagueData['name'] as String;
+                    final matches = leagueData['matches'] as List<Map<String, dynamic>>;
+                    final leagueLogo = leagueData['logo'] as String?;
+                    return _buildLeagueSection(leagueName, matches, leagueLogo);
+                  }
+
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
+    );
+  }
+
+  Widget _buildTopHeader(bool isLoading) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: Responsive.responsivePadding(
+            context,
+          ).copyWith(bottom: 24, top: 24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF161B2E) : Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                offset: const Offset(0, 2),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'LIVE MATCHES',
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: AppTheme.accentColor,
-                    letterSpacing: 1.5,
+                  const SizedBox(width: 8),
+                  Text(
+                    'LIVE MATCHES',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppTheme.accentColor,
+                      letterSpacing: 1.5,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+
+        if (isLoading)
+          const LinearProgressIndicator(
+            minHeight: 2,
+            backgroundColor: Colors.transparent,
+            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentColor),
+          )
+        else
+          const SizedBox(height: 2),
+      ],
     );
   }
 
   Widget _buildLeagueSection(
     String leagueName,
     List<Map<String, dynamic>> matches,
+    String? leagueLogo,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -196,21 +253,24 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
           color: isDark ? const Color(0xFF1C2235) : Colors.white,
           child: Row(
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppTheme.accentColor.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(
+              if (leagueLogo != null && leagueLogo.isNotEmpty)
+                Image.network(
+                  leagueLogo,
+                  width: 28,
+                  height: 28,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.emoji_events,
-                    size: 16,
+                    size: 20,
                     color: AppTheme.accentColor,
                   ),
+                )
+              else
+                Icon(
+                  Icons.emoji_events,
+                  size: 20,
+                  color: AppTheme.accentColor,
                 ),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -269,13 +329,17 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
           SizedBox(
             width: 50,
             child: Text(
-              isLive ? "$time'" : time,
+              match['status'] == 'halftime'
+                  ? "HT"
+                  : (match['minute'] != null ? "${match['minute']}'" : time),
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
-                color: isLive
-                    ? AppTheme.accentColor
-                    : (isDark ? Colors.white54 : Colors.black54),
+                color: match['status'] == 'halftime'
+                    ? Colors.black
+                    : (isLive
+                          ? AppTheme.accentColor
+                          : (isDark ? Colors.white54 : Colors.black54)),
               ),
             ),
           ),
@@ -302,24 +366,6 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
               ],
             ),
           ),
-
-          // Optional: Match info/Status like HT or FT
-          if (match['status'] == 'halftime')
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.grey.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                'HT',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white70 : Colors.black54,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -337,14 +383,7 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         Container(
           width: 20,
           height: 20,
-          decoration: BoxDecoration(
-            color: isDark ? Colors.white12 : Colors.black12,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: _buildTeamLogo(teamData),
-          ),
+          child: ClipRRect(child: _buildTeamLogo(teamData)),
         ),
         const SizedBox(width: 12),
         // Team Name

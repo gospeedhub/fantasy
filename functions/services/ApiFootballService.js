@@ -21,7 +21,7 @@ class ApiFootballService {
     this.PLAN_NAME = "Unknown"; // Discovered dynamically
 
     // Cache for API status to prevent rate limiting
-    this._cachedStatus = null; 
+    this._cachedStatus = null;
     this._cachedStatusTime = 0;
     this._statusCacheTtl = appConfig.apiStatusCacheTtl;
 
@@ -859,7 +859,7 @@ class ApiFootballService {
       if (typeof season === "string" && season.includes("/")) {
         season = parseInt(season.split("/")[0]);
       }
-      
+
       // makeRequest() handles caching automatically
       const data = await this.makeRequest("/fixtures", {
         league: this.leagueId, // Configured League ID
@@ -889,6 +889,10 @@ class ApiFootballService {
           week: gameweekValue, // Flutter compatibility: also store as 'week'
           season: fixture.league.season || null,
           leagueId: fixture.league.id || this.leagueId,
+          leagueLogo: fixture.league.logo || null,
+          // Use normalization to ensure 100% accuracy for the Flutter app
+          status: this._normalizeStatus(fixture.fixture.status.short),
+          rawStatus: fixture.fixture.status.short, // Keep raw status for debugging
         };
       });
 
@@ -899,6 +903,97 @@ class ApiFootballService {
       console.error("Error fetching Premier League fixtures:", error);
       throw error;
     }
+  }
+
+  /**
+   * Get currently live Premier League fixtures
+   * This is a highly optimized call used for real-time updates
+   */
+  async getLiveFixtures() {
+    try {
+      console.log(`[API-FOOTBALL] Fetching live fixtures for league ${this.leagueId}...`);
+
+      // Using live=all filtered by leagueId is the most efficient way to get live scores
+      const data = await this.makeRequest("/fixtures", {
+        live: "all",
+        league: this.leagueId,
+      });
+
+      if (!data || !data.response) {
+        return [];
+      }
+
+      return this.extractLiveFixtures(data.response);
+    } catch (error) {
+      console.error("[ERROR] API-Football: Error fetching live fixtures:", error.message);
+      return [];
+    }
+  }
+
+  /**
+   * Extract and process live fixture data from API response
+   */
+  extractLiveFixtures(response) {
+    if (!Array.isArray(response)) return [];
+
+    return response.map((fixture) => {
+      const dateValue = fixture.fixture.date || "";
+      const gameweekValue = this.extractGameweek(fixture.league.round);
+
+      return {
+        id: fixture.fixture.id,
+        homeTeamId: fixture.teams.home.id,
+        awayTeamId: fixture.teams.away.id,
+        homeTeamName: fixture.teams.home.name,
+        awayTeamName: fixture.teams.away.name,
+        homeTeamScore: fixture.goals.home,
+        awayTeamScore: fixture.goals.away,
+        status: this._normalizeStatus(fixture.fixture.status.short), // Normalized: NS, LIVE, FT, CANCELLED
+        rawStatus: fixture.fixture.status.short,
+        elapsed: fixture.fixture.status.elapsed,
+        kickoff: dateValue,
+        gameweek: gameweekValue,
+        season: fixture.league.season,
+        leagueLogo: fixture.league.logo || null,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }
+
+  /**
+   * Robust Status Normalization Engine
+   * Maps 15+ API-Football codes to a canonical set: NS, LIVE, FT, CANCELLED, SUSP
+   */
+  _normalizeStatus(apiStatus) {
+    if (!apiStatus) return "NS";
+    const status = apiStatus.toUpperCase();
+
+    // 1. Live / In-Progress
+    const liveStatuses = ["1H", "HT", "2H", "ET", "P", "BT", "LIVE"];
+    if (liveStatuses.includes(status)) return "LIVE";
+
+    // 2. Finished
+    const finishedStatuses = ["FT", "AET", "PEN"];
+    if (finishedStatuses.includes(status)) return "FT";
+
+    // 3. Not Started
+    const notStartedStatuses = ["TBD", "NS"];
+    if (notStartedStatuses.includes(status)) return "NS";
+
+    // 4. Cancelled / Postponed / Abandoned
+    const cancelledStatuses = ["PST", "CANC", "ABD"];
+    if (cancelledStatuses.includes(status)) return "CANCELLED";
+
+    // 5. Suspended / Interrupted
+    const suspendedStatuses = ["SUSP", "INT"];
+    if (suspendedStatuses.includes(status)) return "SUSP";
+
+    // 6. Technical / Awarded (Treat as Finished)
+    const technicalStatuses = ["AWD", "WO"];
+    if (technicalStatuses.includes(status)) return "FT";
+
+    // Default Fallback
+    return status;
   }
 
   /**

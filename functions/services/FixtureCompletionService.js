@@ -27,7 +27,7 @@ class FixtureCompletionService {
 
     this.GameweekService = require("./GameweekService");
     this.gameweekService = new this.GameweekService();
-    
+
     this.premierLeagueService = null;
   }
 
@@ -84,21 +84,21 @@ class FixtureCompletionService {
       const checkThreshold = new Date(now.getTime() - (10 * 60 * 1000));
 
       const sanitizedSeason = season.toString().replace(/\//g, "_");
-      
+
       // 2. Define gameweek range to check (Current GW +/- 1)
       // This catches matches shifted across gameweeks or recently finished ones.
       const gameweeksRange = [currentGameweek - 1, currentGameweek, currentGameweek + 1].filter((gw) => gw > 0);
       console.log(`[INFO] Checking matches for Gameweeks: ${gameweeksRange.join(", ")}`);
 
-      // 3. Query Firestore for potentially active matches in this range
-      // We want matches that are NOT Finished (FT, AET, PEN)
+      // 3. Query Firestore for matches that need scoring
+      // We look for any match that is still PENDING finalization
       const matchesSnapshot = await this.db
         .collection("fixtures")
         .doc(sanitizedSeason)
         .collection("matches")
         .where("season", "==", season)
         .where("gameweek", "in", gameweeksRange)
-        .where("status", "in", ["NS", "1H", "HT", "2H", "ET", "P", "SUSP", "INT"]) // Active statuses
+        .where("finalizationStatus", "==", "PENDING")
         .get();
 
       if (matchesSnapshot.empty) {
@@ -174,7 +174,7 @@ class FixtureCompletionService {
 
             const premierLeagueService = this.getPremierLeagueService();
             const matchRef = await premierLeagueService.getMatchRef(fixtureId, season);
-            
+
             await matchRef.update({
               status: fixtureDetails.status.short, // 'FT'
               homeScore: fixtureDetails.homeTeamScore,

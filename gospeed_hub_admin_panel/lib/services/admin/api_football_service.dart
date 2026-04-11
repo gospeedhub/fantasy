@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'admin_api_service.dart';
 import '../../models/admin/api_usage_model.dart';
 import '../../constants/firestore_collections.dart';
 
@@ -7,8 +8,21 @@ import '../../constants/firestore_collections.dart';
 /// Reads directly from Firestore, matching backend logic
 class ApiFootballService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  // AdminApiService kept for write operations (if needed in future)
-  // final AdminApiService _apiService = AdminApiService();
+  final AdminApiService _apiService = AdminApiService();
+
+  /// Get real-time authoritative account status from the provider
+  Future<ApiAccountStatus> getAccountStatus() async {
+    try {
+      final response = await _apiService.get('/api/admin/api-football/status');
+      if (response['success'] == true && response['data'] != null) {
+        return ApiAccountStatus.fromJson(response['data']);
+      }
+      throw Exception('Failed to load authoritative account status');
+    } catch (e) {
+      print('Error fetching real API status: $e');
+      rethrow;
+    }
+  }
 
   // Default quota limit (same as backend ApiFootballService.dailyLimit)
   static const int _defaultQuotaLimit = 100;
@@ -296,5 +310,31 @@ class ApiFootballService extends GetxService {
       print('Error fetching request logs: $e');
       rethrow;
     }
+  }
+
+  /// Trigger a live sync of all teams and standings
+  Future<Map<String, dynamic>> syncTeams() async {
+    return await _apiService.post('/api/admin/api-football/sync/teams', {});
+  }
+
+  /// Trigger a live sync of all fixtures
+  Future<Map<String, dynamic>> syncFixtures({String? season}) async {
+    return await _apiService.post('/api/admin/api-football/sync/fixtures', {
+      if (season != null) 'season': season,
+    });
+  }
+
+  /// Trigger a comprehensive system-wide sync
+  Future<Map<String, dynamic>> syncFull({String? season}) async {
+    return await _apiService.post('/api/admin/api-football/sync/full', {
+      if (season != null) 'season': season,
+    });
+  }
+
+  /// Trigger a live sync of player statistics (background task)
+  Future<Map<String, dynamic>> syncStatistics({String? season}) async {
+    return await _apiService.post('/api/admin/api-football/sync/statistics', {
+      if (season != null) 'season': season,
+    });
   }
 }

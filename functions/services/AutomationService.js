@@ -219,6 +219,7 @@ class AutomationService {
       "fixture-completion-check": () => this.runFixtureCompletionCheck(),
       "data-health-monitoring": () => this.runDataHealthMonitoring(),
       "realtime-scoring-check": () => this.runRealtimeScoringCheck(),
+      "live-fixture-sync": () => this.runLiveFixtureSync(),
       // Note: daily-points-calculation functionality is now included in gameweek-auto-processing
       // which is registered directly in index.js for better control
     };
@@ -476,6 +477,83 @@ class AutomationService {
         error: error.message,
         timestamp: new Date(),
       });
+    }
+  }
+
+  /**
+   * Run live fixture synchronization
+   * This is a "heartbeat" job that only makes API calls when matches are active
+   */
+  async runLiveFixtureSync() {
+    try {
+      console.log("[HEARTBEAT] AutomationService: Checking if live sync is needed...");
+
+      const now = new Date();
+      // Tier 3 Resilience: 5 hours ago to capture extra time/penalties
+      const startOfWindow = new Date(now.getTime() - 5 * 60 * 60 * 1000);
+      // Tier 2 Anticipatory: 15 minutes from now for upcoming kickoffs
+      const endOfWindow = new Date(now.getTime() + 15 * 60 * 1000);
+
+      // Perform parallel checks for efficiency
+      const [windowQuery, liveQuery] = await Promise.all([
+        this.db.collectionGroup("matches")
+          .where("kickoff", ">=", startOfWindow.toISOString())
+          .where("kickoff", "<=", endOfWindow.toISOString())
+          .get(),
+        this.db.collectionGroup("matches")
+          .where("status", "==", "LIVE")
+          .get()
+      ]);
+
+      const activeMatchIds = new Set();
+
+      // Check Window Query Results (NS, LIVE, or recently started)
+      windowQuery.forEach(doc => {
+        const match = doc.data();
+        // Skip already finished or cancelled matches unless they are very recent
+        const terminalStatuses = ["FT", "CANCELLED", "POSTPONED", "ABANDONED"];
+        if (!terminalStatuses.includes(match.status)) {
+          activeMatchIds.add(doc.id);
+        }
+      });
+
+      // Check Direct Live Status Results
+      liveQuery.forEach(doc => {
+        activeMatchIds.add(doc.id);
+      });
+
+      if (activeMatchIds.size === 0) {
+        console.log("[HEARTBEAT] No active match windows detected. Skipping API call.");
+        return { success: true, message: "No active matches", synced: false };
+      }
+
+      console.log(`[HEARTBEAT] Active match window detected (${activeMatchIds.size} matches). Triggering sync...`);
+
+      // 2. Perform the actual sync
+      const PremierLeagueService = require("./PremierLeagueService");
+      const premierLeagueService = new PremierLeagueService();
+      const syncedFixtures = await premierLeagueService.syncLiveFixturesToFirestore();
+
+      return {
+        success: true,
+        synced: syncedFixtures.length > 0,
+        count: syncedFixtures.length,
+        matchIds: Array.from(activeMatchIds)
+      };
+    } catch (error) {
+      console.error("[ERROR] AutomationService: Live fixture sync failed:", error.message);
+      return { success: false, error: error.message };
+    } finally {
+      // Release the atomic sync lock to allow future syncs
+      try {
+        const admin = require("firebase-admin");
+        await admin.firestore().collection("systemConfig").doc("livePulse").update({
+          isSyncLocked: false
+        });
+        console.log("[HEARTBEAT] Atomic Lock Released.");
+      } catch (err) {
+        console.warn("[WARNING] Failed to release atomic lock:", err.message);
+      }
     }
   }
 

@@ -141,60 +141,31 @@ class FixtureProcessingService {
       const fixtures = await this.getProcessedFixtures();
       const liveFixtures = fixtures.filter(f => f.status === 'live');
 
-      // Add sample live matches for testing if no real live matches
-      let liveMatches = liveFixtures.map(fixture => ({
-        fixtureId: fixture.id,
-        matchId: fixture.matchId,
-        homeTeam: fixture.homeTeam,
-        awayTeam: fixture.awayTeam,
-        homeTeamName: fixture.homeTeamName,
-        awayTeamName: fixture.awayTeamName,
-        status: 'live',
-        kickoff: fixture.kickoff,
-        week: fixture.week,
-        homeScore: Math.floor(Math.random() * 3), // Random score 0-2
-        awayScore: Math.floor(Math.random() * 3), // Random score 0-2
-        lastUpdated: new Date().toISOString()
-      }));
+      // Prepare live match data for the frontend
+      const liveMatches = liveFixtures.map(fixture => {
+        // Transform database status to match Flutter frontend expectations
+        let frontendStatus = "live";
+        if (fixture.dbStatus === "HALFTIME" || fixture.rawStatus === "HT") {
+          frontendStatus = "halftime";
+        }
 
-      // If no live matches, add some sample live matches for testing
-      if (liveMatches.length === 0) {
-        console.log('[FIXTURE] No live matches found, adding sample live matches for testing...');
-
-        const teams = await this.mockDataService.getTeams();
-        const sampleTeams = teams.slice(0, 4); // Get first 4 teams for sample matches
-
-        liveMatches = [
-          {
-            fixtureId: 'sample_1',
-            matchId: 'match_sample_1',
-            homeTeam: sampleTeams[0],
-            awayTeam: sampleTeams[1],
-            homeTeamName: sampleTeams[0]?.name || 'Arsenal',
-            awayTeamName: sampleTeams[1]?.name || 'Chelsea',
-            status: 'live',
-            kickoff: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // Started 30 minutes ago
-            week: 1,
-            homeScore: 1,
-            awayScore: 0,
-            lastUpdated: new Date().toISOString()
-          },
-          {
-            fixtureId: 'sample_2',
-            matchId: 'match_sample_2',
-            homeTeam: sampleTeams[2],
-            awayTeam: sampleTeams[3],
-            homeTeamName: sampleTeams[2]?.name || 'Manchester United',
-            awayTeamName: sampleTeams[3]?.name || 'Liverpool',
-            status: 'live',
-            kickoff: new Date(Date.now() - 45 * 60 * 1000).toISOString(), // Started 45 minutes ago
-            week: 1,
-            homeScore: 2,
-            awayScore: 1,
-            lastUpdated: new Date().toISOString()
-          }
-        ];
-      }
+        return {
+          fixtureId: fixture.id,
+          matchId: fixture.matchId,
+          homeTeam: fixture.homeTeam,
+          awayTeam: fixture.awayTeam,
+          homeTeamName: fixture.homeTeamName,
+          awayTeamName: fixture.awayTeamName,
+          status: frontendStatus,
+          minute: fixture.minute, // Preserved minute from db elapsed
+          kickoff: fixture.kickoff,
+          week: fixture.week,
+          homeScore: fixture.homeTeamScore ?? 0, 
+          awayScore: fixture.awayTeamScore ?? 0, 
+          venue: fixture.venue || "TBD",
+          lastUpdated: fixture.updatedAt || new Date().toISOString()
+        };
+      });
 
       console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;

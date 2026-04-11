@@ -5,6 +5,10 @@ class FixtureProcessingService {
   constructor() {
     this.unifiedDataService = new UnifiedDataService();
     this.mockDataService = new MockDataService();
+    // In-memory debounce for extreme concurrency
+    if (!global._liveSyncInProgress) {
+      global._liveSyncInProgress = false;
+    }
   }
 
   // Process fixtures with team details and prediction status
@@ -22,8 +26,8 @@ class FixtureProcessingService {
         const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
         const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
 
-        // Use stadium information from fixture data (from updated fixtures.json)
-        const venue = fixture.stadium ? fixture.stadium.name : "TBD";
+        // Use venue information from database (synced from API-Football)
+        const venue = fixture.venue || (fixture.stadium ? fixture.stadium.name : "TBD");
 
         // Evaluate prediction status per match using the new strict logic
         const predictionStatusEval = await predictionService.evaluatePredictionStatus(fixture);
@@ -44,6 +48,9 @@ class FixtureProcessingService {
           homeTeam: homeTeam || null,
           awayTeam: awayTeam || null,
           status: this.getFixtureStatus(fixture),
+          dbStatus: fixture.status, // Preserve DB status for transformation
+          rawStatus: fixture.rawStatus || null,
+          minute: fixture.elapsed || null, // Map elapsed to minute
           canPredict: canPredict,
           predictionStatus: predictionStatusEval.status,
           predictionMessage: predictionStatusEval.message,
@@ -110,12 +117,18 @@ class FixtureProcessingService {
 
   // Get fixture status (upcoming, live, completed)
   getFixtureStatus(fixture) {
+    // 1. Prioritize real-time status from database if available (normalization ensures consistency)
+    const dbStatus = fixture.status?.toUpperCase();
+    if (["LIVE", "HALFTIME"].includes(dbStatus)) return "live";
+    if (["FT", "COMPLETED", "FINISHED"].includes(dbStatus)) return "completed";
+
+    // 2. Fallback to time-based estimation for upcoming or recently started matches without live data
     const now = new Date();
     const kickoff = new Date(fixture.kickoff);
 
     if (now < kickoff) return "upcoming";
-    if (now >= kickoff && now <= new Date(kickoff.getTime() + (2 * 60 * 60 * 1000))) {
-      return "live"; // 2 hours window for live status
+    if (now >= kickoff && now <= new Date(kickoff.getTime() + (3 * 60 * 60 * 1000))) {
+      return "live"; // 3 hours window fallback
     }
     return "completed";
   }
@@ -167,71 +180,137 @@ class FixtureProcessingService {
   // Get live match updates
   async getLiveMatchUpdates() {
     try {
+      // Trigger background sync if data is stale (non-blocking)
+      this._triggerBackgroundSyncIfStale();
+
       console.log("[FIXTURE] Getting live match updates...");
 
       const fixtures = await this.getProcessedFixtures();
       const liveFixtures = fixtures.filter((f) => f.status === "live");
 
-      // Add sample live matches for testing if no real live matches
-      let liveMatches = liveFixtures.map((fixture) => ({
-        fixtureId: fixture.id,
-        matchId: fixture.matchId,
-        homeTeam: fixture.homeTeam,
-        awayTeam: fixture.awayTeam,
-        homeTeamName: fixture.homeTeamName,
-        awayTeamName: fixture.awayTeamName,
-        status: "live",
-        kickoff: fixture.kickoff,
-        week: fixture.week,
-        homeScore: Math.floor(Math.random() * 3), // Random score 0-2
-        awayScore: Math.floor(Math.random() * 3), // Random score 0-2
-        lastUpdated: new Date().toISOString(),
-      }));
+      // Use real scores from fixture data
+      const liveMatches = liveFixtures.map((fixture) => {
+        // Transform database status and fields to match Flutter frontend expectations
+        // Use the preserved dbStatus/rawStatus for high-precision UI indicators
+        let frontendStatus = "live";
+        if (fixture.dbStatus === "HALFTIME" || fixture.rawStatus === "HT") {
+          frontendStatus = "halftime";
+        }
 
-      // If no live matches, add some sample live matches for testing
-      if (liveMatches.length === 0) {
-        console.log("[FIXTURE] No live matches found, adding sample live matches for testing...");
-
-        const teams = await this.mockDataService.getTeams();
-        const sampleTeams = teams.slice(0, 4); // Get first 4 teams for sample matches
-
-        liveMatches = [
-          {
-            fixtureId: "sample_1",
-            matchId: "match_sample_1",
-            homeTeam: sampleTeams[0],
-            awayTeam: sampleTeams[1],
-            homeTeamName: sampleTeams[0]?.name || "Arsenal",
-            awayTeamName: sampleTeams[1]?.name || "Chelsea",
-            status: "live",
-            kickoff: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // Started 30 minutes ago
-            week: 1,
-            homeScore: 1,
-            awayScore: 0,
-            lastUpdated: new Date().toISOString(),
-          },
-          {
-            fixtureId: "sample_2",
-            matchId: "match_sample_2",
-            homeTeam: sampleTeams[2],
-            awayTeam: sampleTeams[3],
-            homeTeamName: sampleTeams[2]?.name || "Manchester United",
-            awayTeamName: sampleTeams[3]?.name || "Liverpool",
-            status: "live",
-            kickoff: new Date(Date.now() - 45 * 60 * 1000).toISOString(), // Started 45 minutes ago
-            week: 1,
-            homeScore: 2,
-            awayScore: 1,
-            lastUpdated: new Date().toISOString(),
-          },
-        ];
-      }
+        return {
+          fixtureId: fixture.id,
+          matchId: fixture.matchId,
+          homeTeam: fixture.homeTeam,
+          awayTeam: fixture.awayTeam,
+          homeTeamName: fixture.homeTeamName,
+          awayTeamName: fixture.awayTeamName,
+          status: frontendStatus,
+          minute: fixture.minute, // Use the preserved minute (mapped from elapsed)
+          kickoff: fixture.kickoff,
+          week: fixture.week,
+          homeScore: fixture.homeTeamScore ?? 0,
+          awayScore: fixture.awayTeamScore ?? 0,
+          venue: fixture.venue || "TBD",
+          lastUpdated: fixture.updatedAt || new Date().toISOString(),
+          leagueId: fixture.leagueId,
+          leagueLogo: fixture.leagueLogoUrl || (fixture.leagueId === 39 || !fixture.leagueId ? "https://media.api-sports.io/football/leagues/39.png" : null),
+        };
+      });
 
       console.log(`[SUCCESS] Retrieved ${liveMatches.length} live matches`);
       return liveMatches;
     } catch (error) {
       console.error("[ERROR] Error getting live match updates:", error);
       throw error;
+    }
+  }
+
+
+  /**
+   * Internal mechanism to ensure data freshness for live updates
+   * If last update was > 60s ago, trigger background sync
+   * Uses Atomic Locking (Transaction) to prevent thundering herd at 1M scale
+   * @private
+   */
+  async _triggerBackgroundSyncIfStale() {
+    // Layer 1: In-memory debounce (Fastest)
+    if (global._liveSyncInProgress) return;
+
+    const admin = require("firebase-admin");
+    const { FieldValue } = require("firebase-admin/firestore");
+    const db = admin.firestore();
+    const lockRef = db.collection("systemConfig").doc("livePulse");
+
+    try {
+      // 1. Generate a unique token for this specific request
+      const syncToken = Math.random().toString(36).substring(2, 15);
+      let isWinner = false;
+
+      await db.runTransaction(async (transaction) => {
+        const configDoc = await transaction.get(lockRef);
+        const now = new Date();
+        let isStale = true;
+        let isLocked = false;
+
+        if (configDoc.exists) {
+          const data = configDoc.data();
+          isLocked = data.isSyncLocked === true;
+          
+          const lockedAt = data.syncLockedAt?.toDate();
+          if (isLocked && lockedAt && (now.getTime() - lockedAt.getTime() > 300000)) {
+            isLocked = false; 
+          }
+
+          const fixturesUpdateRaw = data.lastLiveAt;
+          if (fixturesUpdateRaw) {
+            const fixturesUpdatedAt = fixturesUpdateRaw.toDate ?
+              fixturesUpdateRaw.toDate() :
+              new Date(fixturesUpdateRaw);
+            if ((now.getTime() - fixturesUpdatedAt.getTime()) / 1000 < 60) {
+              isStale = false;
+            }
+          }
+        }
+
+        // Only proceed if stale AND not already being synced
+        if (isStale && !isLocked) {
+          isWinner = true;
+          transaction.set(lockRef, {
+            isSyncLocked: true,
+            syncLockedAt: FieldValue.serverTimestamp(),
+            lastTriggeredBy: "on_demand_user",
+            syncToken: syncToken // Set our unique token
+          }, { merge: true });
+        }
+      });
+
+      // 2. Final Verification: Check if we are actually the winner
+      if (isWinner) {
+        // We re-check to ensure no race condition occurred between transaction batches
+        const finalDoc = await lockRef.get();
+        if (finalDoc.data()?.syncToken !== syncToken) {
+          console.log("[HEARTBEAT] Lock challenge lost (another request won). Skipping sync.");
+          return;
+        }
+
+        console.log("[HEARTBEAT] Atomic Lock WON. Triggering background sync...");
+        global._liveSyncInProgress = true;
+        
+        setImmediate(() => {
+          const AutomationService = require("./AutomationService");
+          const automation = new AutomationService();
+          automation.runLiveFixtureSync().finally(async () => {
+            global._liveSyncInProgress = false;
+            // Always release the Firestore lock in the finally block
+            await lockRef.set({ isSyncLocked: false }, { merge: true });
+            console.log("[HEARTBEAT] Atomic Lock Released.");
+          }).catch((err) => {
+            console.error("[ERROR] On-demand sync failed:", err.message);
+          });
+        });
+      }
+    } catch (error) {
+      console.warn("[WARNING] Atomic lock contention or check failed:", error.message);
     }
   }
 

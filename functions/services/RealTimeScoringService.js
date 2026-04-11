@@ -500,7 +500,8 @@ class RealTimeScoringService {
       const premierLeagueServiceFinal = this.getPremierLeagueService();
       const matchDocRef = await premierLeagueServiceFinal.getMatchRef(matchId, season);
       await matchDocRef.update({
-        processingStatus: "completed",
+        finalizationStatus: "COMPLETED", 
+        processingStatus: "completed",   
         processedAt: FieldValue.serverTimestamp(),
       });
 
