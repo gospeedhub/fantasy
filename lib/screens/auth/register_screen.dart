@@ -273,7 +273,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   SizedBox(height: Responsive.responsiveSpacing(context)),
                   Text(
-                    'Join the global GoSpeed Hub!',
+                    'Join GoSpeed Hub!',
                     style: GoogleFonts.poppins(
                       fontSize: Responsive.responsiveFontSize(
                         context,

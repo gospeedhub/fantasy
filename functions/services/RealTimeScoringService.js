@@ -459,8 +459,8 @@ class RealTimeScoringService {
           const predictionResult = await predictionService.processMatchResult(
             matchId,
             matchDataFinal.actualResult || "UNKNOWN",
-            matchDataFinal.homeScore || 0,
-            matchDataFinal.awayScore || 0,
+            matchDataFinal.homeTeamScore !== undefined ? matchDataFinal.homeTeamScore : (matchDataFinal.homeScore || 0),
+            matchDataFinal.awayTeamScore !== undefined ? matchDataFinal.awayTeamScore : (matchDataFinal.awayScore || 0),
             {
               gameweek: gameweek,
               homeTeamId: matchDataFinal.homeTeamId,

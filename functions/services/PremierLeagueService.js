@@ -1340,8 +1340,8 @@ class PremierLeagueService {
   }
 
   /**
-   * Ensure a list of players exist in Firestore. Syncs missing ones.
-   * This is a critical safety net for the team save flow.
+   * Verify presence of players in Firestore. Syncs missing ones.
+   * This validates the team save flow.
    * @param {Array<String|Number>} playerIds - Array of player IDs
    */
   async ensurePlayersExist(playerIds) {
@@ -1503,21 +1503,30 @@ class PremierLeagueService {
         console.log(`[SYNC-LIVE] Detected ${orphanedIds.length} orphaned matches. Resolving...`);
         for (const id of orphanedIds) {
           try {
+            // UNIFIED: getFixtureDetails now returns statistics and players in one call
             const details = await this.apiFootballService.getFixtureDetails(id);
             if (details) {
-              // We simulate the API structure for the upsert service
-              // but we need to fetch the raw response if possible or just use a dedicated update
-              // To keep it simple and clean, let's fetch the actual raw fixture from the API
-              const rawResponse = await this.apiFootballService.apiClient.get("/fixtures", { params: { id } });
-              if (rawResponse.data && rawResponse.data.response && rawResponse.data.response.length > 0) {
-                // IMPORTANT: Extract/Flatten the raw response to match the existing liveFixtures structure
-                const processedOrphans = this.apiFootballService.extractLiveFixtures(rawResponse.data.response);
-                if (processedOrphans.length > 0) {
-                  const resolvedFixture = processedOrphans[0];
-                  liveFixtures.push(resolvedFixture);
-                  console.log(`[SYNC-LIVE] Resolved orphan match ${id} to status: ${resolvedFixture.status}`);
+              const statusNormalized = this.apiFootballService._normalizeStatus(details.status.short);
+              
+              const resolvedFixture = {
+                ...details,
+                status: statusNormalized,
+                rawStatus: details.status.short,
+                updatedAt: new Date().toISOString()
+              };
+
+              // If match is finished but statistics were missing in the first call, try one fallback
+              if ((statusNormalized === "FT") && !details.matchStats) {
+                try {
+                  console.log(`[SYNC-LIVE] Fallback: Fetching final corner statistics for match ${id}...`);
+                  resolvedFixture.matchStats = await this.apiFootballService.getFixtureStatistics(id);
+                } catch (statsError) {
+                  console.warn(`[WARNING] Failed to fetch fallback statistics for orphan ${id}:`, statsError.message);
                 }
               }
+
+              liveFixtures.push(resolvedFixture);
+              console.log(`[SYNC-LIVE] Resolved orphan match ${id} to status: ${statusNormalized} (Efficient 1-Call)`);
             }
           } catch (resolveError) {
             console.warn(`[WARNING] Failed to resolve orphaned match ${id}:`, resolveError.message);

@@ -57,6 +57,31 @@ class GameweekFirestoreService {
   }
 
   /**
+   * Sync the highest completed gameweek to Firestore as maxResultsWeek
+   * This enables the UI to limit results navigation to weeks that actually have results.
+   * @param {string} source - Source of the discovery
+   * @return {Promise<number>} The discovered max results week
+   */
+  async syncMaxResultsWeek(source = "Automated Discovery") {
+    try {
+      const maxGw = await this.getHighestCompletedGameweek();
+      const docRef = this.db.collection(this.collectionName).doc(this.documentId);
+      
+      await docRef.set({
+        maxResultsWeek: maxGw,
+        lastMaxResultsUpdate: FieldValue.serverTimestamp(),
+        maxResultsSource: source
+      }, { merge: true });
+
+      console.log(`[SUCCESS] GameweekFirestoreService: maxResultsWeek synced to ${maxGw}`);
+      return maxGw;
+    } catch (error) {
+      console.error("[ERROR] GameweekFirestoreService: Error syncing maxResultsWeek:", error);
+      return 0;
+    }
+  }
+
+  /**
    * Get current gameweek from Firestore
    * @return {Promise<number>} Current gameweek number
    */
@@ -274,7 +299,14 @@ class GameweekFirestoreService {
 
       if (!doc.exists) {
         console.log("[INFO] GameweekFirestoreService: Initializing gameweek config...");
-        await this.setCurrentGameweek(1, "Initial setup");
+        await docRef.set({
+          currentGameweek: 1,
+          maxResultsWeek: 1,
+          lastUpdated: FieldValue.serverTimestamp(),
+          source: "Initial setup",
+          season: appConfig.getCurrentSeasonString(),
+          version: 1,
+        }, { merge: true });
       }
     } catch (error) {
       console.error("[ERROR] GameweekFirestoreService: Error initializing config:", error);

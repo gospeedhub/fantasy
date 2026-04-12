@@ -186,7 +186,21 @@ class FixtureProcessingService {
       console.log("[FIXTURE] Getting live match updates...");
 
       const fixtures = await this.getProcessedFixtures();
-      const liveFixtures = fixtures.filter((f) => f.status === "live");
+
+      const now = new Date();
+      const fiveMinsFromNow = new Date(now.getTime() + 5 * 60 * 1000);
+
+      const liveFixtures = fixtures.filter((f) => {
+        // Officially live matches
+        if (f.status === "live") return true;
+
+        // Matches starting within 5 minutes
+        if (f.status === "upcoming") {
+          const kickoff = new Date(f.kickoff);
+          return kickoff <= fiveMinsFromNow;
+        }
+        return false;
+      });
 
       // Use real scores from fixture data
       const liveMatches = liveFixtures.map((fixture) => {
@@ -255,10 +269,10 @@ class FixtureProcessingService {
         if (configDoc.exists) {
           const data = configDoc.data();
           isLocked = data.isSyncLocked === true;
-          
+
           const lockedAt = data.syncLockedAt?.toDate();
           if (isLocked && lockedAt && (now.getTime() - lockedAt.getTime() > 300000)) {
-            isLocked = false; 
+            isLocked = false;
           }
 
           const fixturesUpdateRaw = data.lastLiveAt;
@@ -295,7 +309,7 @@ class FixtureProcessingService {
 
         console.log("[HEARTBEAT] Atomic Lock WON. Triggering background sync...");
         global._liveSyncInProgress = true;
-        
+
         setImmediate(() => {
           const AutomationService = require("./AutomationService");
           const automation = new AutomationService();
@@ -534,6 +548,43 @@ class FixtureProcessingService {
         minutes: 0,
         totalMinutes: 0,
       };
+    }
+  }
+
+  // Get match results for a specific week
+  async getMatchResults(week) {
+    try {
+      console.log(`[FIXTURE] Getting results for week ${week}...`);
+
+      const filters = {};
+      if (week) filters.gameweek = parseInt(week);
+
+      const fixtures = await this.getProcessedFixtures(filters);
+
+      // Filter for completed matches
+      const completedFixtures = fixtures.filter((f) => f.status === "completed");
+
+      // Transform to match frontend expectations
+      return completedFixtures.map((fixture) => ({
+        fixtureId: fixture.id,
+        matchId: fixture.matchId,
+        homeTeam: fixture.homeTeam,
+        awayTeam: fixture.awayTeam,
+        homeTeamName: fixture.homeTeamName,
+        awayTeamName: fixture.awayTeamName,
+        status: "completed",
+        kickoff: fixture.kickoff,
+        week: fixture.week,
+        homeScore: fixture.homeTeamScore ?? 0,
+        awayScore: fixture.awayTeamScore ?? 0,
+        venue: fixture.venue || "TBD",
+        leagueId: fixture.leagueId,
+        leagueLogo: fixture.leagueLogoUrl || (fixture.leagueId === 39 || !fixture.leagueId ? "https://media.api-sports.io/football/leagues/39.png" : null),
+        lastUpdated: fixture.updatedAt || new Date().toISOString(),
+      }));
+    } catch (error) {
+      console.error("[ERROR] Error getting match results:", error);
+      throw error;
     }
   }
 }

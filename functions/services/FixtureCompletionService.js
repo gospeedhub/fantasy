@@ -149,8 +149,12 @@ class FixtureCompletionService {
             // Match is finished!
             console.log(`[MATCH_FINISHED] Match ${fixtureId} is finished. Fetching stats...`);
 
-            // 1. Fetch Player Stats
-            let playerStats = await this.apiFootballService.getFixturePlayerStatistics(fixtureId);
+            // 1. Get Player Stats (Check unified response first)
+            let playerStats = fixtureDetails.playerStats;
+            if (!playerStats || playerStats.length === 0) {
+              console.log(`[FETCH] Player stats missing in unified response for ${fixtureId}, fetching via dedicated endpoint...`);
+              playerStats = await this.apiFootballService.getFixturePlayerStatistics(fixtureId);
+            }
 
             // Inject gameweek and season into stats
             playerStats = playerStats.map((stat) => ({
@@ -163,10 +167,22 @@ class FixtureCompletionService {
             if (playerStats.length > 0) {
               await this.firestoreSyncService.upsertFixturePlayerStatistics(fixtureId, playerStats);
             } else {
-              console.warn(`[WARNING] No player stats returned for finished match ${fixtureId}`);
+              console.warn(`[WARNING] No player stats found for finished match ${fixtureId}`);
             }
 
-            // 3. Update Match Document
+            // 3. Get Match Statistics (Corners) (Check unified response first)
+            let matchStats = fixtureDetails.matchStats;
+            if (!matchStats) {
+              console.log(`[FETCH] Match statistics missing in unified response for ${fixtureId}, fetching via dedicated endpoint...`);
+              try {
+                matchStats = await this.apiFootballService.getFixtureStatistics(fixtureId);
+              } catch (statsError) {
+                console.warn(`[WARNING] Failed to fetch match statistics for ${fixtureId}:`, statsError.message);
+                matchStats = { homeCorners: 0, awayCorners: 0, totalCorners: 0 };
+              }
+            }
+
+            // 4. Update Match Document
             // Determine actual result
             let actualResult = "DRAW";
             if (fixtureDetails.homeTeamScore > fixtureDetails.awayTeamScore) actualResult = "HOME";
@@ -177,9 +193,10 @@ class FixtureCompletionService {
 
             await matchRef.update({
               status: fixtureDetails.status.short, // 'FT'
-              homeScore: fixtureDetails.homeTeamScore,
-              awayScore: fixtureDetails.awayTeamScore,
+              homeTeamScore: fixtureDetails.homeTeamScore,
+              awayTeamScore: fixtureDetails.awayTeamScore,
               actualResult: actualResult,
+              matchStats: matchStats, // Structured field for prediction scoring
               completedAt: FieldValue.serverTimestamp(),
               updatedAt: FieldValue.serverTimestamp(),
               autoCompleted: false, // It's real data now!

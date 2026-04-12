@@ -458,6 +458,10 @@ class AutomationService {
           errors: result.errors,
         });
 
+        // Update maxResultsWeek to ensure UI results navigator is accurate
+        console.log("[INFO] AutomationService: Triggering maxResultsWeek sync...");
+        await this.gameweekService.gameweekFirestoreService.syncMaxResultsWeek("Fixture Completion Check");
+
 
         // If matches were completed, they will automatically trigger:
         // 1. DataChangeListenerService.handleMatchCompletion() → processes predictions
@@ -533,6 +537,9 @@ class AutomationService {
       const PremierLeagueService = require("./PremierLeagueService");
       const premierLeagueService = new PremierLeagueService();
       const syncedFixtures = await premierLeagueService.syncLiveFixturesToFirestore();
+
+      // Trigger maxResultsWeek sync to keep navigator up to date during live matches
+      await this.gameweekService.gameweekFirestoreService.syncMaxResultsWeek("Live Fixture Sync");
 
       return {
         success: true,
