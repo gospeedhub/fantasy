@@ -1394,12 +1394,15 @@ class PremierLeagueService {
         this.apiFootballService.getPremierLeagueStandings(),
       ]);
 
-      // 3. Fetch managers for teams and merge standings data
-      console.log("[SYNC] Fetching managers for all teams...");
-      const enrichedTeams = await Promise.all(apiTeams.map(async (team) => {
+      // 3. Fetch managers for teams and merge standings data sequentially to avoid rate limits
+      console.log("[SYNC] Fetching managers for all teams sequentially...");
+      const enrichedTeams = [];
+      
+      for (const team of apiTeams) {
         // Try to get coach for this team
         let managerName = "Unknown";
         try {
+          // Fetching sequentially naturally spaces out requests and avoids the "Burst" rate limit
           const coachData = await this.apiFootballService.getCoachByTeamId(team.id);
           if (coachData && coachData.name) {
             managerName = coachData.name;
@@ -1415,7 +1418,7 @@ class PremierLeagueService {
         };
 
         if (standing) {
-          return {
+          enrichedTeams.push({
             ...baseTeam,
             leaguePosition: standing.position,
             points: standing.points,
@@ -1426,10 +1429,11 @@ class PremierLeagueService {
             goalsFor: standing.goalsFor,
             goalsAgainst: standing.goalsAgainst,
             goalDifference: standing.goalDifference,
-          };
+          });
+        } else {
+          enrichedTeams.push(baseTeam);
         }
-        return baseTeam;
-      }));
+      }
 
       // 4. Persist to Firestore
       const FirestoreSyncService = require("./FirestoreSyncService");
