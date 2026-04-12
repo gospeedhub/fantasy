@@ -255,6 +255,13 @@ class FixtureCompletionService {
           errorCount++;
         }
       }
+      
+      // Auto-sync standings when matches are completed
+      if (completedCount > 0) {
+        this.getPremierLeagueService().syncAllTeamsToFirestore().catch((err) => {
+          console.error(`[FIXTURE_COMPLETION] Standings sync failed: ${err.message}`);
+        });
+      }
 
       return {
         success: true,

@@ -1532,6 +1532,11 @@ class PremierLeagueService {
             console.warn(`[WARNING] Failed to resolve orphaned match ${id}:`, resolveError.message);
           }
         }
+
+        // Auto-sync standings when orphaned matches are resolved
+        this.syncAllTeamsToFirestore().catch((err) => {
+          console.error(`[SYNC-LIVE] Standings sync failed: ${err.message}`);
+        });
       }
 
       // 3. Always update the "Live Pulse" timestamp on any successful API check
