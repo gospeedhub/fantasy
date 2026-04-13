@@ -853,14 +853,6 @@ class TeamController extends GetxController {
 
   /// Swap a player between starting XI and substitutes
   void substitutePlayer(String playerId, {required bool toStartingXI}) {
-    // Check if in view mode
-    if (isViewMode.value) {
-      ToastService.showWarning(
-        'You can only view your team during non-drafting periods.',
-      );
-      return;
-    }
-
     if (toStartingXI) {
       // Move from substitutes to starting XI
       final player = substitutes.firstWhere((p) => p.id == playerId);
@@ -899,14 +891,6 @@ class TeamController extends GetxController {
     String startingXIPlayerId,
     String substitutePlayerId,
   ) {
-    // Check if in view mode
-    if (isViewMode.value) {
-      ToastService.showWarning(
-        'You can only view your team during non-drafting periods.',
-      );
-      return;
-    }
-
     final startingXIPlayer = selected.firstWhere(
       (p) => p.id == startingXIPlayerId,
     );
