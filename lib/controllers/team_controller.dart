@@ -906,11 +906,15 @@ class TeamController extends GetxController {
       return;
     }
 
-    // Perform the swap
-    selected.removeWhere((p) => p.id == startingXIPlayerId);
+    // Preserve list index so FootballPitchWidget keeps the same formation slot
+    // (pitch maps slots using order of players per position in `selected`).
+    final starterIndex = selected.indexWhere((p) => p.id == startingXIPlayerId);
+    if (starterIndex < 0) return;
+
+    selected.removeAt(starterIndex);
     substitutes.removeWhere((p) => p.id == substitutePlayerId);
 
-    selected.add(substitutePlayer);
+    selected.insert(starterIndex, substitutePlayer);
     substitutes.add(startingXIPlayer);
 
     ToastService.showSuccess(
