@@ -3,6 +3,7 @@ import '../../widgets/main_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/responsive.dart';
+import '../../utils/network_config.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../controllers/prediction_dashboard_controller.dart';
 import '../../widgets/skeleton_widgets.dart';
@@ -30,15 +31,86 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
 
   Future<void> _loadData() async {
     try {
-      // Load performance data from Firestore (dashboard controller)
       await _dashboardController.loadDashboardData();
-
-      // Load upcoming matches from backend API (prediction controller)
       await _predictionController.getUpcomingMatchesForPrediction();
+      await _predictionController.getPremierLeagueTeams(silent: true);
     } catch (e) {
       // Keep quiet in release; show in debug
       debugPrint('[ERROR] Error loading prediction dashboard data: $e');
     }
+  }
+
+  String? _rawLogoUrlForTeamId(String teamId) {
+    if (teamId.isEmpty) return null;
+    for (final t in _predictionController.teams) {
+      if (t['id']?.toString() == teamId) {
+        final logo = t['logo']?.toString() ?? t['logoUrl']?.toString();
+        if (logo != null && logo.isNotEmpty) return logo;
+      }
+    }
+    return null;
+  }
+
+  Widget _buildSeasonPredictedTeamBadge(BuildContext context, String teamId) {
+    final resolved = NetworkConfig.resolveTeamLogoUrl(
+      _rawLogoUrlForTeamId(teamId),
+    );
+    final size = Responsive.isMobile(context)
+        ? 36.0
+        : Responsive.isTablet(context)
+        ? 40.0
+        : 44.0;
+    final iconSize = Responsive.isMobile(context)
+        ? 20.0
+        : Responsive.isTablet(context)
+        ? 22.0
+        : 24.0;
+    if (resolved != null && resolved.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          resolved,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) =>
+              Icon(Icons.sports_soccer, color: Colors.blue, size: iconSize),
+        ),
+      );
+    }
+    return Icon(Icons.sports_soccer, color: Colors.blue, size: iconSize);
+  }
+
+  Widget _buildWeeklyTeamBadge(
+    BuildContext context,
+    String teamId, {
+    required Color fallbackColor,
+  }) {
+    final resolved = NetworkConfig.resolveTeamLogoUrl(
+      _rawLogoUrlForTeamId(teamId),
+    );
+    final size = Responsive.isMobile(context)
+        ? 24.0
+        : Responsive.isTablet(context)
+        ? 26.0
+        : 28.0;
+    if (resolved != null && resolved.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.network(
+          resolved,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Icon(
+            Icons.sports_soccer,
+            color: fallbackColor,
+            size: size * 0.75,
+          ),
+        ),
+      );
+    }
+    return Icon(Icons.sports_soccer, color: fallbackColor, size: size * 0.75);
   }
 
   @override
@@ -50,12 +122,14 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
         showSearch: false,
       ),
       body: Obx(() {
+        final plTeamCount = _predictionController.teams.length;
         if (_dashboardController.isLoading.value ||
             _predictionController.isLoading.value) {
           return const PredictionDashboardSkeleton();
         }
 
         return RefreshIndicator(
+          key: ValueKey<int>(plTeamCount),
           onRefresh: _loadData,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -169,7 +243,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
               tablet: 2,
               desktop: 4,
             ),
-            mainAxisExtent: (Responsive.isMobile(context)
+            mainAxisExtent:
+                (Responsive.isMobile(context)
                     ? 165.0
                     : Responsive.isTablet(context)
                     ? 190.0
@@ -459,14 +534,9 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                   // Team row (overflow-safe)
                   Row(
                     children: [
-                      Icon(
-                        Icons.sports_soccer,
-                        color: Colors.blue,
-                        size: Responsive.isMobile(context)
-                            ? 20.0
-                            : Responsive.isTablet(context)
-                            ? 22.0
-                            : 24.0,
+                      _buildSeasonPredictedTeamBadge(
+                        context,
+                        seasonPrediction.predictedTeamId,
                       ),
                       SizedBox(
                         width: Responsive.isMobile(context)
@@ -758,6 +828,18 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                 ),
                 child: Row(
                   children: [
+                    _buildWeeklyTeamBadge(
+                      context,
+                      prediction.homeTeamId,
+                      fallbackColor: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 6.0
+                          : Responsive.isTablet(context)
+                          ? 8.0
+                          : 10.0,
+                    ),
                     // Home name
                     Expanded(
                       child: Text(
@@ -854,6 +936,18 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
+                    ),
+                    SizedBox(
+                      width: Responsive.isMobile(context)
+                          ? 6.0
+                          : Responsive.isTablet(context)
+                          ? 8.0
+                          : 10.0,
+                    ),
+                    _buildWeeklyTeamBadge(
+                      context,
+                      prediction.awayTeamId,
+                      fallbackColor: Theme.of(context).colorScheme.onSurface,
                     ),
                   ],
                 ),
@@ -1031,7 +1125,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         constraints: BoxConstraints(
-          minHeight: (Responsive.isMobile(context)
+          minHeight:
+              (Responsive.isMobile(context)
                   ? 140.0
                   : Responsive.isTablet(context)
                   ? 150.0

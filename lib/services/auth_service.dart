@@ -41,18 +41,18 @@ class FirestoreUserGate {
       hasReferralProfile && !onboardingExplicitlyIncomplete;
 
   static FirestoreUserGate loggedOut() => const FirestoreUserGate(
-        isLoading: false,
-        hasUserDoc: false,
-        hasReferralProfile: false,
-        onboardingExplicitlyIncomplete: false,
-      );
+    isLoading: false,
+    hasUserDoc: false,
+    hasReferralProfile: false,
+    onboardingExplicitlyIncomplete: false,
+  );
 
   static FirestoreUserGate loading() => const FirestoreUserGate(
-        isLoading: true,
-        hasUserDoc: false,
-        hasReferralProfile: false,
-        onboardingExplicitlyIncomplete: false,
-      );
+    isLoading: true,
+    hasUserDoc: false,
+    hasReferralProfile: false,
+    onboardingExplicitlyIncomplete: false,
+  );
 
   static FirestoreUserGate fromSnapshot(
     DocumentSnapshot<Map<String, dynamic>> snap,
@@ -225,14 +225,14 @@ class AuthService extends GetxController {
         .doc(uid)
         .snapshots()
         .listen(
-      (snap) {
-        firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
-      },
-      onError: (Object e) {
-        print('[AuthService] User doc subscription error: $e');
-        firestoreUserGate.value = FirestoreUserGate.loggedOut();
-      },
-    );
+          (snap) {
+            firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
+          },
+          onError: (Object e) {
+            print('[AuthService] User doc subscription error: $e');
+            firestoreUserGate.value = FirestoreUserGate.loggedOut();
+          },
+        );
   }
 
   // Handle user login - reinitialize controllers for new user
@@ -1160,7 +1160,9 @@ class AuthService extends GetxController {
   }
 
   /// Link email/password to the current user (e.g. Google-only accounts).
-  Future<String?> linkPasswordToCurrentUser({required String newPassword}) async {
+  Future<String?> linkPasswordToCurrentUser({
+    required String newPassword,
+  }) async {
     try {
       final u = _auth.currentUser;
       if (u == null) {

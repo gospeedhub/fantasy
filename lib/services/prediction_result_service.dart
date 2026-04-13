@@ -8,6 +8,12 @@ class PredictionResultService {
   final DirectFirestoreService _firestoreService = DirectFirestoreService();
   AuthService get _authService => Get.find<AuthService>();
 
+  static String? _optionalTeamId(dynamic v) {
+    if (v == null) return null;
+    final s = v.toString().trim();
+    return s.isEmpty ? null : s;
+  }
+
   /// Load prediction results from Firestore for the current user
   Future<PredictionResultState> loadPredictionResults() async {
     try {
@@ -109,6 +115,7 @@ class PredictionResultService {
           status: _getPredictionStatus(data),
           iconName: 'emoji_events',
           colorName: 'blue',
+          predictedTeamId: _optionalTeamId(data['predictedTeamId']),
         );
       }).toList();
     } catch (e) {
@@ -159,6 +166,8 @@ class PredictionResultService {
           actualMoreOptions: _formatActualMoreOptions(
             data,
           ), // Add actual more options
+          homeTeamId: _optionalTeamId(data['homeTeamId']),
+          awayTeamId: _optionalTeamId(data['awayTeamId']),
         );
       }).toList();
     } catch (e) {

@@ -220,4 +220,24 @@ class NetworkConfig {
   static String get adminPanelUrl {
     return _getEnv('ADMIN_PANEL_URL') ?? 'https://admin.gospeedhub.com';
   }
+
+  /// Resolve team badge URL from API (full http(s), `images/...`, or `/static/...`).
+  static String? resolveTeamLogoUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final s = raw.trim();
+    String full;
+    if (s.startsWith('http://') || s.startsWith('https://')) {
+      full = s;
+    } else if (s.startsWith('images/')) {
+      full = '$staticFilesUrl/$s';
+    } else if (s.startsWith('/static/')) {
+      full = '${imageBaseUrl}$s';
+    } else {
+      full = s;
+    }
+    if (full.startsWith('http://') || full.startsWith('https://')) {
+      return sanitizeUrl(full);
+    }
+    return full;
+  }
 }

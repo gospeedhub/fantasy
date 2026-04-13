@@ -127,20 +127,22 @@ class UserTeamService {
       // Save to Firebase with proper error handling
       // Use consistent document ID format: userId for primary, userId_season for season-specific queries
       const docRef = this.db.collection('userTeams').doc(userId);
+      const userRef = this.db.collection('users').doc(userId);
       console.log('[DEBUG] UserTeamService: Document reference path:', docRef.path);
       console.log(`[INFO] Team ${isUpdate ? 'updated' : 'created'} in gameweek ${team.creationGameweek} for season ${season}`);
       console.log('[DEBUG] UserTeamService: Team data to save:', JSON.stringify(team, null, 2));
-
-      // Check if user has already received draft bonus BEFORE transaction
-      const userDoc = await this.db.collection('users').doc(userId).get();
-      const userData = userDoc.exists ? userDoc.data() : null;
-      const hasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
-
-      console.log(`[DEBUG] User ${userId} hasReceivedDraftBonus: ${hasReceivedDraftBonus}`);
+      let awardedDraftBonus = false;
 
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
-        const doc = await transaction.get(docRef);
+        const [doc, userDoc] = await Promise.all([
+          transaction.get(docRef),
+          transaction.get(userRef)
+        ]);
+
+        const userData = userDoc.exists ? userDoc.data() : {};
+        const hasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
+        console.log(`[DEBUG] User ${userId} hasReceivedDraftBonus (transaction): ${hasReceivedDraftBonus}`);
         console.log('[DEBUG] UserTeamService: Document exists:', doc.exists);
 
         if (doc.exists && !isUpdate) {
@@ -150,15 +152,33 @@ class UserTeamService {
         console.log('[DEBUG] UserTeamService: Setting document with merge:', isUpdate);
         transaction.set(docRef, team, { merge: isUpdate });
 
-
         // Award draft bonus points if this is a new team creation
         if (!isUpdate) {
           console.log('[BONUS] Awarding draft bonus points for new team creation');
           // Award draft bonus points only if user hasn't received them yet
           if (!hasReceivedDraftBonus) {
             console.log('[BONUS] Awarding draft bonus points for first team creation');
+            const draftBonusTransactionId = this.db.collection('userPointsTransactions').doc().id;
+            transaction.set(userRef, {
+              draftBonus: (userData?.draftBonus || 0) + 20,
+              hasReceivedDraftBonus: true,
+              totalPoints: (userData?.totalPoints || 0) + 20,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
 
-            await this.awardDraftBonusPoints(userId, transaction);
+            transaction.set(this.db.collection('userPointsTransactions').doc(draftBonusTransactionId), {
+              id: draftBonusTransactionId,
+              userId: userId,
+              source: 'draftBonus',
+              points: 20,
+              metadata: {
+                source: 'team_creation',
+                description: 'Draft bonus - Congratulations on creating your first team!',
+                type: 'draft_bonus'
+              },
+              createdAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            awardedDraftBonus = true;
           } else {
             console.log('[INFO] User has already received draft bonus points, skipping award');
           }
@@ -168,8 +188,23 @@ class UserTeamService {
       console.log(`[SUCCESS] General fantasy team ${isUpdate ? 'updated' : 'saved'} successfully for user: ${userId}`);
       console.log(`[SUCCESS] Firebase path: userTeams/${userId}`);
 
-      // Send notification for draft bonus only if user hasn't received it yet
-      if (!hasReceivedDraftBonus) {
+      if (awardedDraftBonus) {
+        // Update unified points outside transaction to avoid read/write ordering conflicts.
+        try {
+          const UserPointsService = require('./UserPointsService');
+          const userPointsService = new UserPointsService();
+          await userPointsService.updateUserPoints(userId, 'draft_bonus', 20, {
+            source: 'team_creation',
+            description: 'Draft bonus - Congratulations on creating your first team!',
+            timestamp: Date.now(),
+            season: season
+          });
+          console.log(`[UNIFIED] Updated unified points for draft bonus: ${userId}`);
+        } catch (unifiedError) {
+          console.error('[WARNING] Failed to update unified points for draft bonus:', unifiedError);
+        }
+
+        // Send notification for draft bonus
         try {
           console.log(`[INFO] Sending draft bonus notification to user ${userId}`);
           const FCMService = require('./FCMService');
@@ -191,7 +226,7 @@ class UserTeamService {
           // Don't throw error - notification failure shouldn't break team saving
         }
       } else {
-        console.log(`[INFO] User ${userId} has already received draft bonus, skipping notification`);
+        console.log(`[INFO] User ${userId} has already received draft bonus, skipping unified update and notification`);
       }
 
       // Return the saved team data

@@ -6,7 +6,9 @@ import '../../utils/responsive.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import '../../controllers/prediction_result_controller.dart';
+import '../../controllers/prediction_controller.dart';
 import '../../models/prediction_result_model.dart';
+import '../../utils/network_config.dart';
 
 class PredictionResultsScreen extends StatefulWidget {
   const PredictionResultsScreen({Key? key}) : super(key: key);
@@ -21,12 +23,15 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   late PredictionResultController _controller;
+  late final PredictionController _predictionController =
+      Get.find<PredictionController>();
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _controller = Get.put(PredictionResultController());
+    _predictionController.getPremierLeagueTeams(silent: true);
   }
 
   @override
@@ -290,6 +295,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
 
   Widget _buildPredictionsList(int tabIndex) {
     return Obx(() {
+      final _ = _predictionController.teams.length;
       final predictions = _controller.getFilteredPredictions(tabIndex);
 
       if (predictions.isEmpty) {
@@ -297,7 +303,10 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
       }
 
       return RefreshIndicator(
-        onRefresh: _controller.refreshPredictionResults,
+        onRefresh: () async {
+          await _controller.refreshPredictionResults();
+          await _predictionController.getPremierLeagueTeams(silent: true);
+        },
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -315,6 +324,190 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
         ),
       );
     });
+  }
+
+  TextStyle _predictionCardSubtitleStyle(BuildContext context) {
+    return GoogleFonts.poppins(
+      fontSize: Responsive.responsiveFontSize(
+        context,
+        mobile: 14,
+        tablet: 15,
+        desktop: 16,
+      ),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+  }
+
+  String? _rawLogoUrlForTeamId(String teamId) {
+    if (teamId.isEmpty) return null;
+    for (final t in _predictionController.teams) {
+      if (t['id']?.toString() == teamId) {
+        final logo = t['logo']?.toString() ?? t['logoUrl']?.toString();
+        if (logo != null && logo.isNotEmpty) return logo;
+      }
+    }
+    return null;
+  }
+
+  Widget _buildResultsSeasonTeamBadge(BuildContext context, String teamId) {
+    final resolved = NetworkConfig.resolveTeamLogoUrl(
+      _rawLogoUrlForTeamId(teamId),
+    );
+    final size = Responsive.isMobile(context)
+        ? 32.0
+        : Responsive.isTablet(context)
+        ? 36.0
+        : 40.0;
+    final iconSize = size * 0.65;
+    if (resolved != null && resolved.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          resolved,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Icon(
+            Icons.sports_soccer,
+            color: Theme.of(context).colorScheme.primary,
+            size: iconSize,
+          ),
+        ),
+      );
+    }
+    return Icon(
+      Icons.sports_soccer,
+      color: Theme.of(context).colorScheme.primary,
+      size: iconSize,
+    );
+  }
+
+  Widget _buildResultsWeeklyTeamBadge(
+    BuildContext context,
+    String teamId, {
+    required Color fallbackColor,
+  }) {
+    final resolved = NetworkConfig.resolveTeamLogoUrl(
+      _rawLogoUrlForTeamId(teamId),
+    );
+    final size = Responsive.isMobile(context)
+        ? 22.0
+        : Responsive.isTablet(context)
+        ? 24.0
+        : 26.0;
+    if (resolved != null && resolved.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.network(
+          resolved,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Icon(
+            Icons.sports_soccer,
+            color: fallbackColor,
+            size: size * 0.75,
+          ),
+        ),
+      );
+    }
+    return Icon(Icons.sports_soccer, color: fallbackColor, size: size * 0.75);
+  }
+
+  /// Home / away names from "Home vs Away" (matches service-built subtitles).
+  List<String>? _weeklySubtitleHomeAwayNames(String subtitle) {
+    final match = RegExp(r'\s+vs\s+', caseSensitive: false).firstMatch(
+      subtitle,
+    );
+    if (match == null) return null;
+    final home = subtitle.substring(0, match.start).trim();
+    final away = subtitle.substring(match.end).trim();
+    if (home.isEmpty || away.isEmpty) return null;
+    return [home, away];
+  }
+
+  Widget _buildPredictionCardSubtitle(
+    BuildContext context,
+    PredictionResult prediction,
+  ) {
+    final fallback = Theme.of(context).colorScheme.onSurfaceVariant;
+    final subtitleStyle = _predictionCardSubtitleStyle(context);
+    final chipGap = Responsive.isMobile(context)
+        ? 6.0
+        : Responsive.isTablet(context)
+        ? 8.0
+        : 10.0;
+    if (prediction.type == 'weekly') {
+      final homeId = prediction.homeTeamId ?? '';
+      final awayId = prediction.awayTeamId ?? '';
+      if (homeId.isNotEmpty || awayId.isNotEmpty) {
+        final names = _weeklySubtitleHomeAwayNames(prediction.subtitle);
+        if (names != null) {
+          return Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: chipGap,
+            runSpacing: 6,
+            children: [
+              _buildResultsWeeklyTeamBadge(
+                context,
+                homeId,
+                fallbackColor: fallback,
+              ),
+              Text(names[0], style: subtitleStyle),
+              Text(' vs ', style: subtitleStyle),
+              Text(names[1], style: subtitleStyle),
+              _buildResultsWeeklyTeamBadge(
+                context,
+                awayId,
+                fallbackColor: fallback,
+              ),
+            ],
+          );
+        }
+        return Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: chipGap,
+          runSpacing: 6,
+          children: [
+            _buildResultsWeeklyTeamBadge(
+              context,
+              homeId,
+              fallbackColor: fallback,
+            ),
+            Text(prediction.subtitle, style: subtitleStyle),
+            _buildResultsWeeklyTeamBadge(
+              context,
+              awayId,
+              fallbackColor: fallback,
+            ),
+          ],
+        );
+      }
+    } else if (prediction.type == 'season') {
+      final tid = prediction.predictedTeamId ?? '';
+      if (tid.isNotEmpty) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _buildResultsSeasonTeamBadge(context, tid),
+            SizedBox(
+              width: Responsive.isMobile(context)
+                  ? 8.0
+                  : Responsive.isTablet(context)
+                  ? 10.0
+                  : 12.0,
+            ),
+            Flexible(
+              child: Text(
+                prediction.subtitle,
+                style: subtitleStyle,
+              ),
+            ),
+          ],
+        );
+      }
+    }
+    return Text(prediction.subtitle, style: subtitleStyle);
   }
 
   Widget _buildPredictionCard(PredictionResult prediction) {
@@ -407,18 +600,7 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
                             ? 4.0
                             : 6.0,
                       ),
-                      Text(
-                        prediction.subtitle,
-                        style: GoogleFonts.poppins(
-                          fontSize: Responsive.responsiveFontSize(
-                            context,
-                            mobile: 14,
-                            tablet: 15,
-                            desktop: 16,
-                          ),
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      _buildPredictionCardSubtitle(context, prediction),
                     ],
                   ),
                 ),
